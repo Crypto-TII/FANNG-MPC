@@ -244,5 +244,13 @@ def test_mem(value, address, lower=None, upper=None):
 
 test1 = test
 
+# The programs import their triples from Compiler.triple_lib, which needs the real compiler.
+# This checker replays them with the stubs of Compiler/core.py, where every triple is (0, 0, 0).
+import imp
+triple_lib_stub = imp.new_module('Compiler.triple_lib')
+triple_lib_stub.get_next_triple = lambda size=None: sint.get_next_triple(size)
+triple_lib_stub.get_triples_vectorized = lambda size: sint.get_next_triple(None if size == 1 else size)
+sys.modules['Compiler.triple_lib'] = triple_lib_stub
+
 sys.path.insert(0, 'Test')
 execfile('Programs/%s/%s.mpc' % (args[0],args[0]))
