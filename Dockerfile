@@ -71,9 +71,12 @@ RUN cd /tmp && curl -fsSLO "https://static.rust-lang.org/rustup/archive/${RUSTUP
 WORKDIR /opt/fanng
 COPY --chown=fanng . .
 
+# ./scasm rebuilds the assembler at run time from the workspace root, which needs every
+# workspace crate: fetch them all and build it the same way, so runs work with no network.
 RUN cp CONFIG CONFIG.mine \
     && sed -i 's|^ROOT = .*|ROOT = /opt/fanng|; s|^OSSL = .*|OSSL = /opt/openssl|' CONFIG.mine \
-    && cargo build --release --locked -p scasm --bin scasm --bin scale_repo_helper \
+    && cargo fetch --locked \
+    && cargo build --release --locked --bin scasm --bin scale_repo_helper \
     && make progs -j"$(nproc)" \
     && make test
 
