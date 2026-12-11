@@ -152,6 +152,10 @@ Programs/*/*.asm
 graphify-out/
 
 
+# Datasets: fetched by pytorch-implementations/download-datasets.sh
+pytorch-implementations/Lenet/mnist_data/
+pytorch-implementations/Pruned-Resnet/Pruned_Resnet_CNN/data/
+
 # Agent files: kept local, not in git
 CLAUDE.md
 .claude/
