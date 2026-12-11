@@ -7,6 +7,7 @@
 x-fanng: &fanng
   image: ${FANNG_IMAGE:-fanng-mpc:testmode}
   build: .
+  platform: linux/amd64  # the binaries need x86-64 (AES-NI, AVX, BMI2, ADX); on Apple silicon Docker Desktop emulates it
   networks: [fanng]
 
 services:
