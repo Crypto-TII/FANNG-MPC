@@ -1,16 +1,39 @@
-version: '3.9'
+# FANNG-MPC with Docker. Test mode and test certificates only: never use with real data (see README, "Run with Docker").
+#   MySQL tests:     docker compose --profile db run --rm fanng ./Scripts/test_DB.sh
+# Nothing is published on the host: the containers talk on the internal network "fanng" only.
+# MYSQL_ROOT_PASSWORD comes from .env (copy .env.sample).
+
+x-fanng: &fanng
+  image: ${FANNG_IMAGE:-fanng-mpc:testmode}
+  build: .
+  networks: [fanng]
+
 services:
-  mpclib-database-server:
-    image: mysql
-    ports:
-      - "${MYSQL_PORT}:3306"
-    restart: unless-stopped
-    container_name: mpclib-database
+  db:
+    profiles: [db]
+    image: mysql:8.4@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
     environment:
-      MYSQL_ROOT_USER: ${MYSQL_ROOT_USER}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-}
     command: ['--local_infile=1', '--secure-file-priv=', '--max-allowed-packet=1G', '--default-storage-engine=MyISAM']
     volumes:
-      - mysql-datavolume:/var/lib/mysql
-volumes:
-  mysql-datavolume:
+      - ./database:/fanng-schemas:ro
+      - ./docker/db-init.sh:/docker-entrypoint-initdb.d/fanng-init.sh:ro
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1']
+      interval: 5s
+      retries: 60
+    networks: [fanng]
+
+  fanng:
+    <<: *fanng
+    profiles: [db]
+    environment:
+      FANNG_SET: ${FANNG_SET:-1}
+      FANNG_STORAGE: mysql
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-}
+    depends_on:
+      db: {condition: service_healthy}
+
+networks:
+  fanng:
+    internal: true

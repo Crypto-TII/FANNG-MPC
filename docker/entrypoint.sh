@@ -18,4 +18,13 @@ if [ -n "${FANNG_SET:-}" ]; then
   cp -R Auto-Test-Data/Cert-Store/* Cert-Store/   # test-only certificates; their CA key is in git
 fi
 
+# FANNG_STORAGE=mysql: every player stores in the compose "db" service (MySQL_* settings as in MD-Files/storage-config-file.md).
+if [ "${FANNG_STORAGE:-}" = mysql ]; then
+  : "${MYSQL_ROOT_PASSWORD:?FANNG_STORAGE=mysql needs MYSQL_ROOT_PASSWORD}"
+  for ((i = 0; i < $(sed -n 2p Data/NetworkData.txt); i++)); do
+    printf 'Storage_type=MySQLDatabase\nMySQL_url=tcp://%s:3306\nMySQL_user=root\nMySQL_password=%s\nMySQL_database=mpclib-database-test\nMySQL_insert_batch_size=100\n' \
+      "${MYSQL_HOST:-db}" "$MYSQL_ROOT_PASSWORD" > "Data/StorageConfig-P$i.txt"
+  done
+fi
+
 exec "$@"
