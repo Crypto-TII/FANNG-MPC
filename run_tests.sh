@@ -19,32 +19,17 @@ for i in $(seq 0 27); do
   \rm -f Scripts/logs/$i
 done
 
-for i in $(seq 1 19); do
-  cp -R Auto-Test-Data/$i/* Data/
-  echo Running testscript on set $i
-  ./Scripts/$TEST_SCRIPT.sh
-done
+# Optional range of test sets: ./run_tests.sh [test_wasm] [FIRST [LAST]] (default: all, 1 to 27).
+FIRST=${1:-1}
+LAST=${2:-27}
 
-for i in $(seq 20 21); do
+for i in $(seq $FIRST $LAST); do
+  case $i in
+    20|21|26|27) script=$TEST_SCRIPT_32 ;;
+    25) script=$TEST_SCRIPT_n10 ;;
+    *) script=$TEST_SCRIPT ;;
+  esac
   cp -R Auto-Test-Data/$i/* Data/
   echo Running testscript on set $i
-  ./Scripts/$TEST_SCRIPT_32.sh
-done
-
-for i in $(seq 22 24); do
-  cp -R Auto-Test-Data/$i/* Data/
-  echo Running testscript on set $i
-  ./Scripts/$TEST_SCRIPT.sh
-done
-
-for i in $(seq 25 25); do
-  cp -R Auto-Test-Data/$i/* Data/
-  echo Running testscript on set $i
-  ./Scripts/$TEST_SCRIPT_n10.sh
-done
-
-for i in $(seq 26 27); do
-  cp -R Auto-Test-Data/$i/* Data/
-  echo Running testscript on set $i
-  ./Scripts/$TEST_SCRIPT_32.sh
+  ./Scripts/$script.sh
 done

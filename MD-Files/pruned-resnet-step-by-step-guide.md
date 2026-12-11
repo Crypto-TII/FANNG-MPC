@@ -36,6 +36,12 @@ Pruned Resnet implementation and to ensure we obtain the same results in both im
       ```
    
 3. The [Pruned Resnet pytorch implementation](../pytorch-implementations/Pruned-Resnet/) contains
+
+   The CIFAR-10 dataset is not stored in the repository. Download it first, checked against fixed checksums:
+   ```bash
+   bash pytorch-implementations/download-datasets.sh
+   ```
+
    3 different files Jupyter Notebook files,
    [Pruned_Resnet_CNN.ipynb](../pytorch-implementations/Pruned-Resnet/Pruned_Resnet_CNN.ipynb),
    [extraction_of_parameters.ipynb](../pytorch-implementations/Pruned-Resnet/inference/extraction_of_parameters.ipynb),

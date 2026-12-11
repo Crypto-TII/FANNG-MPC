@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FANNG-MPC Architecture</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { /* palette sampled from petalguard.tii.ae, 2026-12-11 */
+    --color-paper: #fafbfc; --color-paper-2: #f9f5ff; --color-ink: #233847;
+    --color-muted: #5a6a75; --color-soft: #5f6f7a; --color-rule: rgba(35,56,71,0.12);
+    --color-accent: #6400ff; --color-accent-tint: rgba(100,0,255,0.08); --color-link: #0b5ed7;
+    --font-sans: 'Geist', system-ui, sans-serif;
+    --font-title: 'Geist', system-ui, sans-serif;
+    --font-mono: 'Geist Mono', ui-monospace, Menlo, monospace;
+  }
+  body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink); padding: 3rem 1.25rem; line-height: 1.55; }
+  .container { max-width: 1080px; margin: 0 auto; }
+  .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.75rem; }
+  h1 { font-family: var(--font-title); font-weight: 300; font-size: clamp(1.75rem, 3vw + 1rem, 2.5rem); letter-spacing: -0.02em; line-height: 1.1; margin-bottom: 0.5rem; }
+  h2 { font-family: var(--font-title); font-weight: 300; font-size: 1.6rem; margin: 3rem 0 0.75rem; }
+  p, li { font-size: 0.95rem; max-width: 72ch; }
+  p + p { margin-top: 0.6rem; }
+  ul.plain { margin: 0.5rem 0 0 1.1rem; }
+  .subtitle { color: var(--color-muted); max-width: 60ch; }
+  a { color: var(--color-link); }
+  code { font-family: var(--font-mono); font-size: 0.85em; }
+  pre { background: #fff; border: 1px solid var(--color-rule); border-radius: 6px; padding: 0.9rem 1rem; overflow-x: auto; margin: 0.9rem 0; }
+  pre code { font-size: 0.78rem; line-height: 1.55; }
+  h3.sub { font-size: 0.95rem; font-weight: 600; margin: 1.4rem 0 0.5rem; }
+  nav { margin-top: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-family: var(--font-mono); font-size: 0.75rem; }
+  .diagram-container { overflow-x: auto; margin: 1.25rem 0 0.5rem; }
+  svg.fig { width: 100%; min-width: 1000px; display: block; }
+  .caption { font-size: 0.8rem; color: var(--color-muted); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+  .card { background: #fff; border: 1px solid var(--color-rule); border-radius: 6px; padding: 1rem 1.1rem; }
+  .card h3 { font-size: 0.9rem; font-weight: 600; margin-bottom: 0.4rem; }
+  .card p { font-size: 0.83rem; color: var(--color-muted); }
+  .card.warn { border-color: rgba(100,0,255,0.45); background: #fff; }
+  .table-wrap { overflow-x: auto; margin-top: 1rem; }
+  table { border-collapse: collapse; font-size: 0.85rem; min-width: 620px; width: 100%; background: #fff; border: 1px solid var(--color-rule); }
+  th, td { text-align: left; padding: 0.5rem 0.7rem; border-bottom: 1px solid var(--color-rule); vertical-align: top; }
+  th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-muted); font-weight: 500; }
+  td code { white-space: nowrap; }
+  footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--color-rule); font-size: 0.8rem; color: var(--color-muted); }
+  @media print { .diagram-container { overflow-x: visible; } svg.fig { min-width: 0; } }
+</style>
+</head>
+<body>
+<div class="container">
+
+<p class="eyebrow">FANNG-MPC · Architecture · 2026-12-11</p>
+<h1>FANNG-MPC: what it does and how the code is laid out</h1>
+<p class="subtitle">A fork of SCALE-MAMBA for private neural-network inference with active security. Preprocessed material is made ahead of time, stored, and loaded when a query arrives.</p>
+<nav>
+  <a href="#what">What it does</a><a href="#design">System design</a><a href="#pipeline">Pipeline</a>
+  <a href="#material">Preprocessed material</a><a href="#relu">ReLU</a><a href="#results">Results</a>
+  <a href="#code">Paper vs code</a><a href="#run">How to run</a><a href="#map">Code map</a>
+</nav>
+
+<h2 id="what">What it does</h2>
+<p>A client holds private data and a model owner holds a private model. The two run the inference together as MPC servers, so neither sees the other's input. Dealers make part of the preprocessed material beforehand. They are a group running MPC among themselves, so one honest dealer is enough; no single helper is trusted.</p>
+<p>FANNG keeps every SCALE-MAMBA protocol, over prime fields and over F<sub>2</sub>, all with active security:</p>
+<ul class="plain">
+  <li><b>Full threshold</b>: dishonest majority, security with abort. This is the setting the paper targets: 2 parties, 1 corruption tolerated.</li>
+  <li><b>Shamir and replicated sharing</b>: honest majority, for example 3 parties with 1 corruption.</li>
+</ul>
+<p>It still runs any MPC program; the neural-network libraries sit on top.</p>
+
+<h2 id="design">System design</h2>
+<div class="diagram-container">
+<svg class="fig" viewBox="0 0 1000 470" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="system-title system-desc">
+  <title id="system-title">FANNG-MPC system design</title>
+  <desc id="system-desc">Dealers and the preprocessing unit store material offline; for each query the evaluation engine loads it and combines the client's input with the model owner's weights.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5a6a75"/></marker>
+    <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6400ff"/></marker>
+    <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#0b5ed7"/></marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#fafbfc"/>
+
+  <!-- zones -->
+  <rect x="24" y="64" width="952" height="112" rx="8" fill="rgba(35,56,71,0.02)" stroke="rgba(35,56,71,0.10)" stroke-width="0.8"/>
+  <rect x="40" y="68" width="128" height="12" rx="2" fill="#fafbfc"/>
+  <text x="104" y="77" fill="#5f6f7a" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.14em">OFFLINE · BEFORE QUERY</text>
+  <rect x="24" y="288" width="952" height="112" rx="8" fill="rgba(35,56,71,0.02)" stroke="rgba(35,56,71,0.10)" stroke-width="0.8"/>
+  <rect x="40" y="292" width="96" height="12" rx="2" fill="#fafbfc"/>
+  <text x="88" y="301" fill="#5f6f7a" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.14em">ONLINE · PER QUERY</text>
+
+  <!-- arrows -->
+  <line x1="200" y1="128" x2="286" y2="128" stroke="#5a6a75" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <rect x="212" y="108" width="64" height="12" rx="2" fill="#fafbfc"/>
+  <text x="244" y="117" fill="#5f6f7a" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">SPDZ SHARES</text>
+
+  <line x1="448" y1="128" x2="530" y2="128" stroke="#5a6a75" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <rect x="460" y="108" width="60" height="12" rx="2" fill="#fafbfc"/>
+  <text x="490" y="117" fill="#5f6f7a" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">2PC SHARES</text>
+
+  <line x1="776" y1="128" x2="694" y2="128" stroke="#5a6a75" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <rect x="714" y="108" width="40" height="12" rx="2" fill="#fafbfc"/>
+  <text x="734" y="117" fill="#5f6f7a" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">STORE</text>
+
+  <line x1="612" y1="160" x2="612" y2="318" stroke="#6400ff" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+  <rect x="622" y="230" width="36" height="12" rx="2" fill="#fafbfc"/>
+  <text x="640" y="239" fill="#5f6f7a" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">LOAD</text>
+
+  <line x1="448" y1="340" x2="530" y2="340" stroke="#5a6a75" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <rect x="470" y="320" width="40" height="12" rx="2" fill="#fafbfc"/>
+  <text x="490" y="329" fill="#5f6f7a" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">INPUT</text>
+
+  <line x1="532" y1="364" x2="450" y2="364" stroke="#5a6a75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+  <rect x="466" y="372" width="48" height="12" rx="2" fill="#fafbfc"/>
+  <text x="490" y="381" fill="#5f6f7a" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">OUTPUT</text>
+
+  <line x1="776" y1="352" x2="694" y2="352" stroke="#5a6a75" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <rect x="710" y="332" width="48" height="12" rx="2" fill="#fafbfc"/>
+  <text x="734" y="341" fill="#5f6f7a" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">WEIGHTS</text>
+
+  <!-- nodes: row 1 -->
+  <rect x="40" y="96" width="160" height="64" rx="6" fill="#fafbfc"/>
+  <rect x="40" y="96" width="160" height="64" rx="6" fill="rgba(35,56,71,0.03)" stroke="rgba(35,56,71,0.30)" stroke-width="1"/>
+  <rect x="48" y="102" width="28" height="12" rx="2" fill="none" stroke="rgba(35,56,71,0.30)" stroke-width="0.8"/>
+  <text x="62" y="111" fill="#5a6a75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">FHE</text>
+  <text x="120" y="130" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Dealers</text>
+  <text x="120" y="146" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">BGV + ZKPoK · elsewhere</text>
+
+  <rect x="288" y="96" width="160" height="64" rx="6" fill="#fafbfc"/>
+  <rect x="288" y="96" width="160" height="64" rx="6" fill="rgba(35,56,71,0.03)" stroke="rgba(35,56,71,0.30)" stroke-width="1"/>
+  <rect x="296" y="102" width="28" height="12" rx="2" fill="none" stroke="rgba(35,56,71,0.30)" stroke-width="0.8"/>
+  <text x="310" y="111" fill="#5a6a75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
+  <text x="368" y="130" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Converter</text>
+  <text x="368" y="146" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">FANNG-MPC-Converter</text>
+
+  <rect x="532" y="96" width="160" height="64" rx="6" fill="#fafbfc"/>
+  <rect x="532" y="96" width="160" height="64" rx="6" fill="rgba(35,56,71,0.05)" stroke="#5a6a75" stroke-width="1"/>
+  <rect x="540" y="102" width="28" height="12" rx="2" fill="none" stroke="rgba(90,106,117,0.40)" stroke-width="0.8"/>
+  <text x="554" y="111" fill="#5a6a75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">DB</text>
+  <text x="612" y="130" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Storage</text>
+  <text x="612" y="146" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">file system · MySQL</text>
+
+  <rect x="776" y="96" width="160" height="64" rx="6" fill="#fafbfc"/>
+  <rect x="776" y="96" width="160" height="64" rx="6" fill="#ffffff" stroke="#233847" stroke-width="1"/>
+  <rect x="784" y="102" width="28" height="12" rx="2" fill="none" stroke="rgba(35,56,71,0.40)" stroke-width="0.8"/>
+  <text x="798" y="111" fill="#233847" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">OFF</text>
+  <text x="856" y="130" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Preprocessing</text>
+  <text x="856" y="146" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">GCs · daBits · masks</text>
+
+  <!-- nodes: row 2 -->
+  <rect x="288" y="320" width="160" height="64" rx="6" fill="#fafbfc"/>
+  <rect x="288" y="320" width="160" height="64" rx="6" fill="rgba(90,106,117,0.10)" stroke="#5f6f7a" stroke-width="1"/>
+  <rect x="296" y="326" width="28" height="12" rx="2" fill="none" stroke="rgba(95,111,122,0.40)" stroke-width="0.8"/>
+  <text x="310" y="335" fill="#5a6a75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">IN</text>
+  <text x="368" y="354" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Client</text>
+  <text x="368" y="370" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">private data</text>
+
+  <rect x="532" y="320" width="160" height="64" rx="6" fill="#fafbfc"/>
+  <rect x="532" y="320" width="160" height="64" rx="6" fill="rgba(100,0,255,0.08)" stroke="#6400ff" stroke-width="1.2"/>
+  <rect x="540" y="326" width="28" height="12" rx="2" fill="none" stroke="rgba(100,0,255,0.40)" stroke-width="0.8"/>
+  <text x="554" y="335" fill="#6400ff" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">MPC</text>
+  <text x="612" y="354" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Evaluation engine</text>
+  <text x="612" y="370" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">Player.x · client + owner</text>
+
+  <rect x="776" y="320" width="160" height="64" rx="6" fill="#fafbfc"/>
+  <rect x="776" y="320" width="160" height="64" rx="6" fill="rgba(90,106,117,0.10)" stroke="#5f6f7a" stroke-width="1"/>
+  <rect x="784" y="326" width="28" height="12" rx="2" fill="none" stroke="rgba(95,111,122,0.40)" stroke-width="0.8"/>
+  <text x="798" y="335" fill="#5a6a75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">IN</text>
+  <text x="856" y="354" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Model owner</text>
+  <text x="856" y="370" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">private weights</text>
+
+  <!-- legend -->
+  <line x1="24" y1="420" x2="976" y2="420" stroke="rgba(35,56,71,0.10)" stroke-width="0.8"/>
+  <text x="40" y="448" fill="#5a6a75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.14em">LEGEND</text>
+  <rect x="120" y="438" width="16" height="12" rx="2" fill="rgba(100,0,255,0.08)" stroke="#6400ff" stroke-width="1"/>
+  <text x="144" y="448" fill="#233847" font-size="9" font-family="'Geist', system-ui, sans-serif">Online core</text>
+  <rect x="260" y="438" width="16" height="12" rx="2" fill="#ffffff" stroke="#233847" stroke-width="1"/>
+  <text x="284" y="448" fill="#233847" font-size="9" font-family="'Geist', system-ui, sans-serif">In this repo</text>
+  <rect x="400" y="438" width="16" height="12" rx="2" fill="rgba(35,56,71,0.05)" stroke="#5a6a75" stroke-width="1"/>
+  <text x="424" y="448" fill="#233847" font-size="9" font-family="'Geist', system-ui, sans-serif">Store</text>
+  <rect x="520" y="438" width="16" height="12" rx="2" fill="rgba(35,56,71,0.03)" stroke="rgba(35,56,71,0.30)" stroke-width="1"/>
+  <text x="544" y="448" fill="#233847" font-size="9" font-family="'Geist', system-ui, sans-serif">Not in this repo</text>
+  <rect x="680" y="438" width="16" height="12" rx="2" fill="rgba(90,106,117,0.10)" stroke="#5f6f7a" stroke-width="1"/>
+  <text x="704" y="448" fill="#233847" font-size="9" font-family="'Geist', system-ui, sans-serif">Party with a private input</text>
+</svg>
+</div>
+<p class="caption">Paper §2, Fig. 2. Dealers make Beaver, matrix and convolution triples with BGV FHE and zero-knowledge proofs. The converter turns them into 2-party shares. The MPC servers make the rest themselves.</p>
+
+<div class="cards">
+  <div class="card"><h3>Dealers</h3><p>Matrix and convolution triples from 4-level BGV (log q ≈ 760, 128-bit security). Not in this repo; only matrix triples so far.</p></div>
+  <div class="card"><h3>Converter</h3><p>Re-shares the dealers' SPDZ values (x, MAC(x), Δ) to client and model owner, using a PRF to save bandwidth. Separate repo; <code>src/Converter/</code> here only stores the result.</p></div>
+  <div class="card"><h3>Preprocessing unit</h3><p>Garbled circuits made offline, truncation masks, daBits and authenticated singles, made by the MPC servers themselves.</p></div>
+  <div class="card"><h3>Storage</h3><p>A per-player config file chooses the file system or MySQL, with no recompilation (<code>StorageConfig-P*.txt</code>, <code>src/DatabaseControllers/</code>).</p></div>
+  <div class="card"><h3>Evaluation engine</h3><p>The SCALE runtime (<code>Player.x</code>) runs the online phase with the machine-learning libraries and loads stored material as it needs it.</p></div>
+</div>
+
+<h2 id="pipeline">Compile-and-run pipeline</h2>
+<div class="diagram-container">
+<svg class="fig" viewBox="0 0 1000 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="pipeline-title pipeline-desc">
+  <title id="pipeline-title">FANNG-MPC compile-and-run pipeline</title>
+  <desc id="pipeline-desc">A MAMBA program is compiled by the Python 2 compiler, assembled by the Rust scasm tool into bytecode, and run by the C++ SCALE runtime, which uses storage and TLS networking.</desc>
+  <defs>
+    <marker id="arrow-p" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5a6a75"/></marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#fafbfc"/>
+  <text x="56" y="36" fill="#5f6f7a" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.14em">COMPILE</text>
+  <line x1="56" y1="48" x2="56" y2="356" stroke="#5a6a75" stroke-width="1.2" marker-end="url(#arrow-p)"/>
+
+  <rect x="120" y="40" width="840" height="320" rx="6" fill="#ffffff" stroke="#5a6a75" stroke-width="1"/>
+  <rect x="120" y="232" width="840" height="64" fill="rgba(100,0,255,0.08)" stroke="#6400ff" stroke-width="1.2"/>
+  <line x1="120" y1="104" x2="960" y2="104" stroke="rgba(35,56,71,0.12)" stroke-width="1"/>
+  <line x1="120" y1="168" x2="960" y2="168" stroke="rgba(35,56,71,0.12)" stroke-width="1"/>
+  <line x1="120" y1="296" x2="960" y2="296" stroke="rgba(35,56,71,0.12)" stroke-width="1"/>
+
+  <g font-family="'Geist Mono', ui-monospace, Menlo, monospace" font-size="9" fill="#5f6f7a" letter-spacing="0.1em">
+    <text x="140" y="76">L1</text><text x="140" y="140">L2</text><text x="140" y="204">L3</text><text x="140" y="268" fill="#6400ff">L4</text><text x="140" y="332">L5</text>
+  </g>
+  <g font-family="'Geist', system-ui, sans-serif" font-size="14" font-weight="600" fill="#233847">
+    <text x="184" y="77">MAMBA program</text>
+    <text x="184" y="141">MAMBA compiler (Python 2)</text>
+    <text x="184" y="205">scasm assembler (Rust)</text>
+    <text x="184" y="269">SCALE runtime, Player.x (C++)</text>
+    <text x="184" y="333">Storage and network</text>
+  </g>
+  <g font-family="'Geist Mono', ui-monospace, Menlo, monospace" font-size="10" fill="#5a6a75" text-anchor="end">
+    <text x="940" y="77">Programs/&lt;name&gt;/*.mpc · Compiler/*_lib.py</text>
+    <text x="940" y="141">compile-mamba.py → .asm</text>
+    <text x="940" y="205">Assembler/ → .bc + .sch</text>
+    <text x="940" y="269">src/Processor · LSSS · Offline · OT · GC · FHE</text>
+    <text x="940" y="333">Input_Output · DatabaseControllers · System (TLS)</text>
+  </g>
+</svg>
+</div>
+<p class="caption"><code>compile.sh</code> runs L1 to L3 and then rebuilds L4 (<code>make clean; make progs</code>) every time it compiles a program. The clean-up in #7 starts on this.</p>
+
+<h2 id="material">Preprocessed material</h2>
+<p>FANNG splits each kind of material into three steps: make and store (offline), load into memory, then use. If nothing is loaded, the use instruction falls back to making the material online. Opcodes are from <code>Compiler/instructions_base.py</code>.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Material</th><th>Make and store</th><th>Load</th><th>Use</th><th>Library</th></tr></thead>
+  <tbody>
+    <tr><td>Garbled circuits</td><td><code>OGC</code></td><td><code>LOADGC</code></td><td><code>EGC</code></td><td><code>offline_gc_lib.py</code></td></tr>
+    <tr><td>Beaver triples</td><td><code>OTRIPLE</code></td><td><code>LOADTRIPLE</code></td><td><code>TRIPLE</code></td><td><code>triple_lib.py</code></td></tr>
+    <tr><td>Matrix and convolution triples</td><td>dealers</td><td><code>LOADCT</code></td><td><code>CT_DYN</code>, <code>CTRIPLE</code></td><td><code>matrix_triple_lib.py</code></td></tr>
+    <tr><td>daBits</td><td><code>ODABIT</code></td><td><code>LOADDABIT</code></td><td><code>DABIT</code></td><td><code>dabit_lib.py</code></td></tr>
+    <tr><td>Bounded random masks</td><td><code>OSRAND</code></td><td><code>LOADSRAND</code></td><td><code>SRAND</code></td><td><code>bounded_randomness_lib.py</code></td></tr>
+  </tbody>
+</table>
+</div>
+<p style="margin-top:0.75rem">Two more instructions, <code>SUMS</code> and <code>SUMC</code>, sum private and public vectors in a single instruction. They cut compile time and memory use for large matrices.</p>
+
+<h2 id="relu">ReLU with batched truncation</h2>
+<div class="diagram-container">
+<svg class="fig" viewBox="0 0 1000 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="relu-title relu-desc">
+  <title id="relu-title">ReLU combined with batched truncation</title>
+  <desc id="relu-desc">One preprocessed mask hides the value once; the opened value feeds both the comparison and the truncation, and the comparison bit then selects the truncated value.</desc>
+  <defs>
+    <marker id="arrow-r" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5a6a75"/></marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#fafbfc"/>
+
+  <line x1="176" y1="142" x2="246" y2="142" stroke="#5a6a75" stroke-width="1.2" marker-end="url(#arrow-r)"/>
+  <rect x="188" y="122" width="48" height="12" rx="2" fill="#fafbfc"/>
+  <text x="212" y="131" fill="#5f6f7a" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">MASK r</text>
+  <path d="M400,130 H424 Q432,130 432,122 V96 Q432,88 440,88 H462" fill="none" stroke="#5a6a75" stroke-width="1.2" marker-end="url(#arrow-r)"/>
+  <path d="M400,154 H424 Q432,154 432,162 V192 Q432,200 440,200 H462" fill="none" stroke="#5a6a75" stroke-width="1.2" marker-end="url(#arrow-r)"/>
+  <path d="M632,88 H668 Q676,88 676,96 V122 Q676,130 684,130 H718" fill="none" stroke="#5a6a75" stroke-width="1.2" marker-end="url(#arrow-r)"/>
+  <path d="M632,200 H668 Q676,200 676,192 V162 Q676,154 684,154 H718" fill="none" stroke="#5a6a75" stroke-width="1.2" marker-end="url(#arrow-r)"/>
+
+  <rect x="24" y="110" width="152" height="64" rx="6" fill="#fafbfc"/>
+  <rect x="24" y="110" width="152" height="64" rx="6" fill="rgba(35,56,71,0.05)" stroke="#5a6a75" stroke-width="1"/>
+  <rect x="32" y="116" width="28" height="12" rx="2" fill="none" stroke="rgba(90,106,117,0.40)" stroke-width="0.8"/>
+  <text x="46" y="125" fill="#5a6a75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">OFF</text>
+  <text x="100" y="144" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Preprocessed</text>
+  <text x="100" y="160" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">mask · aBits · daBits</text>
+
+  <rect x="248" y="110" width="152" height="64" rx="6" fill="#fafbfc"/>
+  <rect x="248" y="110" width="152" height="64" rx="6" fill="rgba(100,0,255,0.08)" stroke="#6400ff" stroke-width="1.2"/>
+  <rect x="256" y="116" width="28" height="12" rx="2" fill="none" stroke="rgba(100,0,255,0.40)" stroke-width="0.8"/>
+  <text x="270" y="125" fill="#6400ff" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">1 RND</text>
+  <text x="324" y="144" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Mask and open</text>
+  <text x="324" y="160" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">c = x + r, once</text>
+
+  <rect x="464" y="56" width="168" height="64" rx="6" fill="#fafbfc"/>
+  <rect x="464" y="56" width="168" height="64" rx="6" fill="#ffffff" stroke="#233847" stroke-width="1"/>
+  <rect x="472" y="62" width="28" height="12" rx="2" fill="none" stroke="rgba(35,56,71,0.40)" stroke-width="0.8"/>
+  <text x="486" y="71" fill="#233847" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">GC</text>
+  <text x="548" y="90" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Compare</text>
+  <text x="548" y="106" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">b = [x ≥ 0] via daBits</text>
+
+  <rect x="464" y="168" width="168" height="64" rx="6" fill="#fafbfc"/>
+  <rect x="464" y="168" width="168" height="64" rx="6" fill="#ffffff" stroke="#233847" stroke-width="1"/>
+  <rect x="472" y="174" width="28" height="12" rx="2" fill="none" stroke="rgba(35,56,71,0.40)" stroke-width="0.8"/>
+  <text x="486" y="183" fill="#233847" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">LOCAL</text>
+  <text x="548" y="202" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Truncate</text>
+  <text x="548" y="218" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">n·d bits from the same c</text>
+
+  <rect x="720" y="110" width="200" height="64" rx="6" fill="#fafbfc"/>
+  <rect x="720" y="110" width="200" height="64" rx="6" fill="#ffffff" stroke="#233847" stroke-width="1"/>
+  <rect x="728" y="116" width="28" height="12" rx="2" fill="none" stroke="rgba(35,56,71,0.40)" stroke-width="0.8"/>
+  <text x="742" y="125" fill="#233847" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">OUT</text>
+  <text x="820" y="144" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">ReLU, truncated</text>
+  <text x="820" y="160" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">b · trunc(x), one multiply</text>
+</svg>
+</div>
+<p class="caption">Paper §3.5.2, Fig. 5; <code>Compiler/relu_lib.py</code> <code>relu_trunc*</code>. Comparison and truncation sample their randomness in the same domain, so a single mask serves both. The truncations of several multiplications are batched, within the 64-bit word: mantissa + n·d ≤ 64.</p>
+<p>In the paper, a vectorised ReLU with truncation compiles to about 76 thousand instructions, against about 2.6 million for the separate SCALE-MAMBA comparison and truncation (Table 5). The default comparison mode is <code>DABITS_LTZ</code> in <code>rabbit_lib.py</code>.</p>
+
+<h2 id="results">Results reported in the paper</h2>
+<ul class="plain">
+  <li>Two parties, full threshold: LeNet on MNIST takes seconds on a local or same-datacentre network, and about 7 minutes over a WAN.</li>
+  <li>VGG16 on CIFAR-10 takes about 9 to 19 minutes on a local or same-datacentre network, and about 5 hours over a WAN.</li>
+  <li>The activations dominate. Without them, VGG16 takes about 8 minutes on every network, because the garbled circuits for ReLU are evaluated one after another. The paper names parallel evaluation as future work.</li>
+</ul>
+<p>Full tables and the setup are in <a href="../papers/2023-1918-4.pdf">the paper</a> (ePrint 2023/1918, CHES 2025), §3 and §4.</p>
+
+<h2 id="code">Paper vs code as committed</h2>
+<div class="cards">
+  <div class="card warn"><h3>Test mode is on</h3><p><code>src/config.h</code> sets every test switch to 1: zero triples, zero daBits, zero shares, and garbled circuit 0 reused (<code>Processor.cpp</code> 871–882). Builds from master are test builds, not secure ones.</p></div>
+  <div class="card"><h3>Dealers and converter</h3><p>Neither is in this repo. Dealers make matrix triples only; the MPC servers make the other material.</p></div>
+  <div class="card"><h3>x86-64 only</h3><p>AES-NI, PCLMUL, AVX, BMI2 and ADX flags, plus x86 intrinsics and inline assembly in <code>src/Tools</code>, <code>Math</code>, <code>OT</code> and <code>GC</code>. A Mac runs it through Docker.</p></div>
+  <div class="card"><h3>Older toolchain</h3><p>The compiler is Python 2, and the assembler uses Rust <code>nightly-2021-01-15</code>. <code>compile.sh</code> rebuilds the C++ runtime on every compile.</p></div>
+</div>
+
+<h2 id="run">How to run</h2>
+<p>With Docker, on an x86-64 machine with AES-NI, PCLMUL, SSE4.1, AVX, BMI2 and ADX (a Mac: <a href="../docker/MACOS.md">docker/MACOS.md</a>). Each command below was run on maia; the evidence is in <code>architecture/evidence/</code> (T1.2 to T1.6).</p>
+<pre><code># build the image (test mode)
+docker build -t fanng-mpc:testmode .
+
+# one test program on test set 1: three parties in one container
+docker run --rm -e FANNG_SET=1 fanng-mpc:testmode Scripts/test.sh test_array
+
+# two parties, one container each (set 18, full threshold)
+docker compose --profile two-party up --abort-on-container-exit --exit-code-from p0
+
+# MySQL tests (set MYSQL_ROOT_PASSWORD in .env first; no port is published)
+docker compose --profile db run --rm fanng ./Scripts/test_DB.sh
+docker compose --profile db down -v</code></pre>
+<p>Without Docker: <code>bash installation/setup-project.sh 1</code> on Ubuntu 20.04, with the same pinned versions and checksums as the image.</p>
+
+<h3 class="sub">Known limits, found while testing</h3>
+<ul class="plain">
+  <li>Of the 43 programs in <code>Scripts/test.sh</code>, 31 pass and 12 fail on master, from three compiler bugs: <code>or_op()</code> called with three arguments (<code>Compiler/AdvInteger.py:194</code>, 10 programs), <code>test_vector</code> and <code>test_count</code>.</li>
+  <li>Three unit tests do not compile: <code>Garbled_Circuit_Serializer</code> is used without its template argument (<code>Test/Test-Serialization.cpp</code>, <code>Test-GC_Storage.cpp:73</code>). <code>make test</code> hides it.</li>
+  <li><code>test_matrix_triple_lib</code> needs matrix triples in storage that no script makes; it stops with <code>Not_Enough_Matrix_Triple_Elements</code>.</li>
+  <li><code>test_relu</code> and <code>test_relu_parallel</code> draw unseeded random numbers at compile time, so their bytecode differs on every compile.</li>
+</ul>
+
+<h2 id="map">Appendix: code map</h2>
+<p>Built with graphify from the 515 source files: C++, Python, Rust and shell, by syntax only, at no model-token cost.</p>
+<ul class="plain">
+  <li>9,498 symbols, 22,353 links, 327 clusters. Cohesion is low, so the clusters follow files more than modules.</li>
+  <li>The most connected symbols: <code>Share</code>, <code>sint</code>, <code>Compiler</code>, <code>bigint</code>, <code>Processor</code>, <code>gfp</code>, <code>gf2n</code>, <code>cint</code>, <code>regint</code>.</li>
+  <li>Import cycles only in the Rust assembler: <code>compiler.rs</code> ↔ <code>errors.rs</code> ↔ <code>span.rs</code>.</li>
+</ul>
+<p><a href="graphify/graph.html">Interactive graph</a> (cluster view) · <a href="graphify/GRAPH_REPORT.md">Graph report</a></p>
+
+<footer>
+  Every claim on this page is listed with its source in <a href="FACTS.md">FACTS.md</a>. Plans: <a href="plans/PLANS.md">PLANS.md</a> · <a href="SOFTWARE-ENGINEERING.md">SOFTWARE-ENGINEERING.md</a>.
+</footer>
+</div>
+</body>
+</html>

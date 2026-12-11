@@ -34,6 +34,12 @@ These prerequisites can be installed in an Ubuntu 20.04 machine by applying the 
    ```
    
 3. The [LeNet_jupyter.ipynb](../pytorch-implementations/Lenet/LeNet_jupiter.ipynb) file contains the pytorch implementation of the LeNet neural network. 
+
+   The MNIST dataset is not stored in the repository. Download it first, checked against fixed checksums:
+   ```bash
+   bash pytorch-implementations/download-datasets.sh
+   ```
+
 You can run the cells of the Jupyter notebook one by one to generate the parameters and input and output files or 
 convert the jupyter notebook file to a python file typing this command:
 
