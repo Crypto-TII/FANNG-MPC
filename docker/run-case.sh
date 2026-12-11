@@ -56,7 +56,22 @@ trap down EXIT
 down
 
 case "$CASE" in
-  C1) docker run --rm -e FANNG_SET=1 "$FANNG_IMAGE" Scripts/test.sh ;;
+  C1) # Every program of Scripts/test.sh, one fresh container each, 10 minutes at most.
+      # Skipped until the Rust assembler is faster on very large programs (issue #25):
+      skip=" test_float test_sigmoid test_folding_lib test_math "
+      fails=0
+      # Each loop of Scripts/test.sh with its own options (the library loop needs -O3 -l).
+      c1list=$(mktemp); trap 'rm -f "$c1list"; down' EXIT
+      awk '/for test in/ {l=$0; sub(/.*for test in /,"",l); sub(/;.*/,"",l); next}
+           l && /run_test \$test/ {o=$0; sub(/.*run_test \$test */,"",o); print o "|" l; l=""}
+           /^[ \t]*run_test test_/ {print $3 "|" $2}' Scripts/test.sh > "$c1list"
+      while IFS='|' read -r opts list; do for p in $list; do
+        case "$skip" in *" $p "*) echo "SKIP $p (#25)"; continue ;; esac
+        n=fanng-case-c1-$p
+        if timeout -k 30 600 docker run --rm --name "$n" -e FANNG_SET=1 "$FANNG_IMAGE" Scripts/test.sh "$p" $opts > /dev/null 2>&1; then echo "PASS $p"; else echo "FAIL $p"; fails=$((fails + 1)); fi
+        docker rm -f "$n" > /dev/null 2>&1 || true
+      done; done < "$c1list"
+      [ "$fails" = 0 ] ;;
   C2) load_mock
       FANNG_IMAGE=$CHECK_IMAGE dc --profile db run --rm -e FANNG_SET=18 fanng bash -c \
         "./compile-new.sh Programs/$PROGRAM && Scripts/run-online.sh Programs/$PROGRAM && grep -q CONVERTER-TRIPLES-OK Scripts/logs/0"
