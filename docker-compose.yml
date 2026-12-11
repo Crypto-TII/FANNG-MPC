@@ -41,13 +41,13 @@ services:
     <<: *fanng
     profiles: [two-party]
     hostname: p0
-    environment: {FANNG_SET: '18', FANNG_HOSTS: 'p0 p1', FANNG_PROGRAM: '${FANNG_PROGRAM:-test_array}'}
-    command: ['bash', '-c', './compile-new.sh Programs/$$FANNG_PROGRAM && ./Player.x 0 -f 1 Programs/$$FANNG_PROGRAM && PYTHONPATH=. python2 Scripts/test-result.py $$FANNG_PROGRAM']
+    environment: {FANNG_SET: '18', FANNG_HOSTS: 'p0 p1', FANNG_PROGRAM: '${FANNG_PROGRAM:-test_array}', FANNG_STORAGE: '${FANNG_STORAGE:-}', MYSQL_ROOT_PASSWORD: '${MYSQL_ROOT_PASSWORD:-}', FANNG_NO_RESULT_CHECK: '${FANNG_NO_RESULT_CHECK:-}'}
+    command: ['bash', '-c', './compile-new.sh Programs/$$FANNG_PROGRAM && ./Player.x 0 -f 1 Programs/$$FANNG_PROGRAM && { [ -n "$$FANNG_NO_RESULT_CHECK" ] || PYTHONPATH=. python2 Scripts/test-result.py $$FANNG_PROGRAM; }']
   p1:
     <<: *fanng
     profiles: [two-party]
     hostname: p1
-    environment: {FANNG_SET: '18', FANNG_HOSTS: 'p0 p1', FANNG_PROGRAM: '${FANNG_PROGRAM:-test_array}'}
+    environment: {FANNG_SET: '18', FANNG_HOSTS: 'p0 p1', FANNG_PROGRAM: '${FANNG_PROGRAM:-test_array}', FANNG_STORAGE: '${FANNG_STORAGE:-}', MYSQL_ROOT_PASSWORD: '${MYSQL_ROOT_PASSWORD:-}'}
     command: ['bash', '-c', './compile-new.sh Programs/$$FANNG_PROGRAM && ./Player.x 1 -f 1 Programs/$$FANNG_PROGRAM']
 
 networks:
