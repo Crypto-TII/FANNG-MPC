@@ -1,0 +1,78 @@
+# Builds the Docker images and runs the test cases of docker/run-case.sh on free GitHub runners.
+# Pull requests: a short set. Weekly and on demand: the full one-container cases.
+# The converter image (docker/converter.Dockerfile) and the MySQL suite (C6) are too long for these runners.
+name: tests
+
+on:
+  pull_request:
+  schedule:
+    - cron: '17 3 * * 1'  # Mondays 03:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    env:
+      FANNG_IMAGE: fanng-mpc:testmode
+      FANNG_CHECK_IMAGE: fanng-mpc:check
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: CPU flags the binaries need
+        run: for f in aes pclmulqdq sse4_1 avx bmi2 adx; do grep -qw "$f" /proc/cpuinfo || { echo "missing $f"; exit 1; }; done
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the test-mode image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: fanng-mpc:testmode
+          cache-from: type=gha,scope=testmode
+          cache-to: type=gha,mode=max,scope=testmode
+
+      - name: Build the check image (two test switches off)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: fanng-mpc:check
+          build-args: EXTRA_FLAGS=-Dreturn_share_zero=0 -Dignore_share_db_count=0
+          cache-from: type=gha,scope=check
+          cache-to: type=gha,mode=max,scope=check
+
+      - name: MySQL password for this run only
+        run: echo "MYSQL_ROOT_PASSWORD=$(openssl rand -hex 16)" > .env
+
+      - name: Short one-container set (set 1)
+        if: github.event_name == 'pull_request'
+        run: |
+          for p in test_array test_branch test_function test_sfix; do
+            docker run --rm -e FANNG_SET=1 "$FANNG_IMAGE" Scripts/test.sh "$p"
+          done
+
+      - name: C3 two containers
+        run: docker/run-case.sh C3
+
+      - name: C4 two containers, mock converter
+        run: docker/run-case.sh C4
+
+      - name: C4 with a wrong triple must fail
+        run: '! docker/run-case.sh C4 --corrupt'
+
+      - name: C1 one container, all programs (set 1)
+        if: github.event_name != 'pull_request'
+        run: docker/run-case.sh C1
+
+      - name: C2 one container, mock converter (set 18)
+        if: github.event_name != 'pull_request'
+        run: docker/run-case.sh C2
