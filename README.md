@@ -38,6 +38,14 @@ If you would like to contribute, which you are welcome to do so, please follow t
 * Be sure all tests available pass. They run in the same way they used to in ```SCALE-MAMBA```.
 * Submit a PR, stating a Description, and what tests are concerned.
 
+How we organise the work (drawn on the [architecture page](architecture/index.html#sdlc)):
+
+* Work is planned as GitHub issues: a parent issue per goal, split into sub-issues, each labelled with a priority, `P1` to `P3`.
+* Each parent issue has one branch, named as in git flow: `feature/<issue>-<short-name>`, cut from `develop`. Each sub-issue is one commit holding the code, its test and its docs.
+* Issue, commit and pull-request titles follow [Conventional Commits](https://www.conventionalcommits.org/), and a commit ends with its issue: `fix(compiler): restore the third argument of or_op (#12)`.
+* Bug fixes for the current release are the exception: their branch, `hotfix/<issue>-<short-name>`, is cut from `master`, returns to it by pull request, and `master` is then merged into `develop`.
+* A parent issue reaches `develop` through a pull request. A release squashes `develop` into `master`, is tagged and is listed in [CHANGES.md](CHANGES.md).
+
 ### Report Issues
 We appreciate your inputs. If you have find some issues and wish to report them, please don't forget the following:
 
