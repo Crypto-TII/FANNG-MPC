@@ -41,10 +41,10 @@ Goal: build and run FANNG-MPC (compile a program, run the players, optional MySQ
 | maia snapshot | A record of maia's state before any change: CPU flags, Docker version, containers, images, volumes, networks, build engines, home folder. A clean-up script that removes only `fanng-claude-*`. | The snapshot is recorded, and maia shows avx, bmi2, adx, aes and pclmulqdq. | done ([evidence](evidence/10-maia-snapshot.md)) |
 | Image | `Dockerfile` (Ubuntu 20.04, MPIR 3.0.0, OpenSSL 1.1.1g, Crypto++ 8.2.0, Catch2 2.13.10, Python 2.7 + numpy, Rust from `rust-toolchain`), `docker/entrypoint.sh` (CPU check, test-mode banner, `FANNG_SET`), `.dockerignore`. Source unchanged. | The image `fanng-claude:testmode` builds on maia with every download checked by checksum, and `docker run … Player.x` prints its usage. | done ([evidence](evidence/7-docker-image.md)) |
 | Baseline | What passes on unmodified master today: test set 1 with `test_all`, and the unit tests `Test-Serialization`, `Test-Choicebits`, `Test-GC_Storage` (expected to fail without MySQL). | The baseline record lists each test with pass/fail and the raw log. | done ([evidence](evidence/7-baseline.md): 31 pass, 12 fail on compiler bugs already on master) |
-| MySQL | A compose profile `db`: MySQL 8.4 LTS pinned by digest, internal network only (no published port), a `StorageConfig` for MySQL, `database/` schemas loaded at start. | `Test-GC_Storage` and `Scripts/test_DB.sh` pass in containers. | doing: compose profile committed (01d6edc); the long MySQL run is on maia |
+| [#8](https://github.com/Crypto-TII/FANNG-MPC/issues/8) MySQL | A compose profile `db`: MySQL 8.4 LTS pinned by digest, internal network only (no published port), a `StorageConfig` for MySQL, `database/` schemas loaded at start. | `Test-GC_Storage` and `Scripts/test_DB.sh` pass in containers. | doing: compose profile committed (01d6edc); the long MySQL run is on maia |
 | Two parties, two containers | A compose profile with one container per player; `NetworkData.txt` written per run with the service names; test certificates only. | A 2-party run of `test_all` across two containers gives the same result as #7. | done ([evidence](evidence/7-two-parties.md), 563b5c4, 1766014) |
 | README | A "Run with Docker" section: build, run a test set, run two parties, the test-mode warning. | The commands in the README are the ones that passed in #7. | done ([evidence](evidence/7-readme-docker.md), 06b32d2) |
-| Leave maia as found | Clean-up script run; before and after records compared. | The after record matches the snapshot (except a timestamp). | todo |
+| [#10](https://github.com/Crypto-TII/FANNG-MPC/issues/10) Leave maia as found | Clean-up script run; before and after records compared. | The after record matches the snapshot (except a timestamp). | todo |
 
 ## Code clean-up
 
@@ -86,7 +86,7 @@ Goal: run FANNG-MPC on a Mac through Docker Desktop. No native port.
 
 | Sub-issue | Delivers | Done when | Status |
 |---|---|---|---|
-| Mac guide | `docker/MACOS.md`: Docker Desktop settings (Rosetta), `--platform linux/amd64`, the entrypoint's CPU check, and what to do if AVX, BMI2 or ADX is missing under emulation. | It is run once on a Mac and the result (pass, or the missing flag) is written into the guide. | written (85ef533); waits for a run on a Mac |
+| [#9](https://github.com/Crypto-TII/FANNG-MPC/issues/9) Mac guide | `docker/MACOS.md`: Docker Desktop settings (Rosetta), `--platform linux/amd64`, the entrypoint's CPU check, and what to do if AVX, BMI2 or ADX is missing under emulation. | It is run once on a Mac and the result (pass, or the missing flag) is written into the guide. | written (85ef533); waits for a run on a Mac |
 
 ## Order
 
