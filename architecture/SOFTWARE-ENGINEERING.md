@@ -8,7 +8,13 @@ This document is the work list. Each section is one parent issue. Each sub-issue
 
 ## How we work
 
-- **One sub-issue, one commit.** The commit message starts with the sub-issue id (for example `#7`).
+- **One sub-issue, one commit; one branch per parent issue.** Each parent issue has a local branch `feature/<issue>-<short-name>`, cut from `feature/7-docker-architecture-cleanup-macos`. Each sub-issue is one commit on it, and the commit message starts with the sub-issue id (for example `#7`).
+- **Stabilization per parent issue.** When all of a parent issue's sub-issues are done and their checks pass, the parent issue is stabilised:
+  - re-run every "Done when" on the final state;
+  - write the parent issue report;
+  - review the change.
+
+  Then `feature/7-docker-architecture-cleanup-macos` is fast-forwarded to the parent issue branch, locally. No tags, no push, no remote merge.
 - **Done means a check that can fail.** Every sub-issue has a "Done when" that is a command and its output, kept in `architecture/evidence/<sub-issue>.md`: the raw output first, then a short note.
 - **Testing happens only on maia** (`maia.crypto.tii.ae`), always in Docker, and maia is left as found.
   - Everything created there is named `fanng-claude-*`: one folder `~/fanng-claude-tmp`, a dedicated build engine, its images, containers, volumes and networks.
@@ -65,12 +71,12 @@ Goal: one human-readable page that explains what FANNG-MPC does and how the code
 
 | Sub-issue | Delivers | Done when | Status |
 |---|---|---|---|
-| Fact sheet | `architecture/FACTS.md`: every claim the page makes, each tied to the paper section or the file and line it comes from; instructions checked against `Compiler/instructions.py` and `src/Processor/Instruction.cpp`. | Every page claim has a source line in the fact sheet. | todo |
-| Diagrams | Four figures: system design (who does what, offline vs online), compile-and-run pipeline (folders), preprocessed material (store → load → consume), ReLU with batched truncation. | `self_check.py` and `verify_geometry.py` pass for each figure, and a rendered PNG was looked at. | todo |
-| Page | `architecture/index.html`: the parts listed in PLANS.md Plan 3, including "paper vs code as committed", results summarised with a link to the paper, and the graphify appendix. | Opens with no script errors, no dead links, no sideways scroll at 390 px, light mode; screenshot reviewed. | todo |
+| Fact sheet | `architecture/FACTS.md`: every claim the page makes, each tied to the paper section or the file and line it comes from; instructions checked against `Compiler/instructions.py` and `src/Processor/Instruction.cpp`. | Every page claim has a source line in the fact sheet. | done ([FACTS.md](FACTS.md), 12e28d3) |
+| Diagrams | Three figures: system design (who does what, offline vs online), compile-and-run pipeline (folders), ReLU with batched truncation. Preprocessed material (store → load → use) is a table instead, since a table says the same. | `self_check.py` and `verify_geometry.py` pass for each figure, and each figure was looked at rendered. | done ([evidence](evidence/7-architecture-page.md), 78e64f0) |
+| Page | `architecture/index.html`: the parts listed in PLANS.md Plan 3, including "paper vs code as committed", results summarised with a link to the paper, and the graphify appendix. | Opens with no script errors, no dead links, no sideways scroll at 390 px, light mode; screenshot reviewed. | done ([evidence](evidence/7-architecture-page.md), 78e64f0) |
 | Keep it current | The page's "How to run" and "Known limits" follow the Docker and clean-up work. | Updated after the README section and after the clean-up. | todo |
 
-Style: the diagram-design default editorial look (no other style was set).
+Style: the PetalGuard palette (petalguard.tii.ae: navy ink, violet accent, Geist), on this page only.
 
 ## macOS (Docker on Mac)
 
