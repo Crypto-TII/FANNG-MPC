@@ -23,6 +23,8 @@
   p, li { font-size: 0.95rem; max-width: 72ch; }
   p + p { margin-top: 0.6rem; }
   ul.plain { margin: 0.5rem 0 0 1.1rem; }
+  ol.steps { margin: 0.75rem 0 0 1.2rem; }
+  ol.steps li { margin-bottom: 0.4rem; }
   .subtitle { color: var(--color-muted); max-width: 60ch; }
   a { color: var(--color-link); }
   code { font-family: var(--font-mono); font-size: 0.85em; }
@@ -56,7 +58,7 @@
 <nav>
   <a href="#what">What it does</a><a href="#design">System design</a><a href="#pipeline">Pipeline</a>
   <a href="#material">Preprocessed material</a><a href="#relu">ReLU</a><a href="#results">Results</a>
-  <a href="#code">Paper vs code</a><a href="#run">How to run</a><a href="#map">Code map</a>
+  <a href="#code">Paper vs code</a><a href="#run">How to run</a><a href="#sdlc">How we develop</a><a href="#map">Code map</a>
 </nav>
 
 <h2 id="what">What it does</h2>
@@ -322,7 +324,7 @@
 </div>
 
 <h2 id="run">How to run</h2>
-<p>With Docker, on an x86-64 machine with AES-NI, PCLMUL, SSE4.1, AVX, BMI2 and ADX (a Mac: <a href="../docker/MACOS.md">docker/MACOS.md</a>). Each command below was run on maia; the evidence is in <code>architecture/evidence/</code> (T1.2 to T1.6).</p>
+<p>With Docker, on an x86-64 machine with AES-NI, PCLMUL, SSE4.1, AVX, BMI2 and ADX (a Mac: <a href="../docker/MACOS.md">docker/MACOS.md</a>). Each command below was run on an x86-64 Linux server with these flags.</p>
 <pre><code># build the image (test mode)
 docker build -t fanng-mpc:testmode .
 
@@ -345,6 +347,72 @@ docker compose --profile db down -v</code></pre>
   <li><code>test_relu</code> and <code>test_relu_parallel</code> draw unseeded random numbers at compile time, so their bytecode differs on every compile.</li>
 </ul>
 
+<h2 id="sdlc">How we develop on GitHub</h2>
+<p>Work is planned as GitHub issues and sub-issues, built on branches, and reaches users through pull requests and tagged releases. <code>master</code> holds releases only; <code>develop</code> collects finished work.</p>
+<div class="diagram-container">
+<svg class="fig" viewBox="0 0 1000 470" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="sdlc-title sdlc-desc">
+  <title id="sdlc-title">FANNG-MPC branches, pull requests and releases</title>
+  <desc id="sdlc-desc">A hotfix branch starts from master and returns to it by pull request; feature branches start from develop and return to it; master is merged back into develop; a release squashes develop into master and is tagged.</desc>
+  <rect width="100%" height="100%" fill="#fafbfc"/>
+  <g font-family="'Geist Mono', ui-monospace, Menlo, monospace" font-size="9" fill="#5a6a75">
+    <text x="24" y="103">master</text>
+    <text x="24" y="199">hotfix/11-compiler-fixes</text>
+    <text x="24" y="295">develop</text>
+    <text x="24" y="391">feature/17-converter</text>
+  </g>
+  <g fill="none" stroke="#5a6a75" stroke-width="1.5">
+    <path d="M220,100 H850"/>
+    <path d="M400,196 H490"/>
+    <path d="M310,292 H760"/>
+    <path d="M400,388 H490"/>
+    <path d="M220,100 V284 Q220,292 228,292 H310"/>
+    <path d="M310,100 V188 Q310,196 318,196 H400"/>
+    <path d="M310,292 V380 Q310,388 318,388 H400"/>
+    <path d="M490,196 H572 Q580,196 580,188 V100"/>
+    <path d="M490,388 H662 Q670,388 670,380 V292"/>
+    <path d="M580,100 H752 Q760,100 760,108 V292"/>
+    <path d="M760,292 H842 Q850,292 850,284 V100" stroke="#6400ff"/>
+  </g>
+  <g font-family="'Geist Mono', ui-monospace, Menlo, monospace" font-size="8" letter-spacing="0.1em" fill="#5f6f7a">
+    <rect x="586" y="142" width="74" height="14" fill="#fafbfc"/><text x="590" y="152">PR → MASTER</text>
+    <rect x="676" y="334" width="82" height="14" fill="#fafbfc"/><text x="680" y="344">PR → DEVELOP</text>
+    <rect x="766" y="190" width="70" height="14" fill="#fafbfc"/><text x="770" y="200">MERGE BACK</text>
+    <rect x="856" y="240" width="108" height="14" fill="#fafbfc"/><text x="860" y="250" fill="#6400ff">RELEASE · SQUASH</text>
+  </g>
+  <g fill="#5a6a75">
+    <circle cx="220" cy="100" r="6"/><circle cx="310" cy="100" r="6"/>
+    <circle cx="310" cy="292" r="6"/>
+    <circle cx="400" cy="196" r="6"/><circle cx="490" cy="196" r="6"/>
+    <circle cx="400" cy="388" r="6"/><circle cx="490" cy="388" r="6"/>
+    <circle cx="670" cy="292" r="6"/><circle cx="760" cy="292" r="6"/>
+    <circle cx="580" cy="100" r="6" fill="#6400ff"/><circle cx="850" cy="100" r="6" fill="#6400ff"/>
+  </g>
+  <g fill="none" stroke-width="1.2">
+    <circle cx="580" cy="100" r="10" stroke="#6400ff"/><circle cx="850" cy="100" r="10" stroke="#6400ff"/>
+    <circle cx="670" cy="292" r="10" stroke="#5a6a75"/><circle cx="760" cy="292" r="10" stroke="#5a6a75"/>
+  </g>
+  <g font-family="'Geist Mono', ui-monospace, Menlo, monospace" font-size="8" text-anchor="middle" fill="#233847">
+    <rect x="196" y="60" width="48" height="16" rx="2" fill="#fff" stroke="rgba(35,56,71,0.3)"/><text x="220" y="71">v0.2.0</text>
+    <rect x="556" y="60" width="48" height="16" rx="2" fill="#fff" stroke="#6400ff"/><text x="580" y="71">v0.2.1</text>
+    <rect x="826" y="60" width="48" height="16" rx="2" fill="#fff" stroke="#6400ff"/><text x="850" y="71">v0.3.0</text>
+  </g>
+  <line x1="24" y1="428" x2="976" y2="428" stroke="rgba(35,56,71,0.12)"/>
+  <g font-family="'Geist', system-ui, sans-serif" font-size="10" fill="#5a6a75">
+    <circle cx="32" cy="448" r="5" fill="#5a6a75"/><text x="44" y="452">Commit: one per sub-issue</text>
+    <circle cx="232" cy="448" r="5" fill="#5a6a75"/><circle cx="232" cy="448" r="9" fill="none" stroke="#5a6a75" stroke-width="1.2"/><text x="248" y="452">Merge: one pull request</text>
+    <circle cx="440" cy="448" r="5" fill="#6400ff"/><text x="452" y="452">Release on master, tagged</text>
+    <rect x="636" y="440" width="40" height="16" rx="2" fill="#fff" stroke="rgba(35,56,71,0.3)"/><text x="684" y="452">Tag; versions and branches are examples</text>
+  </g>
+</svg>
+</div>
+<ol class="steps">
+  <li><b>Plan.</b> Each goal is a GitHub parent issue; its pieces of work are sub-issues, labelled by priority (<code>P1</code>–<code>P3</code>). Issue titles follow <a href="https://www.conventionalcommits.org/">Conventional Commits</a>: <code>type(area): what</code>.</li>
+  <li><b>Build.</b> A parent issue gets one branch, <code>feature/&lt;issue&gt;-&lt;short-name&gt;</code>, cut from <code>develop</code>, named as in git flow. Each sub-issue is one commit holding the code, its test and its docs, with a message such as <code>fix(compiler): … (#12)</code>.</li>
+  <li><b>Stabilise.</b> When its sub-issues are done, every check runs again and the docs are reviewed against what the code does.</li>
+  <li><b>Merge.</b> A pull request brings the branch into <code>develop</code> as a merge commit, so each sub-issue's commit stays visible. A hotfix branch, <code>hotfix/&lt;issue&gt;-&lt;short-name&gt;</code>, is the exception: it starts from <code>master</code> and returns to it, and <code>master</code> is then merged back into <code>develop</code>.</li>
+  <li><b>Release.</b> <code>develop</code> is squashed into <code>master</code> as one commit, tagged, and <code>master</code> is merged back into <code>develop</code>, as after v0.2.1 in the diagram. <a href="../CHANGES.md">CHANGES.md</a> lists what each release brings.</li>
+</ol>
+
 <h2 id="map">Appendix: code map</h2>
 <p>Built with graphify from the 515 source files: C++, Python, Rust and shell, by syntax only, at no model-token cost.</p>
 <ul class="plain">
@@ -355,7 +423,7 @@ docker compose --profile db down -v</code></pre>
 <p><a href="graphify/graph.html">Interactive graph</a> (cluster view) · <a href="graphify/GRAPH_REPORT.md">Graph report</a></p>
 
 <footer>
-  Every claim on this page is listed with its source in <a href="FACTS.md">FACTS.md</a>. Plans: <a href="plans/PLANS.md">PLANS.md</a> · <a href="SOFTWARE-ENGINEERING.md">SOFTWARE-ENGINEERING.md</a>.
+  Every claim on this page is listed with its source in <a href="FACTS.md">FACTS.md</a>.
 </footer>
 </div>
 </body>

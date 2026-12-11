@@ -2,7 +2,7 @@
 
 Started 2026-12-11
 Branch `feature/7-docker-architecture-cleanup-macos` (local).
-Source of the decisions: `architecture/plans/PLANS.md` (reviewed by a skeptic pass; decisions at the end).
+Source of the decisions: `architecture/claude/plans/PLANS.md` (reviewed by a skeptic pass; decisions at the end).
 
 This document is the work list. Each section is one parent issue. Each sub-issue says what it delivers, how we know it is done, and its status. The work follows it in order; each status and evidence link is updated as it goes.
 
@@ -15,7 +15,7 @@ This document is the work list. Each section is one parent issue. Each sub-issue
   - review the change.
 
   Then `feature/7-docker-architecture-cleanup-macos` is fast-forwarded to the parent issue branch, locally. No tags, no push, no remote merge.
-- **Done means a check that can fail.** Every sub-issue has a "Done when" that is a command and its output, kept in `architecture/evidence/<sub-issue>.md`: the raw output first, then a short note.
+- **Done means a check that can fail.** Every sub-issue has a "Done when" that is a command and its output, kept in `architecture/claude/evidence/<sub-issue>.md`: the raw output first, then a short note.
 - **Testing happens only on maia** (`maia.crypto.tii.ae`), always in Docker, and maia is left as found.
   - Everything created there is named `fanng-claude-*`: one folder `~/fanng-claude-tmp`, a dedicated build engine, its images, containers, volumes and networks.
   - Before the first run, maia's state is recorded; after the last, everything created is removed and the two records are compared.
@@ -38,13 +38,13 @@ Goal: build and run FANNG-MPC (compile a program, run the players, optional MySQ
 
 | Sub-issue | Delivers | Done when | Status |
 |---|---|---|---|
-| maia snapshot | A record of maia's state before any change: CPU flags, Docker version, containers, images, volumes, networks, build engines, home folder. A clean-up script that removes only `fanng-claude-*`. | `architecture/evidence/T1.1-maia-before.txt` exists, and maia shows avx, bmi2, adx, aes and pclmulqdq. | done ([evidence](evidence/10-maia-snapshot.md)) |
+| maia snapshot | A record of maia's state before any change: CPU flags, Docker version, containers, images, volumes, networks, build engines, home folder. A clean-up script that removes only `fanng-claude-*`. | The snapshot is recorded, and maia shows avx, bmi2, adx, aes and pclmulqdq. | done ([evidence](evidence/10-maia-snapshot.md)) |
 | Image | `Dockerfile` (Ubuntu 20.04, MPIR 3.0.0, OpenSSL 1.1.1g, Crypto++ 8.2.0, Catch2 2.13.10, Python 2.7 + numpy, Rust from `rust-toolchain`), `docker/entrypoint.sh` (CPU check, test-mode banner, `FANNG_SET`), `.dockerignore`. Source unchanged. | The image `fanng-claude:testmode` builds on maia with every download checked by checksum, and `docker run … Player.x` prints its usage. | done ([evidence](evidence/7-docker-image.md)) |
-| Baseline | What passes on unmodified master today: test set 1 with `test_all`, and the unit tests `Test-Serialization`, `Test-Choicebits`, `Test-GC_Storage` (expected to fail without MySQL). | `architecture/evidence/T1.3-baseline.md` lists each test with pass/fail and the raw log. | done ([evidence](evidence/7-baseline.md): 31 pass, 12 fail on compiler bugs already on master) |
-| MySQL | A compose profile `db`: MySQL 8.4 LTS pinned by digest, internal network only (no published port), a `StorageConfig` for MySQL, `database/` schemas loaded at start. | `Test-GC_Storage` and `Scripts/test_DB.sh` pass in containers. | doing |
-| Two parties, two containers | A compose profile with one container per player; `NetworkData.txt` written per run with the service names; test certificates only. | A 2-party run of `test_all` across two containers gives the same result as #7. | todo |
-| README | A "Run with Docker" section: build, run a test set, run two parties, the test-mode warning. | The commands in the README are the ones that passed in #7. | todo |
-| Leave maia as found | Clean-up script run; before and after records compared. | `architecture/evidence/T1.7-maia-after.txt` matches #7 (except a timestamp). | todo |
+| Baseline | What passes on unmodified master today: test set 1 with `test_all`, and the unit tests `Test-Serialization`, `Test-Choicebits`, `Test-GC_Storage` (expected to fail without MySQL). | The baseline record lists each test with pass/fail and the raw log. | done ([evidence](evidence/7-baseline.md): 31 pass, 12 fail on compiler bugs already on master) |
+| MySQL | A compose profile `db`: MySQL 8.4 LTS pinned by digest, internal network only (no published port), a `StorageConfig` for MySQL, `database/` schemas loaded at start. | `Test-GC_Storage` and `Scripts/test_DB.sh` pass in containers. | doing: compose profile committed (01d6edc); the long MySQL run is on maia |
+| Two parties, two containers | A compose profile with one container per player; `NetworkData.txt` written per run with the service names; test certificates only. | A 2-party run of `test_all` across two containers gives the same result as #7. | done ([evidence](evidence/7-two-parties.md), 563b5c4, 1766014) |
+| README | A "Run with Docker" section: build, run a test set, run two parties, the test-mode warning. | The commands in the README are the ones that passed in #7. | done ([evidence](evidence/7-readme-docker.md), 06b32d2) |
+| Leave maia as found | Clean-up script run; before and after records compared. | The after record matches the snapshot (except a timestamp). | todo |
 
 ## Code clean-up
 
@@ -76,7 +76,7 @@ Goal: one human-readable page that explains what FANNG-MPC does and how the code
 | Fact sheet | `architecture/FACTS.md`: every claim the page makes, each tied to the paper section or the file and line it comes from; instructions checked against `Compiler/instructions.py` and `src/Processor/Instruction.cpp`. | Every page claim has a source line in the fact sheet. | done ([FACTS.md](FACTS.md), 12e28d3) |
 | Diagrams | Three figures: system design (who does what, offline vs online), compile-and-run pipeline (folders), ReLU with batched truncation. Preprocessed material (store → load → use) is a table instead, since a table says the same. | `self_check.py` and `verify_geometry.py` pass for each figure, and each figure was looked at rendered. | done ([evidence](evidence/7-architecture-page.md), 80bfad7) |
 | Page | `architecture/index.html`: the parts listed in PLANS.md Plan 3, including "paper vs code as committed", results summarised with a link to the paper, and the graphify appendix. | Opens with no script errors, no dead links, no sideways scroll at 390 px, light mode; screenshot reviewed. | done ([evidence](evidence/7-architecture-page.md), 80bfad7) |
-| Keep it current | The page's "How to run" and "Known limits" follow the Docker and clean-up work. | Updated after the README section and after the clean-up. | todo |
+| Keep it current | The page's "How to run" and "Known limits" follow the Docker and clean-up work. | Updated after the README section and after the clean-up. | done ([evidence](evidence/7-how-to-run.md), 325e7bc) |
 
 Style: the PetalGuard palette (petalguard.tii.ae: navy ink, violet accent, Geist), on this page only.
 
@@ -86,7 +86,7 @@ Goal: run FANNG-MPC on a Mac through Docker Desktop. No native port.
 
 | Sub-issue | Delivers | Done when | Status |
 |---|---|---|---|
-| Mac guide | `docker/MACOS.md`: Docker Desktop settings (Rosetta), `--platform linux/amd64`, the entrypoint's CPU check, and what to do if AVX, BMI2 or ADX is missing under emulation. | It is run once on a Mac and the result (pass, or the missing flag) is written into the guide. | todo |
+| Mac guide | `docker/MACOS.md`: Docker Desktop settings (Rosetta), `--platform linux/amd64`, the entrypoint's CPU check, and what to do if AVX, BMI2 or ADX is missing under emulation. | It is run once on a Mac and the result (pass, or the missing flag) is written into the guide. | written (85ef533); waits for a run on a Mac |
 
 ## Order
 
@@ -100,3 +100,7 @@ Goal: run FANNG-MPC on a Mac through Docker Desktop. No native port.
 Fact sheet, diagrams and page run first, while maia is blocked.
 
 At the end of each parent issue: a short report (evidence first), then a review before anything is pushed.
+
+## Plan 2 (2026-12-11)
+
+Parent issues #11 to #22 and their sub-issues are in [plans/PLAN-2.md](plans/PLAN-2.md). Branch rules changed with it: parent issues are cut from `develop` (bug fixes from `master`), and commits follow Conventional Commits with the issue number at the end.
