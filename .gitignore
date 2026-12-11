@@ -151,3 +151,7 @@ Programs/*/*.asm
 # Local tool output
 graphify-out/
 
+
+# Datasets: fetched by pytorch-implementations/download-datasets.sh
+pytorch-implementations/Lenet/mnist_data/
+pytorch-implementations/Pruned-Resnet/Pruned_Resnet_CNN/data/
