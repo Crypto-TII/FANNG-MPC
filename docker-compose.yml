@@ -1,5 +1,6 @@
 # FANNG-MPC with Docker. Test mode and test certificates only: never use with real data (see README, "Run with Docker").
 #   MySQL tests:     docker compose --profile db run --rm fanng ./Scripts/test_DB.sh
+#   two parties:     docker compose --profile two-party up --abort-on-container-exit --exit-code-from p0
 # Nothing is published on the host: the containers talk on the internal network "fanng" only.
 # MYSQL_ROOT_PASSWORD comes from .env (copy .env.sample).
 
@@ -33,6 +34,20 @@ services:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-}
     depends_on:
       db: {condition: service_healthy}
+
+  # Set 18: two parties, full threshold (the paper's setting). Each player compiles the same program, then runs it.
+  p0:
+    <<: *fanng
+    profiles: [two-party]
+    hostname: p0
+    environment: {FANNG_SET: '18', FANNG_HOSTS: 'p0 p1', FANNG_PROGRAM: '${FANNG_PROGRAM:-test_array}'}
+    command: ['bash', '-c', './compile-new.sh Programs/$$FANNG_PROGRAM && ./Player.x 0 -f 1 Programs/$$FANNG_PROGRAM && PYTHONPATH=. python2 Scripts/test-result.py $$FANNG_PROGRAM']
+  p1:
+    <<: *fanng
+    profiles: [two-party]
+    hostname: p1
+    environment: {FANNG_SET: '18', FANNG_HOSTS: 'p0 p1', FANNG_PROGRAM: '${FANNG_PROGRAM:-test_array}'}
+    command: ['bash', '-c', './compile-new.sh Programs/$$FANNG_PROGRAM && ./Player.x 1 -f 1 Programs/$$FANNG_PROGRAM']
 
 networks:
   fanng:

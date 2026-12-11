@@ -27,4 +27,10 @@ if [ "${FANNG_STORAGE:-}" = mysql ]; then
   done
 fi
 
+# FANNG_HOSTS="p0 p1 ...": player i is reached at the i-th name instead of 127.0.0.1 (one container per player).
+if [ -n "${FANNG_HOSTS:-}" ]; then
+  awk -v h="$FANNG_HOSTS" 'BEGIN { split(h, H, " ") } NF == 4 && ($1 + 1) in H { $2 = H[$1 + 1] } { print }' \
+    Data/NetworkData.txt > Data/NetworkData.tmp && mv Data/NetworkData.tmp Data/NetworkData.txt
+fi
+
 exec "$@"
