@@ -89,6 +89,32 @@ We support DB's now. Hence, we have added a **new configuration file** to the Da
 
 Learn more about storage config files [here](MD-Files/storage-config-file.md). 
 
+### Run with Docker
+The tested way to build and run FANNG-MPC. It needs Docker and an x86-64 CPU with AES-NI, PCLMULQDQ, SSE4.1, AVX, BMI2 and ADX; the image checks them when it starts. On a Mac, see [docker/MACOS.md](docker/MACOS.md).
+
+> **Test mode.** The image is built with the test switches of `src/config.h` on (zero triples, daBits and shares; reused garbled circuits) and uses the test certificates of `Auto-Test-Data`, whose CA key is in this repository. It is not secure: never use it with real data. It says so every time it starts.
+
+Build the image:
+```bash
+docker build -t fanng-mpc:testmode .
+```
+
+Run one test program on test set 1 (three parties, one container). `FANNG_SET=<n>` loads `Auto-Test-Data/<n>`:
+```bash
+docker run --rm -e FANNG_SET=1 fanng-mpc:testmode Scripts/test.sh test_array
+```
+
+Two parties, one container each (test set 18, full threshold, the paper's setting). `FANNG_PROGRAM=<name>` picks another program in `Programs/`:
+```bash
+docker compose --profile two-party up --abort-on-container-exit --exit-code-from p0
+```
+
+With MySQL (copy `.env.sample` to `.env` and set `MYSQL_ROOT_PASSWORD` first). No port is published: the database is reachable only from the containers:
+```bash
+docker compose --profile db run --rm fanng ./Scripts/test_DB.sh
+docker compose --profile db down -v
+```
+
 ### Setting up your own MySQL
 We use `MySql` as the default DB Engine. Our architecture is flexible enough to allow you incorporate different engines. They are used by the Input/Output database system and the Offline Garbling feature. At the moment however we only support `MySql`. 
 
