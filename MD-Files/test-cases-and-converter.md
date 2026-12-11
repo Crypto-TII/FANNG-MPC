@@ -1,0 +1,83 @@
+# Test Cases and the Converter
+
+FANNG-MPC is tested in Docker. This page lists the test cases, how to run each one with a single command, and how the [FANNG-MPC-Converter](https://github.com/Crypto-TII/FANNG-MPC-Converter) fits in. For the basic image, see [Run with Docker](../README.md#run-with-docker); on a Mac, see [macos-docker.md](macos-docker.md).
+
+## The test cases
+
+Run them from the repository root. Each prints `CASE <name> PASSED` and exits with 0 when it passes.
+
+| Case | What it runs | Command |
+|---|---|---|
+| C1 | One container, test set 1 (3 parties, Shamir): every program of `Scripts/test.sh`, each in a fresh container, 10 minutes at most | `docker/run-case.sh C1` |
+| C2 | One container, test set 18 (2 parties): matrix triples from the mock converter | `docker/run-case.sh C2` |
+| C3 | Two containers, one per player, test set 18: `test_array` | `docker/run-case.sh C3` |
+| C4 | Two containers, test set 18: matrix triples from the mock converter | `docker/run-case.sh C4` |
+| C5 | Two containers, test set 18: matrix triples from the real converter, fed by mock dealers | `docker/run-case.sh C5` |
+| C6 | One container and MySQL: `Scripts/test_DB.sh` | `docker/run-case.sh C6` |
+
+C2, C4, C5 and C6 use MySQL: copy `.env.sample` to `.env` and set `MYSQL_ROOT_PASSWORD` first. C2, C4 and C5 also need the check image (below), and C5 the converter image.
+
+The GitHub Actions workflow ([tests.yml](../.github/workflows/tests.yml)) runs C3, C4 and C4 `--corrupt` on every pull request, and C1 and C2 weekly and on demand. C5, C6 and the converter's own tests run only by hand.
+
+C1 skips `test_float`, `test_sigmoid`, `test_folding_lib` and `test_math`: the assembler takes too long on them ([#25](https://github.com/Crypto-TII/FANNG-MPC/issues/25)). In C6, `test_bounded_randomness_lib` ran for more than 3 hours in our test ([#26](https://github.com/Crypto-TII/FANNG-MPC/issues/26)).
+
+C2 to C5 compile with `compile-new.sh`, which uses the Rust assembler `scasm`.
+
+### The check image
+
+The default image returns zero shares and never deletes what it reads from the database (test switches in `src/config.h`). To check real matrix triples, build a second image with those two switches off:
+
+```bash
+docker build --build-arg EXTRA_FLAGS="-Dreturn_share_zero=0 -Dignore_share_db_count=0" -t fanng-mpc:check .
+```
+
+`run-case.sh` uses `fanng-mpc:testmode` and `fanng-mpc:check`; set `FANNG_IMAGE` and `FANNG_CHECK_IMAGE` to use other tags.
+
+## Matrix triples and the converter
+
+Convolutions use matrix triples (A, B, C), where C is the convolution of A and B, as defined in [matrix_lib.py](../Compiler/matrix_lib.py). The runtime reads them from the `share` table of its MySQL database, one row per value and player, with its MAC share (see [matrix-triple-loading.md](matrix-triple-loading.md)).
+
+In production the triples come from dealers. The converter turns the dealers' shares into shares for the two parties of the online phase. It lives in its own repository and is not part of this one:
+
+* **Pinned by tag, not a submodule.** `docker/converter.Dockerfile` clones the converter at a release tag (`CONVERTER_TAG`, today `FAANG-MPC-CONVERTER_v0.1.0`) and the vcpkg commit it was written against. Change the tag to move to a new release.
+* **Built only when asked.** The FANNG-MPC image does not need it. Building it takes about 20 minutes on a 32-core machine; the image is about 3.6 GB.
+
+```bash
+docker build -f docker/converter.Dockerfile -t fanng-converter:v0.1.0 docker
+```
+
+The converter's own tests run in the image; the commands below are the ones we used. Its REST tests need IPv6 inside the container, which Docker turns off by default, and its MySQL tests need a MySQL server with an empty root password, for example:
+
+```bash
+docker run -d --name converter-db --sysctl net.ipv6.conf.all.disable_ipv6=0 -e MYSQL_ALLOW_EMPTY_PASSWORD=yes mysql:8.4
+docker run --rm --network container:converter-db fanng-converter:v0.1.0 bash -c \
+  'cp ../unittest/3p_test/config.yaml config/ && cd build && ./tests && ./tests_mysql'
+docker rm -f converter-db
+```
+
+### The mock converter
+
+`Scripts/mock-converter.py` stands in for the converter in tests. It writes valid matrix triples for the two triple types of [offline_triple_lib.py](../Compiler/offline_triple_lib.py) (777777 and 777778) into the `share` table, with MAC shares under the MAC key of the test set. It prints SQL:
+
+```bash
+python3 Scripts/mock-converter.py --set Auto-Test-Data/18 --count 6 > triples.sql
+```
+
+`Programs/test_converter_triples` opens the triples, checks that C is the convolution of A and B for every triple, and stops with an error after the first triple type that has a wrong value. `--corrupt` makes the first triple of each type wrong, to check that the test fails:
+
+```bash
+docker/run-case.sh C2 --corrupt   # must fail
+```
+
+The mock uses the test set's MAC key: it is for tests only.
+
+### The real converter (C5)
+
+`docker/run-case.sh C5` runs the converter between mock dealers and the two players. `Scripts/mock-dealers.py` runs inside the converter image, next to a MySQL server of its own with no network:
+
+1. It makes valid matrix triples, as the mock converter does, and splits each value and its MAC over the converter's three test dealers. The dealers' MAC key shares add up to the key of test set 18, so the players use that set's key files unchanged.
+2. It starts the converter's super dealer, dealers, model owner and client.
+3. It checks that the client's and the model owner's shares give back the dealers' values, their MACs and the key.
+4. It writes the client's shares as player 0 and the model owner's as player 1 to a SQL file. `run-case.sh` loads that file into the `share` table of FANNG's MySQL.
+
+The two players then run `Programs/test_converter_triples`, as in C4. Build the converter image first (above), tagged `fanng-converter:v0.1.0`, or set `CONVERTER_IMAGE`. The case takes about 6 minutes on a 32-core machine, and `docker/run-case.sh C5 --corrupt` must fail. The run pulls `mysql:8.4` (pinned by digest) for the converter's database, and the players' log goes to `${TMPDIR:-/tmp}/fanng-C5.log`. The converter's MySQL has an empty root password: it is for tests only.

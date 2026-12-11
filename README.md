@@ -6,7 +6,7 @@
 * Technology Innovation Institute Abu Dhabi*                  : TII 
 * Framework for Artificial Neural Networks and General - MPC* : FANNG-MPC.  
 
-We focus on the usability/deployability aspects of legacy **SCALE-MAMBA**. The new additions target Mamba rather than the rust compiler. We dedicate time to implement missing functionality and new libraries to manage ML related operations.
+We focus on the usability/deployability aspects of legacy **SCALE-MAMBA**. The new additions target Mamba rather than the rust compiler: `compile.sh` runs the Mamba compiler, then the `scasm` assembler from **SCALE-MAMBA**, which we do not develop further. We dedicate time to implement missing functionality and new libraries to manage ML related operations.
 
 Remember, **this is a completely independent** fork from version 1.13, If you want to revise the original documentation of ```SCALE-MAMBA```, you can do so [here](https://nigelsmart.github.io/SCALE/Documentation.pdf).
 
@@ -98,7 +98,7 @@ We support DB's now. Hence, we have added a **new configuration file** to the Da
 Learn more about storage config files [here](MD-Files/storage-config-file.md). 
 
 ### Run with Docker
-The tested way to build and run FANNG-MPC. It needs Docker and an x86-64 CPU with AES-NI, PCLMULQDQ, SSE4.1, AVX, BMI2 and ADX; the image checks them when it starts. On a Mac, see [docker/MACOS.md](docker/MACOS.md).
+The tested way to build and run FANNG-MPC. It needs Docker and an x86-64 CPU with AES-NI, PCLMULQDQ, SSE4.1, AVX, BMI2 and ADX; the image checks them when it starts. On a Mac, see [macos-docker.md](MD-Files/macos-docker.md). For the test cases and the converter, see [test-cases-and-converter.md](MD-Files/test-cases-and-converter.md).
 
 > **Test mode.** The image is built with the test switches of `src/config.h` on (zero triples, daBits and shares; reused garbled circuits) and uses the test certificates of `Auto-Test-Data`, whose CA key is in this repository. It is not secure: never use it with real data. It says so every time it starts.
 
