@@ -77,3 +77,10 @@ Out of scope: protocol changes, the converter repo, and the Python 2 → 3 port 
 4. **Python 2 → 3 port:** in scope? It blocks native macOS.
 5. **Deletions:** delete `src/CMakeLists.txt` and the Cargo `src` crate, and moving the datasets out?
 6. **Page style (diagram-design):** default editorial skin, or the TII branding?
+
+## Decisions (2026-12-11)
+
+1. Test-mode defaults kept; image tagged `-testmode` with a banner. Secure defaults are a later, separate change.
+2. Base image Ubuntu 20.04 + OpenSSL 1.1.1g first; 22.04/24.04 + OpenSSL 3 as a second step against the baseline.
+3. macOS: M-a only (Docker on Mac, run once on a Mac). No native port, so Python 2 → 3 stays out of scope.
+4. Deletions: `src/CMakeLists.txt`, the Cargo `src` crate (USE_RUST path), and moving the `pytorch-implementations` datasets out behind a download script. Each is still proved against the baseline.
