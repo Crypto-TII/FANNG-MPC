@@ -48,7 +48,6 @@ Thumbs.db
 *.mov
 *.wmv
 
-=======
 # Offline data, runtime logs #
 ##############################
 logs/*
@@ -80,13 +79,6 @@ tags
 ###############
 .vscode/**
 
-# Temporary files #
-###################
-*.bak
-*.orig
-*.rej
-*.tmp
-callgrind.out.*
 
 # Compiled source #
 ###################
@@ -144,6 +136,18 @@ Programs/*/*.bc
 # Binary files #
 ######################
 *.asm
+!Assembler/tests/**/*.asm
 PlayerBinary.x
 SetupBinary.x
+Test/*.x
+
+# Public-input file the compiler writes next to each program (named after it, no extension)
+Programs/*/*
+!Programs/*/*.*
+Programs/*/*.bc
+Programs/*/*.sch
+Programs/*/*.asm
+
+# Local tool output
+graphify-out/
 
