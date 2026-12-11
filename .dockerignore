@@ -1,0 +1,15 @@
+.git
+pytorch-implementations
+papers
+architecture
+MD-Files
+RustDocumentation
+target
+**/*.o
+**/*.x
+**/*.a
+Scripts/logs
+CONFIG.mine
+graphify-out
+!Player.x
+!Setup.x

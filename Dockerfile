@@ -1,0 +1,81 @@
+# FANNG-MPC build and run image (linux/amd64, Ubuntu 20.04 for parity with the README).
+# TEST MODE: src/config.h on master returns zero triples/daBits/shares and reuses
+# garbled circuits. Images built from it are tagged -testmode; never use them with real data.
+FROM ubuntu:20.04
+
+ARG DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      build-essential m4 yasm cmake curl unzip ca-certificates git pkg-config procps \
+      libboost-dev libmysqlcppconn-dev libcereal-dev python2 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Python 2.7 for the MAMBA compiler; pip 20.3.4 and numpy 1.16.6 are the last for 2.7.
+# shortcut: get-pip.py is not checksum-pinned, pin it when the image is published.
+RUN curl -fsSL https://bootstrap.pypa.io/pip/2.7/get-pip.py -o /tmp/get-pip.py \
+    && python2 /tmp/get-pip.py "pip==20.3.4" && rm /tmp/get-pip.py \
+    && python2 -m pip install --no-cache-dir numpy==1.16.6
+
+WORKDIR /tmp/deps
+
+# MPIR 3.0.0 (the URL carries its sha512, checked below).
+ARG MPIR_SHA512=c735105db8b86db739fd915bf16064e6bc82d0565ad8858059e4e93f62c9d72d9a1c02a5ca9859b184346a8dc64fa714d4d61404cff1e405dc548cbd54d0a88e
+RUN curl -fsSLO "https://src.fedoraproject.org/lookaside/extras/mpir/mpir-3.0.0.tar.bz2/sha512/${MPIR_SHA512}/mpir-3.0.0.tar.bz2" \
+    && echo "${MPIR_SHA512}  mpir-3.0.0.tar.bz2" | sha512sum -c - \
+    && tar xf mpir-3.0.0.tar.bz2 && cd mpir-3.0.0 \
+    && ./configure --enable-cxx --prefix=/opt/mpir && make -j"$(nproc)" && make check && make install \
+    && cd .. && rm -rf mpir-3.0.0*
+
+# OpenSSL 1.1.1g, as the install scripts use (EOL; a later step moves to OpenSSL 3).
+ARG OPENSSL_SHA256=ddb04774f1e32f0c49751e21b67216ac87852ceb056b75209af2443400636d46
+RUN curl -fsSLO https://www.openssl.org/source/old/1.1.1/openssl-1.1.1g.tar.gz \
+    && echo "${OPENSSL_SHA256}  openssl-1.1.1g.tar.gz" | sha256sum -c - \
+    && tar xf openssl-1.1.1g.tar.gz && cd openssl-1.1.1g \
+    && ./config --prefix=/opt/openssl --openssldir=/opt/openssl shared && make -j"$(nproc)" && make install_sw \
+    && cd .. && rm -rf openssl-1.1.1g*
+
+# Crypto++ 8.2.0 and Catch2 v2.13.10, sha256 pinned (same value fetched from two networks, 2026-12-11).
+ARG CRYPTOPP_SHA256=03f0e2242e11b9d19b28d0ec5a3fa8ed5cc7b27640e6bed365744f593e858058
+ARG CATCH2_SHA256=d54a712b7b1d7708bc7a819a8e6e47b2fde9536f487b89ccbca295072a7d9943
+RUN curl -fsSLO https://github.com/weidai11/cryptopp/releases/download/CRYPTOPP_8_2_0/cryptopp820.zip \
+    && sha256sum cryptopp820.zip && echo "${CRYPTOPP_SHA256}  cryptopp820.zip" | sha256sum -c - \
+    && unzip -q cryptopp820.zip -d cryptopp820 && cd cryptopp820 \
+    && make -j"$(nproc)" static dynamic && make install PREFIX=/opt/cryptopp \
+    && cd .. && rm -rf cryptopp820*
+RUN curl -fsSL -o catch2.tar.gz https://github.com/catchorg/Catch2/archive/refs/tags/v2.13.10.tar.gz \
+    && sha256sum catch2.tar.gz && echo "${CATCH2_SHA256}  catch2.tar.gz" | sha256sum -c - \
+    && tar xf catch2.tar.gz && cd Catch2-2.13.10 \
+    && cmake -Bbuild -H. -DBUILD_TESTING=OFF && cmake --build build --target install \
+    && cd .. && rm -rf catch2.tar.gz Catch2-2.13.10
+
+# Same paths as installation/export-variables.txt.
+ENV PATH=/opt/openssl/bin:$PATH \
+    C_INCLUDE_PATH=/opt/openssl/include:/opt/mpir/include \
+    CPLUS_INCLUDE_PATH=/opt/openssl/include:/opt/mpir/include:/opt/cryptopp/include \
+    LIBRARY_PATH=/opt/openssl/lib:/opt/mpir/lib:/opt/cryptopp/lib \
+    LD_LIBRARY_PATH=/opt/openssl/lib:/opt/mpir/lib:/opt/cryptopp/lib
+
+# Non-root user; the scripts write Data/, Scripts/logs and src/config.h, so it owns the tree.
+RUN useradd -m -u 10001 fanng && install -d -o fanng /opt/fanng
+USER fanng
+ENV CARGO_HOME=/home/fanng/.cargo RUSTUP_HOME=/home/fanng/.rustup
+ENV PATH=/home/fanng/.cargo/bin:$PATH
+
+# rustup-init checked against its published sha256; the toolchain comes from rust-toolchain.
+ARG RUSTUP_VERSION=1.27.1
+RUN cd /tmp && curl -fsSLO "https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/x86_64-unknown-linux-gnu/rustup-init" \
+    && curl -fsSL "https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/x86_64-unknown-linux-gnu/rustup-init.sha256" \
+       | sed 's|\*\?[^ ]*rustup-init$|rustup-init|' | sha256sum -c - \
+    && chmod +x rustup-init && ./rustup-init -y --no-modify-path --profile minimal --default-toolchain none \
+    && rm rustup-init
+
+WORKDIR /opt/fanng
+COPY --chown=fanng . .
+
+RUN cp CONFIG CONFIG.mine \
+    && sed -i 's|^ROOT = .*|ROOT = /opt/fanng|; s|^OSSL = .*|OSSL = /opt/openssl|' CONFIG.mine \
+    && cargo build --release --locked -p scasm --bin scasm --bin scale_repo_helper \
+    && make progs -j"$(nproc)" \
+    && make test
+
+ENTRYPOINT ["docker/entrypoint.sh"]
+CMD ["bash"]
