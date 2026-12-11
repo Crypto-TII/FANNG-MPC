@@ -35,14 +35,22 @@ __NOTE:__ Please take into consideration that those instructions are only presen
 
 ---
 
+## Docker (recommended)
+
+The tested way to build and run FANNG-MPC is the Docker image; see "Run with Docker" in the [README](../README.md). It needs an x86-64 machine with AES-NI, AVX, BMI2 and ADX (on a Mac, see [docker/MACOS.md](../docker/MACOS.md)).
+
 ## Quick Installation Script
 
-To simplify the setup process, a script is provided to automatically install dependencies and configure the project.
+To simplify the setup process, a script is provided to automatically install dependencies and configure the project. It installs the same versions as the Docker image, into `/opt`, and checks every download against a fixed checksum.
 
 1. Navigate to the root folder of the repository.
-2. Run the setup script:
+2. Run the setup script (optionally with the protocol variant, 1 to 27):
    ```bash
-   source installation/setup-project.sh
+   bash installation/setup-project.sh 1
+   ```
+3. The script does not edit `~/.bashrc`. In every new shell, load the library paths first:
+   ```bash
+   source installation/export-variables.txt
    ```
 
 The script consists of five stages, and upon successful execution, you will see the message:  
