@@ -324,7 +324,7 @@
 </div>
 
 <h2 id="run">How to run</h2>
-<p>With Docker, on an x86-64 machine with AES-NI, PCLMUL, SSE4.1, AVX, BMI2 and ADX (a Mac: <a href="../docker/MACOS.md">docker/MACOS.md</a>). Each command below was run on an x86-64 Linux server with these flags.</p>
+<p>With Docker, on an x86-64 machine with AES-NI, PCLMUL, SSE4.1, AVX, BMI2 and ADX (a Mac: <a href="../MD-Files/macos-docker.md">MD-Files/macos-docker.md</a>). Each command below was run on an x86-64 Linux server with these flags.</p>
 <pre><code># build the image (test mode)
 docker build -t fanng-mpc:testmode .
 
@@ -343,7 +343,8 @@ docker compose --profile db down -v</code></pre>
 <ul class="plain">
   <li>Of the 43 programs in <code>Scripts/test.sh</code>, 31 pass and 12 fail on master, from three compiler bugs: <code>or_op()</code> called with three arguments (<code>Compiler/AdvInteger.py:194</code>, 10 programs), <code>test_vector</code> and <code>test_count</code>.</li>
   <li>Three unit tests do not compile: <code>Garbled_Circuit_Serializer</code> is used without its template argument (<code>Test/Test-Serialization.cpp</code>, <code>Test-GC_Storage.cpp:73</code>). <code>make test</code> hides it.</li>
-  <li><code>test_matrix_triple_lib</code> needs matrix triples in storage that no script makes; it stops with <code>Not_Enough_Matrix_Triple_Elements</code>.</li>
+  <li><code>test_matrix_triple_lib</code> needs matrix triples in storage; without them it stops with <code>Not_Enough_Matrix_Triple_Elements</code>. Cases C2 and C4 check matrix triples from a mock converter, and C5 from the real converter, with <code>test_converter_triples</code> (<a href="../MD-Files/test-cases-and-converter.md">test cases</a>).</li>
+  <li><code>test_float</code>, <code>test_sigmoid</code>, <code>test_folding_lib</code> and <code>test_math</code> take more than 10 minutes in the <code>scasm</code> assembler (issue #25).</li>
   <li><code>test_relu</code> and <code>test_relu_parallel</code> draw unseeded random numbers at compile time, so their bytecode differs on every compile.</li>
 </ul>
 

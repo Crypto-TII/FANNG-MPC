@@ -6,7 +6,10 @@ This file lists what each release brings to users. From 0.2.1 on, each release i
 
 - Docker image for x86-64 (Ubuntu 20.04, pinned toolchains) that builds the whole stack in test mode, with a CPU-flag check at start-up.
 - Docker Compose profiles: MySQL 8.4 for the storage tests, and two parties in two containers.
-- Guide for macOS (Docker Desktop with Rosetta), with a one-minute CPU-flag check.
+- Guide for macOS (Docker Desktop with Rosetta), with a one-minute CPU-flag check, in `MD-Files/macos-docker.md`.
+- Test cases C1–C6, each one command (`docker/run-case.sh`), with a mock converter that writes matrix triples and a program that checks them; C5 runs the real converter, fed by mock dealers.
+- Image for the FANNG-MPC-Converter, pinned by release tag and built only when asked.
+- GitHub Actions: on pull requests a short set plus C3 and C4; C1 and C2 weekly.
 - One install script for a native Ubuntu 20.04 set-up, with the same pinned versions and checksums as the image.
 - Datasets are downloaded by a script with checksums instead of being kept in the repository.
 - Architecture page: system design, compile-and-run pipeline, ReLU with batched truncation, how to run, known limits and how we develop.
