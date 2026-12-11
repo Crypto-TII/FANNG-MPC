@@ -24,7 +24,8 @@ RUN git clone https://github.com/microsoft/vcpkg.git /opt/vcpkg \
 # Python for the converter's scripts, pinned (last versions for Python 3.8).
 # shortcut: versions are pinned, not hashes; add --require-hashes when the image is published.
 RUN python3 -m pip install --no-cache-dir \
-      numpy==1.24.4 grpcio==1.62.2 grpcio-tools==1.62.2 mysql-connector-python==8.0.33 requests==2.32.3
+      numpy==1.24.4 grpcio==1.62.2 grpcio-tools==1.62.2 mysql-connector-python==8.0.33 requests==2.32.3 \
+      PyYAML==6.0.1 psycopg2-binary==2.9.9
 
 # The converter itself, by release tag; the commit is printed so the build log records it.
 ARG CONVERTER_TAG=FAANG-MPC-CONVERTER_v0.1.0
