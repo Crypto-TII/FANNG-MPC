@@ -84,3 +84,10 @@ Out of scope: protocol changes, the converter repo, and the Python 2 → 3 port 
 2. Base image Ubuntu 20.04 + OpenSSL 1.1.1g first; 22.04/24.04 + OpenSSL 3 as a second step against the baseline.
 3. macOS: M-a only (Docker on Mac, run once on a Mac). No native port, so Python 2 → 3 stays out of scope.
 4. Deletions: `src/CMakeLists.txt`, the Cargo `src` crate (USE_RUST path), and moving the `pytorch-implementations` datasets out behind a download script. Each is still proved against the baseline.
+
+## Further decisions (2026-12-11)
+
+1. #10: remove only what this work made on maia (fanng-claude images, builder and its volume, its containers and networks, `~/fanng-claude-tmp` with `rm -r`), then compare with the #7 snapshot.
+2. #8: pull `mysql:8.4` on maia, internal network, no published port; removed in #10.
+3. Fast-forward `feature/7-docker-architecture-cleanup-macos` to each parent issue branch once its checks pass, before the review. Local only.
+4. #7: the datasets are public (MNIST, CIFAR-10), so the download script fetches them from their official sources with pinned checksums; no hosting choice is needed.
