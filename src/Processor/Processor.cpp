@@ -108,7 +108,7 @@ void Processor<SRegint, SBit>::POpen_Stop(const vector<int> &reg, int size, Play
     increment_counters(reg.size() * size);
 }
 
-unsigned int calculate_Number_Of_Batches(int size, int batch_size)
+unsigned int calculate_Number_Of_Batches(unsigned long size, unsigned long batch_size)
 {
     unsigned int number_of_batches = size / batch_size;
     if (size % batch_size != 0)
@@ -167,7 +167,7 @@ void Processor<SRegint, SBit>::POpen_Start_Batched(const vector<int> &reg, int s
     PO.resize(sz * size);
 
     // divide in batches
-    unsigned long number_of_batches = calculate_Number_Of_Batches(size, open_values_workaround_batch_size);
+    unsigned long number_of_batches = calculate_Number_Of_Batches(size * sz, open_values_workaround_batch_size);
 
     bool are_there_enough_connections =
         number_of_batches < maximum_number_of_ssl_connections - number_of_original_connections;
@@ -216,7 +216,7 @@ void Processor<SRegint, SBit>::POpen_Stop_Batched(const vector<int> &reg, int si
     PO.resize(sz * size);
 
     // divide in batches
-    unsigned long number_of_batches = calculate_Number_Of_Batches(size, open_values_workaround_batch_size);
+    unsigned long number_of_batches = calculate_Number_Of_Batches(size * sz, open_values_workaround_batch_size);
     vector<vector<gfp>> batched_PO(number_of_batches);
     vector<vector<Share>> batched_Sh_PO(number_of_batches);
 
@@ -400,7 +400,8 @@ void Processor<SRegint, SBit>::execute(const Program<SRegint, SBit> &prog, int a
              */
             machine.get_IO().trigger(machine.schedule);
             printf("Restarting...\n");
-            for (unsigned int connection = 0; connection < maximum_number_of_ssl_connections; connection++)
+            // connections 3 and up are checked as soon as each batch is opened; OP2 has only 3
+            for (unsigned int connection = 0; connection < number_of_original_connections; connection++)
             {
                 RunOpenCheck(P, machine.get_IO().Get_Check(), connection);
             }

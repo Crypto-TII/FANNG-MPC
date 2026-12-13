@@ -2278,9 +2278,10 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
         }
         else if (opcode == STARTOPEN || opcode == STOPOPEN)
         {
-            if (opcode == STARTOPEN && size < open_values_workaround_batch_size)
+            // batch on the total number of values over all registers
+            if (opcode == STARTOPEN && size * start.size() < open_values_workaround_batch_size)
                 Proc.POpen_Start(start, size, P);
-            else if (opcode == STOPOPEN && size < open_values_workaround_batch_size)
+            else if (opcode == STOPOPEN && size * start.size() < open_values_workaround_batch_size)
                 Proc.POpen_Stop(start, size, P);
             // bug workaround to solve problem opening huge vectors (CEP-786)
             else if (opcode == STARTOPEN)
