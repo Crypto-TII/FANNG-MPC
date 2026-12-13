@@ -26,5 +26,7 @@ MAX_GFP = 3
 FLAGS = -DMAX_MOD_SZ=$(MAX_MOD) -DMAX_GFP_SZ=$(MAX_GFP)
 
 OPT = -O3 
+# CPU flags for src/ and Test/; uncomment to change (default: x86-64 with AES-NI, PCLMUL, AVX, BMI2, ADX)
+#ARCH = -mtune=native -maes -mpclmul -msse4.1 -mavx -mbmi2 -madx -march=core2
 
 LDFLAGS = 
