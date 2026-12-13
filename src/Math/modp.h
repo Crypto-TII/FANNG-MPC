@@ -135,6 +135,12 @@ public:
   unsigned int input(const uint8_t *buff, const Zp_Data &ZpD)
   {
     memcpy((char *) x, buff, ZpD.t * sizeof(mp_limb_t));
+    // Values can come from a peer: an unreduced value would pass the MAC
+    // check and break later comparisons on raw limbs
+    if (mpn_cmp(x, ZpD.prA, ZpD.t) >= 0)
+      {
+        throw bad_value();
+      }
     return ZpD.t * sizeof(mp_limb_t);
   }
 
@@ -148,6 +154,10 @@ public:
   }
   unsigned int input(const string &s, unsigned long pos, const Zp_Data &ZpD)
   {
+    if (pos + ZpD.t * sizeof(mp_limb_t) > s.size())
+      {
+        throw invalid_length();
+      }
     return input((uint8_t *) s.c_str() + pos, ZpD);
   }
 

@@ -141,6 +141,11 @@ void Receiver_COT::next_iteration(Player &P,
   BitMatrix xMatrix(sz_aB);
   unsigned int len;
   const uint8_t *P_buff= P.receive_from_player(pair, len, connection);
+  // Length from a peer: input() reads 16*size() bytes
+  if (len != 16 * (unsigned int) xMatrix.size())
+    {
+      throw OT_error();
+    }
   xMatrix.input((char *) P_buff);
 
   // Zero row of xMatrix if b=0
@@ -266,6 +271,10 @@ void Receiver_COT::next_checked_iteration(Player &P,
   // Get xc and tc from the Sender
   unsigned int len;
   const uint8_t *P_buff= P.receive_from_player(pair, len, connection);
+  if (len < 2 * sizeof(gf2n))
+    {
+      throw OT_error();
+    }
   xc.input(P_buff);
   tc.input(P_buff + sizeof(gf2n));
 

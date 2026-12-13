@@ -195,6 +195,10 @@ void SmallPrimeDABitGenerator<SBit>::provide_random_inputs(vector<vector<Share>>
           // Receive via Channel 2
           unsigned int len;
           const uint8_t *P_buff= P.receive_from_player(player, len, 2, false);
+          if (len != (*this).num_dabits * (1 + gfp::size()))
+            {
+              throw invalid_length();
+            }
           unsigned int pos= 0;
           for (size_t i= 0; i < (*this).num_dabits; i++)
             {
@@ -407,6 +411,10 @@ void LargePrimeDABitGenerator<SBit>::run(daBitVector<SBit> &dabs, Player &P)
             {
               unsigned int len;
               const uint8_t *P_buff= P.receive_from_player(j, len, 2);
+              if (len != (*this).num_dabits * gfp::size())
+                {
+                  throw invalid_length();
+                }
               pos= 0;
               for (unsigned int i= 0; i < (*this).num_dabits; i++)
                 {

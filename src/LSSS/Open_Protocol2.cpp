@@ -428,6 +428,11 @@ void Open_Protocol2::Open_Bits_To(vector<word> &values, unsigned int j, const ve
               string ss;
               unsigned int len;
               const uint8_t *P_buff= P.receive_from_player(i, len, 2);
+              // Length from a peer: one byte and one gf2n per bit
+              if (len != v.size() * (1 + gf2n::size()))
+                {
+                  throw OT_error();
+                }
               unsigned int pos= 0;
               for (unsigned int t= 0; t < v.size(); t++)
                 {

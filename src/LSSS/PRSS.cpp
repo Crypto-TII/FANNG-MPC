@@ -365,6 +365,10 @@ void PRSS::batch_production(Player &P)
           string ss;
           unsigned int len;
           const uint8_t *P_sbuff= P.receive_from_player(j, len, 0);
+          if (len != batch.size() * gfp::size())
+            {
+              throw invalid_length();
+            }
           unsigned int pos= 0;
           for (unsigned int i= 0; i < batch.size(); i++)
             {

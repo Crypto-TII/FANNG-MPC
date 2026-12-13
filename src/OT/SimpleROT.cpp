@@ -35,6 +35,10 @@ void SimpleOT_Receiver::init(const string &input, int choicebit)
   b= choicebit;
 
   int len= crs.EncodedPointSize();
+  if (input.size() < (size_t) len)
+    {
+      throw OT_error();
+    }
   const unsigned char *data= (const unsigned char *) input.c_str();
   crs.DecodePoint(S, data, len);
 
@@ -88,6 +92,10 @@ void SimpleOT_Sender::message(const string &input, unsigned int domain)
 
   CryptoPP::ECPPoint R, V0, V1, Tm;
   int len= crs.EncodedPointSize();
+  if (input.size() < (size_t) len)
+    {
+      throw OT_error();
+    }
   const unsigned char *odata= (const unsigned char *) input.c_str();
   crs.DecodePoint(R, odata, len);
 
