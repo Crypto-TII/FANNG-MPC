@@ -333,19 +333,18 @@ void Processor<SRegint, SBit>::execute(const Program<SRegint, SBit> &prog, int a
   reg_maxp= prog.num_reg(MODP);
 
   // Resizing register sizes externally
-  if (ignore_memory_sizes) {
-    if (reg_maxb > REG_MAXB_SIZE) {
-        reg_maxb = REG_MAXB_SIZE;
-    }
-    if (reg_maxc > REG_MAXC_SIZE) {
-        reg_maxc = REG_MAXC_SIZE;
-    }
-    if (reg_maxi > REG_MAXI_SIZE) {
-        reg_maxi = REG_MAXI_SIZE;
-    }
-    if (reg_maxp > REG_MAXP_SIZE) {
-        reg_maxp = REG_MAXP_SIZE;
-    }
+  // compile.sh -F sets caps. A cap below what this tape uses would make the
+  // register files too small (writes past their end), so stop instead.
+  if (ignore_memory_sizes)
+  {
+      if (reg_maxb > REG_MAXB_SIZE || reg_maxc > REG_MAXC_SIZE || reg_maxi > REG_MAXI_SIZE ||
+          reg_maxp > REG_MAXP_SIZE)
+      {
+          throw runtime_error("register caps from compile.sh -F are smaller than this tape needs (bits " +
+                              to_string(reg_maxb) + ", clear " + to_string(reg_maxc) + ", int " +
+                              to_string(reg_maxi) + ", secret " + to_string(reg_maxp) +
+                              "); rebuild without -F or with this program's sizes");
+      }
   }
 
   Cp.resize(reg_maxc);
@@ -815,7 +814,7 @@ void Processor<aBitVector, aBit>::load_garbled_circuits(unsigned int circuit_num
     Choicebits choicebits = *Choicebits::get_choicebits(P.whoami());
     vector<Base_Garbled_Circuit> read_circuits =
         gc_storage->read(number_of_times, choicebits, circuit_number, P.whoami());
-    circuits.insert(circuits.end(), read_circuits.begin(), read_circuits.end());
+    circuits[circuit_number].insert(circuits[circuit_number].end(), read_circuits.begin(), read_circuits.end());
 }
 
 template <>
@@ -869,18 +868,23 @@ template <> void Processor<aBitVector, aBit>::evaluate_garbled_circuit(unsigned 
     // Evaluate the garbled circuit
     try
     {
-        if (reuse_circuit_zero == 1 && circuits.empty())
+        vector<Base_Garbled_Circuit> &ready = circuits[circuit_number];
+        if (reuse_circuit_zero == 1 && ready.empty())
         {
             Base_Garbled_Circuit GC_l;
             GC_l.Garble(Global_Circuit_Store.Circuits[circuit_number], P, online_thread_num);
-            circuits.push_back(GC_l);
+            ready.push_back(GC_l);
+        }
+        if (ready.empty())
+        {
+            throw No_available_circuits_to_evaluate_exception(circuit_number);
         }
 
-        circuits[0].Evaluate(output, input, Global_Circuit_Store.Circuits[circuit_number], P);
+        ready[0].Evaluate(output, input, Global_Circuit_Store.Circuits[circuit_number], P);
 
         if (reuse_circuit_zero != 1)
         {
-            circuits.erase(circuits.begin());
+            ready.erase(ready.begin());
         }
     }
     catch (const bad_value &error)

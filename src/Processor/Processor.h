@@ -58,7 +58,7 @@ template <class SRegint, class SBit> class Processor
     vector<long> stack_int;
     vector<SRegint> stack_srint;
     vector<SBit> stack_sbit;
-    vector<Base_Garbled_Circuit> circuits;
+    map<unsigned int, vector<Base_Garbled_Circuit>> circuits; // garbled circuits ready to evaluate, per circuit number
     vector<Dabit<SBit>> dabits;
     bool is_dabits_mem_announced = false;
     shared_ptr<Garbled_Circuit_Storage> gc_storage;
@@ -1024,8 +1024,9 @@ template <class SRegint, class SBit> class Processor
     long get_random_float()
     {
         unsigned int seed = prng.get_uint();
-        srand48(seed);
-        double f = drand48();
+        // same value as srand48(seed); drand48(), without the process-wide state other threads share
+        unsigned short state[3] = {0x330E, (unsigned short) (seed & 0xFFFF), (unsigned short) (seed >> 16)};
+        double f = erand48(state);
         return convert_to_long(f);
     }
 
