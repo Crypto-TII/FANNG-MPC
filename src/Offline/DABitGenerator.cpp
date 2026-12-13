@@ -658,6 +658,8 @@ void LargePrimeDABitGenerator<SBit>::run(daBitVector<SBit> &dabs, Player &P)
   vector<gfp> result_p;
   P.OP->Open_To_All_Begin(result_p, S_p, P, 2);
   P.OP->Open_To_All_End(result_p, S_p, P, 2);
+  // Check the MACs of the opened values before trusting the comparison below
+  P.OP->RunOpenCheck(P, "", 2);
 
   P.OP2->Open_Bits(result_2, S_2, P);
   //Check equality
