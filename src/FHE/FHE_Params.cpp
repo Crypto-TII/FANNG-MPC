@@ -116,7 +116,7 @@ void Generate_Parameters(unsigned int &N, bigint &p0, bigint &p1, bigint &p, int
 
       // New
       double B_Clean=
-          1.0 / 2 + NewHopeB * C[1] * sigma * sqrt(phim) + NewHopeB + NewHopeB * C[1] * varsk;
+          1.0 / 2 + NewHopeB_t * C[1] * sigma * sqrt(phim) + NewHopeB_t + NewHopeB_t * C[1] * varsk;
       if (version == HighGear)
         {
           B_Clean*= phim * S32 * 2 * n * pp;

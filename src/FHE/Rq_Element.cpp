@@ -263,8 +263,12 @@ bigint Rq_Element::infinity_norm() const
   vector<bigint> te= to_vec_bigint();
   for (unsigned int i= 0; i < te.size();
        i++)
-    { // Take rounded value and then abs value
-      if (te[i] < Q / 2)
+    { // Take rounded value and then abs value; at level 0 the values are already signed
+      if (te[i] < 0)
+        {
+          t= -te[i];
+        }
+      else if (te[i] < Q / 2)
         {
           t= te[i];
         }
