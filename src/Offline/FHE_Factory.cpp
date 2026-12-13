@@ -299,6 +299,11 @@ void Do_Step0_Step(ZKPoK &ZK, Player &P, const FHE_PK &pk,
     {
       if (i != whoami)
         {
+          // Ciphertexts have a fixed size: a peer's message must match ours
+          if (vsE[i].size() != vsE[whoami].size())
+            {
+              throw invalid_length();
+            }
           ZK.Step0_Step((uint8_t *) vsE[i].c_str(), pk);
         }
     }
@@ -348,7 +353,12 @@ bool Do_ZKPoK(ZKPoK &ZK, Player &P,
       {
         if (i != whoami)
           {
-            ZK.Step1_Step((uint8_t *) vsA[i].c_str(), pk);
+            // Ciphertexts have a fixed size: a peer's message must match ours
+          if (vsA[i].size() != vsA[whoami].size())
+            {
+              throw invalid_length();
+            }
+          ZK.Step1_Step((uint8_t *) vsA[i].c_str(), pk);
           }
       }
   }

@@ -223,6 +223,11 @@ public:
   {
     int t= (int) buff[0];
     unsigned int pos= 1;
+    // The player number can come from a peer: it selects the share layout
+    if ((unsigned int) t >= SD.M.nplayers())
+      {
+        throw bad_value();
+      }
     if (t != p)
       {
         p= t;

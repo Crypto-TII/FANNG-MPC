@@ -130,6 +130,11 @@ void Open_Protocol::Open_To_All_End(vector<gfp> &values, const vector<Share> &S,
           if (j != p)
             {
               P_sbuff= P.receive_from_player(j, length, connection);
+              // The length comes from a peer: check it before parsing
+              if (length != S.size() * gfp::size())
+                {
+                  throw invalid_length();
+                }
               length= 0;
               for (unsigned int i= 0; i < S.size(); i++)
                 {
@@ -150,6 +155,16 @@ void Open_Protocol::Open_To_All_End(vector<gfp> &values, const vector<Share> &S,
           if (Share::SD.OpenC[j][p] == 1 && j != p)
             {
               P_sbuff= P.receive_from_player(j, length, connection);
+              unsigned int n_sent= 0;
+              for (unsigned int k= 0; k < Share::SD.M.shares_per_player(j); k++)
+                {
+                  n_sent+= Share::SD.RCt[j][p][k];
+                }
+              // The length comes from a peer: check it before parsing
+              if (length != n_sent * S.size() * gfp::size())
+                {
+                  throw invalid_length();
+                }
             }
 
           length= 0;
@@ -394,6 +409,11 @@ void Open_Protocol::Open_To_One_End(vector<gfp> &values, const vector<Share> &S,
           if (j != p)
             {
               P_sbuff= P.receive_from_player(j, length, 0);
+              // The length comes from a peer: check it before parsing
+              if (length != S.size() * gfp::size())
+                {
+                  throw invalid_length();
+                }
               length= 0;
               for (unsigned int i= 0; i < S.size(); i++)
                 {
@@ -412,6 +432,11 @@ void Open_Protocol::Open_To_One_End(vector<gfp> &values, const vector<Share> &S,
           if (j != p)
             {
               P_sbuff= P.receive_from_player(j, length, 0);
+              // The length comes from a peer: check it before parsing
+              if (length != Share::SD.M.shares_per_player(j) * S.size() * gfp::size())
+                {
+                  throw invalid_length();
+                }
             }
           length= 0;
           for (unsigned int k= 0; k < Share::SD.M.shares_per_player(j); k++)

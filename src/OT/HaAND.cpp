@@ -125,6 +125,11 @@ void HaAND::make_more(Player &P, int num_online)
       if (i != P.whoami())
         {
           int h0, h1, h;
+          // Length from a peer: two bytes per AND
+          if (o[i].size() < 2 * number)
+            {
+              throw OT_error();
+            }
           for (unsigned int k= 0; k < number; k++)
             {
               h0= (o[i].c_str())[2 * k];

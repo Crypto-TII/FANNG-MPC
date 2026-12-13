@@ -40,6 +40,19 @@ std::shared_ptr<Choicebits> Choicebits::read_from_file(const string &file_name)
     istream_iterator<int> start(input_file);
     istream_iterator<int> end;
     vector<int> rebuilt_choicebits_from_file(start, end);
+    // A non-empty file must hold exactly OT_comp_sec bits, each 0 or 1
+    if (!rebuilt_choicebits_from_file.empty())
+    {
+        bool ok = rebuilt_choicebits_from_file.size() == OT_comp_sec;
+        for (int b : rebuilt_choicebits_from_file)
+        {
+            ok = ok && (b == 0 || b == 1);
+        }
+        if (!ok)
+        {
+            throw file_error(file_name + " (expected " + std::to_string(OT_comp_sec) + " bits, each 0 or 1)");
+        }
+    }
     return std::make_shared<Choicebits>(rebuilt_choicebits_from_file);
 }
 
