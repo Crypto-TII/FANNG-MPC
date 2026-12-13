@@ -1,0 +1,44 @@
+# Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
+#
+# Checks matrix triples written by the converter (or Scripts/mock-converter.py) to the share table:
+# opens A, B and C of each triple and checks C = conv(A, B) with the compiler's own transforms.
+# Opening also checks the MAC shares. Needs a build with the test switches off:
+#   EXTRA_FLAGS="-Dreturn_share_zero=0 -Dignore_share_db_count=0"
+# Prints CONVERTER-TRIPLES-OK, or crashes (non-zero exit) on the first wrong triple type.
+from Compiler.matrix_triple_lib import load_matrix_triples_from_db, get_specific_matrix_triple
+from Compiler.offline_triple_lib import TRIPLE_TYPES
+
+COUNT = 6  # triples per type; matches the default of Scripts/mock-converter.py
+H, W, S, KH, KW, S_ = 5, 5, 2, 3, 3, 2  # both types: 5x5x2 features, 3x3 kernels, 2 outputs
+
+
+def opened_matrix(values, rows, cols):
+    m = cint.Matrix(rows, cols)
+    for i in range(rows):
+        for j in range(cols):
+            m[i][j] = values[i * cols + j].reveal()
+    return m
+
+
+def check_type(triple_type):
+    load_matrix_triples_from_db(triple_type, COUNT)
+    wrong = cint(0)
+    for _ in range(COUNT):
+        A, B, C = get_specific_matrix_triple(triple_type)
+        a = opened_matrix(A, triple_type.rows_A, triple_type.columns_A)
+        b = opened_matrix(B, triple_type.rows_B, triple_type.columns_B)
+        f = matrix_lib.transform_input_features(a, H, W, S, KH, KW)
+        k = matrix_lib.transform_kernels(b, KH, KW, S, S_)
+        for i in range(triple_type.rows_C):
+            for j in range(triple_type.columns_C):
+                expected = sum(f[i][t] * k[t][j] for t in range(KH * KW * S))
+                wrong += (C[i * triple_type.columns_C + j].reveal() != expected)
+    print_ln('triple type %s: %s wrong values', triple_type.triple_type_id, wrong)
+    if_then(wrong != 0)
+    crash()
+    end_if()
+
+
+check_type(TRIPLE_TYPES.LENET_1_1)
+check_type(TRIPLE_TYPES.PRUNED_RESNET_TRIPLE)
+print_ln('CONVERTER-TRIPLES-OK')
