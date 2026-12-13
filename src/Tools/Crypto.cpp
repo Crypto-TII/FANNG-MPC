@@ -1,3 +1,6 @@
+#include "Tools/Fault.h"
+#include <cstring>
+#include <algorithm>
 /*
 Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
 Copyright (c) 2017, The University of Bristol, Senate House, Tyndall Avenue, Bristol, BS8 1TH, United Kingdom.
@@ -30,6 +33,13 @@ void Commit(string &comm, string &open, const string &data, PRNG &G)
 {
   uint8_t random[SEED_SIZE];
   G.get_random_bytes(random, SEED_SIZE);
+  if (fault("equal_commitments"))
+    {
+      memset(random, 0, SEED_SIZE);
+      open= string(data.size(), '\0') + string((char *) random, SEED_SIZE);
+      comm= Hash(open);
+      return;
+    }
   open= data + string((char *) random, SEED_SIZE);
   comm= Hash(open);
 }
@@ -45,6 +55,25 @@ bool Open(string &data, const string &comm, const string &open)
   return true;
 }
 
+/* Two honest parties produce equal commitments only with negligible
+ * probability. A party that copies another's commitment can force a joint
+ * value (for example a seed made by XOR) to a value known in advance, so
+ * equal commitments are rejected.
+ */
+void check_commitments_distinct(const vector<string> &comm)
+{
+#ifdef DETERMINISTIC
+  // Debug build: every party has the same randomness, so commitments are equal
+  return;
+#endif
+  vector<string> c(comm);
+  sort(c.begin(), c.end());
+  if (adjacent_find(c.begin(), c.end()) != c.end())
+    {
+      throw invalid_commitment();
+    }
+}
+
 void Create_Random(gfp &ans, Player &P, int connection)
 {
   vector<string> Comm_e(P.nplayers());
@@ -56,6 +85,7 @@ void Create_Random(gfp &ans, Player &P, int connection)
   Commit(Comm_e[P.whoami()], Open_e[P.whoami()], ee, P.G);
 
   P.Broadcast_Receive(Comm_e, false, connection);
+  check_commitments_distinct(Comm_e);
   P.Broadcast_Receive(Open_e, false, connection);
 
   gfp e;
@@ -84,6 +114,7 @@ void Create_Random_Seed(uint8_t *seed, int len, Player &P, int connection)
   Commit(Comm_e[P.whoami()], Open_e[P.whoami()], ss, P.G);
 
   P.Broadcast_Receive(Comm_e, false, connection);
+  check_commitments_distinct(Comm_e);
   P.Broadcast_Receive(Open_e, false, connection);
 
   for (unsigned int i= 0; i < P.nplayers(); i++)
@@ -115,6 +146,7 @@ void Commit_And_Open(vector<T> &data, Player &P, bool check, int connection)
   Commit(Comm_data[P.whoami()], Open_data[P.whoami()], ee, P.G);
 
   P.Broadcast_Receive(Comm_data, check, connection);
+  check_commitments_distinct(Comm_data);
   P.Broadcast_Receive(Open_data, check, connection);
 
   for (unsigned int i= 0; i < P.nplayers(); i++)
@@ -139,6 +171,7 @@ void Commit_And_Open(vector<string> &data, Player &P, bool check, int connection
   Commit(Comm_data[P.whoami()], Open_data[P.whoami()], data[P.whoami()], P.G);
 
   P.Broadcast_Receive(Comm_data, check, connection);
+  check_commitments_distinct(Comm_data);
   P.Broadcast_Receive(Open_data, check, connection);
 
   for (unsigned int i= 0; i < P.nplayers(); i++)
@@ -168,6 +201,7 @@ void Commit_And_Open(vector<vector<T>> &data, Player &P, bool check, int connect
   Commit(Comm_data[P.whoami()], Open_data[P.whoami()], ee, P.G);
 
   P.Broadcast_Receive(Comm_data, check, connection);
+  check_commitments_distinct(Comm_data);
   P.Broadcast_Receive(Open_data, check, connection);
 
   for (unsigned int i= 0; i < P.nplayers(); i++)

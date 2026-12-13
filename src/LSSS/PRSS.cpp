@@ -45,6 +45,15 @@ void AgreeRandom(Player &P, vector<unsigned int> &A, uint8_t *seed, int len,
           P.receive_from_player(i, Comm_e[i], connection);
         }
     }
+  vector<string> members;
+  for (unsigned int i= 0; i < A.size(); i++)
+    {
+      if (A[i] == 1 || i == P.whoami())
+        {
+          members.push_back(Comm_e[i]);
+        }
+    }
+  check_commitments_distinct(members);
   // Send my opening
   for (unsigned int i= 0; i < A.size(); i++)
     {
@@ -92,6 +101,7 @@ void AgreeRandom(Player &P, uint8_t *seed, int len,
 
   // Send my commitment to eveyone and get others back
   P.Broadcast_Receive(Comm_e, false, connection);
+  check_commitments_distinct(Comm_e);
 
   // Send my opening and get others back
   P.Broadcast_Receive(Open_e, false, connection);
@@ -355,6 +365,10 @@ void PRSS::batch_production(Player &P)
           string ss;
           unsigned int len;
           const uint8_t *P_sbuff= P.receive_from_player(j, len, 0);
+          if (len != batch.size() * gfp::size())
+            {
+              throw invalid_length();
+            }
           unsigned int pos= 0;
           for (unsigned int i= 0; i < batch.size(); i++)
             {
