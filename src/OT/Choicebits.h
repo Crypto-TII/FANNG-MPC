@@ -26,7 +26,7 @@ class Choicebits
   private:
     vector<int> bits;
 
-    static std::shared_ptr<Choicebits> initialize(PRNG pseudo_random_number_generator);
+    static std::shared_ptr<Choicebits> initialize(PRNG &pseudo_random_number_generator);
 
     static void store_in_file(const vector<int> &bits, const string &file_name);
     static std::shared_ptr<Choicebits> choicebits;
@@ -36,10 +36,10 @@ class Choicebits
 
     static string get_config_file_name(unsigned int player_number);
 
-    static std::shared_ptr<Choicebits> create(const string &file_name, const PRNG &pseudo_random_number_generator);
+    static std::shared_ptr<Choicebits> create(const string &file_name, PRNG &pseudo_random_number_generator);
 
     static std::shared_ptr<Choicebits> create_from_config_file(unsigned int player_number,
-                                                               const PRNG &pseudo_random_number_generator);
+                                                               PRNG &pseudo_random_number_generator);
 
     static std::shared_ptr<Choicebits> read_from_file(const string &file_name);
 

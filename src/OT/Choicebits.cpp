@@ -53,7 +53,7 @@ std::shared_ptr<Choicebits> Choicebits::read_from_config_file(unsigned int playe
     return choicebits_l;
 }
 
-std::shared_ptr<Choicebits> Choicebits::create(const string &file_name, const PRNG &pseudo_random_number_generator)
+std::shared_ptr<Choicebits> Choicebits::create(const string &file_name, PRNG &pseudo_random_number_generator)
 {
     if (file_does_not_exist(file_name))
     {
@@ -70,12 +70,12 @@ std::shared_ptr<Choicebits> Choicebits::create(const string &file_name, const PR
     return choicebits_l;
 }
 
-std::shared_ptr<Choicebits>  Choicebits::create_from_config_file(unsigned int player_number, const PRNG &pseudo_random_number_generator)
+std::shared_ptr<Choicebits>  Choicebits::create_from_config_file(unsigned int player_number, PRNG &pseudo_random_number_generator)
 {
     return create(get_config_file_name(player_number), pseudo_random_number_generator);
 }
 
-std::shared_ptr<Choicebits> Choicebits::initialize(PRNG pseudo_random_number_generator)
+std::shared_ptr<Choicebits> Choicebits::initialize(PRNG &pseudo_random_number_generator)
 {
     vector<int> bits(OT_comp_sec);
     for (unsigned int i = 0; i < OT_comp_sec; i++)
