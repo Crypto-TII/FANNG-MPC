@@ -10,6 +10,7 @@ Kasteelpark Arenberg 10, bus 2452, B-3001 Leuven-Heverlee, Belgium.
 #define _Processor
 
 #include <map>
+#include <stdexcept>
 #include <stack>
 
 #include "LSSS/Open_Protocol.h"
@@ -675,6 +676,7 @@ template <class SRegint, class SBit> class Processor
 
         vector<Share_DTO> read_beaver_triples;
 
+        check_same_row_count(converter_storage->use_thread_window(beaver_triples_id, 3, P.whoami()), P);
         if (ignore_triple_db_count == 0)
         {
             read_beaver_triples = converter_storage->read_then_delete(
@@ -794,6 +796,7 @@ template <class SRegint, class SBit> class Processor
         int total_shares_per_triple = TT->get_shares_per_matrix_triple();
         int total_shares_per_query = total_shares_per_triple * number_of_times;
         vector<Share_DTO> read_matrices;
+        check_same_row_count(converter_storage->use_thread_window(TT->get_id(), total_shares_per_triple, P.whoami()), P);
         if (ignore_share_db_count == 0)
         {
             read_matrices = converter_storage->read_then_delete(
@@ -942,6 +945,7 @@ template <class SRegint, class SBit> class Processor
         }
 
         vector<Share_DTO> read_bounded_randomness;
+        check_same_row_count(converter_storage->use_thread_window(bound_id, 1, P.whoami()), P);
 
         if (ignore_share_db_count == 0)
         {
@@ -1019,6 +1023,26 @@ template <class SRegint, class SBit> class Processor
         gfp a;
         a.randomize(prng);
         return a;
+    }
+
+    // Every player must split the same number of rows between the threads, or
+    // thread t would combine shares of different elements and the MAC check would not see it.
+    void check_same_row_count(long count, const Player &P)
+    {
+        if (count < 0)
+            return;
+        string mine = to_string(count);
+        P.send_all(mine, 0);
+        for (unsigned int i = 0; i < P.nplayers(); i++)
+        {
+            if (i == P.whoami())
+                continue;
+            string theirs;
+            P.receive_from_player(i, theirs, 0);
+            if (theirs != mine)
+                throw runtime_error("players hold different numbers of preprocessed shares (" + mine + " here, " +
+                                    theirs + " at player " + to_string(i) + "); cannot split them between threads");
+        }
     }
 
     long get_random_float()

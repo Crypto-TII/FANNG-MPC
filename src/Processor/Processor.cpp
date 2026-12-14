@@ -33,6 +33,8 @@ Processor<SRegint, SBit>::Processor(int thread_num, unsigned int nplayers, Machi
     stack_sbit.reserve(16384);
     gc_storage = Garbled_Circuit_Storage::create_from_config_file(P.whoami());
     converter_storage = Converter_Storage::create_from_config_file(P.whoami());
+    if (converter_storage) // null when no share store is configured
+        converter_storage->set_thread(online_thread_num, machine.max_n_threads());
 }
 
 template <class SRegint, class SBit> Processor<SRegint, SBit>::~Processor()

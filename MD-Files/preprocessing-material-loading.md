@@ -11,6 +11,13 @@ Our feature currently supports preprocessing the following materials:
 
 Moreover, we continuously expand our collection of functions, seamlessly aligning with the preprocessing paradigm to offload resource-intensive tasks. 
 
+**Several online threads.** Beaver triples, matrix triples and bounded randomness are split between the online threads: with `T` threads, each thread gets a fixed `1/T` of the rows of each channel, in whole elements, so thread `t` uses the same rows on every player. Keep in mind:
+
+* All players must hold the same rows in the same order. The players compare their row counts and the run stops if they differ.
+* A thread can use at most its own part. A program that loads everything from one thread while other threads exist gets only `1/T` of the material.
+* The split is made when a process first loads from a channel. Rows added later are not used in that run.
+* DABIT tuples and garbled circuits are not split yet; load them from one thread only.
+
 ## __Beaver Triples__
 A Beaver triple is a set of three values: two random values, `a` and `b`, and their product `c = ab`. Now, generating this triple can be pretty pricey in MPC. But here's the cool part - these triples don't care about your input; they're independent! So we can preprocess them and store their secret-shares in each party's private DB. Smart, right?
 
