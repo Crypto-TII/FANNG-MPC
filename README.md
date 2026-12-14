@@ -89,6 +89,9 @@ We support DB's now. Hence, we have added a **new configuration file** to the Da
 
 Learn more about storage config files [here](MD-Files/storage-config-file.md). 
 
+### Constants and the size of the prime
+The compiler reads the prime from `Data/SharingData.txt` and checks that every constant in your program fits it. A constant `c` needs a prime larger than `2|c|`; constants built from the prime itself (for example in `rabbit`) need that prime's size. If the prime in use is too small, the run stops with `Tape requires prime of bit length ...`. With a smaller prime, use smaller constants, or a larger prime.
+
 ### Setting up your own MySQL
 We use `MySql` as the default DB Engine. Our architecture is flexible enough to allow you incorporate different engines. They are used by the Input/Output database system and the Offline Garbling feature. At the moment however we only support `MySql`. 
 
