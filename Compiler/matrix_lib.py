@@ -455,10 +455,10 @@ def truncate_sfix_matrix(X, value, number_of_truncs = 1):
     vldms(length, x, X.address)
     Z = Matrix(rows_X, cols_X, sfix)
 
-    # the input is a product of (number_of_truncs + 1) sfix values, so it has that many times k bits;
-    # TruncPr masks with k + kappa bits, so a smaller k hides the value with less than kappa bits
+    # each entry is a sum of products of (number_of_truncs + 1) sfix values: bound it by that many
+    # times k bits, as sfix multiplication does; TruncPr hides it with kappa bits only if k covers it
     k = value.k * (number_of_truncs + 1)
-    m = value.f
+    m = value.f * number_of_truncs
     kappa = value.kappa
     program.curr_tape.require_bit_length(k + kappa + 1)
 
