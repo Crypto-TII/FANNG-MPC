@@ -1,5 +1,6 @@
 /* Check for #38: gfp SHL keeps the carry out of the top limb and accepts
- * shifts of 64 or more; SHR accepts them too. Compared with bigint arithmetic. */
+ * shifts of 64 or more; SHR accepts them too. Compared with bigint arithmetic.
+ * Build and run: make -C Test Test-gfp-shift.x && Test/Test-gfp-shift.x */
 
 #include "Math/gfp.h"
 #include <iostream>
