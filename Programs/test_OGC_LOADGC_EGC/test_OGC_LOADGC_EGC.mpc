@@ -63,11 +63,34 @@ def test_garbled_circuits_are_loaded_and_evaluated_two_times_successfully_with_c
     bitsint(b, answer_b, 0)
 
     expected_result_a = sint(a).reveal() == 1
-    expected_result_b = sint(a).reveal() == 1
+    expected_result_b = sint(b).reveal() == 1
     test(expected_result_a, 1)
     test(expected_result_b, 1)
 
+def test_the_asked_circuit_is_evaluated_when_several_are_loaded():
+    print_ln("\n Testing: EGC evaluates the circuit it is asked for when several are loaded")
+
+    fp_add=120
+    fp_mul=121
+    OGC(fp_add, 1)
+    LOADGC(fp_add, 1)
+    OGC(fp_mul, 1)
+    LOADGC(fp_mul, 1)
+
+    sregint.push(sregint(convert_to_float("2.0")))
+    sregint.push(sregint(convert_to_float("3.0")))
+    EGC(fp_mul)
+    product = sregint.pop().reveal()
+    test(cint(product == convert_to_float("6.0")), 1)
+
+    sregint.push(sregint(convert_to_float("2.0")))
+    sregint.push(sregint(convert_to_float("3.0")))
+    EGC(fp_add)
+    total = sregint.pop().reveal()
+    test(cint(total == convert_to_float("5.0")), 1)
+
 test_garbled_circuits_are_loaded_and_evaluated_successfully_with_comparison_circuit()
 test_garbled_circuits_are_loaded_and_evaluated_two_times_successfully_with_comparison_circuit()
+test_the_asked_circuit_is_evaluated_when_several_are_loaded()
 
 print_str("\n \n TESTS:" + bcolors.OKGREEN + " %s" + bcolors.ENDC + "/" + bcolors.FAIL + "%s failed" + bcolors.ENDC + "\n \n", cint.load_mem(5000), cint.load_mem(6000))
