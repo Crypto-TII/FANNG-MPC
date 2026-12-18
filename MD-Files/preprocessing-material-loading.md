@@ -11,7 +11,7 @@ Our feature currently supports preprocessing the following materials:
 
 Moreover, we continuously expand our collection of functions, seamlessly aligning with the preprocessing paradigm to offload resource-intensive tasks. 
 
-**Several online threads.** Beaver triples, matrix triples and bounded randomness are split between the online threads: with `T` threads, each thread gets a fixed `1/T` of the rows of each channel, in whole elements, so thread `t` uses the same rows on every player. Keep in mind:
+**Several online threads.** Beaver triples, matrix triples and bounded randomness are split between the online threads: with `T` threads, each thread gets a fixed `1/T` of the rows of each channel (the `CHANNEL` column of the `share` table), in whole elements, so thread `t` uses the same rows on every player. Rows left over after the split into whole elements are not used. Keep in mind:
 
 * All players must hold the same rows in the same order. The players compare their row counts and the run stops if they differ.
 * A thread can use at most its own part. A program that loads everything from one thread while other threads exist gets only `1/T` of the material.

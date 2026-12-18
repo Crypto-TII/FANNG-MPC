@@ -3,7 +3,9 @@
  * (read_then_delete and read). Each thread must get exactly its own fixed
  * slice: thread 0 the first 666 triples, thread 1 the next 666, whatever the
  * timing, so thread t gets the same triples on every player. Nothing is given twice.
- * Usage: Test-Converter-Threads.x URL USER DATABASE (password in MYSQL_PASSWORD) */
+ * Build: make -C Test Test-Converter-Threads.x
+ * Usage: Test-Converter-Threads.x URL USER DATABASE (password in MYSQL_PASSWORD)
+ * It empties the share table of DATABASE: use a test database only. */
 
 #include "Converter/Converter_Storage.h"
 #include "Converter/Converter_Exceptions.h"
