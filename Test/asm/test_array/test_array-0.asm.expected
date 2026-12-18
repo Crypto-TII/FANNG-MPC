@@ -1,0 +1,1698 @@
+ldmc c0, 8192 # 0
+stmc c0, 8192 # 1
+ldmc c1, 8193 # 2
+addci c2, c1, 1 # 3
+stmc c2, 8193 # 4
+ldmc c3, 8194 # 5
+addci c4, c3, 2 # 6
+stmc c4, 8194 # 7
+ldmc c5, 8195 # 8
+addci c6, c5, 3 # 9
+stmc c6, 8195 # 10
+ldmc c7, 8196 # 11
+addci c8, c7, 4 # 12
+stmc c8, 8196 # 13
+ldmc c9, 8197 # 14
+addci c10, c9, 5 # 15
+stmc c10, 8197 # 16
+ldmc c11, 8198 # 17
+addci c12, c11, 6 # 18
+stmc c12, 8198 # 19
+ldmc c13, 8199 # 20
+addci c14, c13, 7 # 21
+stmc c14, 8199 # 22
+ldmc c15, 8200 # 23
+addci c16, c15, 8 # 24
+stmc c16, 8200 # 25
+ldmc c17, 8201 # 26
+addci c18, c17, 9 # 27
+stmc c18, 8201 # 28
+ldms s0, 8192 # 29
+stms s0, 8192 # 30
+ldms s1, 8193 # 31
+addsi s2, s1, 1 # 32
+stms s2, 8193 # 33
+ldms s3, 8194 # 34
+addsi s4, s3, 2 # 35
+stms s4, 8194 # 36
+ldms s5, 8195 # 37
+addsi s6, s5, 3 # 38
+stms s6, 8195 # 39
+ldms s7, 8196 # 40
+addsi s8, s7, 4 # 41
+stms s8, 8196 # 42
+ldms s9, 8197 # 43
+addsi s10, s9, 5 # 44
+stms s10, 8197 # 45
+ldms s11, 8198 # 46
+addsi s12, s11, 6 # 47
+stms s12, 8198 # 48
+ldms s13, 8199 # 49
+addsi s14, s13, 7 # 50
+stms s14, 8199 # 51
+ldms s15, 8200 # 52
+addsi s16, s15, 8 # 53
+stms s16, 8200 # 54
+ldms s17, 8201 # 55
+addsi s18, s17, 9 # 56
+stms s18, 8201 # 57
+ldmc c19, 8202 # 58
+stmc c19, 8202 # 59
+ldmc c20, 8203 # 60
+addci c21, c20, 1 # 61
+stmc c21, 8203 # 62
+ldmc c22, 8204 # 63
+addci c23, c22, 2 # 64
+stmc c23, 8204 # 65
+ldmc c24, 8205 # 66
+addci c25, c24, 3 # 67
+stmc c25, 8205 # 68
+ldmc c26, 8206 # 69
+addci c27, c26, 4 # 70
+stmc c27, 8206 # 71
+ldmc c28, 8207 # 72
+addci c29, c28, 5 # 73
+stmc c29, 8207 # 74
+ldmc c30, 8208 # 75
+addci c31, c30, 6 # 76
+stmc c31, 8208 # 77
+ldmc c32, 8209 # 78
+addci c33, c32, 7 # 79
+stmc c33, 8209 # 80
+ldmc c34, 8210 # 81
+addci c35, c34, 8 # 82
+stmc c35, 8210 # 83
+ldmc c36, 8211 # 84
+addci c37, c36, 9 # 85
+stmc c37, 8211 # 86
+ldms s19, 8202 # 87
+stms s19, 8202 # 88
+ldms s20, 8203 # 89
+addsi s21, s20, 1 # 90
+stms s21, 8203 # 91
+ldms s22, 8204 # 92
+addsi s23, s22, 2 # 93
+stms s23, 8204 # 94
+ldms s24, 8205 # 95
+addsi s25, s24, 3 # 96
+stms s25, 8205 # 97
+ldms s26, 8206 # 98
+addsi s27, s26, 4 # 99
+stms s27, 8206 # 100
+ldms s28, 8207 # 101
+addsi s29, s28, 5 # 102
+stms s29, 8207 # 103
+ldms s30, 8208 # 104
+addsi s31, s30, 6 # 105
+stms s31, 8208 # 106
+ldms s32, 8209 # 107
+addsi s33, s32, 7 # 108
+stms s33, 8209 # 109
+ldms s34, 8210 # 110
+addsi s35, s34, 8 # 111
+stms s35, 8210 # 112
+ldms s36, 8211 # 113
+addsi s37, s36, 9 # 114
+stms s37, 8211 # 115
+ldmc c38, 8212 # 116
+stmc c38, 8212 # 117
+ldmc c39, 8213 # 118
+addci c40, c39, 1 # 119
+stmc c40, 8213 # 120
+ldmc c41, 8214 # 121
+addci c42, c41, 2 # 122
+stmc c42, 8214 # 123
+ldmc c43, 8215 # 124
+addci c44, c43, 3 # 125
+stmc c44, 8215 # 126
+ldmc c45, 8216 # 127
+addci c46, c45, 4 # 128
+stmc c46, 8216 # 129
+ldmc c47, 8217 # 130
+addci c48, c47, 5 # 131
+stmc c48, 8217 # 132
+ldmc c49, 8218 # 133
+addci c50, c49, 6 # 134
+stmc c50, 8218 # 135
+ldmc c51, 8219 # 136
+addci c52, c51, 7 # 137
+stmc c52, 8219 # 138
+ldmc c53, 8220 # 139
+addci c54, c53, 8 # 140
+stmc c54, 8220 # 141
+ldmc c55, 8221 # 142
+addci c56, c55, 9 # 143
+stmc c56, 8221 # 144
+ldms s38, 8212 # 145
+stms s38, 8212 # 146
+ldms s39, 8213 # 147
+addsi s40, s39, 1 # 148
+stms s40, 8213 # 149
+ldms s41, 8214 # 150
+addsi s42, s41, 2 # 151
+stms s42, 8214 # 152
+ldms s43, 8215 # 153
+addsi s44, s43, 3 # 154
+stms s44, 8215 # 155
+ldms s45, 8216 # 156
+addsi s46, s45, 4 # 157
+stms s46, 8216 # 158
+ldms s47, 8217 # 159
+addsi s48, s47, 5 # 160
+stms s48, 8217 # 161
+ldms s49, 8218 # 162
+addsi s50, s49, 6 # 163
+stms s50, 8218 # 164
+ldms s51, 8219 # 165
+addsi s52, s51, 7 # 166
+stms s52, 8219 # 167
+ldms s53, 8220 # 168
+addsi s54, s53, 8 # 169
+stms s54, 8220 # 170
+ldms s55, 8221 # 171
+addsi s56, s55, 9 # 172
+stms s56, 8221 # 173
+ldmc c57, 8222 # 174
+stmc c57, 8222 # 175
+ldmc c58, 8223 # 176
+addci c59, c58, 1 # 177
+stmc c59, 8223 # 178
+ldmc c60, 8224 # 179
+addci c61, c60, 2 # 180
+stmc c61, 8224 # 181
+ldmc c62, 8225 # 182
+addci c63, c62, 3 # 183
+stmc c63, 8225 # 184
+ldmc c64, 8226 # 185
+addci c65, c64, 4 # 186
+stmc c65, 8226 # 187
+ldmc c66, 8227 # 188
+addci c67, c66, 5 # 189
+stmc c67, 8227 # 190
+ldmc c68, 8228 # 191
+addci c69, c68, 6 # 192
+stmc c69, 8228 # 193
+ldmc c70, 8229 # 194
+addci c71, c70, 7 # 195
+stmc c71, 8229 # 196
+ldmc c72, 8230 # 197
+addci c73, c72, 8 # 198
+stmc c73, 8230 # 199
+ldmc c74, 8231 # 200
+addci c75, c74, 9 # 201
+stmc c75, 8231 # 202
+ldms s57, 8222 # 203
+stms s57, 8222 # 204
+ldms s58, 8223 # 205
+addsi s59, s58, 1 # 206
+stms s59, 8223 # 207
+ldms s60, 8224 # 208
+addsi s61, s60, 2 # 209
+stms s61, 8224 # 210
+ldms s62, 8225 # 211
+addsi s63, s62, 3 # 212
+stms s63, 8225 # 213
+ldms s64, 8226 # 214
+addsi s65, s64, 4 # 215
+stms s65, 8226 # 216
+ldms s66, 8227 # 217
+addsi s67, s66, 5 # 218
+stms s67, 8227 # 219
+ldms s68, 8228 # 220
+addsi s69, s68, 6 # 221
+stms s69, 8228 # 222
+ldms s70, 8229 # 223
+addsi s71, s70, 7 # 224
+stms s71, 8229 # 225
+ldms s72, 8230 # 226
+addsi s73, s72, 8 # 227
+stms s73, 8230 # 228
+ldms s74, 8231 # 229
+addsi s75, s74, 9 # 230
+stms s75, 8231 # 231
+ldmc c76, 8232 # 232
+stmc c76, 8232 # 233
+ldmc c77, 8233 # 234
+addci c78, c77, 1 # 235
+stmc c78, 8233 # 236
+ldmc c79, 8234 # 237
+addci c80, c79, 2 # 238
+stmc c80, 8234 # 239
+ldmc c81, 8235 # 240
+addci c82, c81, 3 # 241
+stmc c82, 8235 # 242
+ldmc c83, 8236 # 243
+addci c84, c83, 4 # 244
+stmc c84, 8236 # 245
+ldmc c85, 8237 # 246
+addci c86, c85, 5 # 247
+stmc c86, 8237 # 248
+ldmc c87, 8238 # 249
+addci c88, c87, 6 # 250
+stmc c88, 8238 # 251
+ldmc c89, 8239 # 252
+addci c90, c89, 7 # 253
+stmc c90, 8239 # 254
+ldmc c91, 8240 # 255
+addci c92, c91, 8 # 256
+stmc c92, 8240 # 257
+ldmc c93, 8241 # 258
+addci c94, c93, 9 # 259
+stmc c94, 8241 # 260
+ldms s76, 8232 # 261
+stms s76, 8232 # 262
+ldms s77, 8233 # 263
+addsi s78, s77, 1 # 264
+stms s78, 8233 # 265
+ldms s79, 8234 # 266
+addsi s80, s79, 2 # 267
+stms s80, 8234 # 268
+ldms s81, 8235 # 269
+addsi s82, s81, 3 # 270
+stms s82, 8235 # 271
+ldms s83, 8236 # 272
+addsi s84, s83, 4 # 273
+stms s84, 8236 # 274
+ldms s85, 8237 # 275
+addsi s86, s85, 5 # 276
+stms s86, 8237 # 277
+ldms s87, 8238 # 278
+addsi s88, s87, 6 # 279
+stms s88, 8238 # 280
+ldms s89, 8239 # 281
+addsi s90, s89, 7 # 282
+stms s90, 8239 # 283
+ldms s91, 8240 # 284
+addsi s92, s91, 8 # 285
+stms s92, 8240 # 286
+ldms s93, 8241 # 287
+addsi s94, s93, 9 # 288
+stms s94, 8241 # 289
+ldmc c95, 8242 # 290
+stmc c95, 8242 # 291
+ldmc c96, 8243 # 292
+addci c97, c96, 1 # 293
+stmc c97, 8243 # 294
+ldmc c98, 8244 # 295
+addci c99, c98, 2 # 296
+stmc c99, 8244 # 297
+ldmc c100, 8245 # 298
+addci c101, c100, 3 # 299
+stmc c101, 8245 # 300
+ldmc c102, 8246 # 301
+addci c103, c102, 4 # 302
+stmc c103, 8246 # 303
+ldmc c104, 8247 # 304
+addci c105, c104, 5 # 305
+stmc c105, 8247 # 306
+ldmc c106, 8248 # 307
+addci c107, c106, 6 # 308
+stmc c107, 8248 # 309
+ldmc c108, 8249 # 310
+addci c109, c108, 7 # 311
+stmc c109, 8249 # 312
+ldmc c110, 8250 # 313
+addci c111, c110, 8 # 314
+stmc c111, 8250 # 315
+ldmc c112, 8251 # 316
+addci c113, c112, 9 # 317
+stmc c113, 8251 # 318
+ldms s95, 8242 # 319
+stms s95, 8242 # 320
+ldms s96, 8243 # 321
+addsi s97, s96, 1 # 322
+stms s97, 8243 # 323
+ldms s98, 8244 # 324
+addsi s99, s98, 2 # 325
+stms s99, 8244 # 326
+ldms s100, 8245 # 327
+addsi s101, s100, 3 # 328
+stms s101, 8245 # 329
+ldms s102, 8246 # 330
+addsi s103, s102, 4 # 331
+stms s103, 8246 # 332
+ldms s104, 8247 # 333
+addsi s105, s104, 5 # 334
+stms s105, 8247 # 335
+ldms s106, 8248 # 336
+addsi s107, s106, 6 # 337
+stms s107, 8248 # 338
+ldms s108, 8249 # 339
+addsi s109, s108, 7 # 340
+stms s109, 8249 # 341
+ldms s110, 8250 # 342
+addsi s111, s110, 8 # 343
+stms s111, 8250 # 344
+ldms s112, 8251 # 345
+addsi s113, s112, 9 # 346
+stms s113, 8251 # 347
+ldmc c114, 8252 # 348
+stmc c114, 8252 # 349
+ldmc c115, 8253 # 350
+addci c116, c115, 1 # 351
+stmc c116, 8253 # 352
+ldmc c117, 8254 # 353
+addci c118, c117, 2 # 354
+stmc c118, 8254 # 355
+ldmc c119, 8255 # 356
+addci c120, c119, 3 # 357
+stmc c120, 8255 # 358
+ldmc c121, 8256 # 359
+addci c122, c121, 4 # 360
+stmc c122, 8256 # 361
+ldmc c123, 8257 # 362
+addci c124, c123, 5 # 363
+stmc c124, 8257 # 364
+ldmc c125, 8258 # 365
+addci c126, c125, 6 # 366
+stmc c126, 8258 # 367
+ldmc c127, 8259 # 368
+addci c128, c127, 7 # 369
+stmc c128, 8259 # 370
+ldmc c129, 8260 # 371
+addci c130, c129, 8 # 372
+stmc c130, 8260 # 373
+ldmc c131, 8261 # 374
+addci c132, c131, 9 # 375
+stmc c132, 8261 # 376
+ldms s114, 8252 # 377
+stms s114, 8252 # 378
+ldms s115, 8253 # 379
+addsi s116, s115, 1 # 380
+stms s116, 8253 # 381
+ldms s117, 8254 # 382
+addsi s118, s117, 2 # 383
+stms s118, 8254 # 384
+ldms s119, 8255 # 385
+addsi s120, s119, 3 # 386
+stms s120, 8255 # 387
+ldms s121, 8256 # 388
+addsi s122, s121, 4 # 389
+stms s122, 8256 # 390
+ldms s123, 8257 # 391
+addsi s124, s123, 5 # 392
+stms s124, 8257 # 393
+ldms s125, 8258 # 394
+addsi s126, s125, 6 # 395
+stms s126, 8258 # 396
+ldms s127, 8259 # 397
+addsi s128, s127, 7 # 398
+stms s128, 8259 # 399
+ldms s129, 8260 # 400
+addsi s130, s129, 8 # 401
+stms s130, 8260 # 402
+ldms s131, 8261 # 403
+addsi s132, s131, 9 # 404
+stms s132, 8261 # 405
+ldmc c133, 8262 # 406
+stmc c133, 8262 # 407
+ldmc c134, 8263 # 408
+addci c135, c134, 1 # 409
+stmc c135, 8263 # 410
+ldmc c136, 8264 # 411
+addci c137, c136, 2 # 412
+stmc c137, 8264 # 413
+ldmc c138, 8265 # 414
+addci c139, c138, 3 # 415
+stmc c139, 8265 # 416
+ldmc c140, 8266 # 417
+addci c141, c140, 4 # 418
+stmc c141, 8266 # 419
+ldmc c142, 8267 # 420
+addci c143, c142, 5 # 421
+stmc c143, 8267 # 422
+ldmc c144, 8268 # 423
+addci c145, c144, 6 # 424
+stmc c145, 8268 # 425
+ldmc c146, 8269 # 426
+addci c147, c146, 7 # 427
+stmc c147, 8269 # 428
+ldmc c148, 8270 # 429
+addci c149, c148, 8 # 430
+stmc c149, 8270 # 431
+ldmc c150, 8271 # 432
+addci c151, c150, 9 # 433
+stmc c151, 8271 # 434
+ldms s133, 8262 # 435
+stms s133, 8262 # 436
+ldms s134, 8263 # 437
+addsi s135, s134, 1 # 438
+stms s135, 8263 # 439
+ldms s136, 8264 # 440
+addsi s137, s136, 2 # 441
+stms s137, 8264 # 442
+ldms s138, 8265 # 443
+addsi s139, s138, 3 # 444
+stms s139, 8265 # 445
+ldms s140, 8266 # 446
+addsi s141, s140, 4 # 447
+stms s141, 8266 # 448
+ldms s142, 8267 # 449
+addsi s143, s142, 5 # 450
+stms s143, 8267 # 451
+ldms s144, 8268 # 452
+addsi s145, s144, 6 # 453
+stms s145, 8268 # 454
+ldms s146, 8269 # 455
+addsi s147, s146, 7 # 456
+stms s147, 8269 # 457
+ldms s148, 8270 # 458
+addsi s149, s148, 8 # 459
+stms s149, 8270 # 460
+ldms s150, 8271 # 461
+addsi s151, s150, 9 # 462
+stms s151, 8271 # 463
+ldmc c152, 8272 # 464
+stmc c152, 8272 # 465
+ldmc c153, 8273 # 466
+addci c154, c153, 1 # 467
+stmc c154, 8273 # 468
+ldmc c155, 8274 # 469
+addci c156, c155, 2 # 470
+stmc c156, 8274 # 471
+ldmc c157, 8275 # 472
+addci c158, c157, 3 # 473
+stmc c158, 8275 # 474
+ldmc c159, 8276 # 475
+addci c160, c159, 4 # 476
+stmc c160, 8276 # 477
+ldmc c161, 8277 # 478
+addci c162, c161, 5 # 479
+stmc c162, 8277 # 480
+ldmc c163, 8278 # 481
+addci c164, c163, 6 # 482
+stmc c164, 8278 # 483
+ldmc c165, 8279 # 484
+addci c166, c165, 7 # 485
+stmc c166, 8279 # 486
+ldmc c167, 8280 # 487
+addci c168, c167, 8 # 488
+stmc c168, 8280 # 489
+ldmc c169, 8281 # 490
+addci c170, c169, 9 # 491
+stmc c170, 8281 # 492
+ldms s152, 8272 # 493
+stms s152, 8272 # 494
+ldms s153, 8273 # 495
+addsi s154, s153, 1 # 496
+stms s154, 8273 # 497
+ldms s155, 8274 # 498
+addsi s156, s155, 2 # 499
+stms s156, 8274 # 500
+ldms s157, 8275 # 501
+addsi s158, s157, 3 # 502
+stms s158, 8275 # 503
+ldms s159, 8276 # 504
+addsi s160, s159, 4 # 505
+stms s160, 8276 # 506
+ldms s161, 8277 # 507
+addsi s162, s161, 5 # 508
+stms s162, 8277 # 509
+ldms s163, 8278 # 510
+addsi s164, s163, 6 # 511
+stms s164, 8278 # 512
+ldms s165, 8279 # 513
+addsi s166, s165, 7 # 514
+stms s166, 8279 # 515
+ldms s167, 8280 # 516
+addsi s168, s167, 8 # 517
+stms s168, 8280 # 518
+ldms s169, 8281 # 519
+addsi s170, s169, 9 # 520
+stms s170, 8281 # 521
+ldmc c171, 8282 # 522
+stmc c171, 8282 # 523
+ldmc c172, 8283 # 524
+addci c173, c172, 1 # 525
+stmc c173, 8283 # 526
+ldmc c174, 8284 # 527
+addci c175, c174, 2 # 528
+stmc c175, 8284 # 529
+ldmc c176, 8285 # 530
+addci c177, c176, 3 # 531
+stmc c177, 8285 # 532
+ldmc c178, 8286 # 533
+addci c179, c178, 4 # 534
+stmc c179, 8286 # 535
+ldmc c180, 8287 # 536
+addci c181, c180, 5 # 537
+stmc c181, 8287 # 538
+ldmc c182, 8288 # 539
+addci c183, c182, 6 # 540
+stmc c183, 8288 # 541
+ldmc c184, 8289 # 542
+addci c185, c184, 7 # 543
+stmc c185, 8289 # 544
+ldmc c186, 8290 # 545
+addci c187, c186, 8 # 546
+stmc c187, 8290 # 547
+ldmc c188, 8291 # 548
+addci c189, c188, 9 # 549
+stmc c189, 8291 # 550
+ldms s171, 8282 # 551
+stms s171, 8282 # 552
+ldms s172, 8283 # 553
+addsi s173, s172, 1 # 554
+stms s173, 8283 # 555
+ldms s174, 8284 # 556
+addsi s175, s174, 2 # 557
+stms s175, 8284 # 558
+ldms s176, 8285 # 559
+addsi s177, s176, 3 # 560
+stms s177, 8285 # 561
+ldms s178, 8286 # 562
+addsi s179, s178, 4 # 563
+stms s179, 8286 # 564
+ldms s180, 8287 # 565
+addsi s181, s180, 5 # 566
+stms s181, 8287 # 567
+ldms s182, 8288 # 568
+addsi s183, s182, 6 # 569
+stms s183, 8288 # 570
+ldms s184, 8289 # 571
+addsi s185, s184, 7 # 572
+stms s185, 8289 # 573
+ldms s186, 8290 # 574
+addsi s187, s186, 8 # 575
+stms s187, 8290 # 576
+ldms s188, 8291 # 577
+addsi s189, s188, 9 # 578
+stms s189, 8291 # 579
+ldi c190, 1234 # 580
+stmc c190, 8292 # 581
+ldmc c191, 8292 # 582
+stmc c191, 1013 # 583
+ldint r0, 0 # 584
+pushint r0 # 585
+popint r1 # 586
+ldint r2, 0 # 587
+pushint r2 # 588
+popint r3 # 589
+ldint r4, 10 # 590
+mulint r5, r1, r4 # 591
+addint r6, r5, r3 # 592
+ldint r7, 3 # 593
+mulint r8, r1, r7 # 594
+ldint r9, 8293 # 595
+addint r10, r8, r9 # 596
+convint c192, r6 # 597
+addint r11, r10, r3 # 598
+stmci c192, r11 # 599
+ldint r12, 1 # 600
+addint r13, r3, r12 # 601
+pushint r13 # 602
+ldint r14, 3 # 603
+ltint r15, r13, r14 # 604
+jmpne r15, 0, -17 # 605
+popint r16 # 606
+ldint r17, 1 # 607
+addint r18, r1, r17 # 608
+pushint r18 # 609
+ldint r19, 2 # 610
+ltint r20, r18, r19 # 611
+jmpne r20, 0, -27 # 612
+popint r21 # 613
+ldmc c193, 8293 # 614
+stmc c193, 1022 # 615
+ldmc c194, 8294 # 616
+stmc c194, 1023 # 617
+ldmc c195, 8295 # 618
+stmc c195, 1024 # 619
+ldmc c196, 8296 # 620
+stmc c196, 1025 # 621
+ldmc c197, 8297 # 622
+stmc c197, 1026 # 623
+ldi c198, 0 # 624
+stmc c198, 8299 # 625
+ldi c199, 1 # 626
+stmc c199, 8300 # 627
+ldi c200, 2 # 628
+stmc c200, 8301 # 629
+ldi c201, 3 # 630
+stmc c201, 8302 # 631
+ldi c202, 4 # 632
+stmc c202, 8303 # 633
+ldi c203, 5 # 634
+stmc c203, 8304 # 635
+ldi c204, 6 # 636
+stmc c204, 8305 # 637
+ldi c205, 7 # 638
+stmc c205, 8306 # 639
+ldi c206, 8 # 640
+stmc c206, 8307 # 641
+ldi c207, 9 # 642
+stmc c207, 8308 # 643
+ldi c208, 10 # 644
+stmc c208, 8309 # 645
+ldi c209, 11 # 646
+stmc c209, 8310 # 647
+ldi c210, 12 # 648
+stmc c210, 8311 # 649
+ldi c211, 13 # 650
+stmc c211, 8312 # 651
+ldi c212, 14 # 652
+stmc c212, 8313 # 653
+ldi c213, 15 # 654
+stmc c213, 8314 # 655
+ldi c214, 16 # 656
+stmc c214, 8315 # 657
+ldi c215, 17 # 658
+stmc c215, 8316 # 659
+ldi c216, 18 # 660
+stmc c216, 8317 # 661
+ldi c217, 19 # 662
+stmc c217, 8318 # 663
+ldi c218, 20 # 664
+stmc c218, 8319 # 665
+ldi c219, 21 # 666
+stmc c219, 8320 # 667
+ldi c220, 22 # 668
+stmc c220, 8321 # 669
+ldi c221, 23 # 670
+stmc c221, 8322 # 671
+ldi c222, 24 # 672
+stmc c222, 8323 # 673
+ldi c223, 25 # 674
+stmc c223, 8324 # 675
+ldi c224, 26 # 676
+stmc c224, 8325 # 677
+ldi c225, 27 # 678
+stmc c225, 8326 # 679
+ldi c226, 28 # 680
+stmc c226, 8327 # 681
+ldi c227, 29 # 682
+stmc c227, 8328 # 683
+ldi c228, 30 # 684
+stmc c228, 8329 # 685
+ldi c229, 31 # 686
+stmc c229, 8330 # 687
+ldi c230, 32 # 688
+stmc c230, 8331 # 689
+ldi c231, 33 # 690
+stmc c231, 8332 # 691
+ldi c232, 34 # 692
+stmc c232, 8333 # 693
+ldi c233, 35 # 694
+stmc c233, 8334 # 695
+ldi c234, 36 # 696
+stmc c234, 8335 # 697
+ldi c235, 37 # 698
+stmc c235, 8336 # 699
+ldi c236, 38 # 700
+stmc c236, 8337 # 701
+ldi c237, 39 # 702
+stmc c237, 8338 # 703
+ldi c238, 40 # 704
+stmc c238, 8339 # 705
+ldi c239, 41 # 706
+stmc c239, 8340 # 707
+ldi c240, 42 # 708
+stmc c240, 8341 # 709
+ldi c241, 43 # 710
+stmc c241, 8342 # 711
+ldi c242, 44 # 712
+stmc c242, 8343 # 713
+ldi c243, 45 # 714
+stmc c243, 8344 # 715
+ldi c244, 46 # 716
+stmc c244, 8345 # 717
+ldi c245, 47 # 718
+stmc c245, 8346 # 719
+ldi c246, 48 # 720
+stmc c246, 8347 # 721
+ldi c247, 49 # 722
+stmc c247, 8348 # 723
+ldi c248, 50 # 724
+stmc c248, 8349 # 725
+ldi c249, 51 # 726
+stmc c249, 8350 # 727
+ldi c250, 52 # 728
+stmc c250, 8351 # 729
+ldi c251, 53 # 730
+stmc c251, 8352 # 731
+ldi c252, 54 # 732
+stmc c252, 8353 # 733
+ldi c253, 55 # 734
+stmc c253, 8354 # 735
+ldi c254, 56 # 736
+stmc c254, 8355 # 737
+ldi c255, 57 # 738
+stmc c255, 8356 # 739
+ldi c256, 58 # 740
+stmc c256, 8357 # 741
+ldi c257, 59 # 742
+stmc c257, 8358 # 743
+ldi c258, 60 # 744
+stmc c258, 8359 # 745
+ldi c259, 61 # 746
+stmc c259, 8360 # 747
+ldi c260, 62 # 748
+stmc c260, 8361 # 749
+ldi c261, 63 # 750
+stmc c261, 8362 # 751
+ldi c262, 64 # 752
+stmc c262, 8363 # 753
+ldi c263, 65 # 754
+stmc c263, 8364 # 755
+ldi c264, 66 # 756
+stmc c264, 8365 # 757
+ldi c265, 67 # 758
+stmc c265, 8366 # 759
+ldi c266, 68 # 760
+stmc c266, 8367 # 761
+ldi c267, 69 # 762
+stmc c267, 8368 # 763
+ldi c268, 70 # 764
+stmc c268, 8369 # 765
+ldi c269, 71 # 766
+stmc c269, 8370 # 767
+ldi c270, 72 # 768
+stmc c270, 8371 # 769
+ldi c271, 73 # 770
+stmc c271, 8372 # 771
+ldi c272, 74 # 772
+stmc c272, 8373 # 773
+ldi c273, 75 # 774
+stmc c273, 8374 # 775
+ldi c274, 76 # 776
+stmc c274, 8375 # 777
+ldi c275, 77 # 778
+stmc c275, 8376 # 779
+ldi c276, 78 # 780
+stmc c276, 8377 # 781
+ldi c277, 79 # 782
+stmc c277, 8378 # 783
+ldi c278, 80 # 784
+stmc c278, 8379 # 785
+ldi c279, 81 # 786
+stmc c279, 8380 # 787
+ldi c280, 82 # 788
+stmc c280, 8381 # 789
+ldi c281, 83 # 790
+stmc c281, 8382 # 791
+ldi c282, 84 # 792
+stmc c282, 8383 # 793
+ldi c283, 85 # 794
+stmc c283, 8384 # 795
+ldi c284, 86 # 796
+stmc c284, 8385 # 797
+ldi c285, 87 # 798
+stmc c285, 8386 # 799
+ldi c286, 88 # 800
+stmc c286, 8387 # 801
+ldi c287, 89 # 802
+stmc c287, 8388 # 803
+ldi c288, 90 # 804
+stmc c288, 8389 # 805
+ldi c289, 91 # 806
+stmc c289, 8390 # 807
+ldi c290, 92 # 808
+stmc c290, 8391 # 809
+ldi c291, 93 # 810
+stmc c291, 8392 # 811
+ldi c292, 94 # 812
+stmc c292, 8393 # 813
+ldi c293, 95 # 814
+stmc c293, 8394 # 815
+ldi c294, 96 # 816
+stmc c294, 8395 # 817
+ldi c295, 97 # 818
+stmc c295, 8396 # 819
+ldi c296, 98 # 820
+stmc c296, 8397 # 821
+ldi c297, 99 # 822
+stmc c297, 8398 # 823
+ldmc c298, 8398 # 824
+stmc c298, 1031 # 825
+ldint r22, 0 # 826
+pushint r22 # 827
+popint r23 # 828
+ldint r24, 8299 # 829
+addint r25, r23, r24 # 830
+ldmci c299, r25 # 831
+ldint r26, 8399 # 832
+addint r27, r23, r26 # 833
+stmci c299, r27 # 834
+ldint r28, 1 # 835
+addint r29, r23, r28 # 836
+pushint r29 # 837
+ldint r30, 100 # 838
+ltint r31, r29, r30 # 839
+jmpne r31, 0, -13 # 840
+popint r32 # 841
+ldmc c300, 8498 # 842
+stmc c300, 1032 # 843
+ldint r33, 0 # 844
+pushint r33 # 845
+popint r34 # 846
+ldint r35, 50 # 847
+addint r36, r34, r35 # 848
+ldint r37, 8299 # 849
+addint r38, r36, r37 # 850
+ldmci c301, r38 # 851
+ldint r39, 8499 # 852
+addint r40, r34, r39 # 853
+stmci c301, r40 # 854
+ldint r41, 1 # 855
+addint r42, r34, r41 # 856
+pushint r42 # 857
+ldint r43, 50 # 858
+ltint r44, r42, r43 # 859
+jmpne r44, 0, -15 # 860
+popint r45 # 861
+ldmc c302, 8499 # 862
+stmc c302, 1033 # 863
+ldint r46, 0 # 864
+pushint r46 # 865
+popint r47 # 866
+ldint r48, 8299 # 867
+addint r49, r47, r48 # 868
+ldmci c303, r49 # 869
+ldint r50, 8549 # 870
+addint r51, r47, r50 # 871
+stmci c303, r51 # 872
+ldint r52, 1 # 873
+addint r53, r47, r52 # 874
+pushint r53 # 875
+ldint r54, 50 # 876
+ltint r55, r53, r54 # 877
+jmpne r55, 0, -13 # 878
+popint r56 # 879
+ldmc c304, 8598 # 880
+stmc c304, 1034 # 881
+ldint r57, 0 # 882
+pushint r57 # 883
+popint r58 # 884
+ldint r59, 3 # 885
+mulint r60, r58, r59 # 886
+ldint r61, 8299 # 887
+addint r62, r60, r61 # 888
+ldmci c305, r62 # 889
+ldint r63, 8599 # 890
+addint r64, r58, r63 # 891
+stmci c305, r64 # 892
+ldint r65, 1 # 893
+addint r66, r58, r65 # 894
+pushint r66 # 895
+ldint r67, 34 # 896
+ltint r68, r66, r67 # 897
+jmpne r68, 0, -15 # 898
+popint r69 # 899
+ldmc c306, 8632 # 900
+stmc c306, 1035 # 901
+ldint r70, 0 # 902
+pushint r70 # 903
+popint r71 # 904
+ldint r72, 3 # 905
+mulint r73, r71, r72 # 906
+ldint r74, 50 # 907
+addint r75, r73, r74 # 908
+ldint r76, 8299 # 909
+addint r77, r75, r76 # 910
+ldmci c307, r77 # 911
+ldint r78, 8633 # 912
+addint r79, r71, r78 # 913
+stmci c307, r79 # 914
+ldint r80, 1 # 915
+addint r81, r71, r80 # 916
+pushint r81 # 917
+ldint r82, 17 # 918
+ltint r83, r81, r82 # 919
+jmpne r83, 0, -17 # 920
+popint r84 # 921
+ldmc c308, 8649 # 922
+stmc c308, 1036 # 923
+ldint r85, 0 # 924
+pushint r85 # 925
+popint r86 # 926
+ldint r87, 3 # 927
+mulint r88, r86, r87 # 928
+ldint r89, 8299 # 929
+addint r90, r88, r89 # 930
+ldmci c309, r90 # 931
+ldint r91, 8650 # 932
+addint r92, r86, r91 # 933
+stmci c309, r92 # 934
+ldint r93, 1 # 935
+addint r94, r86, r93 # 936
+pushint r94 # 937
+ldint r95, 17 # 938
+ltint r96, r94, r95 # 939
+jmpne r96, 0, -15 # 940
+popint r97 # 941
+ldmc c310, 8666 # 942
+stmc c310, 1037 # 943
+ldint r98, 0 # 944
+stmint r98, 8192 # 945
+ldint r99, 0 # 946
+pushint r99 # 947
+popint r100 # 948
+ldmint r101, 8192 # 949
+ldint r102, 8299 # 950
+addint r103, r101, r102 # 951
+ldmci c311, r103 # 952
+ldint r104, 8667 # 953
+addint r105, r100, r104 # 954
+stmci c311, r105 # 955
+ldint r106, 1 # 956
+addint r107, r101, r106 # 957
+stmint r107, 8192 # 958
+ldint r108, 1 # 959
+addint r109, r100, r108 # 960
+pushint r109 # 961
+ldint r110, 100 # 962
+ltint r111, r109, r110 # 963
+jmpne r111, 0, -17 # 964
+popint r112 # 965
+ldmc c312, 8766 # 966
+stmc c312, 1041 # 967
+ldint r113, 0 # 968
+stmint r113, 8193 # 969
+convint c313, r113 # 970
+stmc c313, 8667 # 971
+convint c314, r113 # 972
+stmc c314, 8668 # 973
+convint c315, r113 # 974
+stmc c315, 8669 # 975
+convint c316, r113 # 976
+stmc c316, 8670 # 977
+convint c317, r113 # 978
+stmc c317, 8671 # 979
+convint c318, r113 # 980
+stmc c318, 8672 # 981
+convint c319, r113 # 982
+stmc c319, 8673 # 983
+convint c320, r113 # 984
+stmc c320, 8674 # 985
+convint c321, r113 # 986
+stmc c321, 8675 # 987
+convint c322, r113 # 988
+stmc c322, 8676 # 989
+convint c323, r113 # 990
+stmc c323, 8677 # 991
+convint c324, r113 # 992
+stmc c324, 8678 # 993
+convint c325, r113 # 994
+stmc c325, 8679 # 995
+convint c326, r113 # 996
+stmc c326, 8680 # 997
+convint c327, r113 # 998
+stmc c327, 8681 # 999
+convint c328, r113 # 1000
+stmc c328, 8682 # 1001
+convint c329, r113 # 1002
+stmc c329, 8683 # 1003
+convint c330, r113 # 1004
+stmc c330, 8684 # 1005
+convint c331, r113 # 1006
+stmc c331, 8685 # 1007
+convint c332, r113 # 1008
+stmc c332, 8686 # 1009
+convint c333, r113 # 1010
+stmc c333, 8687 # 1011
+convint c334, r113 # 1012
+stmc c334, 8688 # 1013
+convint c335, r113 # 1014
+stmc c335, 8689 # 1015
+convint c336, r113 # 1016
+stmc c336, 8690 # 1017
+convint c337, r113 # 1018
+stmc c337, 8691 # 1019
+convint c338, r113 # 1020
+stmc c338, 8692 # 1021
+convint c339, r113 # 1022
+stmc c339, 8693 # 1023
+convint c340, r113 # 1024
+stmc c340, 8694 # 1025
+convint c341, r113 # 1026
+stmc c341, 8695 # 1027
+convint c342, r113 # 1028
+stmc c342, 8696 # 1029
+convint c343, r113 # 1030
+stmc c343, 8697 # 1031
+convint c344, r113 # 1032
+stmc c344, 8698 # 1033
+convint c345, r113 # 1034
+stmc c345, 8699 # 1035
+convint c346, r113 # 1036
+stmc c346, 8700 # 1037
+convint c347, r113 # 1038
+stmc c347, 8701 # 1039
+convint c348, r113 # 1040
+stmc c348, 8702 # 1041
+convint c349, r113 # 1042
+stmc c349, 8703 # 1043
+convint c350, r113 # 1044
+stmc c350, 8704 # 1045
+convint c351, r113 # 1046
+stmc c351, 8705 # 1047
+convint c352, r113 # 1048
+stmc c352, 8706 # 1049
+convint c353, r113 # 1050
+stmc c353, 8707 # 1051
+convint c354, r113 # 1052
+stmc c354, 8708 # 1053
+convint c355, r113 # 1054
+stmc c355, 8709 # 1055
+convint c356, r113 # 1056
+stmc c356, 8710 # 1057
+convint c357, r113 # 1058
+stmc c357, 8711 # 1059
+convint c358, r113 # 1060
+stmc c358, 8712 # 1061
+convint c359, r113 # 1062
+stmc c359, 8713 # 1063
+convint c360, r113 # 1064
+stmc c360, 8714 # 1065
+convint c361, r113 # 1066
+stmc c361, 8715 # 1067
+convint c362, r113 # 1068
+stmc c362, 8716 # 1069
+convint c363, r113 # 1070
+stmc c363, 8717 # 1071
+convint c364, r113 # 1072
+stmc c364, 8718 # 1073
+convint c365, r113 # 1074
+stmc c365, 8719 # 1075
+convint c366, r113 # 1076
+stmc c366, 8720 # 1077
+convint c367, r113 # 1078
+stmc c367, 8721 # 1079
+convint c368, r113 # 1080
+stmc c368, 8722 # 1081
+convint c369, r113 # 1082
+stmc c369, 8723 # 1083
+convint c370, r113 # 1084
+stmc c370, 8724 # 1085
+convint c371, r113 # 1086
+stmc c371, 8725 # 1087
+convint c372, r113 # 1088
+stmc c372, 8726 # 1089
+convint c373, r113 # 1090
+stmc c373, 8727 # 1091
+convint c374, r113 # 1092
+stmc c374, 8728 # 1093
+convint c375, r113 # 1094
+stmc c375, 8729 # 1095
+convint c376, r113 # 1096
+stmc c376, 8730 # 1097
+convint c377, r113 # 1098
+stmc c377, 8731 # 1099
+convint c378, r113 # 1100
+stmc c378, 8732 # 1101
+convint c379, r113 # 1102
+stmc c379, 8733 # 1103
+convint c380, r113 # 1104
+stmc c380, 8734 # 1105
+convint c381, r113 # 1106
+stmc c381, 8735 # 1107
+convint c382, r113 # 1108
+stmc c382, 8736 # 1109
+convint c383, r113 # 1110
+stmc c383, 8737 # 1111
+convint c384, r113 # 1112
+stmc c384, 8738 # 1113
+convint c385, r113 # 1114
+stmc c385, 8739 # 1115
+convint c386, r113 # 1116
+stmc c386, 8740 # 1117
+convint c387, r113 # 1118
+stmc c387, 8741 # 1119
+convint c388, r113 # 1120
+stmc c388, 8742 # 1121
+convint c389, r113 # 1122
+stmc c389, 8743 # 1123
+convint c390, r113 # 1124
+stmc c390, 8744 # 1125
+convint c391, r113 # 1126
+stmc c391, 8745 # 1127
+convint c392, r113 # 1128
+stmc c392, 8746 # 1129
+convint c393, r113 # 1130
+stmc c393, 8747 # 1131
+convint c394, r113 # 1132
+stmc c394, 8748 # 1133
+convint c395, r113 # 1134
+stmc c395, 8749 # 1135
+convint c396, r113 # 1136
+stmc c396, 8750 # 1137
+convint c397, r113 # 1138
+stmc c397, 8751 # 1139
+convint c398, r113 # 1140
+stmc c398, 8752 # 1141
+convint c399, r113 # 1142
+stmc c399, 8753 # 1143
+convint c400, r113 # 1144
+stmc c400, 8754 # 1145
+convint c401, r113 # 1146
+stmc c401, 8755 # 1147
+convint c402, r113 # 1148
+stmc c402, 8756 # 1149
+convint c403, r113 # 1150
+stmc c403, 8757 # 1151
+convint c404, r113 # 1152
+stmc c404, 8758 # 1153
+convint c405, r113 # 1154
+stmc c405, 8759 # 1155
+convint c406, r113 # 1156
+stmc c406, 8760 # 1157
+convint c407, r113 # 1158
+stmc c407, 8761 # 1159
+convint c408, r113 # 1160
+stmc c408, 8762 # 1161
+convint c409, r113 # 1162
+stmc c409, 8763 # 1163
+convint c410, r113 # 1164
+stmc c410, 8764 # 1165
+convint c411, r113 # 1166
+stmc c411, 8765 # 1167
+convint c412, r113 # 1168
+stmc c412, 8766 # 1169
+ldint r114, 0 # 1170
+pushint r114 # 1171
+popint r115 # 1172
+ldint r116, 8299 # 1173
+addint r117, r115, r116 # 1174
+ldmci c413, r117 # 1175
+ldint r118, 8767 # 1176
+addint r119, r115, r118 # 1177
+stmci c413, r119 # 1178
+ldint r120, 1 # 1179
+addint r121, r115, r120 # 1180
+pushint r121 # 1181
+ldint r122, 50 # 1182
+ltint r123, r121, r122 # 1183
+jmpne r123, 0, -13 # 1184
+popint r124 # 1185
+ldint r125, 0 # 1186
+stmint r125, 8194 # 1187
+ldint r126, 50 # 1188
+pushint r126 # 1189
+popint r127 # 1190
+ldmint r128, 8194 # 1191
+ldint r129, 8767 # 1192
+addint r130, r128, r129 # 1193
+ldmci c414, r130 # 1194
+ldint r131, 8667 # 1195
+addint r132, r127, r131 # 1196
+stmci c414, r132 # 1197
+ldint r133, 1 # 1198
+addint r134, r128, r133 # 1199
+stmint r134, 8194 # 1200
+ldint r135, 1 # 1201
+addint r136, r127, r135 # 1202
+pushint r136 # 1203
+ldint r137, 100 # 1204
+ltint r138, r136, r137 # 1205
+jmpne r138, 0, -17 # 1206
+popint r139 # 1207
+ldmc c415, 8766 # 1208
+stmc c415, 1044 # 1209
+ldint r140, 0 # 1210
+stmint r140, 8195 # 1211
+convint c416, r140 # 1212
+stmc c416, 8667 # 1213
+convint c417, r140 # 1214
+stmc c417, 8668 # 1215
+convint c418, r140 # 1216
+stmc c418, 8669 # 1217
+convint c419, r140 # 1218
+stmc c419, 8670 # 1219
+convint c420, r140 # 1220
+stmc c420, 8671 # 1221
+convint c421, r140 # 1222
+stmc c421, 8672 # 1223
+convint c422, r140 # 1224
+stmc c422, 8673 # 1225
+convint c423, r140 # 1226
+stmc c423, 8674 # 1227
+convint c424, r140 # 1228
+stmc c424, 8675 # 1229
+convint c425, r140 # 1230
+stmc c425, 8676 # 1231
+convint c426, r140 # 1232
+stmc c426, 8677 # 1233
+convint c427, r140 # 1234
+stmc c427, 8678 # 1235
+convint c428, r140 # 1236
+stmc c428, 8679 # 1237
+convint c429, r140 # 1238
+stmc c429, 8680 # 1239
+convint c430, r140 # 1240
+stmc c430, 8681 # 1241
+convint c431, r140 # 1242
+stmc c431, 8682 # 1243
+convint c432, r140 # 1244
+stmc c432, 8683 # 1245
+convint c433, r140 # 1246
+stmc c433, 8684 # 1247
+convint c434, r140 # 1248
+stmc c434, 8685 # 1249
+convint c435, r140 # 1250
+stmc c435, 8686 # 1251
+convint c436, r140 # 1252
+stmc c436, 8687 # 1253
+convint c437, r140 # 1254
+stmc c437, 8688 # 1255
+convint c438, r140 # 1256
+stmc c438, 8689 # 1257
+convint c439, r140 # 1258
+stmc c439, 8690 # 1259
+convint c440, r140 # 1260
+stmc c440, 8691 # 1261
+convint c441, r140 # 1262
+stmc c441, 8692 # 1263
+convint c442, r140 # 1264
+stmc c442, 8693 # 1265
+convint c443, r140 # 1266
+stmc c443, 8694 # 1267
+convint c444, r140 # 1268
+stmc c444, 8695 # 1269
+convint c445, r140 # 1270
+stmc c445, 8696 # 1271
+convint c446, r140 # 1272
+stmc c446, 8697 # 1273
+convint c447, r140 # 1274
+stmc c447, 8698 # 1275
+convint c448, r140 # 1276
+stmc c448, 8699 # 1277
+convint c449, r140 # 1278
+stmc c449, 8700 # 1279
+convint c450, r140 # 1280
+stmc c450, 8701 # 1281
+convint c451, r140 # 1282
+stmc c451, 8702 # 1283
+convint c452, r140 # 1284
+stmc c452, 8703 # 1285
+convint c453, r140 # 1286
+stmc c453, 8704 # 1287
+convint c454, r140 # 1288
+stmc c454, 8705 # 1289
+convint c455, r140 # 1290
+stmc c455, 8706 # 1291
+convint c456, r140 # 1292
+stmc c456, 8707 # 1293
+convint c457, r140 # 1294
+stmc c457, 8708 # 1295
+convint c458, r140 # 1296
+stmc c458, 8709 # 1297
+convint c459, r140 # 1298
+stmc c459, 8710 # 1299
+convint c460, r140 # 1300
+stmc c460, 8711 # 1301
+convint c461, r140 # 1302
+stmc c461, 8712 # 1303
+convint c462, r140 # 1304
+stmc c462, 8713 # 1305
+convint c463, r140 # 1306
+stmc c463, 8714 # 1307
+convint c464, r140 # 1308
+stmc c464, 8715 # 1309
+convint c465, r140 # 1310
+stmc c465, 8716 # 1311
+convint c466, r140 # 1312
+stmc c466, 8717 # 1313
+convint c467, r140 # 1314
+stmc c467, 8718 # 1315
+convint c468, r140 # 1316
+stmc c468, 8719 # 1317
+convint c469, r140 # 1318
+stmc c469, 8720 # 1319
+convint c470, r140 # 1320
+stmc c470, 8721 # 1321
+convint c471, r140 # 1322
+stmc c471, 8722 # 1323
+convint c472, r140 # 1324
+stmc c472, 8723 # 1325
+convint c473, r140 # 1326
+stmc c473, 8724 # 1327
+convint c474, r140 # 1328
+stmc c474, 8725 # 1329
+convint c475, r140 # 1330
+stmc c475, 8726 # 1331
+convint c476, r140 # 1332
+stmc c476, 8727 # 1333
+convint c477, r140 # 1334
+stmc c477, 8728 # 1335
+convint c478, r140 # 1336
+stmc c478, 8729 # 1337
+convint c479, r140 # 1338
+stmc c479, 8730 # 1339
+convint c480, r140 # 1340
+stmc c480, 8731 # 1341
+convint c481, r140 # 1342
+stmc c481, 8732 # 1343
+convint c482, r140 # 1344
+stmc c482, 8733 # 1345
+convint c483, r140 # 1346
+stmc c483, 8734 # 1347
+convint c484, r140 # 1348
+stmc c484, 8735 # 1349
+convint c485, r140 # 1350
+stmc c485, 8736 # 1351
+convint c486, r140 # 1352
+stmc c486, 8737 # 1353
+convint c487, r140 # 1354
+stmc c487, 8738 # 1355
+convint c488, r140 # 1356
+stmc c488, 8739 # 1357
+convint c489, r140 # 1358
+stmc c489, 8740 # 1359
+convint c490, r140 # 1360
+stmc c490, 8741 # 1361
+convint c491, r140 # 1362
+stmc c491, 8742 # 1363
+convint c492, r140 # 1364
+stmc c492, 8743 # 1365
+convint c493, r140 # 1366
+stmc c493, 8744 # 1367
+convint c494, r140 # 1368
+stmc c494, 8745 # 1369
+convint c495, r140 # 1370
+stmc c495, 8746 # 1371
+convint c496, r140 # 1372
+stmc c496, 8747 # 1373
+convint c497, r140 # 1374
+stmc c497, 8748 # 1375
+convint c498, r140 # 1376
+stmc c498, 8749 # 1377
+convint c499, r140 # 1378
+stmc c499, 8750 # 1379
+convint c500, r140 # 1380
+stmc c500, 8751 # 1381
+convint c501, r140 # 1382
+stmc c501, 8752 # 1383
+convint c502, r140 # 1384
+stmc c502, 8753 # 1385
+convint c503, r140 # 1386
+stmc c503, 8754 # 1387
+convint c504, r140 # 1388
+stmc c504, 8755 # 1389
+convint c505, r140 # 1390
+stmc c505, 8756 # 1391
+convint c506, r140 # 1392
+stmc c506, 8757 # 1393
+convint c507, r140 # 1394
+stmc c507, 8758 # 1395
+convint c508, r140 # 1396
+stmc c508, 8759 # 1397
+convint c509, r140 # 1398
+stmc c509, 8760 # 1399
+convint c510, r140 # 1400
+stmc c510, 8761 # 1401
+convint c511, r140 # 1402
+stmc c511, 8762 # 1403
+convint c512, r140 # 1404
+stmc c512, 8763 # 1405
+convint c513, r140 # 1406
+stmc c513, 8764 # 1407
+convint c514, r140 # 1408
+stmc c514, 8765 # 1409
+convint c515, r140 # 1410
+stmc c515, 8766 # 1411
+ldint r141, 0 # 1412
+pushint r141 # 1413
+popint r142 # 1414
+ldint r143, 8299 # 1415
+addint r144, r142, r143 # 1416
+ldmci c516, r144 # 1417
+ldint r145, 8817 # 1418
+addint r146, r142, r145 # 1419
+stmci c516, r146 # 1420
+ldint r147, 1 # 1421
+addint r148, r142, r147 # 1422
+pushint r148 # 1423
+ldint r149, 50 # 1424
+ltint r150, r148, r149 # 1425
+jmpne r150, 0, -13 # 1426
+popint r151 # 1427
+ldint r152, 0 # 1428
+stmint r152, 8196 # 1429
+ldint r153, 0 # 1430
+pushint r153 # 1431
+popint r154 # 1432
+ldmint r155, 8196 # 1433
+ldint r156, 8817 # 1434
+addint r157, r155, r156 # 1435
+ldmci c517, r157 # 1436
+ldint r158, 8667 # 1437
+addint r159, r154, r158 # 1438
+stmci c517, r159 # 1439
+ldint r160, 1 # 1440
+addint r161, r155, r160 # 1441
+stmint r161, 8196 # 1442
+ldint r162, 1 # 1443
+addint r163, r154, r162 # 1444
+pushint r163 # 1445
+ldint r164, 50 # 1446
+ltint r165, r163, r164 # 1447
+jmpne r165, 0, -17 # 1448
+popint r166 # 1449
+ldmc c518, 8716 # 1450
+stmc c518, 1047 # 1451
+ldint r167, 0 # 1452
+stmint r167, 8197 # 1453
+convint c519, r167 # 1454
+stmc c519, 8667 # 1455
+convint c520, r167 # 1456
+stmc c520, 8668 # 1457
+convint c521, r167 # 1458
+stmc c521, 8669 # 1459
+convint c522, r167 # 1460
+stmc c522, 8670 # 1461
+convint c523, r167 # 1462
+stmc c523, 8671 # 1463
+convint c524, r167 # 1464
+stmc c524, 8672 # 1465
+convint c525, r167 # 1466
+stmc c525, 8673 # 1467
+convint c526, r167 # 1468
+stmc c526, 8674 # 1469
+convint c527, r167 # 1470
+stmc c527, 8675 # 1471
+convint c528, r167 # 1472
+stmc c528, 8676 # 1473
+convint c529, r167 # 1474
+stmc c529, 8677 # 1475
+convint c530, r167 # 1476
+stmc c530, 8678 # 1477
+convint c531, r167 # 1478
+stmc c531, 8679 # 1479
+convint c532, r167 # 1480
+stmc c532, 8680 # 1481
+convint c533, r167 # 1482
+stmc c533, 8681 # 1483
+convint c534, r167 # 1484
+stmc c534, 8682 # 1485
+convint c535, r167 # 1486
+stmc c535, 8683 # 1487
+convint c536, r167 # 1488
+stmc c536, 8684 # 1489
+convint c537, r167 # 1490
+stmc c537, 8685 # 1491
+convint c538, r167 # 1492
+stmc c538, 8686 # 1493
+convint c539, r167 # 1494
+stmc c539, 8687 # 1495
+convint c540, r167 # 1496
+stmc c540, 8688 # 1497
+convint c541, r167 # 1498
+stmc c541, 8689 # 1499
+convint c542, r167 # 1500
+stmc c542, 8690 # 1501
+convint c543, r167 # 1502
+stmc c543, 8691 # 1503
+convint c544, r167 # 1504
+stmc c544, 8692 # 1505
+convint c545, r167 # 1506
+stmc c545, 8693 # 1507
+convint c546, r167 # 1508
+stmc c546, 8694 # 1509
+convint c547, r167 # 1510
+stmc c547, 8695 # 1511
+convint c548, r167 # 1512
+stmc c548, 8696 # 1513
+convint c549, r167 # 1514
+stmc c549, 8697 # 1515
+convint c550, r167 # 1516
+stmc c550, 8698 # 1517
+convint c551, r167 # 1518
+stmc c551, 8699 # 1519
+convint c552, r167 # 1520
+stmc c552, 8700 # 1521
+convint c553, r167 # 1522
+stmc c553, 8701 # 1523
+convint c554, r167 # 1524
+stmc c554, 8702 # 1525
+convint c555, r167 # 1526
+stmc c555, 8703 # 1527
+convint c556, r167 # 1528
+stmc c556, 8704 # 1529
+convint c557, r167 # 1530
+stmc c557, 8705 # 1531
+convint c558, r167 # 1532
+stmc c558, 8706 # 1533
+convint c559, r167 # 1534
+stmc c559, 8707 # 1535
+convint c560, r167 # 1536
+stmc c560, 8708 # 1537
+convint c561, r167 # 1538
+stmc c561, 8709 # 1539
+convint c562, r167 # 1540
+stmc c562, 8710 # 1541
+convint c563, r167 # 1542
+stmc c563, 8711 # 1543
+convint c564, r167 # 1544
+stmc c564, 8712 # 1545
+convint c565, r167 # 1546
+stmc c565, 8713 # 1547
+convint c566, r167 # 1548
+stmc c566, 8714 # 1549
+convint c567, r167 # 1550
+stmc c567, 8715 # 1551
+convint c568, r167 # 1552
+stmc c568, 8716 # 1553
+convint c569, r167 # 1554
+stmc c569, 8717 # 1555
+convint c570, r167 # 1556
+stmc c570, 8718 # 1557
+convint c571, r167 # 1558
+stmc c571, 8719 # 1559
+convint c572, r167 # 1560
+stmc c572, 8720 # 1561
+convint c573, r167 # 1562
+stmc c573, 8721 # 1563
+convint c574, r167 # 1564
+stmc c574, 8722 # 1565
+convint c575, r167 # 1566
+stmc c575, 8723 # 1567
+convint c576, r167 # 1568
+stmc c576, 8724 # 1569
+convint c577, r167 # 1570
+stmc c577, 8725 # 1571
+convint c578, r167 # 1572
+stmc c578, 8726 # 1573
+convint c579, r167 # 1574
+stmc c579, 8727 # 1575
+convint c580, r167 # 1576
+stmc c580, 8728 # 1577
+convint c581, r167 # 1578
+stmc c581, 8729 # 1579
+convint c582, r167 # 1580
+stmc c582, 8730 # 1581
+convint c583, r167 # 1582
+stmc c583, 8731 # 1583
+convint c584, r167 # 1584
+stmc c584, 8732 # 1585
+convint c585, r167 # 1586
+stmc c585, 8733 # 1587
+convint c586, r167 # 1588
+stmc c586, 8734 # 1589
+convint c587, r167 # 1590
+stmc c587, 8735 # 1591
+convint c588, r167 # 1592
+stmc c588, 8736 # 1593
+convint c589, r167 # 1594
+stmc c589, 8737 # 1595
+convint c590, r167 # 1596
+stmc c590, 8738 # 1597
+convint c591, r167 # 1598
+stmc c591, 8739 # 1599
+convint c592, r167 # 1600
+stmc c592, 8740 # 1601
+convint c593, r167 # 1602
+stmc c593, 8741 # 1603
+convint c594, r167 # 1604
+stmc c594, 8742 # 1605
+convint c595, r167 # 1606
+stmc c595, 8743 # 1607
+convint c596, r167 # 1608
+stmc c596, 8744 # 1609
+convint c597, r167 # 1610
+stmc c597, 8745 # 1611
+convint c598, r167 # 1612
+stmc c598, 8746 # 1613
+convint c599, r167 # 1614
+stmc c599, 8747 # 1615
+convint c600, r167 # 1616
+stmc c600, 8748 # 1617
+convint c601, r167 # 1618
+stmc c601, 8749 # 1619
+convint c602, r167 # 1620
+stmc c602, 8750 # 1621
+convint c603, r167 # 1622
+stmc c603, 8751 # 1623
+convint c604, r167 # 1624
+stmc c604, 8752 # 1625
+convint c605, r167 # 1626
+stmc c605, 8753 # 1627
+convint c606, r167 # 1628
+stmc c606, 8754 # 1629
+convint c607, r167 # 1630
+stmc c607, 8755 # 1631
+convint c608, r167 # 1632
+stmc c608, 8756 # 1633
+convint c609, r167 # 1634
+stmc c609, 8757 # 1635
+convint c610, r167 # 1636
+stmc c610, 8758 # 1637
+convint c611, r167 # 1638
+stmc c611, 8759 # 1639
+convint c612, r167 # 1640
+stmc c612, 8760 # 1641
+convint c613, r167 # 1642
+stmc c613, 8761 # 1643
+convint c614, r167 # 1644
+stmc c614, 8762 # 1645
+convint c615, r167 # 1646
+stmc c615, 8763 # 1647
+convint c616, r167 # 1648
+stmc c616, 8764 # 1649
+convint c617, r167 # 1650
+stmc c617, 8765 # 1651
+convint c618, r167 # 1652
+stmc c618, 8766 # 1653
+ldint r168, 0 # 1654
+pushint r168 # 1655
+popint r169 # 1656
+ldint r170, 8299 # 1657
+addint r171, r169, r170 # 1658
+ldmci c619, r171 # 1659
+ldint r172, 8867 # 1660
+addint r173, r169, r172 # 1661
+stmci c619, r173 # 1662
+ldint r174, 1 # 1663
+addint r175, r169, r174 # 1664
+pushint r175 # 1665
+ldint r176, 34 # 1666
+ltint r177, r175, r176 # 1667
+jmpne r177, 0, -13 # 1668
+popint r178 # 1669
+ldint r179, 0 # 1670
+stmint r179, 8198 # 1671
+ldint r180, 0 # 1672
+pushint r180 # 1673
+popint r181 # 1674
+ldmint r182, 8198 # 1675
+ldint r183, 8867 # 1676
+addint r184, r182, r183 # 1677
+ldmci c620, r184 # 1678
+ldint r185, 8667 # 1679
+addint r186, r181, r185 # 1680
+stmci c620, r186 # 1681
+ldint r187, 1 # 1682
+addint r188, r182, r187 # 1683
+stmint r188, 8198 # 1684
+ldint r189, 3 # 1685
+addint r190, r181, r189 # 1686
+pushint r190 # 1687
+ldint r191, 100 # 1688
+ltint r192, r190, r191 # 1689
+jmpne r192, 0, -17 # 1690
+popint r193 # 1691
+ldmc c621, 8766 # 1692
+stmc c621, 1050 # 1693
+ldmc c622, 8668 # 1694
+stmc c622, 1051 # 1695
+reqbl 10 # 1696
+reqbl 10 # 1697

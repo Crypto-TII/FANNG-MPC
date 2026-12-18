@@ -5,22 +5,26 @@ HERE=$(cd `dirname $0`; pwd)
 # project.
 ROOT=$HERE/..
 
+# Unit test that needs MySQL (the other unit tests run in Scripts/test.sh unit)
+make -s -C Test Test-GC_Storage.x > /dev/null || exit 1
+./Test/Test-GC_Storage.x || exit 1
+
 # Run test_matrix_lib in a non interactive way
 $ROOT/compile.sh -O3 Programs/test_matrix_lib || exit 1
-./Scripts/run-online-interactive-with-answers.sh "o i" Programs/test_matrix_lib
+./Scripts/run-online-interactive-with-answers.sh "o i" Programs/test_matrix_lib || exit 1
 $ROOT/compile.sh -O3 Programs/test_IO_floats_and_negatives || exit 1
-./Scripts/run-online-interactive-with-answers.sh "o i o i o i o i" Programs/test_IO_floats_and_negatives
+./Scripts/run-online-interactive-with-answers.sh "o i o i o i o i" Programs/test_IO_floats_and_negatives || exit 1
 
 #Run test_matrix_triple_lib without IO
 # EXTRA_FLAGS overrides the test switches in src/config.h for this build only (make reads it from the environment).
 EXTRA_FLAGS="-Dreturn_share_zero=0" $ROOT/compile.sh -O3 Programs/test_matrix_triple_lib || exit 1
-./Scripts/run-online.sh Programs/test_matrix_triple_lib
+./Scripts/run-online.sh Programs/test_matrix_triple_lib || exit 1
 
 # Run test_bounded_randomness_lib using full DB functionality.
 sed -i 's/MySQL_insert_batch_size=100/MySQL_insert_batch_size=5000/' Data/StorageConfig-P*
 
 EXTRA_FLAGS="-Dignore_share_db_count=0 -Dreturn_share_zero=0" $ROOT/compile.sh -O1 Programs/test_bounded_randomness_lib || exit 1
-./Scripts/run-online.sh Programs/test_bounded_randomness_lib
+./Scripts/run-online.sh Programs/test_bounded_randomness_lib || exit 1
 
 sed -i 's/MySQL_insert_batch_size=5000/MySQL_insert_batch_size=100/' Data/StorageConfig-P*
 
@@ -28,7 +32,7 @@ sed -i 's/MySQL_insert_batch_size=5000/MySQL_insert_batch_size=100/' Data/Storag
 sed -i 's/MySQL_insert_batch_size=100/MySQL_insert_batch_size=5000/' Data/StorageConfig-P*
 
 EXTRA_FLAGS="-Dignore_triple_db_count=0 -Dreturn_triple_zero=0" $ROOT/compile.sh -O1 Programs/test_triple_lib || exit 1
-./Scripts/run-online.sh Programs/test_triple_lib
+./Scripts/run-online.sh Programs/test_triple_lib || exit 1
 
 sed -i 's/MySQL_insert_batch_size=5000/MySQL_insert_batch_size=100/' Data/StorageConfig-P*
 
@@ -37,7 +41,7 @@ sed -i 's/MySQL_insert_batch_size=5000/MySQL_insert_batch_size=100/' Data/Storag
 sed -i 's/MySQL_insert_batch_size=100/MySQL_insert_batch_size=1000/' Data/StorageConfig-P*
 
 EXTRA_FLAGS="-Dignore_dabit_db_count=0 -Dreturn_dabit_zero=0" $ROOT/compile.sh -O1 Programs/test_dabit_lib || exit 1
-./Scripts/run-online.sh Programs/test_dabit_lib
+./Scripts/run-online.sh Programs/test_dabit_lib || exit 1
 
 sed -i 's/MySQL_insert_batch_size=1000/MySQL_insert_batch_size=100/' Data/StorageConfig-P*
 

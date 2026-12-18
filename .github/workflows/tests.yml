@@ -66,8 +66,10 @@ jobs:
       - name: C4 two containers, mock converter
         run: docker/run-case.sh C4
 
-      - name: C4 with a wrong triple must fail
-        run: '! docker/run-case.sh C4 --corrupt'
+      - name: C4 with a wrong triple must fail, at the triple check
+        run: |
+          ! docker/run-case.sh C4 --corrupt > c4-corrupt.log 2>&1
+          grep -q 'wrong values' c4-corrupt.log
 
       - name: C1 one container, all programs (set 1)
         if: github.event_name != 'pull_request'

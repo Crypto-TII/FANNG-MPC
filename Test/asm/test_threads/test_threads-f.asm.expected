@@ -1,0 +1,8 @@
+ldarg r0 # 0
+ldsi s0, 99 # 1
+convint c0, r0 # 2
+mulm s1, s0, c0 # 3
+startopen 1, s1 # 4
+stopopen 1, c1 # 5
+ldarg r1 # 6
+stmci c1, r1 # 7
