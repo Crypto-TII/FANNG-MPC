@@ -33,6 +33,8 @@ Processor<SRegint, SBit>::Processor(int thread_num, unsigned int nplayers, Machi
     stack_sbit.reserve(16384);
     gc_storage = Garbled_Circuit_Storage::create_from_config_file(P.whoami());
     converter_storage = Converter_Storage::create_from_config_file(P.whoami());
+    if (converter_storage) // null when no share store is configured
+        converter_storage->set_thread(online_thread_num, machine.max_n_threads());
 }
 
 template <class SRegint, class SBit> Processor<SRegint, SBit>::~Processor()
@@ -108,7 +110,7 @@ void Processor<SRegint, SBit>::POpen_Stop(const vector<int> &reg, int size, Play
     increment_counters(reg.size() * size);
 }
 
-unsigned int calculate_Number_Of_Batches(int size, int batch_size)
+unsigned int calculate_Number_Of_Batches(unsigned long size, unsigned long batch_size)
 {
     unsigned int number_of_batches = size / batch_size;
     if (size % batch_size != 0)
@@ -167,7 +169,7 @@ void Processor<SRegint, SBit>::POpen_Start_Batched(const vector<int> &reg, int s
     PO.resize(sz * size);
 
     // divide in batches
-    unsigned long number_of_batches = calculate_Number_Of_Batches(size, open_values_workaround_batch_size);
+    unsigned long number_of_batches = calculate_Number_Of_Batches(size * sz, open_values_workaround_batch_size);
 
     bool are_there_enough_connections =
         number_of_batches < maximum_number_of_ssl_connections - number_of_original_connections;
@@ -216,7 +218,7 @@ void Processor<SRegint, SBit>::POpen_Stop_Batched(const vector<int> &reg, int si
     PO.resize(sz * size);
 
     // divide in batches
-    unsigned long number_of_batches = calculate_Number_Of_Batches(size, open_values_workaround_batch_size);
+    unsigned long number_of_batches = calculate_Number_Of_Batches(size * sz, open_values_workaround_batch_size);
     vector<vector<gfp>> batched_PO(number_of_batches);
     vector<vector<Share>> batched_Sh_PO(number_of_batches);
 
@@ -333,19 +335,18 @@ void Processor<SRegint, SBit>::execute(const Program<SRegint, SBit> &prog, int a
   reg_maxp= prog.num_reg(MODP);
 
   // Resizing register sizes externally
-  if (ignore_memory_sizes) {
-    if (reg_maxb > REG_MAXB_SIZE) {
-        reg_maxb = REG_MAXB_SIZE;
-    }
-    if (reg_maxc > REG_MAXC_SIZE) {
-        reg_maxc = REG_MAXC_SIZE;
-    }
-    if (reg_maxi > REG_MAXI_SIZE) {
-        reg_maxi = REG_MAXI_SIZE;
-    }
-    if (reg_maxp > REG_MAXP_SIZE) {
-        reg_maxp = REG_MAXP_SIZE;
-    }
+  // compile.sh -F sets caps. A cap below what this tape uses would make the
+  // register files too small (writes past their end), so stop instead.
+  if (ignore_memory_sizes)
+  {
+      if (reg_maxb > REG_MAXB_SIZE || reg_maxc > REG_MAXC_SIZE || reg_maxi > REG_MAXI_SIZE ||
+          reg_maxp > REG_MAXP_SIZE)
+      {
+          throw runtime_error("register caps from compile.sh -F are smaller than this tape needs (bits " +
+                              to_string(reg_maxb) + ", clear " + to_string(reg_maxc) + ", int " +
+                              to_string(reg_maxi) + ", secret " + to_string(reg_maxp) +
+                              "); rebuild without -F or with this program's sizes");
+      }
   }
 
   Cp.resize(reg_maxc);
@@ -400,7 +401,8 @@ void Processor<SRegint, SBit>::execute(const Program<SRegint, SBit> &prog, int a
              */
             machine.get_IO().trigger(machine.schedule);
             printf("Restarting...\n");
-            for (unsigned int connection = 0; connection < maximum_number_of_ssl_connections; connection++)
+            // connections 3 and up are checked as soon as each batch is opened; OP2 has only 3
+            for (unsigned int connection = 0; connection < number_of_original_connections; connection++)
             {
                 RunOpenCheck(P, machine.get_IO().Get_Check(), connection);
             }
@@ -814,7 +816,7 @@ void Processor<aBitVector, aBit>::load_garbled_circuits(unsigned int circuit_num
     Choicebits choicebits = *Choicebits::get_choicebits(P.whoami());
     vector<Base_Garbled_Circuit> read_circuits =
         gc_storage->read(number_of_times, choicebits, circuit_number, P.whoami());
-    circuits.insert(circuits.end(), read_circuits.begin(), read_circuits.end());
+    circuits[circuit_number].insert(circuits[circuit_number].end(), read_circuits.begin(), read_circuits.end());
 }
 
 template <>
@@ -868,18 +870,23 @@ template <> void Processor<aBitVector, aBit>::evaluate_garbled_circuit(unsigned 
     // Evaluate the garbled circuit
     try
     {
-        if (reuse_circuit_zero == 1 && circuits.empty())
+        vector<Base_Garbled_Circuit> &ready = circuits[circuit_number];
+        if (reuse_circuit_zero == 1 && ready.empty())
         {
             Base_Garbled_Circuit GC_l;
             GC_l.Garble(Global_Circuit_Store.Circuits[circuit_number], P, online_thread_num);
-            circuits.push_back(GC_l);
+            ready.push_back(GC_l);
+        }
+        if (ready.empty())
+        {
+            throw No_available_circuits_to_evaluate_exception(circuit_number);
         }
 
-        circuits[0].Evaluate(output, input, Global_Circuit_Store.Circuits[circuit_number], P);
+        ready[0].Evaluate(output, input, Global_Circuit_Store.Circuits[circuit_number], P);
 
         if (reuse_circuit_zero != 1)
         {
-            circuits.erase(circuits.begin());
+            ready.erase(ready.begin());
         }
     }
     catch (const bad_value &error)

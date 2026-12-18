@@ -303,7 +303,7 @@ void add(Plaintext &z, const Plaintext &x, const Plaintext &y)
       for (unsigned int i= 0; i < z.b.size(); i++)
         {
           z.b[i]= x.b[i] + y.b[i];
-          if (z.b[i] > (*z.Field_Data).get_prime())
+          if (z.b[i] >= (*z.Field_Data).get_prime())
             {
               z.b[i]-= (*z.Field_Data).get_prime();
             }

@@ -18,7 +18,9 @@ Furthermore, the script stores these register sizes for future use by saving the
 
 It's important to note that while this script offers a workaround solution, it has a limitation: it cannot leverage register optimizations performed by the scasm.
 
-By seamlessly integrating this script into the compilation process, you can optimize your program's memory footprint. For this, simply append the `-F` flag during compilation, as shown below:
+The caps are the largest sizes over all tapes of the program; regint and sregint registers share `REG_MAXI_SIZE`. `Player.x` still sizes each register file from the tape. When `ignore_memory_sizes` is `1` and a tape needs more registers than a cap, `Player.x` stops with `register caps from compile.sh -F are smaller than this tape needs`; it never runs with register files that are too small. Rebuild without `-F`, or with the sizes of the program you run.
+
+To write the caps, append the `-F` flag during compilation, as shown below:
 ```bash
 ./compile.sh -F <program name>
 ```
