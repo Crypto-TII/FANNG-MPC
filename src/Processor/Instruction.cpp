@@ -2011,6 +2011,7 @@ void Instruction<SRegint, SBit>::execute_using_sacrifice_data([[maybe_unused]] P
     {
     // ============== Persisted Beaver Triples Instructions
     case OTRIPLE: {
+        Proc.require_converter_storage();
         int left_over = n;
         int current_batch_size = beaver_triples_batch_size;
         while (left_over > 0)
@@ -2108,6 +2109,7 @@ void Instruction<SRegint, SBit>::execute_using_sacrifice_data([[maybe_unused]] P
     break;
     // ============== Persisted Randomness Instructions
     case OSRAND: {
+        Proc.require_converter_storage();
         int left_over = m;
         int current_batch_size = bounded_randomness_batch_size;
         while (left_over > 0)
@@ -3339,9 +3341,11 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
                 break;
             // ============== DB Instructions
             case LOADSRAND:
+                Proc.require_converter_storage();
                 Proc.load_bounded_randomness(n, m, P);
                 break;
             case LOADTRIPLE:
+                Proc.require_converter_storage();
                 Proc.load_beaver_triples(n, P);
                 break;
             case LOADDABIT:
@@ -3351,6 +3355,7 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
                 std::cout << "Successfully Load DABITs to Memory" << std::endl;
                 break;
             case LOADCT:
+                Proc.require_converter_storage();
                 Proc.load_matrix_triples(n, m, P);
                 break;
             case CTRIPLE: {

@@ -782,6 +782,8 @@ template <class SRegint, class SBit> void Processor<SRegint, SBit>::load_daBits(
     unsigned int material_type = Dabit<SBit>::get_ID();
     Choicebits choicebits = *Choicebits::get_choicebits(P.whoami());
     std::shared_ptr<MySQL_Garbled_Circuit_Storage> db_storage = std::dynamic_pointer_cast<MySQL_Garbled_Circuit_Storage>(gc_storage);
+    if (!db_storage)
+        throw runtime_error("loading daBits needs Storage_type=MySQLDatabase in the storage config");
     vector<Dabit<SBit>> read_dabits = db_storage->read_dabits<SBit>(number_of_times, choicebits, material_type, P.whoami());
     dabits.insert(dabits.end(), read_dabits.begin(), read_dabits.end());
 }
