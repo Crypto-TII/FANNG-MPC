@@ -159,7 +159,7 @@ public:
 
   unsigned int Gate_Wire_In(unsigned int i, unsigned int j) const
   {
-    if ((i > GateI.size()) || (j >= GateI[i].size() && GateT[i] != MAND) || (j == 1 && (GateT[i] == INV || GateT[i] == EQ || GateT[i] == EQW)))
+    if ((i >= GateI.size()) || (j >= GateI[i].size() && GateT[i] != MAND) || (j == 1 && (GateT[i] == INV || GateT[i] == EQ || GateT[i] == EQW)))
       {
         throw circuit_error();
       }
@@ -168,7 +168,7 @@ public:
 
   unsigned int Gate_Wire_Out(unsigned int i) const
   {
-    if (i > GateO.size() || GateT[i] == MAND)
+    if (i >= GateO.size() || GateT[i] == MAND)
       {
         throw circuit_error();
       }
@@ -177,7 +177,7 @@ public:
 
   unsigned int Gate_Wire_Out(unsigned int i, unsigned int j) const
   {
-    if ((i > GateO.size()) || (GateT[i] != MAND) || (j >= GateO[i].size()))
+    if ((i >= GateO.size()) || (GateT[i] != MAND) || (j >= GateO[i].size()))
       {
         throw circuit_error();
       }

@@ -35,7 +35,7 @@ void MMO::encrypt_and_xor(void *output, const void *input, const uint8_t *key)
   __m128i in[N], out[N];
   for (int i= 0; i < N; i++)
     {
-      in[i]= sigma(((__m128i *) input)[i]);
+      in[i]= sigma(_mm_loadu_si128(((const __m128i *) input) + i)); // input need not be 16-byte aligned
     }
   ecb_aes_128_encrypt<N>(out, in, key);
   for (int i= 0; i < N; i++)

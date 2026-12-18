@@ -32,14 +32,13 @@ inline int get_val(istream &s)
 // Read a 4-byte integer
 inline int get_int(istream &s)
 {
-  int n= 0;
+  unsigned int n= 0; // unsigned: shifting a signed int past its top bit is undefined
   for (int i= 0; i < 4; i++)
     {
       n<<= 8;
-      int t= get_val(s);
-      n+= t;
+      n+= (unsigned int) get_val(s);
     }
-  return n;
+  return (int) n;
 }
 
 // Read several integers

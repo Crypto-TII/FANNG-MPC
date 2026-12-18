@@ -24,6 +24,8 @@ void Split_Lists(vector<T> &out_vector,
                  unsigned int size)
 {
   list<T> front;
+  if (input_list.size() < size) // next() past the end is undefined
+    throw invalid_length();
   front.splice(front.begin(), input_list, input_list.begin(), next(input_list.begin(), size));
   out_vector.resize(size);
   if (out_vector.size() != front.size())
@@ -41,6 +43,8 @@ void Split_Lists(vector<T> &out_vector,
                  unsigned int size)
 {
   list<T> front;
+  if (input_list.size() < size) // next() past the end is undefined
+    throw invalid_length();
   front.splice(front.begin(), input_list, input_list.begin(), next(input_list.begin(), size));
   out_vector.resize(size);
   if (out_vector.size() != front.size())
@@ -56,6 +60,8 @@ void Split_Lists(list<T> &front,
                  unsigned int size)
 {
   front.clear();
+  if (input_list.size() < size) // next() past the end is undefined
+    throw invalid_length();
   front.splice(front.begin(), input_list, input_list.begin(), next(input_list.begin(), size));
 }
 
