@@ -1,6 +1,7 @@
 /* Checks for #39: Plaintext add reduces p to 0, infinity_norm counts negative
  * coefficients at level 0.
- * Generate_Parameters: see the note in main. */
+ * Generate_Parameters: see the note in main.
+ * Build and run: make -C Test Test-FHE-fixes.x && Test/Test-FHE-fixes.x */
 
 #include "FHE/FFT.h"
 #include "FHE/FHE_Params.h"
