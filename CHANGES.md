@@ -7,6 +7,7 @@ This file lists what each release brings to users. From 0.2.1 on, each release i
 - Docker image for x86-64 (Ubuntu 20.04, pinned toolchains) that builds the whole stack in test mode, with a CPU-flag check at start-up.
 - Docker Compose profiles: MySQL 8.4 for the storage tests, and two parties in two containers.
 - Guide for macOS (Docker Desktop with Rosetta), with a one-minute CPU-flag check.
+- Local keys, certificates, passwords and triple files stay out of the images; a docs change reuses the compiled layers.
 - One install script for a native Ubuntu 20.04 set-up, with the same pinned versions and checksums as the image.
 - Datasets are downloaded by a script with checksums instead of being kept in the repository.
 - Architecture page: system design, compile-and-run pipeline, ReLU with batched truncation, how to run, known limits and how we develop.
