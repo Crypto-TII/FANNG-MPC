@@ -33,7 +33,7 @@ docker run --rm -e FANNG_SET=1 fanng-mpc:testmode bash -c 'Scripts/test-asm.sh s
 
 C2, C4, C5 and C6 use MySQL: copy `.env.sample` to `.env` and set `MYSQL_ROOT_PASSWORD` first. C2, C4 and C5 also need the check image (below), and C5 the converter image.
 
-The GitHub Actions workflow ([tests.yml](../.github/workflows/tests.yml)) runs C3, C4 and C4 `--corrupt` (which must fail at the triple check) on every pull request, and C1 and C2 weekly and on demand. C5, C6 and the converter's own tests run only by hand.
+The GitHub Actions workflow ([tests.yml](../.github/workflows/tests.yml)) runs C3, C4 and C4 `--corrupt` (which must fail at the triple check) every time. Pull requests add four programs of C1; the weekly and on-demand runs add all of C1 and C2. C5, C6 and the converter's own tests run only by hand.
 
 C1 skips `test_float`, `test_sigmoid`, `test_folding_lib` and `test_math`: the assembler takes too long on them ([#25](https://github.com/Crypto-TII/FANNG-MPC/issues/25)). In C6, `test_bounded_randomness_lib` ran for more than 3 hours in our test ([#26](https://github.com/Crypto-TII/FANNG-MPC/issues/26)).
 
@@ -49,14 +49,22 @@ docker build --build-arg EXTRA_FLAGS="-Dreturn_share_zero=0 -Dignore_share_db_co
 
 `run-case.sh` uses `fanng-mpc:testmode` and `fanng-mpc:check`; set `FANNG_IMAGE` and `FANNG_CHECK_IMAGE` to use other tags.
 
+### What goes into the images
+
+`.dockerignore` keeps `.env`, `Data/`, `Cert-Store/`, `*.sql` and `*.log` files in the root folder, and compiled programs out of the images; files tracked in git stay. The test keys of `Auto-Test-Data` are in the image, and `FANNG_SET` loads them.
+
+A change outside `src/`, `Test/`, `CONFIG`, `Makefile` and the Rust crates (`Assembler/`, `WebAssembly/`, `documentation_legacy/`), for example in the docs or in `Compiler/`, reuses the compiled layers. A change in `src/` rebuilds the runtime and the unit tests, not the assembler.
+
+The base image and the GitHub Actions are pinned by digest or commit, the downloaded archives and installers by checksum. The Python packages and the Rust toolchain are pinned by version only. The Ubuntu packages are not pinned.
+
 ## Matrix triples and the converter
 
 Convolutions use matrix triples (A, B, C), where C is the convolution of A and B, as defined in [matrix_lib.py](../Compiler/matrix_lib.py). The runtime reads them from the `share` table of its MySQL database, one row per value and player, with its MAC share (see [matrix-triple-loading.md](matrix-triple-loading.md)).
 
 In production the triples come from dealers. The converter turns the dealers' shares into shares for the two parties of the online phase. It lives in its own repository and is not part of this one:
 
-* **Pinned by tag, not a submodule.** `docker/converter.Dockerfile` clones the converter at a release tag (`CONVERTER_TAG`, today `FAANG-MPC-CONVERTER_v0.1.0`) and the vcpkg commit it was written against. Change the tag to move to a new release.
-* **Built only when asked.** The FANNG-MPC image does not need it. Building it takes about 20 minutes on a 32-core machine; the image is about 3.6 GB.
+* **Pinned by tag, not a submodule.** `docker/converter.Dockerfile` clones the converter at a release tag (`CONVERTER_TAG`, today `FAANG-MPC-CONVERTER_v0.1.0`) and the vcpkg commit it was written against. The build stops if the tag no longer points to the expected commit. To move to a new release, change `CONVERTER_TAG` and `CONVERTER_COMMIT` together.
+* **Built only when asked.** The FANNG-MPC image does not need it. Building it takes about 20 minutes on a 32-core machine; the image is about 1 GB.
 
 ```bash
 docker build -f docker/converter.Dockerfile -t fanng-converter:v0.1.0 docker
@@ -65,7 +73,8 @@ docker build -f docker/converter.Dockerfile -t fanng-converter:v0.1.0 docker
 The converter's own tests run in the image; the commands below are the ones we used. Its REST tests need IPv6 inside the container, which Docker turns off by default, and its MySQL tests need a MySQL server with an empty root password, for example:
 
 ```bash
-docker run -d --name converter-db --sysctl net.ipv6.conf.all.disable_ipv6=0 -e MYSQL_ALLOW_EMPTY_PASSWORD=yes mysql:8.4
+docker run -d --name converter-db --sysctl net.ipv6.conf.all.disable_ipv6=0 -e MYSQL_ALLOW_EMPTY_PASSWORD=yes \
+  mysql:8.4@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
 docker run --rm --network container:converter-db fanng-converter:v0.1.0 bash -c \
   'cp ../unittest/3p_test/config.yaml config/ && cd build && ./tests && ./tests_mysql'
 docker rm -f converter-db

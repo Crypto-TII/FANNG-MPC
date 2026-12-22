@@ -13,3 +13,23 @@ CONFIG.mine
 graphify-out
 !Player.x
 !Setup.x
+# Keys, certificates, passwords and stored shares of local runs (only the tracked files stay)
+.env
+.env.*
+!.env.sample
+Data/*
+!Data/.gitignore
+!Data/test_matrix_lib_should_compare_a_matrix_with_a_matrix_in_a_file
+Cert-Store/*
+!Cert-Store/.gitignore
+# Triple shares written by the converter, logs, local agent files (root folder only)
+*.sql
+*.log
+CLAUDE.md
+.claude
+# Compiled programs, and the public-input file named after its program (no extension)
+Programs/*/*
+!Programs/*/*.*
+Programs/*/*.bc
+Programs/*/*.asm
+Programs/*/*.sch

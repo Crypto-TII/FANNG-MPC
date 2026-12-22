@@ -24,15 +24,15 @@ jobs:
       FANNG_IMAGE: fanng-mpc:testmode
       FANNG_CHECK_IMAGE: fanng-mpc:check
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
 
       - name: CPU flags the binaries need
         run: for f in aes pclmulqdq sse4_1 avx bmi2 adx; do grep -qw "$f" /proc/cpuinfo || { echo "missing $f"; exit 1; }; done
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f  # v3.12.0
 
       - name: Build the test-mode image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8  # v6.19.2
         with:
           context: .
           load: true
@@ -41,7 +41,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=testmode
 
       - name: Build the check image (two test switches off)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8  # v6.19.2
         with:
           context: .
           load: true
