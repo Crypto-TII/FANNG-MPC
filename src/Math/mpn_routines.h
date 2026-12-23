@@ -15,8 +15,6 @@ This code is from Marcel Keller at Data61
 #include <mpir.h>
 #include <x86intrin.h>
 
-#include "Tools/cpu-support.h"
-
 inline void inline_mpn_zero(mp_limb_t *x, mp_size_t size)
 {
   memset(x, 0, size * sizeof(mp_limb_t));
@@ -105,27 +103,24 @@ inline mp_limb_t mpn_add_n_with_carry(mp_limb_t *res, const mp_limb_t *x, const 
   // This is complicated because we want to use adc(x) whenever possible.
   // clang always offers this but GCC only with ADX enabled.
 #if defined(__ADX__) || defined(__clang__)
-  if (cpu_has_adx())
-    {
-      char carry= 0;
-      for (int i= 0; i < n; i++)
+  char carry= 0;
+  for (int i= 0; i < n; i++)
 #if defined(__clang__)
 #if __has_builtin(__builtin_ia32_addcarryx_u64) && defined(__ADX__)
-        carry= __builtin_ia32_addcarryx_u64(carry, x[i], y[i], (unsigned long long *) &res[i]);
+    carry= __builtin_ia32_addcarryx_u64(carry, x[i], y[i], (unsigned long long *) &res[i]);
 #else
-        carry= __builtin_ia32_addcarry_u64(carry, x[i], y[i], (unsigned long long *) &res[i]);
+    carry= __builtin_ia32_addcarry_u64(carry, x[i], y[i], (unsigned long long *) &res[i]);
 #endif
 #else
-        carry= _addcarryx_u64(carry, x[i], y[i], (unsigned long long *) &res[i]);
+    carry= _addcarryx_u64(carry, x[i], y[i], (unsigned long long *) &res[i]);
 #endif
-      return carry;
-    }
-  else
-#endif
-      if (n > 0)
+  return carry;
+#else
+  if (n > 0)
     return mpn_add_n(res, x, y, n);
   else
     return 0;
+#endif
 }
 
 template<int N>

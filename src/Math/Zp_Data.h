@@ -178,34 +178,20 @@ inline void Zp_Data::Add<0>(mp_limb_t *ans, const mp_limb_t *x, const mp_limb_t 
 template<>
 inline void Zp_Data::Add<1>(mp_limb_t *ans, const mp_limb_t *x, const mp_limb_t *y) const
 {
-#ifdef __clang__
-  Add<0>(ans, x, y);
-#else
-  *ans= *x + *y;
-  asm goto("jc %l[sub]" :: ::sub);
-  if (*ans >= *prA)
-  sub:
+  if (__builtin_add_overflow(*x, *y, ans) || *ans >= *prA)
     *ans-= *prA;
-#endif
 }
 
 template<>
 inline void Zp_Data::Add<2>(mp_limb_t *ans, const mp_limb_t *x, const mp_limb_t *y) const
 {
-#ifdef __clang__
-  Add<0>(ans, x, y);
-#else
-  __uint128_t a, b, p;
+  __uint128_t a, b, c, p;
   memcpy(&a, x, sizeof(__uint128_t));
   memcpy(&b, y, sizeof(__uint128_t));
   memcpy(&p, prA, sizeof(__uint128_t));
-  __uint128_t c= a + b;
-  asm goto("jc %l[sub]" :: ::sub);
-  if (c >= p)
-  sub:
+  if (__builtin_add_overflow(a, b, &c) || c >= p)
     c-= p;
   memcpy(ans, &c, sizeof(__uint128_t));
-#endif
 }
 
 template<int T>
