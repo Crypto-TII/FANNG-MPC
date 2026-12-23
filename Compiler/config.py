@@ -17,5 +17,5 @@ TMP_REG_BASE = REG_MAX - TMP_REG
 
 try:
     from config_mine import *
-except:
+except ImportError:
     pass
