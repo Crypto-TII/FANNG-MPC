@@ -195,6 +195,10 @@ void SmallPrimeDABitGenerator<SBit>::provide_random_inputs(vector<vector<Share>>
           // Receive via Channel 2
           unsigned int len;
           const uint8_t *P_buff= P.receive_from_player(player, len, 2, false);
+          if (len != (*this).num_dabits * (1 + gfp::size()))
+            {
+              throw invalid_length();
+            }
           unsigned int pos= 0;
           for (size_t i= 0; i < (*this).num_dabits; i++)
             {
@@ -407,6 +411,10 @@ void LargePrimeDABitGenerator<SBit>::run(daBitVector<SBit> &dabs, Player &P)
             {
               unsigned int len;
               const uint8_t *P_buff= P.receive_from_player(j, len, 2);
+              if (len != (*this).num_dabits * gfp::size())
+                {
+                  throw invalid_length();
+                }
               pos= 0;
               for (unsigned int i= 0; i < (*this).num_dabits; i++)
                 {
@@ -658,6 +666,8 @@ void LargePrimeDABitGenerator<SBit>::run(daBitVector<SBit> &dabs, Player &P)
   vector<gfp> result_p;
   P.OP->Open_To_All_Begin(result_p, S_p, P, 2);
   P.OP->Open_To_All_End(result_p, S_p, P, 2);
+  // Check the MACs of the opened values before trusting the comparison below
+  P.OP->RunOpenCheck(P, "", 2);
 
   P.OP2->Open_Bits(result_2, S_2, P);
   //Check equality

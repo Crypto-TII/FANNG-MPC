@@ -6,6 +6,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 */
 
+#include "Tools/Fault.h"
 #include <errno.h>
 #if !defined(__MACH__)
 #include <malloc.h>
@@ -14,6 +15,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #endif
 #include <string.h>
 #include <unistd.h>
+#include <sys/time.h>
 
 #include <arpa/inet.h>
 
@@ -59,6 +61,10 @@ void receive(int socket, uint8_t *msg, int len)
       if (j < 0)
         {
           throw Networking_error("Receiving error - 1");
+        }
+      if (j == 0)
+        {
+          throw Networking_error("Receiving error - connection closed by peer");
         }
       i= i + j;
     }
@@ -242,13 +248,18 @@ void Get_Connections(int &ssocket, vector<vector<vector<int>>> &csocket,
               bzero(&addr, sizeof(addr));
               socklen_t len= sizeof(addr);
 
-              /* We know that we are going to accept nthreads connections 
-	       * per player num with num<me so even though we dont know i 
-	       * is correct, we just loop on nthreads here 
-	       */
-              for (unsigned int j= 0; j < nthreads; j++)
+              /* All lower players connect to us, in any order: accept
+               * me * nthreads * nconn connections once, on the first i.
+               * The numbers below are sent before TLS, so any host can send
+               * them: a connection with bad or duplicate numbers, or one that
+               * sends nothing for 10 seconds, is closed and not counted.
+               */
+              if (i == 0)
                 {
-                  for (unsigned int k= 0; k < csocket[0][0].size(); k++)
+                  unsigned int nconn= csocket[0][0].size();
+                  vector<vector<vector<bool>>> filled(nthreads, vector<vector<bool>>(me, vector<bool>(nconn, false)));
+                  unsigned int accepted= 0;
+                  while (accepted < me * nthreads * nconn)
                     {
                       int client= accept(ssocket, (struct sockaddr *) &addr,
                                          &len); /* accept connection as usual */
@@ -264,15 +275,33 @@ void Get_Connections(int &ssocket, vector<vector<vector<int>>> &csocket,
                         }
 
                       // Receive the player connected, the thread number and the connection
-                      uint8_t buff[4];
-                      int p, t, c;
-                      receive(client, buff, 4);
-                      p= BYTES_TO_INT(buff);
-                      receive(client, buff, 4);
-                      t= BYTES_TO_INT(buff);
-                      receive(client, buff, 4);
-                      c= BYTES_TO_INT(buff);
+                      struct timeval tv= {10, 0};
+                      setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+                      uint8_t buff[12];
+                      int p= -1, t= -1, c= -1;
+                      try
+                        {
+                          receive(client, buff, 12);
+                          p= BYTES_TO_INT(buff);
+                          t= BYTES_TO_INT(buff + 4);
+                          c= BYTES_TO_INT(buff + 8);
+                        }
+                      catch (Networking_error &)
+                        {
+                        }
+                      if (p < 0 || (unsigned int) p >= me || t < 0 ||
+                          (unsigned int) t >= nthreads || c < 0 ||
+                          (unsigned int) c >= nconn || filled[t][p][c])
+                        {
+                          fprintf(stderr, "S: Player %d ignored a connection with invalid or duplicate numbers\n", me);
+                          close(client);
+                          continue;
+                        }
+                      tv= {0, 0};
+                      setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+                      filled[t][p][c]= true;
                       csocket[t][p][c]= client;
+                      accepted++;
                       if (verbose > 0)
                         {
                           printf("S: Player %d connected to %d on connection %d for thread %d\n", me, p, c, t);
@@ -299,7 +328,7 @@ void Get_Connections(int &ssocket, vector<vector<vector<int>>> &csocket,
                         }
                       // Send my number, my thread number and my connection
                       uint8_t buff[4];
-                      INT_TO_BYTES(buff, me);
+                      INT_TO_BYTES(buff, fault("bad_player_number", me) ? 99 : me);
                       send(csocket[j][i][k], buff, 4);
                       INT_TO_BYTES(buff, j);
                       send(csocket[j][i][k], buff, 4);

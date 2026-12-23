@@ -232,13 +232,10 @@ public:
   }
   void set_bit(int i, unsigned int b)
   {
-    if (b == 1)
+    // 128-bit shift: 1UL << i is undefined for i >= 64
+    if (get_bit(i) != (int) (b & 1))
       {
-        a|= (1UL << i);
-      }
-    else
-      {
-        a&= ~(1UL << i);
+        a^= (int128(word(1)) << i);
       }
   }
 

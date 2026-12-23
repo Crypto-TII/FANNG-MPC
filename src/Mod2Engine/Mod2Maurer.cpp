@@ -6,6 +6,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 */
 
+#include "Tools/Fault.h"
 #include "Mod2Maurer.h"
 
 /* Each share here holds 64 shares  Functions have a few static's to avoid reinitializing memory */
@@ -240,6 +241,10 @@ void Gen_Checked_Triples(Player &P, PRSS2 &prss,
   static vector<vector<vector<vector<Share2>>>> Dkj(B - 1);
 
   offline_Maurer_triples(P, prss, triples, N);
+  if (fault("bad_mod2_triple"))
+    {
+      triples[0][2].add(1);
+    }
 
   for (unsigned int k= 0; k < B - 1; k++)
     {
@@ -348,9 +353,17 @@ void Gen_Checked_Triples(Player &P, PRSS2 &prss,
           te.mul(Dkj[b][j][v][1], rho_sigma[b][i]);
           temp2[i].add(te);
           // +=rho*sigma
-          temp2[i].add(temp[i], rho_sigma[b][i] & rho_sigma[b][i + N]);
+          temp2[i].add(rho_sigma[b][i] & rho_sigma[b][i + N]);
         }
       P.OP2->Open_To_All(ans, temp2, P, 0);
+      // Every opened value is 0 for good triples
+      for (unsigned int i= 0; i < N; i++)
+        {
+          if (ans[i] != 0)
+            {
+              throw Sacrifice_Check_Error("Mod2 triple check");
+            }
+        }
     }
   P.OP2->RunOpenCheck(P, aux, 0);
 }

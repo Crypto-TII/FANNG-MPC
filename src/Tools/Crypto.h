@@ -22,6 +22,9 @@ string Hash(const string &data);
 void Commit(string &comm, string &open, const string &data, PRNG &G);
 bool Open(string &data, const string &comm, const string &open);
 
+/* Throws invalid_commitment if two commitments are equal */
+void check_commitments_distinct(const vector<string> &comm);
+
 /* Protocols for agreeing on random data  Create a random gfp element agreed between the players */
 void Create_Random(gfp &ans, Player &P, int connection);
 /* Produce a random seed of length len */

@@ -8,6 +8,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 #include <iterator>
 #include "aBitFactory.h"
+#include "cryptopp/osrng.h"
 
 #include "COT.h"
 #include "LSSS/PRSS.h"
@@ -29,7 +30,8 @@ void aBitFactory::Initialize(Player &P)
   /* Create my base choice bits */
   vector<int> choicebits = Choicebits::create_from_config_file(P.whoami(), G)->to_vector();
 
-  CryptoPP::RandomPool RNG;
+  // Seeded from the OS; a plain RandomPool is seeded only from the clock
+  CryptoPP::AutoSeededRandomPool RNG;
   COTS.resize(n);
   COTR.resize(n);
 
