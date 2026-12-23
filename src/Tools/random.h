@@ -43,7 +43,7 @@ class PRNG
   uint KeyScheduleC[44];
   uint8_t KeySchedule[176] __attribute__((aligned(16)));
 
-  int cnt; // How many bytes of the current random value have been used
+  int cnt= RAND_SIZE; // How many bytes of the current random value have been used
 
   void hash(); // Hashes state to random and sets cnt=0
   void next();
