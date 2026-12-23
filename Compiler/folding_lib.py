@@ -254,6 +254,8 @@ def softmax_scaled(X, neg_bound, complete=False):
 
         return Y
 
+    raise ValueError('complete must be True or False')
+
 
 # GET MAX (TYPE:: sfix)
 # gets max value in an array
