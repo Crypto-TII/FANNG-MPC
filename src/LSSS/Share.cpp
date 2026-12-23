@@ -179,7 +179,6 @@ void Share::sub(const Share &S, const gfp &aa, const vector<gfp> &alphai)
 
       if (SD.type == Full)
         {
-          gfp tmp;
           for (unsigned int i= 0; i < SD.nmacs; i++)
             {
               tmp.mul(alphai[i], aa);
@@ -220,7 +219,6 @@ void Share::sub(const gfp &aa, const Share &S, const vector<gfp> &alphai)
 
       if (SD.type == Full)
         {
-          gfp tmp;
           for (unsigned int i= 0; i < SD.nmacs; i++)
             {
               tmp.mul(alphai[i], aa);

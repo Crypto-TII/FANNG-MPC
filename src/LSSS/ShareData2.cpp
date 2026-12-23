@@ -106,7 +106,7 @@ void ShareData2::Initialize_Replicated(const CAS &AccStr)
       throw not_Q2();
     }
 
-  int k= 0;
+  int row= 0;
   unsigned int szk= AS.delta_plus.size();
   // Map of row of Gen to set in Delta_plus
   vector<int> Gen_to_delta_plus(m);
@@ -119,11 +119,11 @@ void ShareData2::Initialize_Replicated(const CAS &AccStr)
         {
           if (AS.delta_plus[j][i] == 0)
             {
-              Gen_to_delta_plus[k]= j;
-              Gen_to_player_share[k][0]= i;
-              Gen_to_player_share[k][1]= nst;
+              Gen_to_delta_plus[row]= j;
+              Gen_to_player_share[row][0]= i;
+              Gen_to_player_share[row][1]= nst;
               nst++;
-              k++;
+              row++;
             }
         }
     }

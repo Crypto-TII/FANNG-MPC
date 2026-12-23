@@ -342,17 +342,17 @@ bool propose_what_to_do(int num_online, Player &P, int &finish,
     {
       if (i != P.whoami())
         {
-          string ss;
-          P.receive_from_player(i, ss, 0);
-          istringstream is(ss);
+          string other;
+          P.receive_from_player(i, other, 0);
+          istringstream is(other);
           int fint, ni;
           is >> fint;
           finish= min(finish, fint);
-          for (unsigned int i= 0; i < P.nplayers(); i++)
+          for (unsigned int j= 0; j < P.nplayers(); j++)
             {
               is >> ni;
-              make_inputs[i]= max(make_inputs[i], ni);
-              if (make_inputs[i] == 1)
+              make_inputs[j]= max(make_inputs[j], ni);
+              if (make_inputs[j] == 1)
                 {
                   minput_global= true;
                 }

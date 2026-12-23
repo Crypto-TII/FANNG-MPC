@@ -45,9 +45,9 @@ public:
     a= sv;
   }
 
-  void assign(unsigned int i, vector<gf2> &sv)
+  void assign(unsigned int pl, vector<gf2> &sv)
   {
-    p= (int) i;
+    p= (int) pl;
     a.resize(sv.size());
     for (unsigned int i= 0; i < sv.size(); i++)
       {
