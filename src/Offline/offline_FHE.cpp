@@ -414,7 +414,6 @@ void offline_FHE_IO(Player &P, unsigned int player_num, list<Share> &a,
 
   // Create the shares
   unsigned int sz= pk.get_params().phi_m();
-  vector<Share> alist(sz);
   vector<gfp> s(1), macs(nmacs);
   Share ss;
   for (unsigned int i= 0; i < sz; i++)
@@ -422,7 +421,6 @@ void offline_FHE_IO(Player &P, unsigned int player_num, list<Share> &a,
       get_share(s, macs, aa, ga, i);
       ss.assign(P.whoami(), s, macs);
       a.push_back(ss);
-      alist[i]= ss;
     }
 
   // Now extract the actual values for this player

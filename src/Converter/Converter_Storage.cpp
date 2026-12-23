@@ -85,19 +85,17 @@ shared_ptr<Converter_Storage> Converter_Storage::create_from_config_file(unsigne
     }
 }
 
-vector<Share_DTO> MySQL_Converter_Storage::read(unsigned int number_of_elements,
-                                                const Triple_Type_DTO &triple_type_dto, unsigned int element_id,
-                                                unsigned int player_number)
+vector<Share_DTO> MySQL_Converter_Storage::select_shares(unsigned int number_of_elements, unsigned int channel,
+                                                         unsigned int element_id, unsigned int player_number)
 {
-
-  string select_query= "SELECT id, player, share, mac_share FROM share WHERE player = ? AND channel = ? AND  id > ? AND id <= ? ORDER BY id ASC LIMIT ?;";
+  string select_query= "SELECT ID, PLAYER, SHARE, MAC_SHARE FROM share WHERE PLAYER = ? AND CHANNEL = ? AND  ID > ? AND ID <= ? ORDER BY ID ASC LIMIT ?;";
   unique_ptr<sql::PreparedStatement> preparedStatement{
       controller->connection->prepareStatement(select_query)};
 
   preparedStatement->setInt(1, (int) player_number);
-  preparedStatement->setInt(2, triple_type_dto.get_id());
-  preparedStatement->setInt(3, max((int) element_id, window_for(triple_type_dto.get_id()).first));
-  preparedStatement->setInt(4, window_for(triple_type_dto.get_id()).second);
+  preparedStatement->setInt(2, channel);
+  preparedStatement->setInt(3, max((int) element_id, window_for(channel).first));
+  preparedStatement->setInt(4, window_for(channel).second);
   preparedStatement->setInt(5, (int) number_of_elements);
 
   unique_ptr<sql::ResultSet> response{
@@ -107,19 +105,40 @@ vector<Share_DTO> MySQL_Converter_Storage::read(unsigned int number_of_elements,
 
   while (response->next())
     {
-      int id= response->getInt("id");
-      int player= response->getInt("player");
-      string share= response->getString("share");
-      string mac_share= response->getString("mac_share");
-      auto share_dto= Share_DTO(id, player, share, mac_share);
-      shares.push_back(share_dto);
+      int id= response->getInt("ID");
+      int player= response->getInt("PLAYER");
+      string share= response->getString("SHARE");
+      string mac_share= response->getString("MAC_SHARE");
+      shares.push_back(Share_DTO(id, player, share, mac_share));
     }
+  return shares;
+}
 
+void MySQL_Converter_Storage::delete_shares(unsigned int number_of_elements, unsigned int channel,
+                                            unsigned int element_id, unsigned int player_number)
+{
+  string delete_query= "DELETE FROM share WHERE PLAYER = ? AND CHANNEL = ? AND  ID > ? AND ID <= ? ORDER BY ID ASC LIMIT ?;";
+  unique_ptr<sql::PreparedStatement> deletePreparedStatement{
+      controller->connection->prepareStatement(delete_query)};
+
+  deletePreparedStatement->setInt(1, (int) player_number);
+  deletePreparedStatement->setInt(2, channel);
+  deletePreparedStatement->setInt(3, max((int) element_id, window_for(channel).first));
+  deletePreparedStatement->setInt(4, window_for(channel).second);
+  deletePreparedStatement->setInt(5, (int) number_of_elements);
+
+  deletePreparedStatement->executeQuery();
+}
+
+vector<Share_DTO> MySQL_Converter_Storage::read(unsigned int number_of_elements,
+                                                const Triple_Type_DTO &triple_type_dto, unsigned int element_id,
+                                                unsigned int player_number)
+{
+  vector<Share_DTO> shares= select_shares(number_of_elements, triple_type_dto.get_id(), element_id, player_number);
   if (shares.size() < number_of_elements)
     {
       throw Not_Enough_Matrix_Triple_Elements(shares.size(), number_of_elements);
     }
-
   return shares;
 }
 
@@ -127,68 +146,9 @@ vector<Share_DTO> MySQL_Converter_Storage::read_then_delete(unsigned int number_
                                                             const Triple_Type_DTO &triple_type_dto, unsigned int element_id,
                                                             unsigned int player_number)
 {
-
-  string select_query= "SELECT id, player, share, mac_share FROM share WHERE player = ? AND channel = ? AND  id > ? AND id <= ? ORDER BY id ASC LIMIT ?;";
-  unique_ptr<sql::PreparedStatement> preparedStatement{
-      controller->connection->prepareStatement(select_query)};
-
-  preparedStatement->setInt(1, (int) player_number);
-  preparedStatement->setInt(2, triple_type_dto.get_id());
-  preparedStatement->setInt(3, max((int) element_id, window_for(triple_type_dto.get_id()).first));
-  preparedStatement->setInt(4, window_for(triple_type_dto.get_id()).second);
-  preparedStatement->setInt(5, (int) number_of_elements);
-
-  unique_ptr<sql::ResultSet> response{
-      preparedStatement->executeQuery()};
-
-  vector<Share_DTO> shares;
-
-  while (response->next())
-    {
-      int id= response->getInt("id");
-      int player= response->getInt("player");
-      string share= response->getString("share");
-      string mac_share= response->getString("mac_share");
-      auto share_dto= Share_DTO(id, player, share, mac_share);
-      shares.push_back(share_dto);
-    }
-
-  if (shares.size() < number_of_elements)
-    {
-      throw Not_Enough_Matrix_Triple_Elements(shares.size(), number_of_elements);
-    }
-  else
-    {
-      string delete_query= "DELETE FROM share WHERE PLAYER = ? AND CHANNEL = ? AND  ID > ? AND ID <= ? ORDER BY ID ASC LIMIT ?;";
-      unique_ptr<sql::PreparedStatement> deletePreparedStatement{
-          controller->connection->prepareStatement(delete_query)};
-
-      deletePreparedStatement->setInt(1, (int) player_number);
-      deletePreparedStatement->setInt(2, triple_type_dto.get_id());
-  deletePreparedStatement->setInt(3, max((int) element_id, window_for(triple_type_dto.get_id()).first));
-  deletePreparedStatement->setInt(4, window_for(triple_type_dto.get_id()).second);
-  deletePreparedStatement->setInt(5, (int) number_of_elements);
-
-      deletePreparedStatement->executeQuery();
-    }
-
+  vector<Share_DTO> shares= read(number_of_elements, triple_type_dto, element_id, player_number);
+  delete_shares(number_of_elements, triple_type_dto.get_id(), element_id, player_number);
   return shares;
-}
-
-// Share Functionality
-void MySQL_Converter_Storage::save(const Share &share,
-                                   const unsigned int &type_id,
-                                   [[maybe_unused]] const unsigned int &player_number)
-{
-  vector<string> share_value= DTO_Format_Utils::split_share(share);
-  string insert_query= "INSERT INTO share(PLAYER, CHANNEL, SHARE, MAC_SHARE) VALUES (?, ?, ?, ?)";
-  unique_ptr<sql::PreparedStatement> preparedStatement{controller->connection->prepareStatement(insert_query)};
-  preparedStatement->setInt(1, stoi(share_value[0]));
-  preparedStatement->setInt(2, type_id);
-  preparedStatement->setString(3, share_value[1]);
-  preparedStatement->setString(4, share_value[2]);
-
-  preparedStatement->execute();
 }
 
 void MySQL_Converter_Storage::save_batch(const vector<Share> &shares,
@@ -235,37 +195,11 @@ vector<Share_DTO> MySQL_Converter_Storage::read(const unsigned int &number_of_el
                                                 const unsigned int &type_id,
                                                 const unsigned int element_id, const unsigned int player_number)
 {
-
-  string select_query= "SELECT ID, PLAYER, SHARE, MAC_SHARE FROM share WHERE PLAYER = ? AND CHANNEL = ? AND  ID > ? AND ID <= ? ORDER BY ID ASC LIMIT ?;";
-  unique_ptr<sql::PreparedStatement> preparedStatement{
-      controller->connection->prepareStatement(select_query)};
-
-  preparedStatement->setInt(1, (int) player_number);
-  preparedStatement->setInt(2, type_id);
-  preparedStatement->setInt(3, max((int) element_id, window_for(type_id).first));
-  preparedStatement->setInt(4, window_for(type_id).second);
-  preparedStatement->setInt(5, (int) number_of_elements);
-
-  unique_ptr<sql::ResultSet> response{
-      preparedStatement->executeQuery()};
-
-  vector<Share_DTO> shares;
-
-  while (response->next())
-    {
-      int id= response->getInt("ID");
-      int player= response->getInt("PLAYER");
-      string share= response->getString("SHARE");
-      string mac_share= response->getString("MAC_SHARE");
-      auto share_dto= Share_DTO(id, player, share, mac_share);
-      shares.push_back(share_dto);
-    }
-
+  vector<Share_DTO> shares= select_shares(number_of_elements, type_id, element_id, player_number);
   if (shares.size() < number_of_elements)
     {
       throw Not_Enough_Preprocessed_Elements(shares.size(), number_of_elements);
     }
-
   return shares;
 }
 
@@ -273,48 +207,7 @@ vector<Share_DTO> MySQL_Converter_Storage::read_then_delete(const unsigned int &
                                                             const unsigned int &type_id,
                                                             const unsigned int element_id, const unsigned int player_number)
 {
-  string select_query= "SELECT ID, PLAYER, SHARE, MAC_SHARE FROM share WHERE PLAYER = ? AND CHANNEL = ? AND  ID > ? AND ID <= ? ORDER BY ID ASC LIMIT ?;";
-  unique_ptr<sql::PreparedStatement> preparedStatement{
-      controller->connection->prepareStatement(select_query)};
-
-  preparedStatement->setInt(1, (int) player_number);
-  preparedStatement->setInt(2, type_id);
-  preparedStatement->setInt(3, max((int) element_id, window_for(type_id).first));
-  preparedStatement->setInt(4, window_for(type_id).second);
-  preparedStatement->setInt(5, (int) number_of_elements);
-
-  unique_ptr<sql::ResultSet> response{
-      preparedStatement->executeQuery()};
-
-  vector<Share_DTO> shares;
-
-  while (response->next())
-    {
-      int id= response->getInt("ID");
-      int player= response->getInt("PLAYER");
-      string share= response->getString("SHARE");
-      string mac_share= response->getString("MAC_SHARE");
-      auto share_dto= Share_DTO(id, player, share, mac_share);
-      shares.push_back(share_dto);
-    }
-
-  if (shares.size() < number_of_elements)
-    {
-      throw Not_Enough_Preprocessed_Elements(shares.size(), number_of_elements);
-    }
-  else
-    {
-      string delete_query= "DELETE FROM share WHERE PLAYER = ? AND CHANNEL = ? AND  ID > ? AND ID <= ? ORDER BY ID ASC LIMIT ?;";
-      unique_ptr<sql::PreparedStatement> deletePreparedStatement{
-          controller->connection->prepareStatement(delete_query)};
-
-      deletePreparedStatement->setInt(1, (int) player_number);
-      deletePreparedStatement->setInt(2, type_id);
-  deletePreparedStatement->setInt(3, max((int) element_id, window_for(type_id).first));
-  deletePreparedStatement->setInt(4, window_for(type_id).second);
-  deletePreparedStatement->setInt(5, (int) number_of_elements);
-
-      deletePreparedStatement->executeQuery();
-    }
+  vector<Share_DTO> shares= read(number_of_elements, type_id, element_id, player_number);
+  delete_shares(number_of_elements, type_id, element_id, player_number);
   return shares;
 }

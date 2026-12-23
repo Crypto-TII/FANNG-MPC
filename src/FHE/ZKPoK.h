@@ -168,8 +168,6 @@ public:
   const uint8_t *get_vA(unsigned int &len) const;
   // Get my vT and vZ for broadcasting, len is the size of the buffer returned
   const uint8_t *get_vT_vZ(unsigned int &len) const;
-  // Get my vZ for broadcasting, len is the size of the buffer returned
-  const uint8_t *get_vZ(unsigned int &len) const;
 
   // Generate the vector e for Step 2 from a random seed
   void Generate_e(vector<int> &e, uint8_t seed[SEED_SIZE]);

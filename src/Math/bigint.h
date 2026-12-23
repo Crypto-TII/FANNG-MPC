@@ -65,12 +65,6 @@ inline void invMod(bigint &ans, const bigint &x, const bigint &p)
 
 inline int numBits(const bigint &m) { return mpz_sizeinbase(m.get_mpz_t(), 2); }
 
-inline int numBits(int m)
-{
-  bigint te= m;
-  return mpz_sizeinbase(te.get_mpz_t(), 2);
-}
-
 inline int numBytes(const bigint &m)
 {
   return mpz_sizeinbase(m.get_mpz_t(), 256);
@@ -129,22 +123,6 @@ void inputBigint(string &s, bigint &x);
 inline int isOdd(const bigint &x) { return mpz_odd_p(x.get_mpz_t()); }
 
 bigint sqrRootMod(const bigint &x, const bigint &p);
-
-bigint powerMod(const bigint &x, const bigint &e, const bigint &p);
-
-// Assume e>=0
-int powerMod(int x, int e, int p);
-
-inline int Hwt(int N)
-{
-  int result= 0;
-  while (N)
-    {
-      result++;
-      N&= (N - 1);
-    }
-  return result;
-}
 
 bigint randomBnd(PRNG &G, const bigint &B);
 

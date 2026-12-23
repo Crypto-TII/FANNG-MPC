@@ -162,25 +162,6 @@ void Share2::duplicate(const Share2 &S1)
     }
 }
 
-word combine(const vector<Share2> &S)
-{
-  vector<word> SS(Share2::SD.ReconS[0].size());
-  int c= 0;
-  for (unsigned int i= 0; i < Share2::SD.M.nplayers(); i++)
-    {
-      for (unsigned int k= 0; k < Share2::SD.M.shares_per_player(i); k++)
-        {
-          if (Share2::SD.RCt[i][0][k] == 1)
-            {
-              SS[c]= S[i].a[k];
-              c++;
-            }
-        }
-    }
-  word ans= dot_product(SS, Share2::SD.ReconS[0]);
-  return ans;
-}
-
 void Share2::output(ostream &s, bool human) const
 {
   if (human)

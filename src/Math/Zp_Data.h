@@ -256,20 +256,7 @@ inline void Zp_Data::Sub<0>(mp_limb_t *ans, const mp_limb_t *x, const mp_limb_t 
 
 inline void Zp_Data::Sub(mp_limb_t *ans, const mp_limb_t *x, const mp_limb_t *y) const
 {
-  switch (t)
-    {
-      /*
-      case 2:
-        Sub<2>(ans, x, y);
-        break;
-      case 1:
-        Sub<1>(ans, x, y);
-        break;
-       */
-      default:
-        Sub<0>(ans, x, y);
-        break;
-    }
+  Sub<0>(ans, x, y);
 }
 
 template<int T>

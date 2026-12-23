@@ -6,7 +6,7 @@ from Compiler.offline_triple_lib import TripleType
 
 
 # ########### Custom Matrix Triple Types Below this Line ###########
-#             Types need to match Base_Matrix_Triple.cpp
+#             Types need to match Base_Triple.cpp
 
 def load_matrix_triples_from_db(triple_type, total):
     LOADCT(triple_type.triple_type_id, total)

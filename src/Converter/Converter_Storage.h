@@ -33,10 +33,6 @@ public:
   virtual vector<Share_DTO> read(unsigned int number_of_elements,
                                  const Triple_Type_DTO &triple_type_dto, unsigned int element_id, unsigned int player_number)= 0;
 
-  virtual void save(const Share &share,
-                    const unsigned int &type_id,
-                    const unsigned int &player_number)= 0;
-
   virtual void save_batch(const vector<Share> &shares,
                           const unsigned int &type_id,
                           const unsigned int &player_number)= 0;
@@ -75,6 +71,10 @@ class MySQL_Converter_Storage : public Converter_Storage
   int insert_batch_size;
   map<unsigned int, pair<int, int>> my_windows; // channel -> (id before the slice, last id of the slice)
   pair<int, int> window_for(unsigned int channel) const;
+  vector<Share_DTO> select_shares(unsigned int number_of_elements, unsigned int channel, unsigned int element_id,
+                                  unsigned int player_number);
+  void delete_shares(unsigned int number_of_elements, unsigned int channel, unsigned int element_id,
+                     unsigned int player_number);
 
 public:
   long use_thread_window(unsigned int channel, unsigned int group, unsigned int player_number) override;
@@ -84,10 +84,6 @@ public:
   vector<Share_DTO> read(unsigned int number_of_triples,
                          const Triple_Type_DTO &triple_type_dto, unsigned int element_id,
                          unsigned int player_number) override;
-
-  void save(const Share &share,
-            const unsigned int &type_id,
-            [[maybe_unused]] const unsigned int &player_number) override;
 
   void save_batch(const vector<Share> &shares,
                   const unsigned int &type_id,

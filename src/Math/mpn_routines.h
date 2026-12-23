@@ -234,25 +234,6 @@ inline void mpn_sub_fixed_n<4>(mp_limb_t *res, const mp_limb_t *x, const mp_limb
       : "cc");
 }
 
-inline void mpn_add_n_use_fixed(mp_limb_t *res, const mp_limb_t *x, const mp_limb_t *y, mp_size_t n)
-{
-  switch (n)
-    {
-#define CASE(N)                    \
-  case N:                          \
-    mpn_add_fixed_n<N>(res, x, y); \
-    break;
-      CASE(1);
-      CASE(2);
-      CASE(3);
-      CASE(4);
-#undef CASE
-      default:
-        mpn_add_n_with_carry(res, x, y, n);
-        break;
-    }
-}
-
 #ifdef __BMI2__
 template<int L, int M, bool ADD>
 inline void mpn_addmul_1_fixed__(mp_limb_t *res, const mp_limb_t *y, mp_limb_t x)
@@ -304,63 +285,5 @@ inline void mpn_mul_1_fixed(mp_limb_t *res, const mp_limb_t *y, mp_limb_t x)
   mpn_mul_1(res, tmp, L, x);
 }
 #endif
-
-template<int M>
-inline void mpn_addmul_1_fixed(mp_limb_t *res, const mp_limb_t *y, mp_limb_t x)
-{
-  mpn_addmul_1_fixed_<M + 1, M>(res, y, x);
-}
-
-template<int L, int N, int M>
-inline void mpn_mul_fixed_(mp_limb_t *res, const mp_limb_t *x, const mp_limb_t *y)
-{
-  assert(L <= N + M + 2);
-  mp_limb_t tmp[N + M + 2];
-  memset(tmp, 0, sizeof(tmp));
-  for (int i= 0; i < N; i++)
-    mpn_addmul_1_fixed<M>(tmp + i, y, x[i]);
-  inline_mpn_copyi(res, tmp, L);
-}
-
-template<>
-inline void mpn_mul_fixed_<1, 1, 1>(mp_limb_t *res, const mp_limb_t *x, const mp_limb_t *y)
-{
-  *res= *x * *y;
-}
-
-template<>
-inline void mpn_mul_fixed_<2, 2, 2>(mp_limb_t *res, const mp_limb_t *x, const mp_limb_t *y)
-{
-  mp_limb_t *tmp= res;
-  mpn_mul_1_fixed<2, 2>(tmp, y, x[0]);
-  mpn_addmul_1_fixed_<1, 1>(tmp + 1, y, x[1]);
-}
-
-template<>
-inline void mpn_mul_fixed_<3, 3, 3>(mp_limb_t *res, const mp_limb_t *x, const mp_limb_t *y)
-{
-  inline_mpn_zero(res, 3);
-  mp_limb_t *tmp= res;
-  mpn_addmul_1_fixed_<3, 3>(tmp, y, x[0]);
-  mpn_addmul_1_fixed_<2, 2>(tmp + 1, y, x[1]);
-  mpn_addmul_1_fixed_<1, 1>(tmp + 2, y, x[2]);
-}
-
-template<>
-inline void mpn_mul_fixed_<4, 4, 2>(mp_limb_t *res, const mp_limb_t *x, const mp_limb_t *y)
-{
-  inline_mpn_zero(res, 4);
-  mp_limb_t *tmp= res;
-  mpn_addmul_1_fixed_<3, 2>(tmp, y, x[0]);
-  mpn_addmul_1_fixed_<3, 2>(tmp + 1, y, x[1]);
-  mpn_addmul_1_fixed_<2, 2>(tmp + 2, y, x[2]);
-  mpn_addmul_1_fixed_<1, 1>(tmp + 3, y, x[3]);
-}
-
-template<int N, int M>
-inline void mpn_mul_fixed(mp_limb_t *res, const mp_limb_t *x, const mp_limb_t *y)
-{
-  mpn_mul_fixed_<N + M, N, M>(res, x, y);
-}
 
 #endif

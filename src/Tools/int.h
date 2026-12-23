@@ -34,17 +34,6 @@ inline int CEIL_LOG2(int x)
   return result;
 }
 
-inline int FLOOR_LOG2(int x)
-{
-  int result= 0;
-  while (x > 1)
-    {
-      result++;
-      x>>= 1;
-    }
-  return result;
-}
-
 // ceil(n / k)
 inline int DIV_CEIL(long n, int k) { return (n + k - 1) / k; }
 
@@ -61,7 +50,5 @@ inline int BYTES_TO_INT(uint8_t *buff)
   // unsigned, so a top byte of 128 or more does not overflow a signed int
   return (int) ((uint32_t) buff[0] | (uint32_t) buff[1] << 8 | (uint32_t) buff[2] << 16 | (uint32_t) buff[3] << 24);
 }
-
-inline int positive_modulo(int i, int n) { return (i % n + n) % n; }
 
 #endif /* TOOLS_INT_H_ */

@@ -32,7 +32,6 @@ class Sender_COPE
 
 public:
   void init(Player &P, int i, unsigned int fsize, CryptoPP::RandomPool &RNG, unsigned int threadNb= 0);
-  void extend(Player &P, gfp &x, gfp &out);
   void extend_vec(Player &P, vector<gfp> &x, vector<gfp> &out, bool resize= false);
 };
 
@@ -53,7 +52,6 @@ class Receiver_COPE
 public:
   void init(Player &P, int i, unsigned int fsize, gfp &delta, CryptoPP::RandomPool &RNG, unsigned int threadNb= 0);
 
-  void extend(Player &P, gfp &out);
   void extend_vec(Player &P, vector<gfp> &out, bool resize= false);
 };
 

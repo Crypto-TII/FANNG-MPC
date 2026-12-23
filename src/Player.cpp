@@ -23,6 +23,7 @@ using namespace std;
 #include "OT/aBitVector.h"
 #include "System/Networking.h"
 #include "System/RunTime.h"
+#include "Tools/cpu-support.h"
 #include "config.h"
 
 #include "Tools/ezOptionParser.h"
@@ -81,6 +82,12 @@ extern "C" int run_scale_from_rust(unsigned int portnumbase, char *memtype, int 
 #ifndef USE_RUST
 int main(int argc, const char *argv[])
 {
+    if (!cpu_has_aes())
+    {
+        cerr << "This program needs a CPU with the AES-NI instructions" << endl;
+        return 1;
+    }
+
     ezOptionParser opt;
 
     opt.overview = "Usage of the main Player.x program features.";

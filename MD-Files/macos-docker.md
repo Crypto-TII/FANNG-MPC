@@ -33,8 +33,8 @@ docker run --rm --platform linux/amd64 -e FANNG_SET=1 fanng-mpc:testmode Scripts
 
 1. With Rosetta on, turn it off and run the check again: QEMU emulates more instructions than Rosetta, more slowly.
 2. If a flag is still missing, this Mac cannot run the image as built.
-   - Only `bmi2` or `adx` missing: a build without `-mbmi2 -madx` (set `ARCH` in `CONFIG.mine`) is possible, because the code has plain fallbacks for both (`src/Math/mpn_routines.h:107` and `:256`). It is a separate decision, and the build must be checked against the baseline again.
-   - `aes`, `pclmulqdq` or `avx` missing: no way round it. The code calls these instructions with no fallback (for example `src/Tools/avx_memcpy.h:20`).
+   - Only `bmi2` or `adx` missing: a build without `-mbmi2 -madx` (set `ARCH` in `CONFIG.mine`) is possible, because the code has plain fallbacks for both (`src/Math/mpn_routines.h:107` and `:237`). It is a separate decision, and the build must be checked against the baseline again.
+   - `aes`, `pclmulqdq` or `avx` missing: no way round it. The code calls these instructions with no fallback (for example `src/Tools/aes.h:35`).
 
 ## Tested on
 

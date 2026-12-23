@@ -259,12 +259,6 @@ public:
   void multi_add(const Share2 &x1, const Share2 &y1,
                  const Share2 &x0, const Share2 &y0);
 
-  /* Takes a vector of shares, one from each player and
-     * determines the shared value
-     *   - i.e. Partially open the shares
-     */
-  friend word combine(const vector<Share2> &S);
-
   friend class Open_Protocol2;
 
   /* Swap the share in bit pos i in the first share

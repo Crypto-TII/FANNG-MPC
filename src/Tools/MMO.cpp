@@ -43,19 +43,6 @@ void MMO::encrypt_and_xor(void *output, const void *input, const uint8_t *key)
   memcpy(output, out, sizeof(out));
 }
 
-// XXX Is this next one used?
-template<int N>
-void MMO::encrypt_and_xor(void *output, const void *input, const uint8_t *key,
-                          const int *indices)
-{
-  __m128i in[N], out[N];
-  for (int i= 0; i < N; i++)
-    in[i]= _mm_loadu_si128(((__m128i *) input) + indices[i]);
-  encrypt_and_xor<N>(out, in, key);
-  for (int i= 0; i < N; i++)
-    _mm_storeu_si128(((__m128i *) output) + indices[i], out[i]);
-}
-
 template<>
 void MMO::hashOneBlock<gf2n>(uint8_t *output, const uint8_t *input)
 {

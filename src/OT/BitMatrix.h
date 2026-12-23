@@ -53,15 +53,9 @@ union square128 {
   void transpose();
   void to(gf2n &result);
 
-  void check_transpose(square128 &dual, int i, int k);
-  void print(int i, int k);
-  void print();
-
   void output(ostream &s, bool human= false) const;
   void input(istream &s, bool human= false);
 };
-
-class BitMatrixSlice;
 
 class BitMatrix
 {
@@ -77,7 +71,6 @@ public:
 
   BitMatrix &add(BitMatrix &other);
   BitMatrix &sub(BitMatrix &other);
-  BitMatrix &rsub(BitMatrixSlice &other);
   BitMatrix &sub(BitVector &other);
   bool operator==(BitMatrix &other);
   bool operator!=(BitMatrix &other);
@@ -85,10 +78,6 @@ public:
   void randomize(PRNG &G);
   void randomize(int row, PRNG &G);
   void transpose();
-
-  void check_transpose(BitMatrix &dual);
-  void print_side_by_side(BitMatrix &other);
-  void print_conditional(BitVector &conditions);
 
   void to(vector<BitVector> &output);
   // Following assumes V is same size as a row
@@ -108,26 +97,6 @@ public:
 
   // Convert row r of block c into a gf2n element
   gf2n to_gf2n(int r, int c) const;
-};
-
-class BitMatrixSlice
-{
-  friend class BitMatrix;
-
-  BitMatrix &bm;
-  size_t start, end;
-
-public:
-  BitMatrixSlice(BitMatrix &bm, size_t start, size_t size);
-
-  BitMatrixSlice &rsub(BitMatrixSlice &other);
-  BitMatrixSlice &add(BitVector &other, int repeat= 1);
-
-  void randomize(int row, PRNG &G);
-  void conditional_add(BitVector &conditions, BitMatrix &other, bool useOffset= false);
-  void transpose();
-
-  void print();
 };
 
 #endif /* OT_BITMATRIX_H_ */

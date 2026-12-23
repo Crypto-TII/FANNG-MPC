@@ -36,11 +36,6 @@ class PRNG
   uint8_t state[RAND_SIZE] __attribute__((aligned(16)));
   uint8_t random[RAND_SIZE] __attribute__((aligned(16)));
 
-  bool useC;
-
-  // Two types of key schedule for the different implementations
-  // of AES
-  uint KeyScheduleC[44];
   uint8_t KeySchedule[176] __attribute__((aligned(16)));
 
   int cnt; // How many bytes of the current random value have been used
@@ -49,10 +44,7 @@ class PRNG
   void next();
 
 public:
-  PRNG();
-
-  // For debugging
-  void print_state() const;
+  PRNG() {}
 
   // Set seed from dev/random and Init the generator
   //   - Takes the thread number to ensure divergence
@@ -78,7 +70,6 @@ public:
   // Take seed and initialize the PRNG
   void InitSeed();
 
-  double get_double();
   unsigned char get_uchar();
   // Gets 32 bits
   unsigned int get_uint();

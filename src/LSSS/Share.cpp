@@ -294,61 +294,6 @@ void Share::negate()
     }
 }
 
-gfp combine(const vector<Share> &S)
-{
-  gfp ans;
-  if (Share::SD.type == Full)
-    {
-      ans= S[0].a[0];
-      for (unsigned int i= 1; i < S.size(); i++)
-        {
-          ans.add(ans, S[i].a[0]);
-        }
-    }
-  else
-    {
-      vector<gfp> SS(Share::SD.ReconS[0].size());
-      int c= 0;
-      for (unsigned int i= 0; i < Share::SD.M.nplayers(); i++)
-        {
-          for (unsigned int k= 0; k < Share::SD.M.shares_per_player(i); k++)
-            {
-              if (Share::SD.RCt[i][0][k] == 1)
-                {
-                  SS[c]= S[i].a[k];
-                  c++;
-                }
-            }
-        }
-      ans= dot_product(SS, Share::SD.ReconS[0]);
-    }
-  return ans;
-}
-
-bool check_macs(const vector<Share> &S, const vector<gfp> &key)
-{
-  if (Share::SD.type != Full)
-    {
-      return true;
-    }
-
-  gfp val= combine(S);
-  // Now check the MAC is valid
-  for (unsigned int j= 0; j < Share::SD.nmacs; j++)
-    {
-      val.mul(val, key[j]);
-      for (unsigned i= 0; i < S.size(); i++)
-        {
-          val.sub(val, S[i].mac[j]);
-        }
-      if (!val.is_zero())
-        {
-          return false;
-        }
-    }
-  return true;
-}
-
 void Share::output(ostream &s, bool human) const
 {
   if (human)

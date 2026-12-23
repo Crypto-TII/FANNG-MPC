@@ -190,8 +190,6 @@ void MySQL_Garbled_Circuit_Storage::save(const vector<Base_Garbled_Circuit> &gar
         throw Batch_insert_size_too_big(insert_batch_size);
     }
 
-    vector<string> serialized_garbled_circuits(garbled_circuits.size());
-
     const string INSERT_BASE_QUERY =
         "INSERT INTO garbled_circuit (PLAYER, CIRCUIT_NUMBER, CIRCUIT_CONTENT, CHOICEBITS) VALUES ";
     string query = INSERT_BASE_QUERY;
@@ -322,8 +320,6 @@ void MySQL_Garbled_Circuit_Storage::save_dabits(const vector<Dabit<SBit>> &dabit
     {
         throw Batch_insert_size_too_big(insert_batch_size);
     }
-    vector<string> serialized_dabits(dabits.size());
-
     const string INSERT_BASE_QUERY =
         "INSERT INTO authenticated_material (PLAYER, MATERIAL_TYPE, MATERIAL, CHOICEBITS) VALUES ";
     string query = INSERT_BASE_QUERY;
@@ -331,8 +327,7 @@ void MySQL_Garbled_Circuit_Storage::save_dabits(const vector<Dabit<SBit>> &dabit
     auto dabits_iterator = dabits.begin();
     while (current_batch_size < insert_batch_size && (dabits_iterator != dabits.end()))
     {
-        query += format_dabit_insert_row(choicebits, material_type, player_number,
-                                         const_cast<Dabit<SBit> &>(*dabits_iterator));
+        query += format_dabit_insert_row(choicebits, material_type, player_number, *dabits_iterator);
         ++current_batch_size;
         ++dabits_iterator;
 

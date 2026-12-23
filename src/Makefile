@@ -22,7 +22,6 @@ OT = $(patsubst %.cpp,%.o,$(wildcard OT/*.cpp))
 MOD2ENGINE = $(patsubst %.cpp,%.o,$(wildcard Mod2Engine/*.cpp))
 PROCESSOR = $(patsubst %.cpp,%.o,$(wildcard Processor/*.cpp))
 IO = $(patsubst %.cpp,%.o,$(wildcard Input_Output/*.cpp))
-STRING_UTILS = $(patsubst %.cpp,%.o,$(wildcard Input_Output/utils/*.cpp))
 FHE = $(patsubst %.cpp,%.o,$(wildcard FHE/*.cpp))
 DATABASE_CONTROLLERS = $(patsubst %.cpp,%.o,$(wildcard DatabaseControllers/*.cpp))
 GC = $(patsubst %.cpp,%.o,$(wildcard GC/*.cpp))
@@ -38,7 +37,7 @@ LIB = libMPC.a
 $(OBJ): $(SRC)
 	$(CC) $(CFLAGS) -c $*.cpp
 
-$(LIB): $(SYSTEM) $(MATH) $(TOOLS) $(LSSS) $(ONLINE) $(OT) $(MOD2ENGINE) $(PROCESSOR) $(STRING_UTILS) $(IO) $(FHE) $(DATABASE_CONTROLLERS) $(GC) $(LOCAL_FUNC) $(EXCEPTIONS) $(OFFLINE) $(CONVERTER) $(UTILS)
+$(LIB): $(SYSTEM) $(MATH) $(TOOLS) $(LSSS) $(ONLINE) $(OT) $(MOD2ENGINE) $(PROCESSOR) $(IO) $(FHE) $(DATABASE_CONTROLLERS) $(GC) $(LOCAL_FUNC) $(EXCEPTIONS) $(OFFLINE) $(CONVERTER) $(UTILS)
 	$(AR) -crs libMPC.a $^
 
 Setup.x: Setup.o $(LIB)
@@ -59,7 +58,6 @@ clean:
 	- cd Offline ; rm *.o
 	- cd Online ; rm *.o
 	- cd Input_Output ; rm *.o
-	- cd Input_Output/utils ; rm *.o
 	- cd FHE ; rm *.o
 	- cd OT ; rm *.o
 	- cd Mod2Engine ; rm *.o

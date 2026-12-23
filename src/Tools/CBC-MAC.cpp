@@ -10,7 +10,6 @@ elgium.
 */
 
 #include "CBC-MAC.h"
-#include "cpu-support.h"
 #include <string.h>
 #include <wmmintrin.h>
 
@@ -23,34 +22,17 @@ void CBC_MAC::zero_key()
 
 CBC_MAC::CBC_MAC()
 {
-#ifdef CBC_MAC_FORCE_C
-  useC= true; // test only: run the C path on an AES-NI machine
-#else
-  useC= (cpu_has_aes() == false);
-#endif
   zero_key();
 }
 
 CBC_MAC::CBC_MAC(uint8_t key[AES_BLK_SIZE])
 {
-#ifdef CBC_MAC_FORCE_C
-  useC= true; // test only: run the C path on an AES-NI machine
-#else
-  useC= (cpu_has_aes() == false);
-#endif
   Set_Key(key);
 }
 
 void CBC_MAC::Set_Key(uint8_t key[AES_BLK_SIZE])
 {
-  if (useC)
-    {
-      aes_schedule(KeyScheduleC, key);
-    }
-  else
-    {
-      aes_schedule(KeySchedule, key);
-    }
+  aes_schedule(KeySchedule, key);
   Reset();
 }
 
@@ -84,44 +66,20 @@ void CBC_MAC::Update(const uint8_t *data, int length)
               pos++;
             }
           buff_length= 0;
-          if (useC)
-            {
-              aes_encrypt(output, state, KeyScheduleC);
-            }
-          else
-            {
-              aes_encrypt(output, state, KeySchedule);
-            }
+          aes_encrypt(output, state, KeySchedule);
           memcpy(state, output, AES_BLK_SIZE * sizeof(uint8_t));
         }
       // Now deal with the main bit of s
-      if (useC)
+      __m128i tmp= _mm_loadu_si128((__m128i *) state);
+      while ((pos + AES_BLK_SIZE) <= length)
         {
-          while ((pos + AES_BLK_SIZE) <= length)
-            {
-              for (int i= 0; i < AES_BLK_SIZE; i++)
-                {
-                  *(state + i)^= *(data + i + pos);
-                }
-              aes_encrypt(output, state, KeyScheduleC);
-              // Chain: the next block is XORed into this output
-              memcpy(state, output, AES_BLK_SIZE * sizeof(uint8_t));
-              pos+= AES_BLK_SIZE;
-            }
+          // Absorb the whole 16-byte block (unaligned load)
+          __m128i tmp2= _mm_loadu_si128((const __m128i *) (data + pos));
+          tmp= _mm_xor_si128(tmp, tmp2);
+          tmp= aes_encrypt(tmp, KeySchedule);
+          pos+= AES_BLK_SIZE;
         }
-      else
-        {
-          __m128i tmp= _mm_loadu_si128((__m128i *) state);
-          while ((pos + AES_BLK_SIZE) <= length)
-            {
-              // Absorb the whole 16-byte block (unaligned load)
-              __m128i tmp2= _mm_loadu_si128((const __m128i *) (data + pos));
-              tmp= _mm_xor_si128(tmp, tmp2);
-              tmp= aes_encrypt(tmp, KeySchedule);
-              pos+= AES_BLK_SIZE;
-            }
-          _mm_storeu_si128((__m128i *) state, tmp);
-        }
+      _mm_storeu_si128((__m128i *) state, tmp);
       // Now buffer the remaining stuff until next time
       buff_length= length - pos;
       for (int i= 0; i < buff_length; i++)
@@ -136,14 +94,7 @@ void CBC_MAC::Finalize(uint8_t output[AES_BLK_SIZE])
   // Deal with remaining stuff in buffer if needed
   if (buff_length != 0)
     {
-      if (useC)
-        {
-          aes_encrypt(output, state, KeyScheduleC);
-        }
-      else
-        {
-          aes_encrypt(output, state, KeySchedule);
-        }
+      aes_encrypt(output, state, KeySchedule);
     }
   else
     {
