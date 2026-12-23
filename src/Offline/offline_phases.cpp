@@ -286,7 +286,6 @@ void bit_phase(int num_online, Player &P, int fake_sacrifice,
 /* Decide what to do for the inputs thread
  *   Make inputs or exit or wait
  * All players propose and then they take the minumum
- * No thread locks as we are only reading
  */
 bool propose_what_to_do(int num_online, Player &P, int &finish,
                         vector<int> &make_inputs, bool &minput_global,
@@ -304,7 +303,7 @@ bool propose_what_to_do(int num_online, Player &P, int &finish,
       make_inputs[i]= 0;
     }
 
-  //OCD.OCD_mutex[num_online].lock();
+  OCD.OCD_mutex[num_online].lock();
   for (unsigned int i= 0; i < P.nplayers(); i++)
     {
       if ((OCD.maxI == 0 && SacrificeD[num_online].ID.ios[i].size() < OCD.mx_IO_sacrifice) || (OCD.totI[num_online] < OCD.maxI))
@@ -320,7 +319,7 @@ bool propose_what_to_do(int num_online, Player &P, int &finish,
     {
       finish= -1;
     }
-  //OCD.OCD_mutex[num_online].unlock();
+  OCD.OCD_mutex[num_online].unlock();
 
   // Propose to other players what I have
   stringstream ss;
@@ -369,7 +368,6 @@ bool propose_what_to_do(int num_online, Player &P, int &finish,
   return exit;
 }
 
-/* Thread locks removed when only reading */
 void inputs_phase(int num_online, Player &P, int fake_sacrifice,
                   offline_control_data &OCD, const FHE_PK &pk,
                   const FHE_SK &sk, const FFT_Data &PTD,
@@ -469,33 +467,33 @@ void inputs_phase(int num_online, Player &P, int fake_sacrifice,
         { /* Check whether we should kill the offline phase as we have now enough data */
           exit= true;
 
-          // OCD.mul_mutex[num_online].lock();
+          OCD.mul_mutex[num_online].lock();
           if (OCD.totm[num_online] < OCD.maxm || OCD.maxm == 0)
             {
               exit= false;
             }
-          //OCD.mul_mutex[num_online].unlock();
+          OCD.mul_mutex[num_online].unlock();
 
-          //OCD.sqr_mutex[num_online].lock();
+          OCD.sqr_mutex[num_online].lock();
           if (OCD.tots[num_online] < OCD.maxs || OCD.maxs == 0)
             {
               exit= false;
             }
-          //OCD.sqr_mutex[num_online].unlock();
+          OCD.sqr_mutex[num_online].unlock();
 
-          //OCD.bit_mutex[num_online].lock();
+          OCD.bit_mutex[num_online].lock();
           if (OCD.totb[num_online] < OCD.maxb || OCD.maxb == 0)
             {
               exit= false;
             }
-          //OCD.bit_mutex[num_online].unlock();
+          OCD.bit_mutex[num_online].unlock();
 
-          //OCD.OCD_mutex[num_online].lock();
+          OCD.OCD_mutex[num_online].lock();
           if (OCD.totI[num_online] < OCD.maxI || OCD.maxI == 0)
             {
               exit= false;
             }
-          //OCD.OCD_mutex[num_online].unlock();
+          OCD.OCD_mutex[num_online].unlock();
 
           if (exit)
             {
