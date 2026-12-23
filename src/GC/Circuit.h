@@ -100,6 +100,9 @@ class Circuit
   unsigned int num_AND;       // Number of AND gates
   unsigned int total_num_AND; // Number of AND gates
 
+  // Number of input wires of gate i
+  unsigned int num_wires_in(unsigned int i) const;
+
   // Used for testing within the topological sort
   bool gate_is_ok(unsigned int i, const vector<bool> &used) const;
 
