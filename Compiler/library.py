@@ -7,7 +7,7 @@
 from Compiler.types import cint, sint, cfix, sfix, sfloat, cfloat, sbit, MPCThread, Array, MemValue, _number, _mem, \
     _register, regint, Matrix, _types, sregint
 from Compiler.instructions import *
-from Compiler.util import tuplify, untuplify
+from Compiler.util import as_vector, tuplify, untuplify
 from Compiler import instructions, instructions_base, program
 import inspect, math
 import random
@@ -1555,9 +1555,6 @@ def get_random_from_dabits_trunc_mixed(m_c, m_t, total):
             r_2_l = temp
         r_2.append(r_2_l)
 
-    r_p[0].size = total
-    r_prime_p[0].size = total
-
-    return r_p[0], r_2, R_2, r_prime_p[0]
+    return as_vector(r_p), r_2, R_2, as_vector(r_prime_p)
 
 

@@ -131,3 +131,14 @@ def reveal(x):
 
 def is_constant(x):
     return isinstance(x, (int, long, bool))
+
+
+def as_vector(regs):
+    """ Registers created one after the other, seen as one vector: returns the first one.
+        The vector knows its elements, so -D and the allocator see that they are used. """
+    base = regs[0]
+    base.size = len(regs)
+    base.vector = list(regs)
+    for reg in regs[1:]:
+        reg.vectorbase = base  # set_vectorbase compares, and != on a sint emits instructions
+    return base

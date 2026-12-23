@@ -331,8 +331,8 @@ def TruncPr_exp_parallel(a, k, m, exp_r_dprime, exp_r_prime, kappa=40):
     # vectorized operations
     # all operations in this section are vectorized
 
-    r_prime[0].size = size
-    r_dprime[0].size = size
+    util.as_vector(r_prime)
+    util.as_vector(r_dprime)
 
     # cannot operate on registers
     # note r = r_dprime * two_to_m + r_prime
