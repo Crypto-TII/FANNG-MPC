@@ -18,7 +18,6 @@ class Randomness_Utils
 {
 public:
   Randomness_Utils();
-  static list<Share> get_sublist(const list<Share> &original_list, const unsigned int &start_index, const unsigned int &end_index);
   static Share combine_share(const list<Share> &bits);
   static void combine_shares(vector<Share> &target, const list<Share> &bits, const unsigned int &bound, const unsigned int &times);
   static vector<Share> combine_shares(const list<Share> &bits, const unsigned int &bound, const unsigned int &times);

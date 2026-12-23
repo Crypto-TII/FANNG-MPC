@@ -283,7 +283,7 @@ void sacrifice_bits(Player &P, list<Share> &bits, list<Share> &a, list<Share> &s
 }
 
 void sacrifice_phase_bits(Player &P, int fake_sacrifice, list<Share> &bit,
-                          list<Share> a, list<Share> &sa)
+                          list<Share> &a, list<Share> &sa)
 {
   if (fake_sacrifice)
     {

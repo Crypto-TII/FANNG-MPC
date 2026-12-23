@@ -798,7 +798,7 @@ void Processor<aBitVector, aBit>::garble_circuit(unsigned int circuit_number, un
     {
         Base_Garbled_Circuit GC;
         GC.Garble(Global_Circuit_Store.Circuits[circuit_number], P, online_thread_num);
-        garbled_circuits.push_back(GC);
+        garbled_circuits.push_back(move(GC));
     }
     gc_storage->save(garbled_circuits, choicebits, circuit_number, P.whoami());
 }
@@ -818,7 +818,8 @@ void Processor<aBitVector, aBit>::load_garbled_circuits(unsigned int circuit_num
     Choicebits choicebits = *Choicebits::get_choicebits(P.whoami());
     vector<Base_Garbled_Circuit> read_circuits =
         gc_storage->read(number_of_times, choicebits, circuit_number, P.whoami());
-    circuits[circuit_number].insert(circuits[circuit_number].end(), read_circuits.begin(), read_circuits.end());
+    circuits[circuit_number].insert(circuits[circuit_number].end(), make_move_iterator(read_circuits.begin()),
+                                    make_move_iterator(read_circuits.end()));
 }
 
 template <>
@@ -872,12 +873,12 @@ template <> void Processor<aBitVector, aBit>::evaluate_garbled_circuit(unsigned 
     // Evaluate the garbled circuit
     try
     {
-        vector<Base_Garbled_Circuit> &ready = circuits[circuit_number];
+        deque<Base_Garbled_Circuit> &ready = circuits[circuit_number];
         if (reuse_circuit_zero == 1 && ready.empty())
         {
             Base_Garbled_Circuit GC_l;
             GC_l.Garble(Global_Circuit_Store.Circuits[circuit_number], P, online_thread_num);
-            ready.push_back(GC_l);
+            ready.push_back(move(GC_l));
         }
         if (ready.empty())
         {
@@ -888,7 +889,7 @@ template <> void Processor<aBitVector, aBit>::evaluate_garbled_circuit(unsigned 
 
         if (reuse_circuit_zero != 1)
         {
-            ready.erase(ready.begin());
+            ready.pop_front();
         }
     }
     catch (const bad_value &error)

@@ -124,7 +124,8 @@ inline void bytesFromBigint(uint8_t *bytes, const bigint &x, unsigned int len)
 }
 
 void outputBigint(string &s, const bigint &x);
-void inputBigint(string &s, bigint &x);
+// Reads x at position pos of s and moves pos past it
+void inputBigint(const string &s, unsigned long &pos, bigint &x);
 
 inline int isOdd(const bigint &x) { return mpz_odd_p(x.get_mpz_t()); }
 
