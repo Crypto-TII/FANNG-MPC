@@ -408,5 +408,4 @@ RETURN  # 406
 CALL -5 # 407
 ldmint r101, 8226 # 408
 stmint r101, 1096 # 409
-reqbl 7 # 410
-reqbl 7 # 411
+reqbl 9 # 410
