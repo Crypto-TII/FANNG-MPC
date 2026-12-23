@@ -5,6 +5,7 @@ HERE=$(cd `dirname $0`; pwd)
 # Assuming it lives in Scripts/, set ROOT to the root directory of the
 # project.
 ROOT=$HERE/../
+. $HERE/gen-common.sh
 
 echo "===== Welcome to the Dabits Tuples Generation program =====";
 echo "";
@@ -16,37 +17,7 @@ echo "These secret shares are super secure and get stored in each party's privat
 echo "Neat, right? Let's get started ...";
 echo "";
 
-#Decides to compile or not
-echo "What would you like to do?";
-echo "--> 1. Instantiate 1 Party";
-echo "--> 2. Run all Parties";
-read -p "Please Choose [Default 2]?: " party_flag;
-party_flag=${party_flag:-2};
-echo "The selected option is: $party_flag";  
-echo "";
-
-compile_flag="n";
-
-if [ $party_flag -eq 1 ];
-then
-    read -p "What party are you? [Default 0]: " party_number;
-    party_number=${party_number:-0};
-    echo "The selected party is: $party_number";  
-    echo "";
-
-    if [ $party_number -eq 0 ];
-    then
-        compile_flag="y";
-    else
-        # Decides whether to compile or not
-        read -p "Would you like to compile (y/n)? [Default n]: " compile_flag;
-        compile_flag=${compile_flag:-"n"};
-        echo "The selected option is: $compile_flag";
-        echo "";
-    fi;
-else
-    compile_flag="y";
-fi;
+ask_party
 
 cd $ROOT
 if [ $compile_flag = "y" ];
@@ -78,17 +49,7 @@ then
     # Edits the python file
     echo "Changing and Compiling the Files now!";    
     sed -i "s/total_ = .*/total_ = $total/" Programs/dabits_tuples_gen/dabits_tuples_gen.mpc     
-    ./compile.sh Programs/beaver_tuples_gen;
+    ./compile.sh Programs/dabits_tuples_gen;
 fi;
 
-if [ $party_flag -eq 2 ]; 
-then 
-   echo "Executing in a Single Machine:";
-   ./Scripts/run-online.sh Programs/dabits_tuples_gen; 
-else
-   echo "Executing Party $party_number:";
-   ./Player.x $party_number Programs/dabits_tuples_gen;
-fi;
-
-echo "";
-echo "Thanks and Have a Nice Day!";
+run_parties dabits_tuples_gen

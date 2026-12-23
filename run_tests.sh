@@ -10,8 +10,8 @@ then
     shift
 else
     TEST_SCRIPT="test"
-    TEST_SCRIPT_32="test_32"
-    TEST_SCRIPT_n10="test-n-10"
+    TEST_SCRIPT_32="test 32"
+    TEST_SCRIPT_n10="test n-10"
 fi
 
 
@@ -31,5 +31,6 @@ for i in $(seq $FIRST $LAST); do
   esac
   cp -R Auto-Test-Data/$i/* Data/
   echo Running testscript on set $i
-  ./Scripts/$script.sh
+  set -- $script # "test 32" is Scripts/test.sh 32
+  ./Scripts/$1.sh $2
 done
