@@ -5,7 +5,6 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
 #include "Input_Output_DB.h"
 #include "Exceptions/Exceptions.h"
 
-const std::map<unsigned int, unsigned int> last_retrieved_index_per_channel;
 const int DEFAULT_INDEX= 0;
 const int DEBUG_CHANNEL= 0;
 const string BASE_PATH= "Data/";
@@ -52,6 +51,8 @@ void Input_Output_DB::create_custom_channel(unsigned int channel)
 
 void Input_Output_DB::open_database_connection()
 {
+  if (database.is_open()) // one connection for all channels
+    return;
 
   auto storage_config= Storage_Config(player_number);
 
@@ -62,11 +63,19 @@ void Input_Output_DB::open_database_connection()
       storage_config.get_mysql_database());
 }
 
+int Input_Output_DB::last_index(unsigned int channel) const
+{
+  auto c= last_retrieved_index_per_channel.find(channel);
+  if (c == last_retrieved_index_per_channel.end())
+    throw file_error("database channel " + to_string(channel) + " is not open");
+  return c->second;
+}
+
 void Input_Output_DB::close_channel(unsigned int channel)
 {
   last_retrieved_index_per_channel.erase(channel);
   int is_database_channel= channel != DEBUG_CHANNEL;
-  if (is_database_channel)
+  if (is_database_channel && last_retrieved_index_per_channel.empty()) // other channels still use it
     {
       Input_Output_DB::database.close();
     }
@@ -83,7 +92,7 @@ gfp Input_Output_DB::private_input_gfp(unsigned int channel)
     }
   else
     {
-      int last_retrieved_index= last_retrieved_index_per_channel.find(channel)->second;
+      int last_retrieved_index= last_index(channel);
       GFP_DTO gfp_dto= database.read_gfp(this->player_number, channel, last_retrieved_index);
       last_retrieved_index_per_channel[channel]= gfp_dto.get_id();
       gfp_as_text= gfp_dto.get_value();
@@ -126,7 +135,7 @@ gfp Input_Output_DB::public_input_gfp(unsigned int channel)
     }
   else
     {
-      int last_retrieved_index= last_retrieved_index_per_channel.find(channel)->second;
+      int last_retrieved_index= last_index(channel);
       GFP_DTO gfp_dto= database.read_cint(this->player_number, channel, last_retrieved_index);
       last_retrieved_index_per_channel[channel]= gfp_dto.get_id();
       gfp_as_text= gfp_dto.get_value();
@@ -136,6 +145,10 @@ gfp Input_Output_DB::public_input_gfp(unsigned int channel)
 
   gfp y;
   DTO_Format_Utils::assign_gfp_from_text(&y, gfp_as_text);
+
+  // Important to have this call in each version of public_input_gfp
+  Update_Checker(y, channel);
+
   return y;
 }
 
@@ -169,7 +182,7 @@ long Input_Output_DB::public_input_int(unsigned int channel)
       return x;
     }
 
-  int last_retrieved_index= last_retrieved_index_per_channel.find(channel)->second;
+  int last_retrieved_index= last_index(channel);
   Reg_int_DTO reg_int= database.read_reg_int(this->player_number, channel, last_retrieved_index);
   last_retrieved_index_per_channel[channel]= reg_int.get_id();
 
@@ -220,7 +233,7 @@ Share Input_Output_DB::input_share(unsigned int channel)
       S.input(cin, human);
       return S;
     }
-  int last_retrieved_index= last_retrieved_index_per_channel.find(channel)->second;
+  int last_retrieved_index= last_index(channel);
   Share_DTO share_dto= database.read_share(this->player_number, channel, last_retrieved_index);
   int share_id= share_dto.get_id();
   last_retrieved_index_per_channel[channel]= share_id;

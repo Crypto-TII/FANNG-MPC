@@ -40,12 +40,12 @@ This instruction is an intermediate operation between ```OGC``` and ```EGC```. I
 
 It will read the garbled circuits from the selected storage system and store then in memory, so they can later be consumed by the EGC instruction.
 
-A code example can be found [here](../Programs/test_EGC_float/test_OGC_LOADGC_EGC_float.mpc)
+A code example can be found [here](../Programs/test_OGC_LOADGC_EGC_float/test_OGC_LOADGC_EGC_float.mpc)
 
 ### EGC
 This instruction evaluates a garbled circuit. It receives one argument: the circuit number. It will only evaluate one circuit at a time. 
 
-As in a queue, the first garbled circuit that had been loaded in memory using ```LOADGC``` a will be the one to be evaluated.
+Each circuit number has its own queue: `EGC n` evaluates the first garbled circuit of number `n` that was loaded with ```LOADGC```. Circuits of other numbers stay loaded.
 
 **Make sure to load as many circuits as you need, otherwise an exception will be thrown.**
 
@@ -72,13 +72,13 @@ If garbling process wants to be executed in a separated program from its evaluat
 We know how painful and time consuming can be to produce Garbled Circuits for testing. Just take a look at the experimentation in [Trhough the Looking Glass](https://eprint.iacr.org/2022/202). For that reason, we have incorporated a series of system parameters in [config.h](../src/config.h) that allow us to keep reusing (a) Circuit(s). Note that if you change the system parameters, you will need to recompile `FANNG-MPC`. The parameters are the following:
 
 #### `ignore_share_db_count:`
-When activated `(set to 1)`, it does not transition the status of the circuits extracted from the DB to `used`. This basically means that you will be reusing the circuits every time you invoke `LOADGC`. We remind the reader that the entries are updated via a parallel thread that is spawned via the `read` method from [Garbled_Circuit_Storage.cpp](../src/GC/Garbled_Circuit_Storage.cpp). You can edit the pramater by directly changing it in the [config.h](../src/config.h) as follows:
+When activated `(set to 1)`, it does not transition the status of the circuits extracted from the DB to `used`. This basically means that you will be reusing the circuits every time you invoke `LOADGC`. With the parameter at 0, the `read` method of [Garbled_Circuit_Storage.cpp](../src/GC/Garbled_Circuit_Storage.cpp) locks the `garbled_circuit` table (`LOCK TABLES ... WRITE`), selects the circuits, marks them `used`, then unlocks. You can edit the pramater by directly changing it in the [config.h](../src/config.h) as follows:
 
 ```cpp
     #define ignore_share_db_count 1  //change this to 0 to deactivate
 ```
 #### `reuse_circuit_zero:`
-Similarly, We have added a system parameter called `reuse_circuit_zero` to the [config.h](../src/config.h) file for testing the `EGC` instruction. When this parameter is activated `(set to 1)`, the system only uses the first circuit on the circuit pile. In case the pile is empty, `FANNG-MPC` will generate and place 1 circuit on the pile to be reused. You can edit it as follows:
+Similarly, We have added a system parameter called `reuse_circuit_zero` to the [config.h](../src/config.h) file for testing the `EGC` instruction. When this parameter is activated `(set to 1)`, the system only uses the first loaded circuit of the asked number. In case none is loaded, `FANNG-MPC` will generate and place 1 circuit on the pile to be reused. You can edit it as follows:
 
 ```cpp
     #define reuse_circuit_zero 1 //change this to 0 to deactivate

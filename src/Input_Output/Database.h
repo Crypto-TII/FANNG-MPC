@@ -33,6 +33,8 @@ class Database {
 private:
     sql::Driver *driver;
     sql::Connection *connection;
+    // the connection, or an error when it is closed (after the last channel closed, or never opened)
+    sql::Connection &open_connection() const;
 
     void save(int player_number, int channel, const string &value, const string &query);
     sql::ResultSet* read(int player_number, int channel, int last_retrieved_index, const string &query);
@@ -63,6 +65,8 @@ public:
     void clear_data(int channel, int player_number);
 
     void close();
+
+    bool is_open() const { return connection != nullptr; }
 };
 
 #endif //C_DATABASE_H

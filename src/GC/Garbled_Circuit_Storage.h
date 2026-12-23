@@ -67,6 +67,16 @@ class MySQL_Garbled_Circuit_Storage : public Garbled_Circuit_Storage
     shared_ptr<MySQL_Controller> controller;
     int insert_batch_size;
 
+    // Holds LOCK TABLES ... WRITE on one table while it lives, when active
+    class Table_Lock
+    {
+        shared_ptr<sql::Connection> connection;
+
+      public:
+        Table_Lock(shared_ptr<sql::Connection> connection, const string &table, bool active);
+        ~Table_Lock();
+    };
+
     static void mark_materials_as_used(const vector<string> &material_ids, const string &table,
                                        shared_ptr<sql::Connection> connection);
 

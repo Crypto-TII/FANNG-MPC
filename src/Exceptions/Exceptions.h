@@ -167,11 +167,12 @@ public:
 /* Arithmetic Exceptions */
 class max_mod_sz_too_small : public exception
 {
-  int len;
+  string ans; // what() returns a pointer into it, so it must outlive the call
 
 public:
   max_mod_sz_too_small(int len)
-      : len(len)
+      : ans("MAX_MOD_SZ too small for desired bit length of p, "
+            "must be at least ceil(len(p)/len(word))+1, in this case: " + to_string(len))
   {
   }
   ~max_mod_sz_too_small() throw()
@@ -179,11 +180,7 @@ public:
   }
   virtual const char *what() const throw()
   {
-    stringstream out;
-    out << "MAX_MOD_SZ too small for desired bit length of p, "
-        << "must be at least ceil(len(p)/len(word))+1, "
-        << "in this case: " << len;
-    return out.str().c_str();
+    return ans.c_str();
   }
 };
 class division_by_zero : public exception

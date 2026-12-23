@@ -795,6 +795,7 @@ def TruncPr(a, k, m, kappa=None):
         return a
     
     if isinstance(a, types.cint):
+        from floatingpoint import shift_two  # floatingpoint imports this module
         return shift_two(a, m)
 
     if kappa is None:

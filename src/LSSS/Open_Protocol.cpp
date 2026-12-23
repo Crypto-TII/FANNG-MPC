@@ -7,6 +7,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 */
 
 #include <iomanip>
+#include <algorithm>
 #include <iostream>
 using namespace std;
 
@@ -480,5 +481,6 @@ void Open_Protocol::Open_To_One_End(vector<gfp> &values, const vector<Share> &S,
 }
 
 void Open_Protocol::Increase_Number_Of_Used_Connections(unsigned int connections){
-  number_of_used_connections += connections;
+  // batches reuse connections 3..3+connections-1: track the highest one used, not a running sum
+  number_of_used_connections= max(number_of_used_connections, min(3 + connections, (unsigned int) maximum_number_of_ssl_connections));
 }

@@ -442,8 +442,13 @@ class cint(_clear, _int):
     @vectorize
     def load_int(self, val):
         if val:
-            # +1 for sign
-            program.curr_tape.require_bit_length(1 + int(math.ceil(math.log(abs(val)))))
+            magnitude = abs(int(val))
+            if program.P // 2 <= magnitude <= program.P:
+                # a value modulo the prime (for example program.P or values built from it): fits the prime itself
+                program.curr_tape.require_bit_length(program.P.bit_length() - 1)
+            else:
+                # a signed integer needs an (odd) prime above 2 * |val|: 2 + ceil(log2 |val|) bits
+                program.curr_tape.require_bit_length(1 + (magnitude - 1).bit_length())
         if self.in_immediate_range(val):
             ldi(self, val)
         else:
@@ -2045,7 +2050,7 @@ class sfix(_number):
         else:
             try:
                 res = sfix()
-                sfix.load_int(other)
+                res.load_int(other)
                 return res
             except (TypeError, CompilerError):
                 pass
@@ -2607,7 +2612,7 @@ class sfloat(_number):
         if isinstance(other, (cfloat, sfloat)):
             return floatingpoint.FLLT(self, other)
         else:
-            return self < other_parse
+            return self < parse_float(other)  # a value read from memory
 
     ##
     # realizes the greater than  protocol for several different types.
@@ -2652,7 +2657,7 @@ class sfloat(_number):
                     (1 - self.s - other.s + 2 * self.s * other.s) * \
                     (1 - both_zero) + both_zero) * t
         else:
-            return self == other_parse
+            return self == parse_float(other)  # a value read from memory
 
     ##
     # realizes the  not equal  protocol for several different types.
@@ -3063,17 +3068,14 @@ class Array(object):
         return random
 
     def __product_summation(self, random):
-        summation = sint(0)
-        summation.store_in_mem(5000)
+        # own memory cell, not a fixed address that user data may hold
+        summation = MemValue(sint(0))
 
         @library.for_range(len(self))
         def f(i):
-            accumulator = sint.load_mem(5000)
-            accumulator += random[i] * sint(self[i])
-            accumulator.store_in_mem(5000)
+            summation.write(summation.read() + random[i] * sint(self[i]))
 
-        summation = sint.load_mem(5000)
-        return self.value_type(summation)
+        return self.value_type(summation.read())
 
     def __secret_vector_equals_pr(self, other):
         vector_a = self.__load_vector_in_mem()
@@ -3097,6 +3099,7 @@ class Array(object):
         return result
 
     def sfix_vector_equals(self, B):
+        # Opens A - B element by element: all players learn every difference. A test helper, not for private data.
         from library import if_then, end_if
 
         A_length = len(self)
@@ -3141,14 +3144,14 @@ def cint_memory_vector_equals(a, b, output_length):
     vstmc(output_length, d, C.address)
     result = sum(z for z in C) - output_length + 1
 
-    result.store_in_mem(1000)
+    # own memory cell, not a fixed address that user data may hold
+    res = MemValue(result)
 
     if_then(result != 1)
-    res = cint(0)
-    res.store_in_mem(1000)
+    res.write(cint(0))
     end_if()
 
-    return cint.load_mem(1000)
+    return res.read()
 
 
 sint.dynamic_array = Array

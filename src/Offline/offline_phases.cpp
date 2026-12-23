@@ -37,50 +37,50 @@ enum ODtype {
 //    0 = OK, prepare some more stuff
 //    1 = Exit
 //    2 = Wait
-// Do not apply locking as we are only reading, this should be OK
+// The lists change in other threads, so even reading their sizes needs the locks
 int check_exit(int num_online, const Player &P, offline_control_data &OCD, ODtype T)
 {
   int result= 0;
   string ss= "-";
   if (P.whoami() == 0)
     {
-      //OCD.OCD_mutex[num_online].lock();
+      OCD.OCD_mutex[num_online].lock();
       if (OCD.finish_offline[num_online] == 1)
         {
           ss= "E";
           result= 1;
         }
-      //OCD.OCD_mutex[num_online].unlock();
+      OCD.OCD_mutex[num_online].unlock();
       if (result == 0)
         { /* wait if the queues are too big */
           switch (T)
             {
               case Triples:
-                //OCD.mul_mutex[num_online].lock();
+                OCD.mul_mutex[num_online].lock();
                 if ((SacrificeD[num_online].TD.ta.size() > OCD.mx_triples_sacrifice) || (OCD.totm[num_online] > OCD.maxm && OCD.maxm != 0))
                   {
                     result= 2;
                     ss= "W";
                   }
-                //OCD.mul_mutex[num_online].unlock();
+                OCD.mul_mutex[num_online].unlock();
                 break;
               case Squares:
-                //OCD.sqr_mutex[num_online].lock();
+                OCD.sqr_mutex[num_online].lock();
                 if ((SacrificeD[num_online].SD.sa.size() > OCD.mx_squares_sacrifice) || (OCD.tots[num_online] > OCD.maxs && OCD.maxs != 0))
                   {
                     result= 2;
                     ss= "W";
                   }
-                //OCD.sqr_mutex[num_online].unlock();
+                OCD.sqr_mutex[num_online].unlock();
                 break;
               case Bits:
-                //OCD.bit_mutex[num_online].lock();
+                OCD.bit_mutex[num_online].lock();
                 if ((SacrificeD[num_online].BD.bb.size() > OCD.mx_bits_sacrifice) || (OCD.totb[num_online] > OCD.maxb && OCD.maxb != 0))
                   {
                     result= 2;
                     ss= "W";
                   }
-                //OCD.bit_mutex[num_online].unlock();
+                OCD.bit_mutex[num_online].unlock();
                 break;
               default:
                 throw bad_value();

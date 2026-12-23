@@ -2,6 +2,7 @@
 
 # from Compiler import AdvInteger
 from AdvInteger import TruncPr, TruncPr_parallel
+from Compiler.exceptions import CompilerError
 from instructions import vldms, vstms, vldmc, vstmc, vsubs, vadds, vaddm, vaddc, vmulm, vmulc, vstartopen, vstopopen, \
     addsi, addci, sums, sumc
 from matrix_triple_lib import get_specific_matrix_triple_as_matrix
@@ -444,7 +445,7 @@ def multmat_sfix2sfix(X_sfix, Y_sfix, triple_type, mode=Trunc_Mode.ON):
 # X, imput sfix matrix to be truncated
 # value, sfix with precission config
 def truncate_sfix_matrix(X, value, number_of_truncs = 1):
-    from types import sfix, sint, cint, Matrix, Array
+    from types import sfix, sint, cint, Matrix, Array, program
 
     rows_X = len(X)
     cols_X = len(X[0])
@@ -455,9 +456,12 @@ def truncate_sfix_matrix(X, value, number_of_truncs = 1):
     vldms(length, x, X.address)
     Z = Matrix(rows_X, cols_X, sfix)
 
-    k = value.k * number_of_truncs
-    m = value.f
+    # each entry is a sum of products of (number_of_truncs + 1) sfix values: bound it by that many
+    # times k bits, as sfix multiplication does; TruncPr hides it with kappa bits only if k covers it
+    k = value.k * (number_of_truncs + 1)
+    m = value.f * number_of_truncs
     kappa = value.kappa
+    program.curr_tape.require_bit_length(k + kappa + 1)
 
     c_p = TruncPr_parallel(x, k, m, kappa)
 
@@ -734,6 +738,7 @@ def flatten_to_rowmatrix(A):
 # A, B, input matrixes
 # tolerance, the allowed difference in the mantissa
 def sfix_matrix_equals(A, B, tolerance):
+    # Opens A - B element by element: all players learn every difference. A test helper, not for private data.
     from types import Matrix, sint, cint, MemValue
     from library import if_then, else_then, end_if
 
@@ -1150,7 +1155,7 @@ def compare_with_matrix_from_file(matrix, file_path, tolerance):
     file = open(file_path, "r")
     values = file.read().split(" ")
     if len(values) != len(matrix.to_vector()):
-        return false
+        raise CompilerError('%s has %d values, the matrix has %d' % (file_path, len(values), len(matrix.to_vector())))
 
     current_value_position = 0
     matrix_from_file = Matrix(matrix.rows, matrix.columns, sfix)

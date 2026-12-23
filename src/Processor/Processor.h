@@ -10,6 +10,7 @@ Kasteelpark Arenberg 10, bus 2452, B-3001 Leuven-Heverlee, Belgium.
 #define _Processor
 
 #include <map>
+#include <stdexcept>
 #include <stack>
 
 #include "LSSS/Open_Protocol.h"
@@ -58,7 +59,7 @@ template <class SRegint, class SBit> class Processor
     vector<long> stack_int;
     vector<SRegint> stack_srint;
     vector<SBit> stack_sbit;
-    vector<Base_Garbled_Circuit> circuits;
+    map<unsigned int, vector<Base_Garbled_Circuit>> circuits; // garbled circuits ready to evaluate, per circuit number
     vector<Dabit<SBit>> dabits;
     bool is_dabits_mem_announced = false;
     shared_ptr<Garbled_Circuit_Storage> gc_storage;
@@ -71,6 +72,12 @@ template <class SRegint, class SBit> class Processor
 
     map<unsigned int, int> last_retrieved_index_per_channel_randomness;
     shared_ptr<Converter_Storage> converter_storage;
+    // With Storage_type=FileSystem there is no converter storage: stop with a clear error, not a null dereference
+    void require_converter_storage() const
+    {
+        if (!converter_storage)
+            throw runtime_error("storing or loading preprocessed material needs Storage_type=MySQLDatabase in the storage config");
+    }
     // Optional argument to the tape
     int arg;
 
@@ -675,6 +682,7 @@ template <class SRegint, class SBit> class Processor
 
         vector<Share_DTO> read_beaver_triples;
 
+        check_same_row_count(converter_storage->use_thread_window(beaver_triples_id, 3, P.whoami()), P);
         if (ignore_triple_db_count == 0)
         {
             read_beaver_triples = converter_storage->read_then_delete(
@@ -769,6 +777,8 @@ template <class SRegint, class SBit> class Processor
         }
         std::shared_ptr<MySQL_Garbled_Circuit_Storage> db_storage =
             std::dynamic_pointer_cast<MySQL_Garbled_Circuit_Storage>(gc_storage);
+        if (!db_storage)
+            throw runtime_error("storing daBits needs Storage_type=MySQLDatabase in the storage config");
         db_storage->save_dabits(dabits_l, *choicebits, Dabit<SBit>::get_ID(), P.whoami());
     }
 
@@ -794,6 +804,7 @@ template <class SRegint, class SBit> class Processor
         int total_shares_per_triple = TT->get_shares_per_matrix_triple();
         int total_shares_per_query = total_shares_per_triple * number_of_times;
         vector<Share_DTO> read_matrices;
+        check_same_row_count(converter_storage->use_thread_window(TT->get_id(), total_shares_per_triple, P.whoami()), P);
         if (ignore_share_db_count == 0)
         {
             read_matrices = converter_storage->read_then_delete(
@@ -942,6 +953,7 @@ template <class SRegint, class SBit> class Processor
         }
 
         vector<Share_DTO> read_bounded_randomness;
+        check_same_row_count(converter_storage->use_thread_window(bound_id, 1, P.whoami()), P);
 
         if (ignore_share_db_count == 0)
         {
@@ -1021,11 +1033,32 @@ template <class SRegint, class SBit> class Processor
         return a;
     }
 
+    // Every player must split the same number of rows between the threads, or
+    // thread t would combine shares of different elements and the MAC check would not see it.
+    void check_same_row_count(long count, const Player &P)
+    {
+        if (count < 0)
+            return;
+        string mine = to_string(count);
+        P.send_all(mine, 0);
+        for (unsigned int i = 0; i < P.nplayers(); i++)
+        {
+            if (i == P.whoami())
+                continue;
+            string theirs;
+            P.receive_from_player(i, theirs, 0);
+            if (theirs != mine)
+                throw runtime_error("players hold different numbers of preprocessed shares (" + mine + " here, " +
+                                    theirs + " at player " + to_string(i) + "); cannot split them between threads");
+        }
+    }
+
     long get_random_float()
     {
         unsigned int seed = prng.get_uint();
-        srand48(seed);
-        double f = drand48();
+        // same value as srand48(seed); drand48(), without the process-wide state other threads share
+        unsigned short state[3] = {0x330E, (unsigned short) (seed & 0xFFFF), (unsigned short) (seed >> 16)};
+        double f = erand48(state);
         return convert_to_long(f);
     }
 
