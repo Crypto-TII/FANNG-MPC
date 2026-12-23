@@ -21,10 +21,9 @@ void SimpleOT_Sender::init(string &output, CryptoPP::RandomPool &RNG)
   PRG.resize(2);
 
   int len= crs.EncodedPointSize();
-  unsigned char *data= new unsigned char[len];
-  crs.EncodePoint(data, S);
-  output.assign((char *) data, len);
-  delete[] data;
+  vector<unsigned char> data(len);
+  crs.EncodePoint(data.data(), S);
+  output.assign((char *) data.data(), len);
 }
 
 void SimpleOT_Receiver::init(const string &input, int choicebit)
@@ -67,19 +66,18 @@ void SimpleOT_Receiver::message(string &output, unsigned int domain,
     }
 
   int len= crs.EncodedPointSize();
-  unsigned char *data= new unsigned char[3 * len + 4];
-  crs.EncodePoint(data, R);
-  output.assign((char *) data, len);
+  vector<unsigned char> data(3 * len + 4);
+  crs.EncodePoint(data.data(), R);
+  output.assign((char *) data.data(), len);
 
   complete= true;
 
   V= crs.Multiply(x, S);
-  crs.EncodePoint(data, S);
-  crs.EncodePoint(data + len, R);
-  crs.EncodePoint(data + 2 * len, V);
-  INT_TO_BYTES(data + 3 * len, domain);
-  PRG.SetSeed(data, 3 * len + 4);
-  delete[] data;
+  crs.EncodePoint(data.data(), S);
+  crs.EncodePoint(data.data() + len, R);
+  crs.EncodePoint(data.data() + 2 * len, V);
+  INT_TO_BYTES(data.data() + 3 * len, domain);
+  PRG.SetSeed(data.data(), 3 * len + 4);
 }
 
 void SimpleOT_Sender::message(const string &input, unsigned int domain)
@@ -110,18 +108,17 @@ void SimpleOT_Sender::message(const string &input, unsigned int domain)
   Tm= crs.Inverse(T);
   V1= crs.Add(V0, Tm);
 
-  unsigned char *data= new unsigned char[3 * len + 4];
-  INT_TO_BYTES(data + 3 * len, domain);
-  crs.EncodePoint(data, S);
-  crs.EncodePoint(data + len, R);
-  crs.EncodePoint(data + 2 * len, V0);
-  PRG[0].SetSeed(data, 3 * len + 4);
+  vector<unsigned char> data(3 * len + 4);
+  INT_TO_BYTES(data.data() + 3 * len, domain);
+  crs.EncodePoint(data.data(), S);
+  crs.EncodePoint(data.data() + len, R);
+  crs.EncodePoint(data.data() + 2 * len, V0);
+  PRG[0].SetSeed(data.data(), 3 * len + 4);
 
-  crs.EncodePoint(data, S);
-  crs.EncodePoint(data + len, R);
-  crs.EncodePoint(data + 2 * len, V1);
-  PRG[1].SetSeed(data, 3 * len + 4);
-  delete[] data;
+  crs.EncodePoint(data.data(), S);
+  crs.EncodePoint(data.data() + len, R);
+  crs.EncodePoint(data.data() + 2 * len, V1);
+  PRG[1].SetSeed(data.data(), 3 * len + 4);
 }
 
 void SimpleOT_Sender::get_random_bits(unsigned int i, unsigned int row, BitMatrix &M)
