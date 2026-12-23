@@ -159,7 +159,7 @@ def scale_all_values(X, scale, h, w, mode):
 
 # MAX POOLING (TYPE:: sfix)
 # this function is called by "FOLDING()"
-def max_pool(X, kh, kw, stride, h=-1, w=-1):
+def max_pool(X, kh, kw, stride, h=-1, w=-1, mode=None):
     from types import sint, cint, Matrix, sfix
 
     if h == -1:

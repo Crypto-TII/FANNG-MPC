@@ -36,11 +36,11 @@ overloading.
 ####################################
 
 
-def or_op(a, b):
+def or_op(a, b, void=None):
     return a + b - a * b
 
 
-def mul_op(a, b):
+def mul_op(a, b, void=None):
     return a * b
 
 
@@ -48,7 +48,7 @@ def addition_op(a, b):
     return a + b
 
 
-def xor_op(a, b):
+def xor_op(a, b, void=None):
     return a + b - 2 * a * b
 
 

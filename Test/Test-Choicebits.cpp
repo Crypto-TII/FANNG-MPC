@@ -43,8 +43,8 @@ TEST_CASE("should read content of choicebit config file when not empty"){
     PRNG pseudoRandomNumberGenerator;
     pseudoRandomNumberGenerator.ReSeed(20000);
 
-    Choicebits bits = Choicebits::create(file_name, pseudoRandomNumberGenerator);
+    auto bits = Choicebits::create(file_name, pseudoRandomNumberGenerator);
     vector<int> expected_result{0, 1, 1};
 
-    REQUIRE(bits.to_vector() == expected_result);
+    REQUIRE(bits->to_vector() == expected_result);
 }
