@@ -31,6 +31,9 @@ class modp_
 {
   mp_limb_t x[L];
 
+  // x = s mod p, for s of n <= 2*MAX_MOD_SZ limbs; no Montgomery conversion
+  void reduce(const mp_limb_t *s, int n, const Zp_Data &ZpD);
+
 public:
   // NEXT FUNCTION IS FOR DEBUG PURPOSES ONLY
   mp_limb_t get_limb(int i)
