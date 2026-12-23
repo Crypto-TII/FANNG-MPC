@@ -2876,14 +2876,15 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
             case LDINT:
                 Proc.write_Ri(r[0], n);
                 break;
+            // regints wrap modulo 2^64: computed unsigned, as signed overflow is undefined in C++
             case ADDINT:
-                Proc.get_Ri_ref(r[0]) = Proc.read_Ri(r[1]) + Proc.read_Ri(r[2]);
+                Proc.get_Ri_ref(r[0]) = (word) Proc.read_Ri(r[1]) + (word) Proc.read_Ri(r[2]);
                 break;
             case SUBINT:
-                Proc.get_Ri_ref(r[0]) = Proc.read_Ri(r[1]) - Proc.read_Ri(r[2]);
+                Proc.get_Ri_ref(r[0]) = (word) Proc.read_Ri(r[1]) - (word) Proc.read_Ri(r[2]);
                 break;
             case MULINT:
-                Proc.get_Ri_ref(r[0]) = Proc.read_Ri(r[1]) * Proc.read_Ri(r[2]);
+                Proc.get_Ri_ref(r[0]) = (word) Proc.read_Ri(r[1]) * (word) Proc.read_Ri(r[2]);
                 break;
             case DIVINT:
                 Proc.get_Ri_ref(r[0]) = Proc.read_Ri(r[1]) / Proc.read_Ri(r[2]);
