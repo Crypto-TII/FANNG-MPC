@@ -538,6 +538,7 @@ void FHE_Industry::FHE_Factory(Player &P, const offline_control_data &OCD, const
 
           if (!finished)
             {
+              ZK.clear_coins();
               Factory_List_Lock[mynumber].lock();
               Factory[mynumber].push_back(move(ZK));
               if (verbose > 0)

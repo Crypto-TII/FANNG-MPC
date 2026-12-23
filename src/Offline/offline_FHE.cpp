@@ -359,6 +359,7 @@ void Update_ZKPoK(ZKPoK &ZKP, Player &P,
     {
       throw ZKPoK_Fail();
     }
+  ZKP.clear_coins();
 }
 
 /* We *need* to do ZKPoKs for input data, unlike what SPDZ-2

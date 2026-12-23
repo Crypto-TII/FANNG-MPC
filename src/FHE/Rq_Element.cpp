@@ -7,6 +7,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 */
 #include "Rq_Element.h"
 #include "Exceptions/Exceptions.h"
+#include <memory>
 
 Rq_Element::Rq_Element(const vector<FFT_Data> &prd, RepType r0, RepType r1)
 {
@@ -202,9 +203,8 @@ void Rq_Element::from(const Generator<T> &generator, int level)
   lev= level;
   if (lev == 1)
     {
-      auto clone= generator.clone();
+      unique_ptr<Generator<T>> clone(generator.clone());
       a[1].from(*clone);
-      delete clone;
     }
   a[0].from(generator);
 }
