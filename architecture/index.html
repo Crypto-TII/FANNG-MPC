@@ -232,7 +232,7 @@
   </g>
 </svg>
 </div>
-<p class="caption"><code>compile.sh</code> runs L1 to L3 and then rebuilds L4 (<code>make clean; make progs</code>) every time it compiles a program. The clean-up in #7 starts on this.</p>
+<p class="caption"><code>compile.sh</code> runs L1 to L3 and then rebuilds what changed in L4 (<code>make progs</code>).</p>
 
 <h2 id="material">Preprocessed material</h2>
 <p>FANNG splits each kind of material into three steps: make and store (offline), load into memory, then use. If nothing is loaded, the use instruction falls back to making the material online. Opcodes are from <code>Compiler/instructions_base.py</code>.</p>
@@ -320,7 +320,7 @@
   <div class="card warn"><h3>Test mode is on</h3><p><code>src/config.h</code> sets every test switch to 1: zero triples, zero daBits, zero shares, and garbled circuit 0 reused (<code>Processor.cpp</code> 871–882). Builds from master are test builds, not secure ones.</p></div>
   <div class="card"><h3>Dealers and converter</h3><p>Neither is in this repo. Dealers make matrix triples only; the MPC servers make the other material.</p></div>
   <div class="card"><h3>x86-64 only</h3><p>AES-NI, PCLMUL, AVX, BMI2 and ADX flags, plus x86 intrinsics and inline assembly in <code>src/Tools</code>, <code>Math</code>, <code>OT</code> and <code>GC</code>. A Mac runs it through Docker.</p></div>
-  <div class="card"><h3>Older toolchain</h3><p>The compiler is Python 2, and the assembler uses Rust <code>nightly-2021-01-15</code>. <code>compile.sh</code> rebuilds the C++ runtime on every compile.</p></div>
+  <div class="card"><h3>Older toolchain</h3><p>The compiler is Python 2, and the assembler uses Rust <code>nightly-2021-01-15</code>.</p></div>
 </div>
 
 <h2 id="run">How to run</h2>

@@ -10,7 +10,7 @@ CFLAGS = -Wall -std=c++14 -pedantic -Wextra -pthread -I$(ROOT)/src $(ARCH) $(FLA
 CPPFLAGS = $(CFLAGS)
 LDLIBS = -L/$(OSSL)/lib -lm -lssl -lcrypto -lmpirxx -lmpir -lcryptopp -lmysqlcppconn $(LDFLAGS)
 
-all: $(LIB) Setup.x Player.x
+all: $(LIB) ../SetupBinary.x ../PlayerBinary.x
 
 OFFLINE = $(patsubst %.cpp,%.o,$(wildcard Offline/*.cpp))
 ONLINE = $(patsubst %.cpp,%.o,$(wildcard Online/*.cpp))
@@ -32,25 +32,32 @@ CONVERTER = $(patsubst %.cpp,%.o,$(wildcard Converter/*.cpp))
 UTILS = $(patsubst %.cpp,%.o,$(wildcard Utils/*.cpp))
 LIB = libMPC.a
 
-%.o: %.cpp
-	$(CC) $(CFLAGS) -o $@ -c $<
+# An object is rebuilt when its source, a header it includes (listed in the .d
+# file that -MMD writes) or the compiler flags (kept in .build-flags) change.
+%.o: %.cpp .build-flags
+	$(CC) $(CFLAGS) -MMD -MP -o $@ -c $<
 
-$(OBJ): $(SRC)
-	$(CC) $(CFLAGS) -c $*.cpp
+.build-flags: FORCE
+	@echo '$(CC) $(CFLAGS) $(LDLIBS)' | cmp -s - $@ || echo '$(CC) $(CFLAGS) $(LDLIBS)' > $@
+
+FORCE:
+.PHONY: all clean FORCE
+
+-include $(wildcard *.d */*.d Input_Output/utils/*.d)
 
 $(LIB): $(SYSTEM) $(MATH) $(TOOLS) $(LSSS) $(ONLINE) $(OT) $(MOD2ENGINE) $(PROCESSOR) $(STRING_UTILS) $(IO) $(FHE) $(DATABASE_CONTROLLERS) $(GC) $(LOCAL_FUNC) $(EXCEPTIONS) $(OFFLINE) $(CONVERTER) $(UTILS)
-	$(AR) -crs libMPC.a $^
+	rm -f $@
+	$(AR) -crs $@ $^
 
-Setup.x: Setup.o $(LIB)
-	$(CC) $(CFLAGS) -o Setup.x Setup.o $(LIB) $(LDLIBS)
-	- mv Setup.x ../SetupBinary.x
+../SetupBinary.x: Setup.o $(LIB)
+	$(CC) $(CFLAGS) -o $@ Setup.o $(LIB) $(LDLIBS)
 
-Player.x: Player.o $(LIB)
-	$(CC) $(CFLAGS) -o Player.x Player.o $(LIB) $(LDLIBS)
-	- mv Player.x ../PlayerBinary.x
+../PlayerBinary.x: Player.o $(LIB)
+	$(CC) $(CFLAGS) -o $@ Player.o $(LIB) $(LDLIBS)
 
 clean:
-	- rm *.x *.o libMPC.a
+	- rm *.x *.o libMPC.a .build-flags
+	- find . -name '*.d' -delete
 	- cd System ; rm *.o
 	- cd Tools ; rm *.o
 	- cd Math ; rm *.o

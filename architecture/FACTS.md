@@ -28,7 +28,7 @@ Every claim on `architecture/index.html` comes from this list. Each fact has its
 ## Pipeline (code)
 
 - **F10.** Program (Python, MAMBA) → `compile-mamba.py` (Python 2, `compile-mamba.py:1`) → assembly → `scasm` (Rust, `Assembler/`, toolchain `nightly-2021-01-15`) → bytecode `.bc` / schedule `.sch` → `Player.x` (C++ SCALE runtime, `src/`). Driven by `compile.sh` → `compile-new.sh`.
-- **F11.** `compile.sh:22–23` rebuilds the C++ runtime (`make clean; make progs`) after each program compile.
+- **F11.** `compile.sh` runs `make progs` after each program compile: it rebuilds only the runtime files whose source, headers (`src/config.h` included) or compiler flags changed.
 - **F12.** Runtime folders: `src/Processor` (bytecode VM), `src/LSSS` (secret sharing), `src/Offline` (triples, sacrifice), `src/OT`, `src/GC` (garbled circuits), `src/FHE` (BGV for SPDZ offline), `src/Mod2Engine`, `src/System` (networking, TLS), `src/Input_Output`, `src/DatabaseControllers`, `src/Converter`.
 
 ## New instructions for preprocessed material [P §3.3.1, §3.6, §3.7]
