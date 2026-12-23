@@ -104,7 +104,14 @@ int main()
           to_modp(a, x, ZpD);
           to_modp(b, p - 1 - (x % 3), ZpD);
           Add(c, a, b, ZpD);
-          if (raw_limbs(c, t) != (raw_limbs(a, t) + raw_limbs(b, t)) % p)
+          // the result may be written over an operand
+          modp a1= a, b1= b, d= a;
+          Add(a1, a1, b, ZpD);
+          Add(b1, a, b1, ZpD);
+          Add(d, d, d, ZpD);
+          bigint want= (raw_limbs(a, t) + raw_limbs(b, t)) % p;
+          if (raw_limbs(c, t) != want || raw_limbs(a1, t) != want || raw_limbs(b1, t) != want ||
+              raw_limbs(d, t) != (2 * raw_limbs(a, t)) % p)
             {
               fails++;
             }

@@ -178,8 +178,11 @@ inline void Zp_Data::Add<0>(mp_limb_t *ans, const mp_limb_t *x, const mp_limb_t 
 template<>
 inline void Zp_Data::Add<1>(mp_limb_t *ans, const mp_limb_t *x, const mp_limb_t *y) const
 {
-  if (__builtin_add_overflow(*x, *y, ans) || *ans >= *prA)
-    *ans-= *prA;
+  // c is a local: ans may be x or y, and the builtin can read them again after it stores the sum
+  mp_limb_t c;
+  if (__builtin_add_overflow(*x, *y, &c) || c >= *prA)
+    c-= *prA;
+  *ans= c;
 }
 
 template<>
