@@ -7,6 +7,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 */
 
 #include <errno.h>
+#include <limits.h>
 #if !defined(__MACH__)
 #include <malloc.h>
 #else
@@ -270,9 +271,19 @@ Player::~Player()
   delete OP2;
 }
 
-void Player::send_all(const uint8_t *data, unsigned int length,
-                      int connection, bool verbose) const
+// The header has 4 bytes and SSL_write takes an int
+static void check_length(size_t length)
 {
+  if (length > INT_MAX)
+    {
+      throw sending_error();
+    }
+}
+
+void Player::send_all(const uint8_t *data, size_t length,
+                      int connection) const
+{
+  check_length(length);
   uint8_t szbuff[4];
 #ifdef BENCH_NETDATA
   br_messages_sent++;
@@ -294,27 +305,14 @@ void Player::send_all(const uint8_t *data, unsigned int length,
 #ifdef BENCH_NETDATA
           data_sent+= len_buff + length;
 #endif
-          if (verbose)
-            {
-              printf("Sent to player %d : ", i);
-              for (unsigned int j= 0; j < 4; j++)
-                {
-                  printf("%.2X", buff.get_buffer()[j]);
-                }
-              printf(" : ");
-              for (unsigned int j= 0; j < length; j++)
-                {
-                  printf("%.2X", data[j]);
-                }
-              printf("\n");
-            }
         }
     }
 }
 
-void Player::send_to_player(int player, const uint8_t *data, unsigned int length,
+void Player::send_to_player(int player, const uint8_t *data, size_t length,
                             int connection) const
 {
+  check_length(length);
   uint8_t szbuff[4];
   int len_buff= 4;
   encode_length(szbuff, length);
@@ -358,7 +356,7 @@ void receive(SSL *ssl, uint8_t *data, int len)
 }
 
 const uint8_t *Player::receive_from_player(int i, unsigned int &length,
-                                           int connection, bool verbose) const
+                                           int connection) const
 {
   uint8_t szbuff[4];
   unsigned int len_buff= 4;
@@ -372,20 +370,6 @@ const uint8_t *Player::receive_from_player(int i, unsigned int &length,
 #ifdef BENCH_NETDATA
   data_received+= len_buff + length;
 #endif
-  if (verbose)
-    {
-      printf("Received from player %d : ", i);
-      for (unsigned int j= 0; j < len_buff; j++)
-        {
-          printf("%.2X", buff.get_buffer()[j]);
-        }
-      printf(" : ");
-      for (unsigned int j= 0; j < length; j++)
-        {
-          printf("%.2X", buff.get_buffer()[j]);
-        }
-      printf("\n");
-    }
   return buff.get_buffer();
 }
 

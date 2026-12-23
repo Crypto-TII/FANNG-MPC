@@ -36,10 +36,10 @@ void Sender_COPE::init(Player &P, int i, unsigned int fsize, CryptoPP::RandomPoo
 
   u.resize(bit_size_field);
   g.resize(bit_size_field);
-  for (unsigned int i= 0; i < bit_size_field; i++)
+  for (unsigned int j= 0; j < bit_size_field; j++)
     {
-      g[i].assign(2);
-      g[i].power(i);
+      g[j].assign(2);
+      g[j].power(j);
     }
 }
 
@@ -74,10 +74,10 @@ void Receiver_COPE::init(Player &P, int i, unsigned int fsize, gfp &delta, Crypt
 
   u.resize(bit_size_field);
   g.resize(bit_size_field);
-  for (unsigned int i= 0; i < bit_size_field; i++)
+  for (unsigned int j= 0; j < bit_size_field; j++)
     {
-      g[i].assign(2);
-      g[i].power(i);
+      g[j].assign(2);
+      g[j].power(j);
     }
 }
 
@@ -97,7 +97,7 @@ void Sender_COPE::extend_vec(Player &P, vector<gfp> &x, vector<gfp> &out, bool r
     }
   unsigned int batch_size= 100000;
 
-  unsigned int nb_batches= ceil((float) out.size() / batch_size);
+  unsigned int nb_batches= (out.size() + batch_size - 1) / batch_size;
   for (unsigned int l= 0; l < nb_batches; l++)
     {
 
@@ -159,7 +159,7 @@ void Receiver_COPE::extend_vec(Player &P, vector<gfp> &out, bool resize)
           ROT_R[i].get_random_bits(t[k][i]);
         }
     }
-  unsigned int nb_batches= ceil((float) out.size() / batch_size);
+  unsigned int nb_batches= (out.size() + batch_size - 1) / batch_size;
   for (unsigned int l= 0; l < nb_batches; l++)
     {
       string ss;
