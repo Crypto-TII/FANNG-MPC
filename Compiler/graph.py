@@ -4,7 +4,6 @@
 # Copyright (c) 2017, The University of Bristol, Senate House, Tyndall Avenue, Bristol, BS8 1TH, United Kingdom.
 # Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 Leuven-Heverlee, Belgium.
 
-import heapq
 from Compiler.exceptions import *
 
 class GraphError(CompilerError):
@@ -159,66 +158,3 @@ def topological_sort(G, nbunch=None, pref=None):
     
     order_explored.reverse() # reverse order explored
     return order_explored
-
-def dag_shortest_paths(G, source):
-    top_order = topological_sort(G)
-    dist = [None] * len(G)
-    dist[source] = 0
-    for u in top_order:
-        if dist[u] is None:
-            continue
-        for v in G[u]:
-            if dist[v] is None or dist[v] > dist[u] + G.weights[(u,v)]:
-                dist[v] = dist[u] + G.weights[(u,v)]
-    return dist
-
-def reverse_dag_shortest_paths(G, source):
-    top_order = reversed(topological_sort(G))
-    dist = [None] * len(G)
-    dist[source] = 0
-    for u in top_order:
-        if u ==68273:
-            print 'dist[68273]', dist[u]
-            print 'pred[u]', G.pred[u]
-        if dist[u] is None:
-            continue
-        for v in G.pred[u]:
-            if dist[v] is None or dist[v] > dist[u] + G.weights[(v,u)]:
-                dist[v] = dist[u] + G.weights[(v,u)]
-    return dist
-
-def single_source_longest_paths(G, source, reverse=False):
-    # make weights negative, then do shortest paths
-    for edge in G.weights:
-        G.weights[edge] = -G.weights[edge]
-    if reverse:
-        dist = reverse_dag_shortest_paths(G, source)
-    else:
-        dist = dag_shortest_paths(G, source)
-    #dist = johnson(G, sources)
-    # reset weights
-    for edge in G.weights:
-        G.weights[edge] = -G.weights[edge]
-    for i,n in enumerate(dist):
-        if n is None:
-            dist[i] = 0
-        else:
-            dist[i] = -dist[i]
-    #for k, v in dist.iteritems():
-    #    dist[k] = -v
-    return dist
-
-
-def longest_paths(G, sources=None):
-    # make weights negative, then do shortest paths
-    for edge in G.weights:
-        G.weights[edge] = -G.weights[edge]
-    dist = {}
-    for source in sources:
-        print ('%s, ' % source),
-        dist[source] = dag_shortest_paths(G, source)
-    #dist = johnson(G, sources)
-    # reset weights
-    for edge in G.weights:
-        G.weights[edge] = -G.weights[edge]
-    return dist

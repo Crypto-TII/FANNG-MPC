@@ -4,8 +4,8 @@
 # Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 Leuven-Heverlee, Belgium.
 # Copyright (c) 2023, Technology Innovation Institue, Yas Island, Abu Dhabi, United Arab Emirates.
 
-from Compiler.types import cint, sint, cfix, sfix, sfloat, cfloat, sbit, MPCThread, Array, MemValue, _number, _mem, \
-    _register, regint, Matrix, _types, sregint
+from Compiler.types import cint, sint, cfix, sfix, sfloat, cfloat, sbit, MPCThread, Array, MemValue, _mem, \
+    regint, Matrix, _types, sregint
 from Compiler.instructions import *
 from Compiler.util import tuplify, untuplify
 from Compiler import instructions, instructions_base, program
@@ -1503,27 +1503,6 @@ def get_random_from_dabit_list(k):
 def get_random_p_from_dabit(_p, k):
     R_p, R_2 = get_dabit_array_p(_p, k)
     r_p, r_2 = combine_dabit(R_p, R_2, k)
-    return r_p, R_p, r_2, R_2
-
-
-# k is the bitsize
-# returns an integer base p, bit expansion and mod 2, to obtain dabits randomness.
-# Do Not use vectors
-# TODO: make it vectorized
-def get_random_from_single_dabits(k):
-    r_p = sint(0)
-    r_2 = sregint(0)
-    R_p = Array(k, sint)
-    R_2 = Array(k, sregint)
-    for i in range(k):
-        bit_p = sint()
-        bit_2 = sbit()
-        dabit(bit_p, bit_2)
-        _bit_2 = sregint(bit_2)
-        R_p[i] = bit_p
-        R_2[i] = _bit_2
-        r_p = 2 ** i * (bit_p) + r_p
-        r_2 = 2 ** i * (_bit_2) + r_2
     return r_p, R_p, r_2, R_2
 
 

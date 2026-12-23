@@ -606,18 +606,6 @@ class CT_DYN(base.IOInstruction):
     def has_var_args(self):
         return True
     
-@base.vectorize
-class SRAND(base.IOInstruction):
-    r""" SRAND (n+1) m s1,...,sn
-         Writes to the sregint register sr_i a random value (mod 2^m).
-    """
-    __slots__ = []
-    code = base.opcodes['SRAND']
-    arg_format = tools.chain(['i'], itertools.repeat('sw'))
-    
-    def has_var_args(self):
-        return True
-
 class LF(base.StackInstruction):
     r""" LF n
          This calls the Local Function with index n.

@@ -277,11 +277,6 @@ class _clear(_register):
         print_reg(self)
 
     @set_instruction_type
-    @vectorize
-    def raw_output(self):
-        raw_output(self)
-
-    @set_instruction_type
     @read_mem_value
     @vectorize
     def clear_op(self, other, c_inst, ci_inst, reverse=False):
@@ -1817,7 +1812,6 @@ class cfix(_number):
         self.f = cfix.f
         self.k = cfix.k
         f = self.f
-        k = self.k
         if size is None:
             self.size = get_global_vector_size()
         else:
@@ -2079,7 +2073,6 @@ class sfix(_number):
             self.size = size
 
         f = self.f
-        k = self.k
         # warning: don't initialize a sfix from a sint, this is only used in internal methods;
         # for external initialization use load_int.
         if isinstance(_v, sint):
@@ -2422,8 +2415,6 @@ class sfloat(_number):
             p2 = other.p
             s1 = self.s
             s2 = other.s
-            z1 = self.z
-            z2 = other.z
             a = p1.less_than(p2, self.plen, self.kappa)
             b = AdvInteger.EQZ(p1 - p2, self.plen, self.kappa)
             c = v1.less_than(v2, self.vlen, self.kappa)
@@ -2552,38 +2543,6 @@ class sfloat(_number):
             err = err + self.__flow_detect__(p)
             err = err + other.z
             return sfloat(v, p, z, s, err)
-        else:
-            return self / other
-
-    ##
-    # realizes the division protocol for several different types.
-    # @param other: value dividing self, could be any type
-    # @return sloat: new sfloat instance   
-    def local_division(self, other):
-
-        other = parse_float(other)
-        if isinstance(other, (cfloat, sfloat)):
-            v = floatingpoint.SDiv(self.v, other.v + other.z * (2 ** self.vlen - 1),
-                                   self.vlen, self.kappa)
-            b = v.less_than(AdvInteger.two_power(self.vlen - 1), self.vlen + 1, self.kappa)
-            overflow = v.greater_equal(AdvInteger.two_power(self.vlen), self.vlen + 1, self.kappa)
-            underflow = v.less_than(AdvInteger.two_power(self.vlen - 2), self.vlen + 1, self.kappa)
-            v = (v + b * v) * (1 - overflow) * (1 - underflow) + \
-                overflow * (2 ** self.vlen - 1) + \
-                underflow * (2 ** (self.vlen - 1)) * (1 - self.z)
-            p = (1 - self.z) * (self.p - other.p - self.vlen - b + 1)
-            z = self.z
-            s = self.s + other.s - 2 * self.s * other.s
-            # self.add_err(other.z)
-
-            # error management
-            if isinstance(other, sfloat):
-                err = other.err
-            err = err + self.err
-            err = err + self.__flow_detect__(p)
-            err = err + other.z
-            return sfloat(v, p, z, s, err)
-
         else:
             return self / other
 
@@ -3515,55 +3474,6 @@ class MemFix(_mem):
             return sfix(val)
         else:
             return cfix(val)
-
-
-def getNamedTupleType(*names):
-    class NamedTuple(object):
-        class NamedTupleArray(object):
-            def __init__(self, size, t):
-                import types
-                self.arrays = [types.Array(size, t) for i in range(len(names))]
-
-            def __getitem__(self, index):
-                return NamedTuple(array[index] for array in self.arrays)
-
-            def __setitem__(self, index, item):
-                for array, value in zip(self.arrays, item):
-                    array[index] = value
-
-        @classmethod
-        def get_array(cls, size, t):
-            return cls.NamedTupleArray(size, t)
-
-        def __init__(self, *args):
-            if len(args) == 1:
-                args = args[0]
-            for name, value in zip(names, args):
-                self.__dict__[name] = value
-
-        def __iter__(self):
-            for name in names:
-                yield self.__dict__[name]
-
-        def __add__(self, other):
-            return NamedTuple(i + j for i, j in zip(self, other))
-
-        def __sub__(self, other):
-            return NamedTuple(i - j for i, j in zip(self, other))
-
-        def __xor__(self, other):
-            return NamedTuple(i ^ j for i, j in zip(self, other))
-
-        def __mul__(self, other):
-            return NamedTuple(other * i for i in self)
-
-        __rmul__ = __mul__
-        __rxor__ = __xor__
-
-        def reveal(self):
-            return self.__type__(x.reveal() for x in self)
-
-    return NamedTuple
 
 
 import library
