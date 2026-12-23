@@ -818,7 +818,7 @@ def pad_feature_with_zeros_2d(X, h, w, l):
         raise NotImplementedError('wrong input configuration on "pad_feature_with_zeros_2d"')
 
     cols = len(X[0])
-    padded_X = Matrix((w + (2 * l)) * (h + (2 * l)), cols, sfix)
+    padded_X = Matrix((w + (2 * l)) * (h + (2 * l)), cols, X[0].value_type)
 
     for s in range(cols):
 
