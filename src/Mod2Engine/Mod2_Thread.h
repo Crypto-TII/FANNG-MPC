@@ -14,6 +14,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
  *
 */
 
+#include <condition_variable>
 #include <list>
 #include <mutex>
 using namespace std;
@@ -53,6 +54,7 @@ public:
   }
 
   mutex MD2_mutex;
+  condition_variable MD2_new_triples; // signalled when a queue grows
 
   // Tune's the implementation (by picking the best L)
   //  - At same time generates loads of triples for

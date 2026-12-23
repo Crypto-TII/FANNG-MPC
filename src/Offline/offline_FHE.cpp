@@ -401,7 +401,7 @@ void offline_FHE_IO(Player &P, unsigned int player_num, list<Share> &a,
       ready= industry.is_ready();
       if (ready == false)
         {
-          sleep(15);
+          nanosleep(&time_s, NULL);
         }
     }
 

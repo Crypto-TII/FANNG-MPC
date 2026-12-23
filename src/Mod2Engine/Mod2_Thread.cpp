@@ -137,6 +137,7 @@ void Mod2_Thread_Data::Update_Queue(unsigned int q, Player &P, PRSS2 &prss)
   MD2_mutex.lock();
   triples[q].insert(triples[q].end(), Gtriples.begin(), Gtriples.end());
   MD2_mutex.unlock();
+  MD2_new_triples.notify_all();
 }
 
 // Decide what to make
@@ -193,6 +194,7 @@ void Mod2_Triple_Thread(Player &P, unsigned int no_online_threads,
   MTD.MD2_mutex.lock();
   MTD.Tune(P, prss, verbose);
   MTD.MD2_mutex.unlock();
+  MTD.MD2_new_triples.notify_all();
 
   while (0 == 0)
     { /* Decide whether to finish */
@@ -228,23 +230,13 @@ void Mod2_Triple_Thread(Player &P, unsigned int no_online_threads,
 
 void Mod2_Thread_Data::get_Triple(vector<Share2> &T, unsigned int q)
 {
-  bool wait= true;
-  while (wait)
+  unique_lock<mutex> lock(MD2_mutex);
+  while (triples[q].size() == 0)
     {
-      wait= false;
-      MD2_mutex.lock();
-      if (triples[q].size() == 0)
-        {
-          wait= true;
-          MD2_mutex.unlock();
-          nanosleep(&time_s, NULL);
-        }
+      MD2_new_triples.wait(lock);
     }
-  // At this point the mutex is locked
   T= triples[q].front();
   triples[q].pop_front();
-
-  MD2_mutex.unlock();
 }
 
 list<vector<Share2>> Mod2_Thread_Data::get_Triples(unsigned int q, unsigned int num)
@@ -253,23 +245,13 @@ list<vector<Share2>> Mod2_Thread_Data::get_Triples(unsigned int q, unsigned int 
     {
       throw Mod2Engine_Error("Too many Mod2 triples being requested. Contact the developers");
     }
-  bool wait= true;
-  while (wait)
+  unique_lock<mutex> lock(MD2_mutex);
+  while (triples[q].size() < num)
     {
-      wait= false;
-      MD2_mutex.lock();
-      if (triples[q].size() < num)
-        {
-          wait= true;
-          MD2_mutex.unlock();
-          //cout << "Waiting to produce " << num << " Mod2Engine Triples" << endl;
-          nanosleep(&time_s, NULL);
-        }
+      MD2_new_triples.wait(lock);
     }
-  // At this point the mutex is locked
   list<vector<Share2>> ans;
   ans.splice(ans.begin(), triples[q], triples[q].begin(), next(triples[q].begin(), num));
-  MD2_mutex.unlock();
 
   return ans;
 }
