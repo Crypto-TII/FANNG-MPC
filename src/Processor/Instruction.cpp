@@ -2189,9 +2189,9 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
                                          offline_control_data &OCD) const
 {
     Timer instr_timer;
-    stringstream ss;
     if (machine.verbose > 0)
     {
+        stringstream ss;
         ss << *this;
         printf("Thread %d : %s", Proc.get_thread_num(), ss.str().c_str());
         if (machine.verbose > 1)
