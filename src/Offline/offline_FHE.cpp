@@ -293,6 +293,18 @@ void offline_FHE_bits(Player &P, list<Share> &a, const FHE_PK &pk,
     }
 }
 
+// Receives a proof message; its values have a fixed size, so it must be as long as our own would be
+static const uint8_t *receive_proof(const Player &P, unsigned int prover, unsigned int expected)
+{
+  unsigned int len;
+  const uint8_t *buff= P.receive_from_player(prover, len, 0);
+  if (len != expected)
+    {
+      throw invalid_length();
+    }
+  return buff;
+}
+
 void Update_ZKPoK(ZKPoK &ZKP, Player &P,
                   unsigned int prover,
                   const FHE_PK &pk,
@@ -317,8 +329,8 @@ void Update_ZKPoK(ZKPoK &ZKP, Player &P,
     }
   else
     {
-      buff= P.receive_from_player(prover, len, 0);
-      ZKP.Step0_Step(buff, pk);
+      ZKP.get_vE(len); // only for the length
+      ZKP.Step0_Step(receive_proof(P, prover, len), pk);
     }
 
   ZKP.Step1(pk, PTD, P.G);
@@ -332,8 +344,8 @@ void Update_ZKPoK(ZKPoK &ZKP, Player &P,
     }
   else
     {
-      buff= P.receive_from_player(prover, len, 0);
-      ZKP.Step1_Step(buff, pk);
+      ZKP.get_vA(len); // only for the length
+      ZKP.Step1_Step(receive_proof(P, prover, len), pk);
     }
 
   // Step 2 first step
@@ -352,8 +364,8 @@ void Update_ZKPoK(ZKPoK &ZKP, Player &P,
     }
   else
     {
-      buff= P.receive_from_player(prover, len, 0);
-      ZKP.Step2_Step(buff, pk);
+      ZKP.get_vT_vZ(len); // only for the length
+      ZKP.Step2_Step(receive_proof(P, prover, len), pk);
     }
 
   // Step 3
