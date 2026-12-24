@@ -302,7 +302,6 @@ Share PRSS::next_share(Player &P)
       if (Asets.size() != 0)
         {
           gfp te;
-          Share temp;
           S.assign_zero();
           for (unsigned int i= 0; i < Asets.size(); i++)
             {
@@ -333,7 +332,6 @@ void PRSS::batch_production(Player &P)
   batch_pos= 0;
 
   gfp te;
-  Share temp;
   vector<Share> Sh(P.nplayers());
   // Still use stringstream's here as this is rarely used
   // and its too complex to unpick in some sense

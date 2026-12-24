@@ -70,18 +70,17 @@ class SparseDiGraph(object):
         pred = self.pred[i]
         for v in succ:
             self.pred[v].remove(i)
-            #del self.weights[(i,v)]
+            del self.weights[(i,v)]
         for v in pred:
             # find index to ensure attribute isn't removed instead
             index = self[v].index(i) + len(self.default_attributes)
             del self.nodes[v][index]
-            #del self.weights[(v,i)]
-            #self.nodes[v].remove(i)
+            del self.weights[(v,i)]
         self.pred[i] = []
         self.nodes[i] = self.default_attributes.values()
 
     def add_edge(self, i, j, weight=1):
-        if j not in self[i]:
+        if (i,j) not in self.weights: # every edge has a weight
             self.nodes[i].append(j)
             self.pred[j].append(i)
         self.weights[(i,j)] = weight

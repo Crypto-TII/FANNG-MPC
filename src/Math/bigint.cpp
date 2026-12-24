@@ -121,20 +121,20 @@ void outputBigint(string &s, const bigint &x)
   s.append((char *) buff, num + 5);
 }
 
-void inputBigint(string &s, bigint &x)
+void inputBigint(const string &s, unsigned long &pos, bigint &x)
 {
-  if (s.size() < 5)
+  if (pos > s.size() || s.size() - pos < 5)
     {
       throw invalid_length();
     }
-  int sign= s.c_str()[0];
+  int sign= s[pos];
   if (sign != 0 && sign != 1)
     {
       throw bad_value();
     }
 
-  long num= decode_length((uint8_t *) s.c_str() + 1);
-  if (num < 0 || (unsigned long) num > s.size() - 5)
+  long num= decode_length((uint8_t *) s.c_str() + pos + 1);
+  if (num < 0 || (unsigned long) num > s.size() - pos - 5)
     {
       throw invalid_length();
     }
@@ -142,13 +142,13 @@ void inputBigint(string &s, bigint &x)
   x= 0;
   if (num != 0)
     {
-      bigintFromBytes(x, (uint8_t *) s.c_str() + 5, num);
+      bigintFromBytes(x, (uint8_t *) s.c_str() + pos + 5, num);
       if (sign == 1)
         {
           x= -x;
         }
     }
-  s.erase(0, num + 5);
+  pos+= num + 5;
 }
 
 bigint compute_binomial(int n, int k)

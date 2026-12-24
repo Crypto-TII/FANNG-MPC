@@ -9,6 +9,7 @@ Kasteelpark Arenberg 10, bus 2452, B-3001 Leuven-Heverlee, Belgium.
 #ifndef _Processor
 #define _Processor
 
+#include <deque>
 #include <map>
 #include <stdexcept>
 #include <stack>
@@ -59,7 +60,7 @@ template <class SRegint, class SBit> class Processor
     vector<long> stack_int;
     vector<SRegint> stack_srint;
     vector<SBit> stack_sbit;
-    map<unsigned int, vector<Base_Garbled_Circuit>> circuits; // garbled circuits ready to evaluate, per circuit number
+    map<unsigned int, deque<Base_Garbled_Circuit>> circuits; // garbled circuits ready to evaluate, per circuit number
     vector<Dabit<SBit>> dabits;
     bool is_dabits_mem_announced = false;
     shared_ptr<Garbled_Circuit_Storage> gc_storage;
@@ -849,14 +850,13 @@ template <class SRegint, class SBit> class Processor
             throw not_implemented();
         }
 
-        for (map<int, vector<Share>>::iterator it = matrix_triples.begin(); it != matrix_triples.end(); ++it)
+        // the first loaded triple with this id
+        auto it = matrix_triples.lower_bound(triple_id);
+        if (it != matrix_triples.end() && (unsigned int)it->first == triple_id)
         {
-            if ((unsigned int)it->first == triple_id)
-            {
-                vector<Share> matrix_triple = it->second;
-                matrix_triples.erase(it);
-                return matrix_triple;
-            }
+            vector<Share> matrix_triple = move(it->second);
+            matrix_triples.erase(it);
+            return matrix_triple;
         }
 
         if (return_share_zero == 1)
@@ -873,7 +873,7 @@ template <class SRegint, class SBit> class Processor
         {
             map<int, vector<Share>>::iterator it;
             it = matrix_triples.begin();
-            vector<Share> matrix_triple = it->second;
+            vector<Share> matrix_triple = move(it->second);
             matrix_triples.erase(it);
             // we pass it so that it can be used in future
             return matrix_triple;

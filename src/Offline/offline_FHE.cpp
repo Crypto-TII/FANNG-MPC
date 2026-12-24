@@ -33,9 +33,10 @@ void DistDecrypt(Plaintext &mess, const Ciphertext &ctx, const FHE_SK &sk, Playe
     {
       if (i != P.whoami())
         {
+          unsigned long pos= 0;
           for (unsigned int j= 0; j < params.phi_m(); j++)
             {
-              inputBigint(vs[i], vv1[j]);
+              inputBigint(vs[i], pos, vv1[j]);
             }
           sk.dist_decrypt_2(vv, vv1);
         }
@@ -129,9 +130,10 @@ void Reshare(Plaintext &m, const Ciphertext &cm, const Player &P,
         {
           string ss;
           P.receive_from_player(i, ss, 0);
+          unsigned long pos= 0;
           for (unsigned int j= 0; j < params.phi_m(); j++)
             {
-              inputBigint(ss, vv1[j]);
+              inputBigint(ss, pos, vv1[j]);
             }
           sk.dist_decrypt_2(vv, vv1);
         }
@@ -400,7 +402,7 @@ void offline_FHE_IO(Player &P, unsigned int player_num, list<Share> &a,
       ready= industry.is_ready();
       if (ready == false)
         {
-          sleep(15);
+          nanosleep(&time_s, NULL);
         }
     }
 

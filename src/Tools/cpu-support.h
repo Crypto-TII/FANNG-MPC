@@ -21,13 +21,7 @@ inline bool check_cpu(int func, bool ecx, int feature)
   return ((ecx ? cx : bx) >> feature) & 1;
 }
 
-/* Each function asks the CPU once; the first call is safe with threads */
-inline bool cpu_has_adx()
-{
-  static const bool has_adx= check_cpu(7, false, 19);
-  return has_adx;
-}
-
+/* Asks the CPU only once; safe with threads */
 inline bool cpu_has_aes()
 {
   static const bool has_aes= check_cpu(1, true, 25);

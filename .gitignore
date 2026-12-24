@@ -139,6 +139,7 @@ Programs/*/*.bc
 !Assembler/tests/**/*.asm
 PlayerBinary.x
 SetupBinary.x
+src/.build-flags
 Test/*.x
 
 # Public-input file the compiler writes next to each program (named after it, no extension)
