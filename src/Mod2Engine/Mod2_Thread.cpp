@@ -6,6 +6,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 */
 
+#include "Offline/Material_Use.h"
 #include "Offline/Material_Run.h"
 #include "Mod2_Thread.h"
 #include <unistd.h>
@@ -249,6 +250,7 @@ void Mod2_Triple_Thread(Player &P, unsigned int no_online_threads,
 
 void Mod2_Thread_Data::get_Triple(vector<Share2> &T, unsigned int q)
 {
+  material_use.count(MATERIAL_MOD2, 0, 1);
   unique_lock<mutex> lock(MD2_mutex);
   if (material_run.mode == Run_Mode::online && triples[q].empty())
     {
@@ -264,6 +266,7 @@ void Mod2_Thread_Data::get_Triple(vector<Share2> &T, unsigned int q)
 
 list<vector<Share2>> Mod2_Thread_Data::get_Triples(unsigned int q, unsigned int num)
 {
+  material_use.count(MATERIAL_MOD2, 0, num);
   if (num >= max_Mod2_Triple_queue)
     {
       throw Mod2Engine_Error("Too many Mod2 triples being requested. Contact the developers");

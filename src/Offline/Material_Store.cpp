@@ -51,8 +51,25 @@ const char *material_name(unsigned int type)
         return "AND triples (OT)";
       case MATERIAL_CIRCUIT:
         return "garbled circuits";
+      case MATERIAL_MATRIX:
+        return "matrix triples";
       default:
         throw bad_value();
+    }
+}
+
+string material_part(unsigned int type, unsigned int part)
+{
+  switch (type)
+    {
+      case MATERIAL_MASK:
+        return " of player " + to_string(part);
+      case MATERIAL_CIRCUIT:
+        return " of number " + to_string(part);
+      case MATERIAL_MATRIX:
+        return " of type " + to_string(part);
+      default:
+        return "";
     }
 }
 

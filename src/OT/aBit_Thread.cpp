@@ -7,6 +7,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 */
 
 #include "OT_Thread_Data.h"
+#include "Offline/Material_Use.h"
 #include "Offline/Material_Run.h"
 #include "aBitFactory.h"
 #include <unistd.h>
@@ -182,6 +183,7 @@ void aBit_Thread(Player &P, unsigned int no_online_threads,
 
 aBit aBit_Data::get_aShare(unsigned int q)
 {
+  material_use.count(MATERIAL_ABIT, 0, 1);
   // Online run: only thread q uses queue q, so no lock is needed
   while (material_run.mode == Run_Mode::online && aBits[q].size() < 1)
     {
@@ -210,6 +212,7 @@ aBit aBit_Data::get_aShare(unsigned int q)
 
 list<aBit> aBit_Data::get_aShares(unsigned int q, unsigned int num)
 {
+  material_use.count(MATERIAL_ABIT, 0, num);
   if (num >= max_aBit_queue)
     {
       throw GC_Error("Too many aBits being requested. Contact the developers");

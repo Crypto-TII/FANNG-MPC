@@ -13,6 +13,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 #include "offline_data.h"
 #include "Material_Run.h"
+#include "Material_Use.h"
 #include "Processor/Instruction.h"
 #include <unistd.h>
 
@@ -60,6 +61,22 @@ static void Fill_Queue(int type, unsigned int size, int thread, unsigned int pla
 void Wait_For_Preproc(int type, unsigned int size, int thread,
                       offline_control_data &OCD, unsigned int player)
 {
+  switch (type)
+    {
+      case DATA_TRIPLE:
+        material_use.count(MATERIAL_TRIPLE, 0, size);
+        break;
+      case DATA_SQUARE:
+        material_use.count(MATERIAL_SQUARE, 0, size);
+        break;
+      case DATA_BIT:
+      case DATA_SRAND:
+        material_use.count(MATERIAL_BIT, 0, size);
+        break;
+      case DATA_INPUT_MASK:
+        material_use.count(MATERIAL_MASK, player, size);
+        break;
+    }
   if (material_run.mode != Run_Mode::all)
     {
       Fill_Queue(type, size, thread, player);

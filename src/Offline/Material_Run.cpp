@@ -3,6 +3,7 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
 */
 
 #include "Material_Run.h"
+#include "Material_Use.h"
 #include "GC/Base_Circuits.h"
 #include "GC/Garbled.h"
 #include "OT/COT.h"
@@ -784,6 +785,10 @@ void Material_Run::refuse_online(const char *instruction) const
 
 void Material_Run::finish()
 {
+  if (mode != Run_Mode::offline)
+    {
+      Material_Use::print();
+    }
   if (mode == Run_Mode::all)
     {
       return;
@@ -804,15 +809,7 @@ void Material_Run::finish()
   cout << "Batch " << batch << (mode == Run_Mode::offline ? " is ready. It holds, per thread:" : " can be used again. Left, per thread:") << endl;
   for (const auto &l : store->left())
     {
-      cout << "  thread " << l.first.thread << ": " << l.second.items << " " << material_name(l.first.type);
-      if (l.first.type == MATERIAL_MASK)
-        {
-          cout << " of player " << l.first.part;
-        }
-      if (l.first.type == MATERIAL_CIRCUIT)
-        {
-          cout << " of number " << l.first.part;
-        }
-      cout << endl;
+      cout << "  thread " << l.first.thread << ": " << l.second.items << " " << material_name(l.first.type)
+           << material_part(l.first.type, l.first.part) << endl;
     }
 }

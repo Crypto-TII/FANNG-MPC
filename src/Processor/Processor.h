@@ -15,6 +15,7 @@ Kasteelpark Arenberg 10, bus 2452, B-3001 Leuven-Heverlee, Belgium.
 #include <stdexcept>
 #include <stack>
 
+#include "Offline/Material_Use.h"
 #include "Offline/Material_Run.h"
 #include "LSSS/Open_Protocol.h"
 #include "LSSS/Open_Protocol2.h"
@@ -817,6 +818,7 @@ template <class SRegint, class SBit> class Processor
         {
             converter_storage->use_online();
         }
+        material_use.count(MATERIAL_MATRIX, triple_id, number_of_times);
         check_same_row_count(converter_storage->use_thread_window(TT->get_id(), total_shares_per_triple, P.whoami()), P);
         if (ignore_share_db_count == 0)
         {

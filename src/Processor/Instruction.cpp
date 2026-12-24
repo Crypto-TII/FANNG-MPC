@@ -2001,7 +2001,7 @@ void Instruction<SRegint, SBit>::execute_using_sacrifice_data([[maybe_unused]] P
 #endif
 
     // Check to see if we have to wait
-    if (opcode != SRAND && opcode != OSRAND)
+    if (opcode != SRAND && opcode != OSRAND && opcode != TRIPLE) // TRIPLE and SRAND wait below, for what the database does not have
     {
         Wait_For_Preproc(opcode, num, thread, OCD);
     }

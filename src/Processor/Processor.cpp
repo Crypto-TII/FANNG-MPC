@@ -764,6 +764,7 @@ void Processor<aBitVector, aBit>::load_garbled_circuits(unsigned int circuit_num
         }
         return;
     }
+    material_use.count(MATERIAL_CIRCUIT, circuit_number, number_of_times);
     Choicebits choicebits = *Choicebits::get_choicebits(P.whoami());
     vector<Base_Garbled_Circuit> read_circuits =
         gc_storage->read(number_of_times, choicebits, circuit_number, P.whoami());

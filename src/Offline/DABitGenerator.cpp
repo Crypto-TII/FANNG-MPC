@@ -6,6 +6,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 */
 
+#include "Offline/Material_Use.h"
 #include "Material_Run.h"
 #include "DABitGenerator.h"
 #include "DABitMachine.h"
@@ -726,9 +727,11 @@ void daBitVector<SBit>::get_daBit(Share &bpr, SBit &b2r, AbstractDABitGenerator<
       OTD.check();
       if (used >= bp.size())
         {
+          Making_Material making;
           daBitGen.run(*this, P);
         }
     }
+  material_use.count(MATERIAL_DABIT, 0, 1);
   bpr= bp[used];
   b2r= b2[used];
   used++;

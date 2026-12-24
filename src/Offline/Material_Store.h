@@ -35,10 +35,14 @@ enum Material_Type {
   // For sets with OT
   MATERIAL_ABIT= 107,
   MATERIAL_AAND= 108,
-  MATERIAL_CIRCUIT= 109 // the part is the number of the circuit
+  MATERIAL_CIRCUIT= 109, // the part is the number of the circuit
+  // Not in a batch: only counted (Material_Use). The part is the type of the triple
+  MATERIAL_MATRIX= 110
 };
 
 const char *material_name(unsigned int type);
+// Says which one, for types that have parts
+string material_part(unsigned int type, unsigned int part);
 
 struct Material_Slot
 {

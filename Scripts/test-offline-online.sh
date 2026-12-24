@@ -66,6 +66,11 @@ online && python2 Scripts/test-result.py test_sfix > /dev/null && ok "online run
 if grep -aqE 'in thread (0|1|2|3|10000|20000)\b' Scripts/logs/t-*; then bad "an online run started a thread that makes material"; else ok "an online run starts online threads only"; fi
 in_batch() { sed -n '/^Batch .*per thread:$/,$p' Scripts/logs/t-0 | grep -a "^  thread [01]: .* $1\$"; }
 left() { in_batch "$1" | head -1; }
+# The options that a run prints must be enough for the same run
+enough=$(sed -n 's/^Offline run for this program: //p' Scripts/logs/t-0)
+full=$batch
+run $enough && batch=$(sed -n 's/^Batch \([0-9a-f]*\) is ready.*/\1/p' Scripts/logs/t-0) && online && ok "the printed options make enough: $enough" || { bad "the printed options: $enough"; tail -n 3 Scripts/logs/t-*; }
+batch=$full; online || bad "a run on the first batch again"
 first=$(left bits); online && [ "$(left bits)" != "$first" ] && ok "a second run goes on where the first ended" || { bad "second run on the same batch"; tail -n 3 Scripts/logs/t-*; }
 
 FIRST="-max 1,1,1" refused "has other settings" "players that want different amounts" -mode offline -max 1000,1000,1000
@@ -124,6 +129,7 @@ prog=Programs/test_private_input
 ./compile.sh $prog > Scripts/logs/compile 2>&1 || { tail Scripts/logs/compile; exit 1; }
 make_batch 1000,1000,1000 1000
 online && grep -aq "product 42" Scripts/logs/t-0 && ok "private input from stored masks" || { bad "private input"; tail -n 5 Scripts/logs/t-0; }
+grep -aqx "Offline run for this program: -mode offline -max 1,0,0 -maxI 1" Scripts/logs/t-0 && ok "one product and one input per player are counted once" || { bad "the report for one product"; grep -a "Offline run" Scripts/logs/t-0; }
 prog=Programs/test_triple_lib
 ./compile.sh $prog > Scripts/logs/compile 2>&1 || { tail Scripts/logs/compile; exit 1; }
 refused "cannot be used with -mode online" "a program that makes and loads triples itself" -mode online -batch "$batch"
@@ -157,9 +163,11 @@ else
     online && [ "$(grep -ac "stored bits: right" Scripts/logs/t-0)" = 2 ] && ok "random bits, ANDs and circuit 66001 on two threads" || { bad "stored bits on two threads"; tail -n 5 Scripts/logs/t-*; }
     for what in "bits (OT)" "AND triples (OT)" "garbled circuits of number 66001"; do in_batch "$what"; done > Scripts/logs/after
     [ "$(wc -l < Scripts/logs/before)" = 6 ] && [ -z "$(grep -Fxf Scripts/logs/before Scripts/logs/after)" ] && ok "both threads took each kind from the batch" || { bad "the batch did not get smaller"; cat Scripts/logs/before Scripts/logs/after; }
+    want="-mode offline -max 0,0,0 -maxI 0 -abits 129 -aands 65 -circuits 66001:2" # by hand: 2 sregint and 1 sbit; 64 + 1 ANDs
+    grep -aqx "Offline run for this program: $want" Scripts/logs/t-0 && ok "the report of what was used" || { bad "the report of what was used"; grep -a "Offline run" Scripts/logs/t-0; }
     prog=Programs/test_loaded_circuit # LOADGC and EGC
     ./compile.sh $prog > Scripts/logs/compile 2>&1 || { tail Scripts/logs/compile; exit 1; }
-    online && grep -aq "loaded circuits: right" Scripts/logs/t-0 && ok "LOADGC takes circuits from the batch" || { bad "LOADGC and EGC"; tail -n 5 Scripts/logs/t-*; }
+    online && grep -aq "loaded circuits: right" Scripts/logs/t-0 && grep -aqx "Offline run for this program: .* -circuits 66001:2" Scripts/logs/t-0 && ok "LOADGC takes circuits from the batch" || { bad "LOADGC and EGC"; tail -n 5 Scripts/logs/t-*; }
     prog=Programs/test_sregint
     refused "each number once" "a negative number of circuits" -mode offline -circuits 7:-1
     cp Data/choicebits-P0 Scripts/logs/; sed -i '1{s/0/x/;s/1/0/;s/x/1/}' Data/choicebits-P0

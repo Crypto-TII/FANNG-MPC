@@ -10,6 +10,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "Base_Circuits.h"
 #include "LSSS/PRSS.h"
 #include "OT/OT_Thread_Data.h"
+#include "Offline/Material_Use.h"
 #include "Offline/Material_Run.h"
 
 extern OT_Thread_Data OTD;
@@ -554,6 +555,7 @@ void Base_Garbled_Circuit::input(const string &s, const Circuit &C, unsigned int
 
 void Base_Garbled_Circuit::Garble_Or_Take(unsigned int circuit_number, Player &P, unsigned int online_thread_no)
 {
+  material_use.count(MATERIAL_CIRCUIT, circuit_number, 1);
   const Circuit &C= Global_Circuit_Store.Circuits[circuit_number];
   if (material_run.mode == Run_Mode::online)
     {
@@ -561,6 +563,7 @@ void Base_Garbled_Circuit::Garble_Or_Take(unsigned int circuit_number, Player &P
     }
   else
     {
+      Making_Material making;
       Garble(C, P, online_thread_no);
     }
 }
