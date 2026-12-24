@@ -9,6 +9,7 @@ from Compiler.config import *
 from Compiler.exceptions import *
 import instructions, instructions_base, types, library, AdvInteger
 
+import gc
 import sys
 
 
@@ -19,6 +20,10 @@ def run(args, options, param=-1, merge_opens=True, \
     If merge_opens is set to True, will attempt to merge any parallelisable open
     instructions. """
     
+    # Nearly every object lives until its tape is written, so the cycle collector only costs time.
+    # Tape.purge() collects, because a tape and its blocks refer to each other.
+    gc.disable()
+
     prog = Program(args, options, param)
     instructions.program = prog
     instructions_base.program = prog

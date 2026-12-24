@@ -13,6 +13,7 @@ import Compiler.instructions
 import Compiler.instructions_base
 import compilerLib
 import allocator as al
+import gc
 import random
 import time
 import sys, os, errno
@@ -325,7 +326,10 @@ class Program(object):
     @property
     def curr_block(self):
         """ The basic block that is currently being created. """
-        return self.curr_tape.active_basicblock
+        tape = self._curr_tape
+        if tape is None:
+            tape = self.curr_tape
+        return tape.active_basicblock
     
     def malloc(self, size, mem_type, reg_type=None):
         """ Allocate memory from the top """
@@ -411,7 +415,7 @@ class Tape:
                 self.alloc_pool = defaultdict(set)
 
         def new_reg(self, reg_type, size=None):
-            return self.parent.new_reg(reg_type, size=size)
+            return Tape.Register(reg_type, self.parent, size=size)
 
         def set_return(self, previous_block, sub_block):
             self.previous_block = previous_block
@@ -482,6 +486,7 @@ class Tape:
         del self.basicblocks
         del self.active_basicblock
         self.purged = True
+        gc.collect()
 
     def unpurged(function):
         def wrapper(self, *args, **kwargs):
@@ -768,7 +773,9 @@ class Tape:
         def __init__(self, reg_type, program, size=None, i=None):
             """ Creates a new register.
                 reg_type must be one of those defined in RegType. """
-            self.reg_type = reg_type
+            # cint, sint, ... have reg_type as a class attribute, which hides the slot
+            if type(self) is Tape.Register:
+                self.reg_type = reg_type
             self.program = program
             if size is None:
                 size = Compiler.instructions_base.get_global_vector_size()
@@ -778,7 +785,7 @@ class Tape:
             else:
                 self.i = program.reg_counter[reg_type]
                 program.reg_counter[reg_type] += size
-            self.vector = []
+            self.vector = ()
             self.vectorbase = self
             self._is_active = False
             self.can_eliminate = True

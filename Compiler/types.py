@@ -136,6 +136,8 @@ def read_mem_value(operation):
 
 
 class _number(object):
+    __slots__ = []
+
     @staticmethod
     def bit_compose(bits):
         return sum(b << i for i, b in enumerate(bits))
@@ -178,6 +180,8 @@ class _number(object):
 
 
 class _int(object):
+    __slots__ = []
+
     def if_else(self, a, b):
         return self * (a - b) + b
 
@@ -187,6 +191,8 @@ class _int(object):
 
 
 class _register(Tape.Register, _number):
+    __slots__ = []
+
     @vectorized_classmethod
     def conv(cls, val):
         if isinstance(val, MemValue):
@@ -1780,7 +1786,7 @@ def parse_float(other):
 # clear fixed point class based on mod p sint.
 class cfix(_number):
     """ Clear fixed point type. """
-    __slots__ = ['value', 'f', 'k', 'size']
+    __slots__ = ['__dict__', 'value', 'f', 'k', 'size']
     reg_type = 'c'
     scalars = (int, long, float, regint)
 
@@ -2022,7 +2028,7 @@ class cfix(_number):
 # secret fixed point class based on mod p sint.
 class sfix(_number):
     """ Shared fixed point type. """
-    __slots__ = ['v', 'f', 'k', 'size']
+    __slots__ = ['__dict__', 'v', 'f', 'k', 'size']
     reg_type = 's'
     kappa = 40
 
@@ -2267,7 +2273,7 @@ class sfloat(_number):
         s: sign bit
         err: error flag
         """
-    __slots__ = ['v', 'p', 'z', 's', 'err', 'size']
+    __slots__ = ['__dict__', 'v', 'p', 'z', 's', 'err', 'size']
     # single precision
     vlen = 24
     plen = 8

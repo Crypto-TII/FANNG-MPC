@@ -102,7 +102,7 @@ class StraightlineAllocator:
 
 
 def determine_scope(block, options):
-    last_def = defaultdict(lambda: -1)
+    last_def = {}   # register -> instruction that writes it, -1 if it is only read
     used_from_scope = set()
 
     def find_in_scope(reg, scope):
@@ -114,7 +114,7 @@ def determine_scope(block, options):
             return find_in_scope(reg, scope.scope)
 
     def read(reg, n):
-        if last_def[reg] == -1:
+        if last_def.setdefault(reg, -1) == -1:
             if find_in_scope(reg, block.scope):
                 used_from_scope.add(reg)
                 reg.can_eliminate = False
@@ -127,7 +127,8 @@ def determine_scope(block, options):
                     sys.exit(1)
 
     def write(reg, n):
-        if last_def[reg] != -1:
+        # n: the same register twice in one instruction
+        if last_def.get(reg, -1) not in (-1, n):
             print 'Warning: double write at register', reg
             print '\tline %d: %s' % (n, instr)
             print '\ttrace: %s' % format_trace(instr.caller, '\t\t')
@@ -136,22 +137,27 @@ def determine_scope(block, options):
         last_def[reg] = n
 
     for n,instr in enumerate(block.instructions):
-        outputs,inputs = instr.get_def(), instr.get_used()
-        for reg in inputs:
-            if reg.vector and instr.is_vec():
+        is_vec = instr.is_vec()
+        outputs = []
+        for reg, f in itertools.izip(instr.args, instr.arg_format):
+            if f not in RegTypeOf:
+                continue
+            if f[-1] == 'w':
+                outputs.append(reg)
+            elif is_vec and reg.vector:
                 for i in reg.vector:
                     read(i, n)
-            else:
+            elif last_def.get(reg, -1) == -1:
                 read(reg, n)
         for reg in outputs:
-            if reg.vector and instr.is_vec():
+            if is_vec and reg.vector:
                 for i in reg.vector:
                     write(i, n)
             else:
                 write(reg, n)
 
     block.used_from_scope = used_from_scope
-    block.defined_registers = set(last_def.iterkeys())
+    block.defined_registers = last_def
 
 class Merger:
     def __init__(self, block, options):
