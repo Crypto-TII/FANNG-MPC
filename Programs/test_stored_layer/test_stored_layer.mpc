@@ -1,0 +1,27 @@
+# Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
+#
+# Uses every kind of stored material of a set with OT but input masks: products and a square, ReLU (daBits, circuits
+# 7 and 66001), sregint arithmetic, random bits and ANDs. Cases C7 and C8 of docker/run-case.sh run it with -mode online.
+# Prints STORED-LAYER-OK or STORED-LAYER-WRONG. It does not crash on a wrong value: the check of the MACs must stop that run.
+from Compiler.relu_lib import relu
+
+values = [-7, 0, 3, 120, -1000, 2]
+wrong = cint(0)
+for i, v in enumerate(values):
+    x = sint(v)
+    wrong += ((x * sint(i + 2)).reveal() != v * (i + 2))
+    wrong += (x.square().reveal() != v * v)
+    wrong += (relu(x).reveal() != max(v, 0))
+
+a, b = sregint(1234), sregint(99)
+bad = ((a + b).reveal() != 1333) + ((a * b).reveal() != 122166)
+r, s = sregint(), sregint()
+randsint(r)
+randsint(s)
+both = (r & s).reveal()
+bad += (both != (r.reveal() & s.reveal()))
+if_then(bad + wrong == 0)
+print_ln('STORED-LAYER-OK')
+else_then()
+print_ln('STORED-LAYER-WRONG')
+end_if()

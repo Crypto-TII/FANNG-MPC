@@ -14,6 +14,9 @@ Run them from the repository root. Each prints `CASE <name> PASSED` and exits wi
 | C4 | Two containers, test set 18: matrix triples from the mock converter | `docker/run-case.sh C4` |
 | C5 | Two containers, test set 18: matrix triples from the real converter, fed by mock dealers | `docker/run-case.sh C5` |
 | C6 | One container and MySQL: `Scripts/test_DB.sh`, which starts with the unit test `Test-GC_Storage` | `docker/run-case.sh C6` |
+| C7 | Two containers, test set 18: online runs on mock material, stored in MySQL and in files | `docker/run-case.sh C7` |
+| C8 | Two containers, test set 18: an offline run, then online runs in new containers, MySQL and files; one player is killed | `docker/run-case.sh C8` |
+| C9 | Two containers, test set 18: an offline run, then an online run of a convolution and ReLU, with matrix triples from the real converter under a fresh dealer key | `docker/run-case.sh C9` |
 
 A program fails when any player stops with an error. In C1, a program of `Scripts/test.sh` also fails when `Scripts/test-result.py` finds a wrong value or when a library test prints `FAILURE`; C1 prints the last 30 lines of each failed program. C6 fails only on exit codes. C2, C4 and C5 fail when the triple check finds a wrong value.
 
@@ -31,9 +34,9 @@ After an intended compiler change, rebuild the image, write the new copies to `T
 docker run --rm -e FANNG_SET=1 fanng-mpc:testmode bash -c 'Scripts/test-asm.sh save >&2 && tar c Test/asm' | tar x
 ```
 
-C2, C4, C5 and C6 use MySQL: copy `.env.sample` to `.env` and set `MYSQL_ROOT_PASSWORD` first. C2, C4 and C5 also need the check image (below), and C5 the converter image.
+C2 and C4 to C9 use MySQL: copy `.env.sample` to `.env` and set `MYSQL_ROOT_PASSWORD` first. C2, C4 and C5 also need the check image (below), C5 the converter image, C7 and C8 the strict image of [offline-online.md](offline-online.md), and C9 the converter image and the strict image.
 
-The GitHub Actions workflow ([tests.yml](../.github/workflows/tests.yml)) runs C3, C4 and C4 `--corrupt` (which must fail at the triple check) every time. Pull requests add four programs of C1; the weekly and on-demand runs add all of C1 and C2. C5, C6 and the converter's own tests run only by hand.
+The GitHub Actions workflow ([tests.yml](../.github/workflows/tests.yml)) runs C3, C4 and C4 `--corrupt` (which must fail at the triple check) every time. Pull requests add four programs of C1; the weekly and on-demand runs add all of C1 and C2. C5 to C9 and the converter's own tests run only by hand.
 
 C1 skips `test_float`, `test_sigmoid`, `test_folding_lib` and `test_math`: the assembler takes too long on them ([#25](https://github.com/Crypto-TII/FANNG-MPC/issues/25)). C6 took about 10 minutes in our test, 6 of them for `test_bounded_randomness_lib`.
 
@@ -51,7 +54,7 @@ docker build --build-arg EXTRA_FLAGS="-Dreturn_share_zero=0 -Dignore_share_db_co
 
 ### What goes into the images
 
-`.dockerignore` keeps `.env`, `Data/`, `Cert-Store/`, `*.sql` and `*.log` files in the root folder, and compiled programs out of the images; files tracked in git stay. The test keys of `Auto-Test-Data` are in the image, and `FANNG_SET` loads them.
+`.dockerignore` keeps `.env`, `Data/`, `Cert-Store/`, `*.sql` and `*.log` files in the root folder, and compiled programs out of the images; files tracked in git stay. The test keys of `Auto-Test-Data` are in the image, and `FANNG_SET` loads them. It keeps keys and choice bits that `Data/` already has, and stops if they belong to another set.
 
 A change outside `src/`, `Test/`, `CONFIG`, `Makefile` and the Rust crates (`Assembler/`, `WebAssembly/`, `documentation_legacy/`), for example in the docs or in `Compiler/`, reuses the compiled layers. A change in `src/` rebuilds the runtime and the unit tests, not the assembler.
 
@@ -106,3 +109,14 @@ The mock uses the test set's MAC key: it is for tests only.
 4. It writes the client's shares as player 0 and the model owner's as player 1 to a SQL file. `run-case.sh` loads that file into the `share` table of FANNG's MySQL.
 
 The two players then run `Programs/test_converter_triples`, as in C4. Build the converter image first (above), tagged `fanng-converter:v0.1.0`, or set `CONVERTER_IMAGE`. The case takes about 6 minutes on a 32-core machine, and `docker/run-case.sh C5 --corrupt` must fail. The run pulls `mysql:8.4` (pinned by digest) for the converter's database, and the players' log goes to `${TMPDIR:-/tmp}/fanng-C5.log`. The converter's MySQL has an empty root password: it is for tests only.
+
+### Offline and online runs with the converter (C9)
+
+`docker/run-case.sh C9` keeps each player's `Data/` on a volume and runs `Programs/test_converter_convolution`:
+
+1. Test dealers make triples under a fresh random MAC key. The players do not install it: the online run must stop with `Mac Fail`.
+2. New triples and a new key. `Scripts/install-mac-key.py` installs each player's share, and an offline run makes the other material under it.
+3. The online run must give the right values and delete the one triple it used. Then `test_converter_triples_threads` takes the other six on two threads, and no triples of that type may be left.
+4. Another online run of the convolution must stop, as the triples are gone.
+
+With `FANNG_MOCK_CONVERTER=1` the triples come from the mock converter (`--new-key`), and the converter image is not needed.
