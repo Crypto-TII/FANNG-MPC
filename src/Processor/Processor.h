@@ -813,6 +813,10 @@ template <class SRegint, class SBit> class Processor
         int total_shares_per_triple = TT->get_shares_per_matrix_triple();
         int total_shares_per_query = total_shares_per_triple * number_of_times;
         vector<Share_DTO> read_matrices;
+        if (material_run.mode == Run_Mode::online)
+        {
+            converter_storage->use_online();
+        }
         check_same_row_count(converter_storage->use_thread_window(TT->get_id(), total_shares_per_triple, P.whoami()), P);
         if (ignore_share_db_count == 0)
         {

@@ -23,7 +23,7 @@ map<pair<unsigned int, unsigned int>, long> counts; // the row count each split 
 
 long MySQL_Converter_Storage::use_thread_window(unsigned int channel, unsigned int group, unsigned int player_number)
 {
-  if (number_of_threads <= 1 || my_windows.count(channel))
+  if ((number_of_threads <= 1 && !count_always) || my_windows.count(channel))
     return -1;
   lock_guard<mutex> guard(window_mutex);
   auto key= make_pair(player_number, channel);
@@ -86,9 +86,11 @@ shared_ptr<Converter_Storage> Converter_Storage::create_from_config_file(unsigne
 }
 
 vector<Share_DTO> MySQL_Converter_Storage::select_shares(unsigned int number_of_elements, unsigned int channel,
-                                                         unsigned int element_id, unsigned int player_number)
+                                                         unsigned int element_id, unsigned int player_number,
+                                                         bool lock)
 {
-  string select_query= "SELECT ID, PLAYER, SHARE, MAC_SHARE FROM share WHERE PLAYER = ? AND CHANNEL = ? AND  ID > ? AND ID <= ? ORDER BY ID ASC LIMIT ?;";
+  string select_query= "SELECT ID, PLAYER, SHARE, MAC_SHARE FROM share WHERE PLAYER = ? AND CHANNEL = ? AND  ID > ? AND ID <= ? ORDER BY ID ASC LIMIT ?";
+  select_query+= lock ? " FOR UPDATE;" : ";";
   unique_ptr<sql::PreparedStatement> preparedStatement{
       controller->connection->prepareStatement(select_query)};
 
@@ -127,7 +129,43 @@ void MySQL_Converter_Storage::delete_shares(unsigned int number_of_elements, uns
   deletePreparedStatement->setInt(4, window_for(channel).second);
   deletePreparedStatement->setInt(5, (int) number_of_elements);
 
-  deletePreparedStatement->executeQuery();
+  if (deletePreparedStatement->executeUpdate() != (int) number_of_elements)
+    {
+      throw runtime_error("could not delete the shares that were read");
+    }
+}
+
+vector<Share_DTO> MySQL_Converter_Storage::take_shares(unsigned int number_of_elements, unsigned int channel,
+                                                       unsigned int element_id, unsigned int player_number)
+{
+  controller->connection->setAutoCommit(false);
+  vector<Share_DTO> shares= select_shares(number_of_elements, channel, element_id, player_number, true);
+  if (shares.size() == number_of_elements)
+    {
+      delete_shares(number_of_elements, channel, element_id, player_number);
+    }
+  controller->connection->commit();
+  controller->connection->setAutoCommit(true);
+  return shares;
+}
+
+void MySQL_Converter_Storage::use_online()
+{
+  if (count_always)
+    {
+      return;
+    }
+  unique_ptr<sql::Statement> s(controller->connection->createStatement());
+  unique_ptr<sql::ResultSet> r(s->executeQuery(
+      "SELECT @@GLOBAL.innodb_flush_log_at_trx_commit, (SELECT COUNT(*) FROM information_schema.TABLES "
+      "WHERE TABLE_SCHEMA = DATABASE() AND ENGINE = 'InnoDB' AND TABLE_NAME = 'share')"));
+  r->next();
+  if (r->getInt(1) != 1 || r->getInt(2) != 1)
+    {
+      throw runtime_error("used matrix triples could come back after a power cut: the share table must be InnoDB "
+                          "(run database/upgrade-material.sql) and the server needs innodb_flush_log_at_trx_commit=1");
+    }
+  count_always= true;
 }
 
 vector<Share_DTO> MySQL_Converter_Storage::read(unsigned int number_of_elements,
@@ -146,8 +184,11 @@ vector<Share_DTO> MySQL_Converter_Storage::read_then_delete(unsigned int number_
                                                             const Triple_Type_DTO &triple_type_dto, unsigned int element_id,
                                                             unsigned int player_number)
 {
-  vector<Share_DTO> shares= read(number_of_elements, triple_type_dto, element_id, player_number);
-  delete_shares(number_of_elements, triple_type_dto.get_id(), element_id, player_number);
+  vector<Share_DTO> shares= take_shares(number_of_elements, triple_type_dto.get_id(), element_id, player_number);
+  if (shares.size() < number_of_elements)
+    {
+      throw Not_Enough_Matrix_Triple_Elements(shares.size(), number_of_elements);
+    }
   return shares;
 }
 
@@ -207,7 +248,10 @@ vector<Share_DTO> MySQL_Converter_Storage::read_then_delete(const unsigned int &
                                                             const unsigned int &type_id,
                                                             const unsigned int element_id, const unsigned int player_number)
 {
-  vector<Share_DTO> shares= read(number_of_elements, type_id, element_id, player_number);
-  delete_shares(number_of_elements, type_id, element_id, player_number);
+  vector<Share_DTO> shares= take_shares(number_of_elements, type_id, element_id, player_number);
+  if (shares.size() < number_of_elements)
+    {
+      throw Not_Enough_Preprocessed_Elements(shares.size(), number_of_elements);
+    }
   return shares;
 }

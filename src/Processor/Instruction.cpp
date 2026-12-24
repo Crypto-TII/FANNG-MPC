@@ -3364,7 +3364,6 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
                 std::cout << "Successfully Load DABITs to Memory" << std::endl;
                 break;
             case LOADCT:
-                material_run.refuse_online("LOADCT");
                 Proc.require_converter_storage();
                 Proc.load_matrix_triples(n, m, P);
                 break;

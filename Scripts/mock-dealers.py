@@ -16,7 +16,7 @@
 # 3. Checks that client + model owner shares give back the dealers' values, their MACs and the key.
 # 4. Writes the client's (player 0) and the model owner's (player 1) shares as SQL for FANNG's
 #    `share` table, in order, values in [0, p).
-# Test data only: the MAC key comes from the test set; no share or key is printed.
+# Test data only: the MAC key comes from the test set, or is new with --new-key; no share or key is printed.
 import argparse
 import importlib.util
 import os
@@ -113,13 +113,16 @@ def main():
     ap.add_argument('--out', required=True, help='SQL file for FANNG\'s share table')
     ap.add_argument('--count', type=int, default=6, help='triples per type (Programs/test_converter_triples)')
     ap.add_argument('--corrupt', action='store_true', help='one wrong C per type (negative test)')
+    ap.add_argument('--new-key', metavar='FOLDER', help='the dealers use a fresh random MAC key; the two shares of it that the '
+                                                        'converter gives out go there, for Scripts/install-mac-key.py')
     args = ap.parse_args()
 
     here = os.path.dirname(os.path.abspath(__file__))
     mock = load_mock(os.path.join(here, 'mock-converter.py'))
     assert mock.read_int(os.path.join(args.set, 'SharingData.txt')) == P, 'set and converter primes differ'
-    alpha = sum(mock.read_int(os.path.join(args.set, 'MKey-%d.key' % i)) for i in (0, 1)) % P
     rng = random.SystemRandom()
+    alpha = rng.randrange(P) if args.new_key else sum(
+        mock.read_int(os.path.join(args.set, 'MKey-%d.key' % i)) for i in (0, 1)) % P
 
     # Only the two convolution types, for the model the client asks for (model 1).
     conf.types_per_model[:] = [{'model_id': 1, 'num_materials': args.count, 'material_type_id': t,
@@ -145,7 +148,11 @@ def main():
     mo, cl = conf.actor.model_owner.value, conf.actor.client.value
     batch_id, mo_key = query(mo, 'SELECT batch_id, mac_key_share FROM batch')[0][:2]
     cl_key = query(cl, 'SELECT mac_key_share FROM batch')[0][0]
-    assert (int(mo_key) + int(cl_key)) % P == alpha, 'MAC key shares do not add up to the set\'s key'
+    assert (int(mo_key) + int(cl_key)) % P == alpha, 'MAC key shares do not add up to the dealers\' key'
+    if args.new_key:
+        for i, k in enumerate((cl_key, mo_key)):
+            with open(os.path.join(args.new_key, 'MKey-%d.key' % i), 'w') as f:
+                f.write('%d\n' % int(k))  # as the converter gives it, in (-p/2, p/2]
     mo_rows = query(mo, 'SELECT share, mac_share FROM share ORDER BY share_id')
     cl_rows = query(cl, 'SELECT share, mac_share FROM share ORDER BY share_id')
     want = per_batch[str(batch_id)]

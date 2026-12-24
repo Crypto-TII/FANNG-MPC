@@ -1,5 +1,9 @@
 -- For a database made before stored offline material (Player.x -mode offline). Run it once.
--- New databases get these tables from schema-gc.sql.
+-- New databases get these tables from schema-gc.sql and schema-io.sql.
+ALTER TABLE share
+    ENGINE = InnoDB,
+    ADD INDEX share_slot (PLAYER, CHANNEL, ID);
+
 ALTER TABLE authenticated_material
     ENGINE = InnoDB,
     ADD COLUMN BATCH  VARCHAR(64) NOT NULL DEFAULT '',
