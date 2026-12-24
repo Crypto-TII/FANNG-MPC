@@ -167,6 +167,7 @@ else
     grep -aqx "Offline run for this program: $want" Scripts/logs/t-0 && ok "the report of what was used" || { bad "the report of what was used"; grep -a "Offline run" Scripts/logs/t-0; }
     prog=Programs/test_loaded_circuit # LOADGC and EGC
     ./compile.sh $prog > Scripts/logs/compile 2>&1 || { tail Scripts/logs/compile; exit 1; }
+    make_batch 1,1,1 0 "-circuits 66001:2"
     online && grep -aq "loaded circuits: right" Scripts/logs/t-0 && grep -aqx "Offline run for this program: .* -circuits 66001:2" Scripts/logs/t-0 && ok "LOADGC takes circuits from the batch" || { bad "LOADGC and EGC"; tail -n 5 Scripts/logs/t-*; }
     prog=Programs/test_sregint
     refused "each number once" "a negative number of circuits" -mode offline -circuits 7:-1
