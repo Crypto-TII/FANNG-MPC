@@ -1,5 +1,7 @@
 # Separate offline and online runs
 
+How it works inside: [offline-online-design.md](offline-online-design.md).
+
 `Player.x` normally makes offline material (triples, squares, bits, input masks) and uses it in the same run. It can also do the two apart:
 
 | Option | What runs |
@@ -53,25 +55,71 @@ A stored garbled circuit is large, so this is practical for small networks only:
 
 0 means none. The program is read only for its number of threads. Material is made in large steps, so a batch often holds more than asked for. Each run prints what is in the batch at the end.
 
-An online run that runs out stops with an error and the batch is lost, so ask for enough.
+An online run that runs out stops with an error and the batch is lost. On sets with MACs or OT the keys are lost too (see below), so ask for enough.
+
+### How to find the amounts
+Run the program once in the normal mode or online, with the build above (every test switch at 0). At the end, each player prints what every thread used and the options that an offline run needs for the same program:
+```
+Offline run for this program: -mode offline -max 11699,1,36114 -maxI 0
+```
+The options hold the largest amount that any thread used. A program whose loops depend on opened values can need more in another run. Matrix triples are listed too, but they come from the converter. A test build does not print the options: it does not count everything.
+
+## Mock material, for tests only
+`Test/Mock-Material.x` makes a batch for all players in one process, without a network and without an offline phase. It knows all keys and values, so its material protects nothing. `Data/` must hold the keys of all players:
+```bash
+make -C Test Mock-Material.x
+./Test/Mock-Material.x -max 24000,100,37000
+./Player.x -mode online -batch <id> -mock-material 0 Programs/test_sfix
+```
+It takes the options of an offline run, and `-threads n`. The batch is marked as mock: without `-mock-material` the players refuse it. `-corrupt <type>` makes one wrong share per block, to test the checks. `Scripts/test-mock-material.sh` runs programs on good and wrong material.
 
 ## Where it is stored
 Where `Data/StorageConfig-P<i>.txt` says (see [storage-config-file.md](storage-config-file.md)):
 - **MySQL:** rows of `authenticated_material`, and one row per batch in `material_batch`. A database made before this feature needs `database/upgrade-material.sql` once. The server must have `innodb_flush_log_at_trx_commit=1` (the MySQL default): with another value a power cut can bring used items back, so both modes refuse to start.
-- **Files:** a folder `Material-P<i>-<batch>` in the storage directory.
+- **Files:** a folder `Material-P<i>-<batch>` in the storage directory. Use a directory outside `Data/`, where the keys are; only the test sets store in `Data`.
+
+| Material | MySQL | Files |
+|---|---|---|
+| triples (101), squares (102), bits (103), input masks (104), mod-2 triples (105), daBits (106), shared random bits (107), AND triples (108), garbled circuits (109) | `authenticated_material`, the number is in `MATERIAL_TYPE` | one file per block: `<number>-<part>-<thread>-<block>-<items>` |
+| state of a batch | `material_batch` | `batch` and `state` |
+| matrix triples | `share` | not possible: `LOADCT` needs MySQL |
 
 ## What works online
-`sint`, `sfix`, `sbit`, `sregint`, comparisons, conversions, circuits, ReLU, private input and output.
+`sint`, `sfix`, `sbit`, `sregint`, comparisons, conversions, circuits (`GC`, or `LOADGC` and `EGC`), ReLU, private input and output.
 
-Refused with an error: the instructions that store or load single materials (`OTRIPLE`, `LOADTRIPLE`, `OSRAND`, `LOADSRAND`, `ODABIT`, `LOADDABIT`, `OGC`, `LOADGC`, `LOADCT`), so also programs that need matrix triples.
+Refused with an error: the instructions that store or load single materials (`OTRIPLE`, `LOADTRIPLE`, `OSRAND`, `LOADSRAND`, `ODABIT`, `LOADDABIT`, `OGC`).
+
+**Matrix triples** (`LOADCT`) work too. They do not come from the batch but from the converter, see below.
+
+## Matrix triples from the converter
+Convolutions use matrix triples, which dealers make and the [converter](test-cases-and-converter.md) turns into shares for two players. An online run reads them from the `share` table of the player's MySQL database. All other material comes from a batch that was made **under the same MAC key**. So the order is:
+
+1. Load each player's triples into the `share` table.
+2. Each player installs its share of the dealers' MAC key, which the converter stores in `mac_key_share` of its `batch` table. The script reads it from standard input and never prints it:
+```bash
+python2 Scripts/install-mac-key.py <player> < share.txt
+```
+   It refuses to replace another key unless you add `--replace`: batches made under the old key are then useless.
+3. Make a batch with `-mode offline`.
+4. Run the program with `-mode online`.
+
+What to know:
+- Used triples are deleted, and the deletion is on disk, before the program uses them. This needs the `share` table in InnoDB (`database/upgrade-material.sql` changes an old database) and `innodb_flush_log_at_trx_commit=1`; otherwise the run refuses to load them.
+- All players must have the same number of triples left. After a run that stopped half way, empty the table and load new triples.
+- Triples under another key stop the run with `Mac Fail`, and then the batch and the keys cannot be used again.
+- On sets with OT, as set 18, each player must then also empty `Data/choicebits-P<i>`: the next offline run fills it.
+- New MAC keys make the triples that are left useless: delete them.
+- After a failed run the dealers must choose a new MAC key. New shares of the same key are not enough, and the players cannot see the difference.
+
+`docker/run-case.sh C9` does all of this with test dealers.
 
 ## Rules that keep it safe
 - **Used once.** Items are taken in blocks. A block is erased in the storage before it is used. The rest of a block that a run does not need is lost.
 - **A batch must end cleanly.** It can be used by several runs, one after the other. After a run that crashed, ran out or failed a check, it is refused for ever, because a failed check can reveal the MAC key.
-- **On sets with MACs or OT, such a run also ends the keys.** These are the MAC keys (full threshold) and the choice bits in `Data/choicebits-P<i>` (all sets with OT), the key of the shared bits. A player cannot tell a crash from a failed check that reveals a key. While a run is going on, and after one that did not end cleanly, `Data/MaterialKey-<i>.in-use` exists, and both modes refuse to start with those keys. On sets with MACs, make new MAC keys for all players. On sets with OT, empty the files `Data/choicebits-P<i>` (the next offline run fills them); every batch made with the old ones is then refused too. So on these sets only one offline or online run can use the keys at a time. `-mode all` does not check this file: do not use it with those keys either.
+- **On sets with MACs or OT, such a run also ends the keys.** These are the MAC keys (full threshold) and the choice bits in `Data/choicebits-P<i>` (all sets with OT), the key of the shared bits. A player cannot tell a crash from a failed check that reveals a key. While a run is going on, and after one that did not end cleanly, `Data/MaterialKey-<i>.in-use` exists, and both modes refuse to start with those keys. The next run with new keys adds a tag of the old ones to `Data/MaterialKey-<i>.burned`, so they are refused for ever, also when they are put back later. Do not delete either file: without them the old keys are accepted again. On sets with MACs, make new MAC keys for all players. On sets with OT, empty the files `Data/choicebits-P<i>` (the next offline run fills them); every batch made with the old ones is then refused too. On these sets a second offline or online run of the same player stops at once while one is going on (it holds `Data/MaterialKey-<i>.lock`). `-mode all` does not check any of these files: do not use it with those keys either.
 - **Tied to the keys.** A batch works only with the MAC keys and, on sets with OT, the choice bits it was made with. The proof uses a secret in `Data/MaterialKey-<i>.key`, made by the first offline run. Keep that file with the MAC key, and out of the storage.
-- **Never restore a copy** of a storage. The old items would come back and be used twice, which reveals private values. The program cannot detect this.
-- Whoever can read a storage can read that player's shares. Protect it like `Data/`. **Stored garbled circuits also reveal that player's choice bits**, and these stay the same for later batches and for `-mode all`. If someone may have read or copied a storage with circuits, make new choice bits: deleting the batch is not enough. Erased data can remain on SSDs, in snapshots and in database logs.
+- **One storage per player. Never copy or restore it.** Whoever reads the shares of all players can compute the secrets; only tests keep them in one database. After a restore the old items come back and are used twice, which reveals private values. The program cannot detect this.
+- Whoever can read a storage can read that player's shares. Protect it like `Data/`. **Garbled circuits, and what `OGC` and `ODABIT` store, also reveal that player's choice bits**, and these stay the same for later batches and for `-mode all`. If someone may have read or copied a storage, delete its batches and, on sets with OT, make new choice bits. Erased data can remain on SSDs, in snapshots and in database logs.
 
 ## Deleting a batch
 A refused batch still holds shares. The program does not delete it:

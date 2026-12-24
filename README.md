@@ -192,7 +192,7 @@ You can learn more about our ReLUs [here](MD-Files/relu-lib.md).
 
 
 ### __Means to Load Preprocessed Materials From DBs__
-RAM Memory has its limitations, but here's the good part: parties can actually pre-compute the stuff they need and save it in their own DB. And guess what? It's totally safe to do so! This approach allows parties to load only the specific material they need into the RAM, resulting in improved performance.
+RAM Memory has its limitations, but here's the good part: parties can actually pre-compute the stuff they need and save it in their own DB. Protect that DB like the keys, and never restore a copy of it. This approach allows parties to load only the specific material they need into the RAM, resulting in improved performance.
 
 Now, we've made it easy for you by providing a method to do this for various tasks, such as matrix triples and bounded randomness. We've even come up with a new set of instructions for it. The best part is, it's super user-friendly and uses a novel and unified way to utilize DBs within the framework. So, you can have your cake and eat it too – optimizing your performance without much hassle! 
 

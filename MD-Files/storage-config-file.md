@@ -2,7 +2,7 @@
 
 A storage config file is required for each party. They are located in the **Data** directory and must follow this name pattern: `StorageConfig-P{player-number}.txt`.
 
-It must contain the configuration parameters required to set up the desired storage type for Garbling Offline and Input Output (WIP) features.
+It sets where offline garbling, preprocessed material and the batches of [offline and online runs](offline-online.md) are stored. Input and output (WIP) will use it later.
 
 The supported parameters are:
 - **Storage_type**: _MySQLDatabase_ or _FileSystem_. Beaver triples, matrix triples, bounded randomness and daBits (`OTRIPLE`, `OSRAND`, `LOADTRIPLE`, `LOADSRAND`, `LOADCT`, `ODABIT`, `LOADDABIT`) need _MySQLDatabase_; with _FileSystem_ they stop with an error that names Storage_type=MySQLDatabase.  
@@ -13,7 +13,7 @@ The supported parameters are:
 - **MySQL_insert_batch_size**
 - **File_system_storage_directory**: The directory should exist already. If is not provided or is left empty, files will be written in the project root.   
 
-The values must be written in separate lines. "MySQL_insert_batch_size" value is 750.
+The values must be written in separate lines. `MySQL_insert_batch_size` is 750 by default.
 
 ## Input/Output (WIP)
 Input output storage type is meant to be selected with storage files in the future. 
@@ -40,5 +40,6 @@ MySQL_database=mpclib-database-test
 Sample config file using file system storage:
 ```
 Storage_type=FileSystem
-File_system_storage_directory=Data
+File_system_storage_directory=/path/to/private/storage
 ```
+The test sets use `Data`. For real data use a folder outside `Data/`, where the keys are, and one per player.
