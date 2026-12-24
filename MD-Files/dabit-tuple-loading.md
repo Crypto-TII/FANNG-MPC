@@ -57,7 +57,7 @@ Additionally, we do not keep track of indices given that we use the the DB appro
 ```
 
 ## Dabits Library
-We've added a new convenient library named [dabits_lib.py](../Compiler/dabits_lib.py) for straightforward access. This library encapsulates the functions discussed earlier, simplifying their usage and organization. Below is a summary of the available functionality. For clarity in presentation, we'll use `size = 100` as an example value throughout the description.
+We've added a new convenient library named [dabit_lib.py](../Compiler/dabit_lib.py) for straightforward access. This library encapsulates the functions discussed earlier, simplifying their usage and organization. Below is a summary of the available functionality. For clarity in presentation, we'll use `size = 100` as an example value throughout the description.
 
 **Store Random DABIT Tuples `store_dabits_to_db(size)`:** Here you parametrize the number of random DABIT Tuples to be generated and stored. It returns no value. To generate and store DABIT Tuples to the DB, you can simply do the following:
 ```python
@@ -116,7 +116,7 @@ To check the mentioned functions, simply run the test file named [test_dabit_lib
 If you have your DB Configured via the [storage-config file](./storage-config-file.md), there is really **nothing else for you to do**. It's configuration is simple. It basically uses the same configuration file that you might have seen before when reading about [storage-config file](storage-config-file.md). **Indeed all our new future functionalities that depend on DB access will make use of the same file**. 
 
 
-**NOTE:** While we have control over the number of values to be inserted into the DB from the `SCALE-MAMBA` side, using the measures mentioned above, it's important to understand that the actual rate at which these values are inserted is determined by the parameter `MySQL_insert_batch_size`. This parameter is defined in separate [StorageConfig-P*.txt](../Data/StorageConfig-P0.txt) files for each participating party, directly affecting the rate of value insertion into the DB for that party's data.
+**NOTE:** While we have control over the number of values to be inserted into the DB from the `SCALE-MAMBA` side, using the measures mentioned above, it's important to understand that the actual rate at which these values are inserted is determined by the parameter `MySQL_insert_batch_size`. This parameter is defined in separate [StorageConfig-P*.txt](../Auto-Test-Data/1/StorageConfig-P0.txt) files for each participating party, directly affecting the rate of value insertion into the DB for that party's data.
 
 ### Testing Mode
 We understand the challenges and time constraints involved in generating DABIT Tuples for testing purposes. To alleviate this, we have introduced a system parameter `ignore_dabit_db_count` in [config.h](../src/config.h) that enables you to reuse the tuples stored in the DB.

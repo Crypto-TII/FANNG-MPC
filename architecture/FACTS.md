@@ -65,7 +65,7 @@ Opcode from `Compiler/instructions_base.py`, runtime case in `src/Processor/Inst
 ## ML and other libraries
 
 - **F19.** `matrix_lib.py` (fully connected, convolution), `folding_lib.py` (pooling), `relu_lib.py`, `relu_parallel_lib.py`, `af_lib.py`; graph library `mpc_graph_lib.py`. [P §3.5.3, §3.7]
-- **F20.** Configurable number of TLS connections to open more than about 100 thousand elements per round: `maximum_number_of_ssl_connections 10` (`src/config.h:174`). [P §3.7]
+- **F20.** Configurable number of TLS connections to open more than about 100 thousand elements per round: `maximum_number_of_ssl_connections 10` (`src/config.h:169`). [P §3.7]
 
 ## Results (summary, cited; tables not copied) [P §4, Tab. 6]
 
@@ -80,12 +80,12 @@ Opcode from `Compiler/instructions_base.py`, runtime case in `src/Processor/Inst
 
 ## Paper vs code as committed (verified 2026-12-11)
 
-- **F23.** `src/config.h:181–208` has every test switch set to 1:
+- **F23.** `src/config.h:176–216` has every test switch set to 1:
   - `reuse_circuit_zero`;
   - `ignore_share_db_count`, `ignore_dabit_db_count`, `ignore_triple_db_count`;
   - `return_share_zero`, `return_triple_zero`, `return_dabit_zero`.
 
-  Builds from master return zero triples, daBits and shares, and reuse garbled circuit 0 (`src/Processor/Processor.cpp:871–882`). They are test builds, not secure ones.
+  Builds from master return zero triples, daBits and shares, and reuse garbled circuit 0 (`src/Processor/Processor.cpp:814–832`). They are test builds, not secure ones.
 - **F24.** Dealers make matrix triples only; the other material is made by the MPC servers. [P §5]
 - **F25.** x86-64 only:
   - flags `-maes -mpclmul -msse4.1 -mavx -mbmi2 -madx` (`src/Makefile:5`, `Test/Makefile:8`);

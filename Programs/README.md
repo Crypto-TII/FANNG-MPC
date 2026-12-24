@@ -13,9 +13,9 @@ However, some scripts have been created to make them easier to run using the Inp
 
 Lenet and Pruned Resnet can be easily executed using the `run-lenet.sh` and `run-pruned-resnet.sh` (in the `Scripts` folder of FANNG-MPC) in this way:
 
-* `./run-lenet <FANNG-MPC main folder path> <path_to_lenet_relative_to_FANNG-MPC>`. 
+* `./run-lenet.sh <FANNG-MPC main folder path> <path_to_lenet_relative_to_FANNG-MPC>`. 
     
-    Example: `./run-lenet FANNG-MPC ../test_obliv_nn_lenet`
+    Example: `./run-lenet.sh FANNG-MPC ../test_obliv_nn_lenet`
 
 The files generated from the pytorch code with the parameters, input and output files must be located inside the FANNG-MPC Data folder with **LenetData** and **PrunedResnetData** names respectively.
 `generate-lenet-answers-for-io-fs.sh` and `generate-pruned-resnet-answers-for-io-fs.sh` scripts are responsible for generating responses 

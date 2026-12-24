@@ -12,7 +12,7 @@ A __Rabbit through the mirror__ full implementation. We include support for ReLU
 This is to the best of our knowledge the first implementation of any support for the `dabits` instruction in `mamba.`
 
 ## Pre-requisites (already included in tii-mpclib installation)
-* `numpy` 1.16 or above (it is used exclusively to __test__, which in this context means, execute [`test_relu.mpc`](beyond_rabbit/test_relu/test_relu.mpc)).
+* `numpy` 1.16 or above (it is used exclusively to __test__, which in this context means, execute [`test_relu.mpc`](../Programs/test_relu/test_relu.mpc)).
 
 ## Installation and Configuration
 1. Download and configure `tii-mpclib`:

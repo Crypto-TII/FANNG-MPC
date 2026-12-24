@@ -15,11 +15,22 @@ This file lists what each release brings to users. From 0.2.1 on, each release i
 - Datasets are downloaded by a script with checksums instead of being kept in the repository.
 - Architecture page: system design, compile-and-run pipeline, ReLU with batched truncation, how to run, known limits and how we develop.
 
+- Less memory and less work at run time: memory grows with use, secret-integer registers are made only when used, large openings copy no shares.
+- `compile.sh` rebuilds only the runtime files whose source, headers or flags changed; no `make clean` needed.
+- `Player.x` and `Setup.x` stop at start if the CPU lacks AES-NI, PCLMUL, SSE4.1, AVX, BMI2 or ADX.
+- Test scripts fail when any player fails or a result is wrong. `test_32.sh`, `test-n-10.sh` and `run_unit_tests.sh` are now `Scripts/test.sh 32`, `Scripts/test.sh n-10` and `Scripts/test.sh unit`.
+- The test database keeps no binary log.
+- Compiler modules that could not be imported are gone (`oram`, `path_oram`, `circuit_oram`, `gs`, `dijkstra`, `machine`, `permutation`, `NotUsed`, `GC`).
+
 ## 0.2.1 (to be released)
 
 - Programs that use a prefix-OR (`or_op`, `mul_op`, `xor_op` through `PreOpL`) compile again.
 - `test_vector` and `test_count` pass.
 - The unit tests `Test-Serialization`, `Test-GC_Storage` and `Test-Choicebits` compile again.
+- Several outputs that were silently wrong are right: batched openings, field shifts, `sfix.conv` of a secret integer, matrix truncation, and preprocessed shares used by two threads.
+- File and database input/output stops with an error on a missing file or a channel that is not open.
+- `-min` and `-max` need three values each. A choicebits file must be empty or hold exactly 128 bits.
+- Commitments copied from another player are rejected, CBC-MAC absorbs whole blocks, and messages from other players are checked for length and range.
 
 ## 0.2.0 (May 31, 2024)
 

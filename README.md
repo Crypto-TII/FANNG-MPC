@@ -53,7 +53,7 @@ We appreciate your inputs. If you have find some issues and wish to report them,
 * Add a description of the issue, including inputs and outputs and configuration (prime size, protocols, players and parameters if modified).  
 * Include a code example of your issue. Be sure is reproducible. 
   
-If you want to have a chat or have questions, you can also find us on this [Slack Channel](https://fanng-mpc.slack.com). If you are ol'school and would like to mail us, you can do so at [fanngs-mpc@tii.ae](fanng-mpc@tii.ae). 
+If you want to have a chat or have questions, you can also find us on this [Slack Channel](https://fanng-mpc.slack.com). If you are ol'school and would like to mail us, you can do so at [fanngs-mpc@tii.ae](mailto:fanng-mpc@tii.ae). 
 
 ## How to Cite it?
 This work is under submission, until then we recommend you cite us as follows:
@@ -136,7 +136,7 @@ Learn how to set the databases up [here](MD-Files/database-setup.md).
 ## The New Features (Release Notes):
 This list includes some new features and solving some old problems:
 ### __Updated Input/output System__
-We have added file and DB support to the default I/O. In this library, the default Input/Output system is now `input_output_db.cpp`. This is thought for legacy users who are used to work with channels and would like to use DB's. Note that all our new functionalities manage DB's differently. 
+We have added file and DB support to the default I/O. The default Input/Output system is the file system (`Input_Output_FS.cpp`); the database one is `Input_Output_DB.cpp`. This is thought for legacy users who are used to work with channels and would like to use DB's. Note that all our new functionalities manage DB's differently. 
 
 You can learn more about the new Input/Output features [here](MD-Files/input-output.md).
 
@@ -149,7 +149,7 @@ You can learn more about Offline Garbling [here](MD-Files/offline-garbling.md).
 To ease their use, we have also incorporated a new bash [Script](Scripts/gc-gen.sh) to generate and store Garbled circuits into our DB. It uses the instructions above. you can invoke the script via:
 
 ```bash
-./Script/gc-gen.sh
+./Scripts/gc-gen.sh
 ```
 
 ### __Optimizations for Big Vectors__

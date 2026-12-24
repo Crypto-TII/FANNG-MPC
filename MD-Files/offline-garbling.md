@@ -14,7 +14,7 @@ Three new MAMBA instructions have been added to MPCLib framework: OGC, LOADGC an
 ### OGC
 This instruction is in charge of garbling and persisting the circuits for each player. 
 It receives two arguments: 
-- **Circuit number**. More information about circuits and each of their identification numbers could be found [here](src/GC/Base_Circuits.cpp)
+- **Circuit number**. More information about circuits and each of their identification numbers could be found [here](../src/GC/Base_Circuits.cpp)
 - **Number of times** the circuit will be garbled
 
 For example:
@@ -59,13 +59,14 @@ As an alternative, the user can invoke an interactive Script to avoid the direct
 ## Choicebits files
 In order to evaluate a circuit that has been garbled in a different program execution, an additional config file per player in the /Data directory is required as well: `choicebits-P$playernumber`.
 
-These files can be found in the pre-configured folders for full threshold setups in [Auto-Test-Data](Auto-Test-Data) (subdirectories from 18 to 21).
+These files can be found in the pre-configured folders for full threshold setups in [Auto-Test-Data](../Auto-Test-Data) (subdirectories from 18 to 21).
 They are also generated when running `Setup.x`, only for full-threshold set-ups as well.
 
 If your choicebits files are empty, new choicebits will be generated and persisted in the files once you run any mpc program.
+A file that is not empty must hold exactly 128 bits, each 0 or 1. Otherwise the program stops.
 
 ### Why?
-The choicebits generated in [aBitFactory](src/OT/aBitFactory.cpp)'s initialization method need to be the same for both the garbling and the evaluation process.
+The choicebits generated in [aBitFactory](../src/OT/aBitFactory.cpp)'s initialization method need to be the same for both the garbling and the evaluation process.
 If garbling process wants to be executed in a separated program from its evaluation, the choicebits used for garbling the circuit have to be persisted.
 * **
 ### Testing Mode
