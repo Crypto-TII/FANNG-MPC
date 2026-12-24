@@ -9,8 +9,6 @@ from Compiler.config import *
 from Compiler.exceptions import *
 import instructions, instructions_base, types, library, AdvInteger
 
-import random
-import time
 import sys
 
 

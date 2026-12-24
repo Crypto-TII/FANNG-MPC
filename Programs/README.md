@@ -11,7 +11,7 @@ Lenet and Pruned Resnet can be executed in the traditional FANNG-MPC way and usi
 However, some scripts have been created to make them easier to run using the Input/Output filesystem without having to answer each question about file paths manually.
 
 
-Lenet and Pruned Resnet can be easily executed using the `run-lenet.sh` and `run-pruned-resnet.sh` in this way:
+Lenet and Pruned Resnet can be easily executed using the `run-lenet.sh` and `run-pruned-resnet.sh` (in the `Scripts` folder of FANNG-MPC) in this way:
 
 * `./run-lenet <FANNG-MPC main folder path> <path_to_lenet_relative_to_FANNG-MPC>`. 
     

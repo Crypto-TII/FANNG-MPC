@@ -4,7 +4,6 @@
 # Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 Leuven-Heverlee, Belgium.
 
 import itertools
-from random import randint
 import time
 import inspect
 import functools

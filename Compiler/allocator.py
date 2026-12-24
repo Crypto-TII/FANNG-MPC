@@ -14,7 +14,6 @@ from Compiler.instructions_base import *
 from Compiler.util import *
 import Compiler.graph
 import Compiler.program
-import heapq, itertools
 import operator
 import sys
 
@@ -259,7 +258,6 @@ class Merger:
         G = self.G
         merge_nodes_set = self.open_nodes
         depth_of = self.depths
-        instructions = self.instructions
         flex_nodes = defaultdict(dict)
         starters = []
         for n in xrange(len(G)):
@@ -428,16 +426,9 @@ class Merger:
         open_nodes = set()
         self.open_nodes = open_nodes
         self.input_nodes = []
-        colordict = defaultdict(lambda: 'gray', startopen='red', stopopen='red',\
-                                ldi='lightblue', ldm='lightblue', stm='blue',\
-                                mov='yellow', mulm='orange', mulc='orange',\
-                                triple='green', square='green', bit='green'
-                                )
-
         G = Compiler.graph.SparseDiGraph(len(block.instructions))
         self.G = G
 
-        reg_nodes = {}
         last_def = defaultdict(lambda: -1)
         last_mem_write = []
         last_mem_read = []
@@ -457,7 +448,6 @@ class Merger:
 
         def add_edge(i, j):
             from_merge = isinstance(block.instructions[i], merge_class)
-            to_merge = isinstance(block.instructions[j], merge_class)
             G.add_edge(i, j)
             is_source = G.get_attr(i, 'is_source') and G.get_attr(j, 'is_source') and not from_merge
             G.set_attr(j, 'is_source', is_source)
@@ -638,19 +628,3 @@ class Merger:
         if count > 0:
             print 'Eliminated %d dead instructions, among which %d opens' % (count, open_count)
             sys.stdout.flush()
-
-    def print_graph(self, filename):
-        f = open(filename, 'w')
-        print >>f, 'digraph G {'
-        for i in range(self.G.n):
-            for j in self.G[i]:
-                print >>f, '"%d: %s" -> "%d: %s";' % \
-                    (i, self.instructions[i], j, self.instructions[j])
-        print >>f, '}'
-        f.close()
-
-    def print_depth(self, filename):
-        f = open(filename, 'w')
-        for i in range(self.G.n):
-            print >>f, '%d: %s' % (self.depths[i], self.instructions[i])
-        f.close()

@@ -260,18 +260,6 @@ public:
     return input((uint8_t *) s.c_str() + pos);
   }
 
-  /* Takes a vector of shares, one from each player and
-     * determines the shared value
-     *   - i.e. Partially open the shares
-     */
-  friend gfp combine(const vector<Share> &S);
-
-  /* Given a set of shares, one from each player and
-    * the global key, determines if the sharing is valid
-    *   - Mainly for test purposes
-    */
-  friend bool check_macs(const vector<Share> &S, const vector<gfp> &key);
-
   friend class Open_Protocol;
 };
 

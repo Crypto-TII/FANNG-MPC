@@ -81,50 +81,6 @@ bigint sqrRootMod(const bigint &a, const bigint &p)
   return ans;
 }
 
-bigint powerMod(const bigint &x, const bigint &e, const bigint &p)
-{
-  bigint ans;
-  if (e >= 0)
-    {
-      mpz_powm(ans.get_mpz_t(), x.get_mpz_t(), e.get_mpz_t(), p.get_mpz_t());
-    }
-  else
-    {
-      bigint xi, ei= -e;
-      invMod(xi, x, p);
-      mpz_powm(ans.get_mpz_t(), xi.get_mpz_t(), ei.get_mpz_t(), p.get_mpz_t());
-    }
-
-  return ans;
-}
-
-int powerMod(int x, int e, int p)
-{
-  if (e == 1)
-    {
-      return x;
-    }
-  if (e == 0)
-    {
-      return 1;
-    }
-  if (e < 0)
-    {
-      throw not_implemented();
-    }
-  int t= x, ans= 1;
-  while (e != 0)
-    {
-      if ((e & 1) == 1)
-        {
-          ans= (ans * t) % p;
-        }
-      e>>= 1;
-      t= (t * t) % p;
-    }
-  return ans;
-}
-
 bigint randomBnd(PRNG &G, const bigint &B)
 {
   bigint x;

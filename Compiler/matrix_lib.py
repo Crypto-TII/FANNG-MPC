@@ -1,7 +1,7 @@
 # Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
 
 # from Compiler import AdvInteger
-from AdvInteger import TruncPr, TruncPr_parallel
+from AdvInteger import TruncPr_parallel
 from Compiler.exceptions import CompilerError
 from instructions import vldms, vstms, vldmc, vstmc, vsubs, vadds, vaddm, vaddc, vmulm, vmulc, vstartopen, vstopopen, \
     addsi, addci, sums, sumc
@@ -150,7 +150,7 @@ def conv3d_sint2sint(X, Y, A, B, C, kh, kw, s, s_, h, w, stride=1, padding=0):
 # Y_sfix input kernels
 # it calls the function above conv3D_sint2sint
 def conv3d_sfix2sfix(X_sfix, Y_sfix, triple_type, kh, kw, s, s_, h, w, stride=1, padding=0, mode=Trunc_Mode.ON):
-    from types import sfix, sint, Matrix
+    from types import sint, Matrix
 
     rows_X = len(X_sfix)
     cols_X = len(X_sfix[0])
@@ -295,7 +295,7 @@ def conv3d_sint2sint_adjusted_padding(X, Y, A, B, C, l, s, s_, h, w, stride=1):
 # Y_sfix input kernels
 # it calls the function above conv3D_sint2sint_adjusted_padding
 def conv3d_sfix2sfix_adjusted_padding(X_sfix, Y_sfix, triple_type, l, s, s_, h, w, stride=1, mode=Trunc_Mode.ON):
-    from types import sfix, sint, Matrix
+    from types import sint, Matrix
 
     rows_X = len(X_sfix)
     cols_X = len(X_sfix[0])
@@ -410,7 +410,7 @@ def multmat_sint2sint(X, Y, A, B, C):
 # A,B,C matrix triple (type sint)
 # it calls the function above multmat_sint2sint
 def multmat_sfix2sfix(X_sfix, Y_sfix, triple_type, mode=Trunc_Mode.ON):
-    from types import sfix, sint, Matrix
+    from types import sint, Matrix
 
     rows_X = len(X_sfix)
     cols_X = len(X_sfix[0])
@@ -445,7 +445,7 @@ def multmat_sfix2sfix(X_sfix, Y_sfix, triple_type, mode=Trunc_Mode.ON):
 # X, imput sfix matrix to be truncated
 # value, sfix with precission config
 def truncate_sfix_matrix(X, value, number_of_truncs = 1):
-    from types import sfix, sint, cint, Matrix, Array, program
+    from types import sfix, sint, Matrix, program
 
     rows_X = len(X)
     cols_X = len(X[0])
@@ -533,7 +533,7 @@ def sint_to_sfix_matrix(X):
 
 # MATRIX-MATRIX MULTIPLICATION (TYPE:: sint & cint)
 def multmat_sint2cint(A, B):
-    from types import sint, cint, Matrix, Array
+    from types import sint, cint, Matrix
 
     Btp = traspose(B)
 
@@ -569,7 +569,7 @@ def multmat_sint2cint(A, B):
 
 # MATRIX-MATRIX MULTIPLICATION (TYPE:: cint & sint)
 def multmat_cint2sint(A, B):
-    from types import sint, cint, Matrix, Array
+    from types import sint, cint, Matrix
 
     Btp = traspose(B)
 
@@ -605,7 +605,7 @@ def multmat_cint2sint(A, B):
 
 # MATRIX-MATRIX MULTIPLICATION (TYPE:: cint & cint)
 def multmat_cint2cint(A, B):
-    from types import cint, Matrix, Array
+    from types import cint, Matrix
 
     Btp = traspose(B)
 
@@ -641,7 +641,7 @@ def multmat_cint2cint(A, B):
 
 # MATRIX-MATRIX ADDITION (TYPE:: any)
 def add_matrices(A, B):
-    from types import Matrix, sint, cint, sfix
+    from types import Matrix, sint, cint
 
     rows_A = len(A)
     cols_A = len(A[0])
@@ -702,7 +702,7 @@ def traspose(A):
 
 # FLATTEN MATRIX INTO AN ARRAY
 def flatten_to_array(A):
-    from types import Matrix, Array
+    from types import Array
 
     rows_A = len(A);
     cols_A = len(A[0]);
@@ -718,7 +718,7 @@ def flatten_to_array(A):
 
 # FLATTEN MATRIX INTO A 1 ROW MATRIX - ORDERED BY COLUMNs
 def flatten_to_rowmatrix(A):
-    from types import Matrix, Array
+    from types import Matrix
 
     rows_A = len(A);
     cols_A = len(A[0]);
@@ -740,7 +740,7 @@ def flatten_to_rowmatrix(A):
 def sfix_matrix_equals(A, B, tolerance):
     # Opens A - B element by element: all players learn every difference. A test helper, not for private data.
     from types import Matrix, sint, cint, MemValue
-    from library import if_then, else_then, end_if
+    from library import if_then, end_if
 
     A_rows = len(A)
     A_cols = len(A[0])
@@ -786,7 +786,7 @@ def sfix_matrix_equals(A, B, tolerance):
 # X, input feature [channel][height][width]
 # l, padding
 def pad_feature_with_zeros_3d(X, l):
-    from library import sfix, sint, cint, Matrix
+    from library import Matrix
 
     batch_size = len(X)
     rows = len(X[0])
@@ -810,7 +810,7 @@ def pad_feature_with_zeros_3d(X, l):
 # X, input feature [height * width][channel]
 # l, padding
 def pad_feature_with_zeros_2d(X, h, w, l):
-    from library import sfix, sint, cint, Matrix
+    from library import sfix, Matrix
 
     rows = len(X)
 
@@ -1248,43 +1248,6 @@ def mult_matrixes(A, B):
     return C
 
 
-# mult 1 sint by 1 cint matrix / DEPRECATED / just for testing
-def mult_matrixes_w_type(A, B, type):
-    from types import Matrix
-
-    rows_A = len(A)
-    cols_A = len(A[0])
-    rows_B = len(B)
-    cols_B = len(B[0])
-
-    C = Matrix(rows_A, cols_A, type)
-    if cols_A == rows_B:
-        # iterate through rows of A
-        for i in range(rows_A):
-            # iterate through columns of B
-            for j in range(cols_B):
-                # iterate through rows of B
-                for k in range(rows_B):
-                    C[i][j] += A[i][k] * B[k][j]
-
-    return C
-
-
-# add 2 matrixes /  DEPRECATED / just for testing
-def add_matrixes_w_type(A, B, type):
-    from types import Matrix
-
-    rows_A = len(A)  # rows_A = rows_B
-    cols_A = len(A[0])  # cols_A = cols_B
-
-    C = Matrix(rows_A, cols_A, type)
-    for i in range(rows_A):
-        for j in range(cols_A):
-            C[i][j] = A[i][j] + B[i][j]
-
-    return C
-
-
 ########################################################################################################
 ########################################################################################################
 ##################################  NOT USED FUNCTIONS, TESTING ONLY ###################################
@@ -1299,116 +1262,4 @@ def convolutional_layer_as_matrix_mult(input_features, kernels, h, w, s, s_):
     transformed_kernels = transform_kernels_adjusted_padding(kernels, l, s, s_)
     output_matrix = mult_matrixes(transformed_input_features, transformed_kernels)
     return output_matrix
-
-
-# VECTOR-MATRIX MULTIPLICATION
-# X is a Matrix [1][n]
-# Y is a Matrix [n][m]
-def multvecmat_sint2sint(X, Y, A, B, C):
-    from types import sint, cint, Matrix
-
-    rows_A = 1
-    cols_A = len(X[0])
-    rows_B = len(Y)  # =colsA
-    cols_B = len(Y[0])
-    rows_C = rows_A
-    cols_C = cols_B
-
-    n1 = rows_A * cols_A
-    n2 = rows_B * cols_B
-    n3 = rows_C * cols_C
-
-    x_f = sint(size=n1)  # features
-    a_f = sint(size=n1)  # triple A
-    y_f = sint(size=n2)  # kernels
-    b_f = sint(size=n2)  # triple B
-    c_f = sint(size=n3)  # triple C
-
-    epsilon = sint(size=n1)
-    delta = sint(size=n2)
-    epsilon_clear = cint(size=n1)
-    delta_clear = cint(size=n2)
-
-    vldms(n1, x_f, X.address)
-    vldms(n2, y_f, Y.address)
-
-    ############ - - MATRIX TRIPLE - - ############
-    ###############################################
-    vldms(n1, a_f, A.address)
-    vldms(n2, b_f, B.address)
-    vldms(n3, c_f, C.address)
-    ####################################
-
-    vsubs(n1, epsilon, x_f, a_f)
-    vsubs(n2, delta, y_f, b_f)
-
-    vstartopen(n1, epsilon)
-    vstopopen(n1, epsilon_clear)
-    vstartopen(n2, delta)
-    vstopopen(n2, delta_clear)
-
-    E = cint.Matrix(rows_A, cols_A)
-    D = cint.Matrix(rows_B, cols_B)
-
-    vstmc(n1, epsilon_clear, E.address)
-    vstmc(n2, delta_clear, D.address)
-
-    E_B = mult_cint2sint(E, B)  # sint class
-    A_D = mult_sint2cint(A, D)  # sint class
-    E_D = mult_cint2cint(E, D)  # cint class
-
-    e_b_f = sint(size=n3)
-    a_d_f = sint(size=n3)
-    e_d_f = cint(size=n3)
-
-    __z_f = sint(size=n3)  # intermediate value
-    _z_f = sint(size=n3)  # intermediate value
-    z_f = sint(size=n3)
-
-    vldms(n3, e_b_f, E_B.address)
-    vldms(n3, a_d_f, A_D.address)
-    vldmc(n3, e_d_f, E_D.address)
-
-    vadds(n3, __z_f, e_b_f, a_d_f)
-    vadds(n3, _z_f, __z_f, c_f)
-    vaddm(n3, z_f, _z_f, e_d_f)
-
-    Z = sint.Matrix(rows_C, cols_C)
-    vstms(n3, z_f, Z.address)
-
-    return Z
-
-
-# VECTOR-MATRIX MULTIPLICATION
-# X_sfix is a Matrix [1][n]
-# Y_sfix is a Matrix [n][m]
-# calls the function above multvecmat_sint2sint
-def multvecmat_sfix2sfix(X_sfix, Y_sfix, A, B, C, mode = Trunc_Mode.ON):
-    from types import sfix, sint, Matrix
-
-    rows_X = 1
-    cols_X = len(X_sfix[0])
-    rows_Y = len(Y_sfix)
-    cols_Y = len(Y_sfix[0])
-
-    x_f = sint(size=rows_X * cols_X)
-    y_f = sint(size=rows_Y * cols_Y)
-
-    vldms(rows_X * cols_X, x_f, X_sfix.address)
-    vldms(rows_Y * cols_Y, y_f, Y_sfix.address)
-
-    X_sint = Matrix(rows_X, cols_X, sint)
-    Y_sint = Matrix(rows_Y, cols_Y, sint)
-
-    vstms(rows_X * cols_X, x_f, X_sint.address)
-    vstms(rows_Y * cols_Y, y_f, Y_sint.address)
-
-    Z_sint = multvecmat_sint2sint(X_sint, Y_sint, A, B, C)
-
-    if mode == Trunc_Mode.ON:
-        Z_sfix = truncate_sfix_matrix(Z_sint, X_sfix[0][0])
-    else:
-        Z_sfix = sint_to_sfix_matrix(Z_sint)
-
-    return Z_sfix
 

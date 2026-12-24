@@ -24,6 +24,7 @@ using namespace std;
 #include "LSSS/Share.h"
 #include "OT/aBitVector.h"
 #include "System/Init.h"
+#include "Tools/cpu-support.h"
 #include "config.h"
 
 void generate_empty_choicebits_file_for_players(unsigned int number_of_players){
@@ -316,6 +317,12 @@ extern "C" int init_conversion_rust()
 #ifndef USE_RUST
 int main(int argc, const char *argv[])
 {
+  if (!cpu_has_aes())
+    {
+      cerr << "This program needs a CPU with the AES-NI instructions" << endl;
+      return 1;
+    }
+
   int ans= -1;
   if (argc == 1)
     {

@@ -2,9 +2,9 @@
 
 from mpc_math import pow_fx, sqrt_simplified_fx
 from Compiler import matrix_lib
-from AdvInteger import TruncPr, TruncPr_parallel
-from instructions import vldms, vstms, vldmc, vstmc, vsubs, vadds, vaddm, vaddc, vmulm, vmulc, vstartopen, vstopopen, \
-    addsi, addci, sums, sumc, vtriple
+from Compiler.matrix_lib import Trunc_Mode
+from AdvInteger import TruncPr_parallel
+from instructions import vldms, vstms, vldmc, vsubs, vadds, vaddm, vmulm, vmulc, vstartopen, vstopopen, vtriple
 
 
 #### NAMING CONVENTIONS FOR THIS LIBRARY ####
@@ -25,9 +25,6 @@ from instructions import vldms, vstms, vldmc, vstmc, vsubs, vadds, vaddm, vaddc,
 ##############################################  FOLDING LAYERS  ##############################################
 ##############################################  FOLDING LAYERS  ##############################################
 ##############################################  FOLDING LAYERS  ##############################################
-
-class Trunc_Mode:
-    OFF, ON = range(2)
 
 # FOLDING (TYPE:: sfix)
 # OPTION 1: X can be a 2D matrix representing a 3D feature [height * width][input_channels]
@@ -73,7 +70,7 @@ def folding(X, kh, kw, stride, type, h=-1, w=-1, padding=0, mode=Trunc_Mode.ON):
 # AVG POOLING (TYPE:: sfix)
 # this function is called by "FOLDING()"
 def avg_pool(X, kh, kw, stride, h=-1, w=-1, mode=Trunc_Mode.ON):
-    from types import sint, cint, Matrix, sfix
+    from types import Matrix, sfix
 
     if h == -1:
         rows_X = len(X)
@@ -160,7 +157,7 @@ def scale_all_values(X, scale, h, w, mode):
 # MAX POOLING (TYPE:: sfix)
 # this function is called by "FOLDING()"
 def max_pool(X, kh, kw, stride, h=-1, w=-1, mode=None):
-    from types import sint, cint, Matrix, sfix
+    from types import Matrix, sfix
 
     if h == -1:
         rows_X = len(X)
@@ -212,8 +209,7 @@ def max_pool(X, kh, kw, stride, h=-1, w=-1, mode=None):
 # scale - "applies a right shift to reduce the fractional part in the division.
 # The neg_bound is the minimum negative exponent allowed, lower than that the value is nullified (this avoids overflow)
 def softmax_scaled(X, neg_bound, complete=False):
-    from types import sint, cint, Array, Matrix, sfix
-    from Compiler.library import print_str
+    from types import sint, Array, sfix
 
     elements_X = len(X)
 
@@ -271,7 +267,7 @@ def get_max_with_binary_search(X):
 # called by the function above
 # gets an array and compares elements in pairs, returns max values
 def binary_search_1_round(X):
-    from types import sint, cint, Array, Matrix, sfix
+    from types import Array, sfix
 
     elements_X = len(X)
 
@@ -302,7 +298,7 @@ def binary_search_1_round(X):
 # version for inference
 # gets input X and applies elements-wise factors Beta' and Gamma'
 def batch_normalization(X, Gp, Bp, mode=Trunc_Mode.ON):
-    from types import Matrix, sint, cint, sint, sfix
+    from types import Matrix, sint, cint, sfix
 
     rows_X = len(X)
     cols_X = len(X[0])

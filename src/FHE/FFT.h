@@ -19,14 +19,6 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
  */
 void FFT(vector<modp> &a, int N, const modp &theta, const Zp_Data &PrD);
 
-/* This uses a different root of unity and is used for going
- * forward when doing 2^n FFT's. This avoids the need for padding
- * out to a vector of size 2*n. Going backwards you still need to
- * use FFT, but some other post-processing. Again the iterative
- * version is given by FFT_Iter2 below, and this is usually faster
- */
-void FFT2(vector<modp> &a, int N, const modp &theta, const Zp_Data &PrD);
-
 void FFT_Iter(vector<modp> &a, int N, const modp &theta, const Zp_Data &PrD);
 
 void FFT_Iter2(vector<modp> &a, int N, const modp &theta, const Zp_Data &PrD);

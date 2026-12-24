@@ -36,14 +36,6 @@ using namespace std;
 #include "Networking.h"
 #include "Tools/int.h"
 
-string number_to_string(int num)
-{
-  char buff[10];
-  sprintf(buff, "%d", num);
-  string ss(buff);
-  return ss;
-}
-
 void send(int socket, uint8_t *msg, int len)
 {
   if (send(socket, msg, len, 0) != len)
@@ -128,7 +120,7 @@ int OpenListener(int port, int max)
   if (listen(sd, max) != 0)
     {
       string err= "Unable to listen for connections : Error code " +
-                  number_to_string(errno);
+                  to_string(errno);
       throw Networking_error(err);
     }
   return sd;
@@ -215,7 +207,7 @@ int OpenConnection(const string &hostname, int port)
   if (fl < 0)
     {
       close(sd);
-      string err= hostname + " on port " + number_to_string(port);
+      string err= hostname + " on port " + to_string(port);
       throw Networking_error("Set_up_socket:connect: to " + err);
     }
 
@@ -266,7 +258,7 @@ void Get_Connections(int &ssocket, vector<vector<vector<int>>> &csocket,
                       if (client == -1)
                         {
                           string err= "Unable to accept connections : Error code " +
-                                      number_to_string(errno);
+                                      to_string(errno);
                           throw Networking_error(err);
                         }
                       if (verbose > 0)

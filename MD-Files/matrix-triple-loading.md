@@ -13,7 +13,7 @@ Given memory space can be fairly limited, we would like for users to avoid havin
 
 ## What kind of triples can I load?
 All kinds of Matrix Triples of any dimensions, you can introduce them into the framework easily and in the same way you do circuits now, as long as they come: 
-* **Matrix Triples:** In the form of `A, B, C` such that the Rows of `A` and Columns of `B`, define the dimensions of `C`. You can load a new type of triple via [Base_Matrix_Triple](../src/Converter/Base_Matrix_Triple.cpp). You just follow what you see there. You will need to add a new line using the [Triple_Type_DTO](../src/Converter/Triple_Type_DTO.h) class as follows:
+* **Matrix Triples:** In the form of `A, B, C` such that the Rows of `A` and Columns of `B`, define the dimensions of `C`. You can load a new type of triple via [Base_Triple](../src/Converter/Base_Triple.cpp). You just follow what you see there. You will need to add a new line using the [Triple_Type_DTO](../src/Converter/Triple_Type_DTO.h) class as follows:
 
 ```cpp  
     //parameters correspond to the dimensions of A, B and C. 
@@ -117,10 +117,10 @@ As before, we offer overloads of this method that supports different return type
 
  ```
 
-**Create new Matrix Triple Types `class TRYPLE_TYPE`:** You can create new types of matrix triples that **NEED TO MATCH THE ONES ON [Base_Matrix_Triple.cpp](../src/Converter/Base_Matrix_Triple.cpp)**. In the same way that there you can instantiate Matrix Triples and Convolutional Triples, you can do so here via [TripleType](../Compiler/offline_triple_lib.py) and [NNTripleType](../Compiler/offline_triple_lib.py). Instance parametrization works as described above for [Base_Matrix_Triple.cpp](../src/Converter/Base_Matrix_Triple.cpp). To create new types, you can simply do the following in [matrix_triple_lib.py](../Compiler/matrix_triple_lib.py):
+**Create new Matrix Triple Types `class TRYPLE_TYPE`:** You can create new types of matrix triples that **NEED TO MATCH THE ONES ON [Base_Triple.cpp](../src/Converter/Base_Triple.cpp)**. In the same way that there you can instantiate Matrix Triples and Convolutional Triples, you can do so here via [TripleType](../Compiler/offline_triple_lib.py) and [NNTripleType](../Compiler/offline_triple_lib.py). Instance parametrization works as described above for [Base_Triple.cpp](../src/Converter/Base_Triple.cpp). To create new types, you can simply do the following in [matrix_triple_lib.py](../Compiler/matrix_triple_lib.py):
 ```python
    # ########### Custom Matrix Triple Types Below this Line ###########
-    #             Types need to match Base_Matrix_Triple.cpp
+    #             Types need to match Base_Triple.cpp
 
     LENET_1_3 = TripleType(777779, 25, 2, 9, 4, 9, 2)
     LENET_1_4 = ConvolutionTripleType(777780, 5, 5, 2, 3, 3, 2, 1, 0)

@@ -1,7 +1,7 @@
 # Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
 
 from Compiler.types import sint
-from Compiler.library import if_then, end_if, print_ln, print_str
+from Compiler.library import print_ln, print_str
 T = 99999
 
 

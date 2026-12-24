@@ -10,9 +10,6 @@ from Compiler.config import *
 from Compiler import util
 import program
 import types
-import math
-import util
-import operator
 
 """
 The simple Advanced operations from the manual, related to integers.
@@ -847,7 +844,7 @@ def TruncRoundNearest(a, k, m, kappa):
     m: compile-time integer
     """
     from types import sint, cint
-    from library import reveal, load_int_to_secret
+    from library import reveal
     if m == 1:
         lsb = sint()
         Mod2(lsb, a, k, kappa, False)

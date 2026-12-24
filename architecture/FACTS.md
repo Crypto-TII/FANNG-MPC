@@ -64,7 +64,7 @@ Opcode from `Compiler/instructions_base.py`, runtime case in `src/Processor/Inst
 
 ## ML and other libraries
 
-- **F19.** `matrix_lib.py` (fully connected, convolution), `folding_lib.py` (pooling), `relu_lib.py`, `relu_parallel_lib.py`, `af_lib.py`; graph library `dijkstra.py`, `mpc_graph_lib.py`. [P §3.5.3, §3.7]
+- **F19.** `matrix_lib.py` (fully connected, convolution), `folding_lib.py` (pooling), `relu_lib.py`, `relu_parallel_lib.py`, `af_lib.py`; graph library `mpc_graph_lib.py`. [P §3.5.3, §3.7]
 - **F20.** Configurable number of TLS connections to open more than about 100 thousand elements per round: `maximum_number_of_ssl_connections 10` (`src/config.h:174`). [P §3.7]
 
 ## Results (summary, cited; tables not copied) [P §4, Tab. 6]

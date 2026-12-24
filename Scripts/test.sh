@@ -36,10 +36,22 @@ run_test() {
     fi
 }
 
+# Programs for a 32-bit prime: no sfix, float, math, sqrt and custom_array tests
+TESTS_32="test_array test_stacks test_branch test_branching test_comparison test_count test_empty_tape test_flex test_for_range_multithread test_function test_idle_threads test_lib test_loop test_map_reduce test_mem_order test_new_threads test_threads test_vector test_all test_sbit"
+# Programs for many players: none with a lot of threads
+TESTS_N10="test_array test_stacks test_branch test_branching test_comparison test_empty_tape test_flex test_float test_floatingpoint test_float_sorting test_float_vector test_function test_lib test_loop test_mem_order test_sregint test_vector test_sfix test_sqrt test_custom_array test_all test_sbit"
+
 if [ "$1" = unit ]; then
     unit_tests
 elif [ "$1" = asm ]; then
     Scripts/test-asm.sh || exit 1
+elif [ "$1" = 32 ]; then
+    for t in ${2:-$TESTS_32}; do run_test $t; done
+elif [ "$1" = n-10 ]; then
+    ulimit -n 4096 # for 10 players
+    for t in ${2:-$TESTS_N10 test_math}; do
+        if [ $t = test_math ]; then run_test $t -O1; else run_test $t; fi
+    done
 elif test "$1"; then
     test=$1
     shift

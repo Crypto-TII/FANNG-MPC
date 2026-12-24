@@ -1,6 +1,6 @@
 # Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
 
-from Compiler.instructions import GC, OGC, LOADGC, EGC
+from Compiler.instructions import OGC
 
 
 class Circuit:

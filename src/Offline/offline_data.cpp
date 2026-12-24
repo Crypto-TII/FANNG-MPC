@@ -45,21 +45,7 @@ void Wait_For_Preproc(int type, unsigned int size, int thread,
             OCD.sqr_mutex[thread].unlock();
             break;
           case DATA_BIT:
-            OCD.bit_mutex[thread].lock();
-            if (SacrificeD[thread].BD.bb.size() < size)
-              {
-                wait= true;
-              }
-            OCD.bit_mutex[thread].unlock();
-            break;
           case DATA_OSRAND:
-            OCD.bit_mutex[thread].lock();
-            if (SacrificeD[thread].BD.bb.size() < size)
-              {
-                wait= true;
-              }
-            OCD.bit_mutex[thread].unlock();
-            break;
           case DATA_SRAND:
             OCD.bit_mutex[thread].lock();
             if (SacrificeD[thread].BD.bb.size() < size)

@@ -327,13 +327,6 @@ AdvInteger.Pow2 = lambda x,y,z: 2 ** x
 AdvInteger.LTZ = lambda x,y,z,a: None
 AdvInteger.bits = lambda x,y: [None] * 100
 
-#comparison.PreMulC_with_inverses = lambda x,y: None
-#comparison.PreMulC_without_inverses = lambda x,y: None
-#comparison.PreMulC = lambda x: [None] * 100
-#comparison.KMulC = lambda x: None
-#comparison.PreMulC_with_inverses_and_vectors = lambda x,y: [[[None] * 100] * 100] * 8
-#comparison.BitLTC1 = lambda x,y,z,a: ([None] * 100, [None] * 100, [None] * 100, [None] * 100, [[None] * 100] * 100, [[None] * 100] * 100, [None] * 100, [None] * 100)
-
 
 class F(float):
     v = p = z = s = None
@@ -453,8 +446,6 @@ cfix.load_mem = cfix
 load_float_to_secret = sfloat
 floatingpoint = A()
 floatingpoint.TruncRoundNearestAdjustOverflow = lambda x,y,z,a: (None, None)
-floatingpoint.SDiv = lambda x,y,z,a: None
-floatingpoint.SDiv_mono = lambda x,y,z,a: None
 #floatingpoint.KORL = lambda x,y: None
 
 

@@ -76,7 +76,7 @@ void offline_Maurer_triples(Player &P, PRSS &prss, list<Share> &a,
       mult_inner_subroutine_two(cc, ss, P);
 
       /* Now have to do the straight linear combination on the cc[j]'s */
-      Share cr, te;
+      Share cr;
       cr.set_player(P.whoami());
       for (int j= 0; j < amortize; j++)
         {
@@ -114,7 +114,7 @@ void offline_Maurer_squares(Player &P, PRSS &prss,
       mult_inner_subroutine_two(bb, ss, P);
 
       /* Now have to do the linear combination on the cc[j]'s */
-      Share br, te;
+      Share br;
       br.set_player(P.whoami());
       for (int j= 0; j < amortize; j++)
         {

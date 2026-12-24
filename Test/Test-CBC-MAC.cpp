@@ -6,8 +6,7 @@ All rights reserved.
 /* Known-answer test: CBC_MAC (key 0, zero padding) must equal the last block
  * of AES-128-CBC (key 0, IV 0) from OpenSSL over the zero-padded message,
  * for many lengths and for the message fed in one or several Update calls.
- * Add -DCBC_MAC_FORCE_C to test the C (non-AES-NI) path.
- * Build: g++ -O2 -maes -msse4.1 -I src Test/Test-CBC-MAC.cpp src/Tools/CBC-MAC.cpp src/Tools/aes.cpp src/Tools/aes-ni.cpp -lcrypto
+ * Build: g++ -O2 -maes -msse4.1 -I src Test/Test-CBC-MAC.cpp src/Tools/CBC-MAC.cpp src/Tools/aes-ni.cpp -lcrypto
  */
 #include "Tools/CBC-MAC.h"
 #include <cstdio>

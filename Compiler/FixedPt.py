@@ -3,17 +3,13 @@
 # Copyright (c) 2017, The University of Bristol, Senate House, Tyndall Avenue, Bristol, BS8 1TH, United Kingdom.
 # Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 Leuven-Heverlee, Belgium.
 
-from math import log, floor, ceil
+from math import log, ceil
 from Compiler.instructions import *
 from Compiler.instructions_base import *
 from Compiler.config import *
 from Compiler import util
 from Compiler import AdvInteger
-import program
 import types
-import math
-import util
-import operator
 
 
 """
@@ -35,14 +31,6 @@ Most protocols come from [1]
 def abs_fx(x):
     s = x < 0
     return (1 - 2 * s) * x
-
-##
-# Floors the input and stores the value into a sflix register
-# @param x: coefficient to be floored.
-#
-# @return floored sint value of x
-def floor_fx(x):
-    return load_sint(AdvInteger.Trunc(x.v, x.k - x.f, x.f, x.kappa), type(x))
 
 
 def AppRcr(b, k, f, kappa, simplex_flag=False):
@@ -119,7 +107,6 @@ def Div(a, b, k, f, kappa, simplex_flag=False):
 ##
 # For other divisions needed by sfix we have the
 # following three routines
-from math import ceil, log
 
 def approximate_reciprocal(divisor, k, f, theta):
     """

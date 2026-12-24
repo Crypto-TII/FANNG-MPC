@@ -14,8 +14,6 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include <string>
 using namespace std;
 
-#include "handler.h"
-
 /* General Exceptions */
 
 class not_implemented : public exception
@@ -285,14 +283,6 @@ class inconsistent_inputs : public exception
   }
 };
 
-/* Processor Exceptions */
-class invalid_program : public exception
-{
-  virtual const char *what() const throw()
-  {
-    return "Invalid Program";
-  }
-};
 class Processor_Error : public exception
 {
   string msg;

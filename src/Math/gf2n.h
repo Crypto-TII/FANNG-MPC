@@ -113,30 +113,16 @@ class gf2n
 {
   int128 a;
 
-  static int n, t1, t2, t3, nterms;
+  static int n, t1, t2, t3;
   static int l0, l1, l2, l3;
   static int128 mask, lowermask, uppermask;
-  static bool rewind;
-
-  /* Assign x[0..2*nwords] to a and reduce it...  */
-  void reduce_trinomial(int128 xh, int128 xl);
-  void reduce_pentanomial(int128 xh, int128 xl);
 
 public:
   typedef gf2n value_type;
   typedef int128 internal_type;
 
-  void reduce(int128 xh, int128 xl)
-  {
-    if (nterms == 3)
-      {
-        reduce_pentanomial(xh, xl);
-      }
-    else
-      {
-        reduce_trinomial(xh, xl);
-      }
-  }
+  /* Reduce xh * 2^128 + xl into a */
+  void reduce(int128 xh, int128 xl);
 
   static void init_field(int nn);
   static int degree()
@@ -146,10 +132,6 @@ public:
   static int default_degree()
   {
     return 128;
-  }
-  static int get_nterms()
-  {
-    return nterms;
   }
   static int get_t(int i)
   {
@@ -305,11 +287,6 @@ public:
   {
     mul(*this, x);
   }
-  // x * y when one of x,y is a bit
-  void mul_by_bit(const gf2n &x, const gf2n &y)
-  {
-    a= x.a.a * y.a.a;
-  }
 
   gf2n operator+(const gf2n &x)
   {
@@ -345,19 +322,10 @@ public:
     return *this;
   }
 
-  void square();
-  void square(const gf2n &aa);
-  void invert();
-  void invert(const gf2n &aa)
-  {
-    *this= aa;
-    invert();
-  }
   void negate()
   {
     return;
   }
-  void power(long i);
 
   /* Bitwise Ops */
   void AND(const gf2n &x, const gf2n &y)

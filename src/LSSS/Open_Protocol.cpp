@@ -396,86 +396,55 @@ void Open_Protocol::Open_To_One_End(vector<gfp> &values, const vector<Share> &S,
 {
   const uint8_t *P_sbuff= 0;
   unsigned int length, p= P.whoami();
-  if (Share::SD.type == Full)
+  vector<vector<gfp>> vs(Share::SD.Parity[0].size(), vector<gfp>(S.size()));
+  int c= 0;
+  for (unsigned int j= 0; j < P.nplayers(); j++)
     {
-      // Assign own shares
-      for (unsigned int i= 0; i < S.size(); i++)
+      if (j != p)
         {
-          values[i]= S[i].a[0];
-        }
-      // Do the rest
-      gfp temp;
-      for (unsigned int j= 0; j < P.nplayers(); j++)
-        {
-          if (j != p)
+          P_sbuff= P.receive_from_player(j, length, 0);
+          // The length comes from a peer: check it before parsing
+          if (length != Share::SD.M.shares_per_player(j) * S.size() * gfp::size())
             {
-              P_sbuff= P.receive_from_player(j, length, 0);
-              // The length comes from a peer: check it before parsing
-              if (length != S.size() * gfp::size())
-                {
-                  throw invalid_length();
-                }
-              length= 0;
+              throw invalid_length();
+            }
+        }
+      length= 0;
+      for (unsigned int k= 0; k < Share::SD.M.shares_per_player(j); k++)
+        {
+          if (j == p)
+            {
               for (unsigned int i= 0; i < S.size(); i++)
                 {
-                  length+= temp.input(P_sbuff + length);
-                  values[i].add(temp);
+                  vs[c][i]= S[i].a[k];
                 }
             }
+          else
+            {
+              for (unsigned int i= 0; i < S.size(); i++)
+                {
+                  length+= vs[c][i].input(P_sbuff + length);
+                }
+            }
+          c++;
         }
     }
-  else
+  // We now have the matrix of shares. So check parity and reconstruct the secret
+  vector<vector<gfp>> check(Share::SD.Parity.size(), vector<gfp>(vs[0].size()));
+  Mul(check, Share::SD.Parity, vs);
+  for (unsigned int i= 0; i < S.size(); i++)
     {
-      vector<vector<gfp>> vs(Share::SD.Parity[0].size(), vector<gfp>(S.size()));
-      int c= 0;
-      for (unsigned int j= 0; j < P.nplayers(); j++)
+      for (unsigned int j= Share::SD.M.col_dim(); j < check.size(); j++)
         {
-          if (j != p)
+          if (!check[j][i].is_zero())
             {
-              P_sbuff= P.receive_from_player(j, length, 0);
-              // The length comes from a peer: check it before parsing
-              if (length != Share::SD.M.shares_per_player(j) * S.size() * gfp::size())
-                {
-                  throw invalid_length();
-                }
-            }
-          length= 0;
-          for (unsigned int k= 0; k < Share::SD.M.shares_per_player(j); k++)
-            {
-              if (j == p)
-                {
-                  for (unsigned int i= 0; i < S.size(); i++)
-                    {
-                      vs[c][i]= S[i].a[k];
-                    }
-                }
-              else
-                {
-                  for (unsigned int i= 0; i < S.size(); i++)
-                    {
-                      length+= vs[c][i].input(P_sbuff + length);
-                    }
-                }
-              c++;
+              throw receiving_error();
             }
         }
-      // We now have the matrix of shares. So check parity and reconstruct the secret
-      vector<vector<gfp>> check(Share::SD.Parity.size(), vector<gfp>(vs[0].size()));
-      Mul(check, Share::SD.Parity, vs);
-      for (unsigned int i= 0; i < S.size(); i++)
+      values[i].assign_zero();
+      for (unsigned int j= 0; j < Share::SD.M.col_dim(); j++)
         {
-          for (unsigned int j= Share::SD.M.col_dim(); j < check.size(); j++)
-            {
-              if (!check[j][i].is_zero())
-                {
-                  throw receiving_error();
-                }
-            }
-          values[i].assign_zero();
-          for (unsigned int j= 0; j < Share::SD.M.col_dim(); j++)
-            {
-              values[i].add(check[j][i]);
-            }
+          values[i].add(check[j][i]);
         }
     }
 }
