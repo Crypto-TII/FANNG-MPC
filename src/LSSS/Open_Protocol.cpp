@@ -75,7 +75,7 @@ void Open_Protocol::Open_To_All_Begin(vector<gfp> &values,
     }
   if (Share::SD.type == Full)
     {
-      unsigned int length= 0;
+      size_t length= 0;
       for (unsigned int i= 0; i < S.size(); i++)
         {
           values[i]= S[i].a[0];
@@ -89,7 +89,7 @@ void Open_Protocol::Open_To_All_Begin(vector<gfp> &values,
         {
           if (Share::SD.OpenC[P.whoami()][p] == 1 && p != P.whoami())
             {
-              unsigned int length= 0;
+              size_t length= 0;
               for (unsigned int k= 0; k < S[0].a.size(); k++)
                 {
                   for (unsigned int i= 0; i < S.size(); i++)
@@ -195,16 +195,16 @@ void Open_Protocol::Open_To_All_End(vector<gfp> &values, const vector<Share> &S,
       Mul(ssv, Share::SD.ReconSS[p], vs);
 
       // Prepare to hash into the state
-      length= 0;
+      size_t hash_len= 0;
       for (unsigned int i= 0; i < S.size(); i++)
         {
           for (unsigned int j= 0; j < ssv.size(); j++)
             {
-              length+= ssv[j][i].output(buff.get_buffer() + length);
+              hash_len+= ssv[j][i].output(buff.get_buffer() + hash_len);
             }
         }
       // Hash into the state
-      SHA256_Update(&sha256[connection], buff.get_buffer(), length);
+      SHA256_Update(&sha256[connection], buff.get_buffer(), hash_len);
     }
 
   counter[connection]-= S.size();
@@ -297,26 +297,26 @@ void Open_Protocol::RunOpenCheck(Player &P, const string &aux, int connection, b
       if (verbose)
         {
           printf("Open Check: Sending  : %d : ", P.whoami());
-          for (unsigned int i= 0; i < SHA256_DIGEST_LENGTH; i++)
+          for (unsigned int k= 0; k < SHA256_DIGEST_LENGTH; k++)
             {
-              printf("%02x", (uint8_t) ss.c_str()[i]);
+              printf("%02x", (uint8_t) ss.c_str()[k]);
             }
           printf("\n");
           printf("%lu %d\n", ss.size(), SHA256_DIGEST_LENGTH);
         }
-      P.send_all(ss, connection, verbose);
+      P.send_all(ss, connection);
       for (unsigned int i= 0; i < P.nplayers(); i++)
         {
           if (i != P.whoami())
             {
               string is;
-              P.receive_from_player(i, is, connection, verbose);
+              P.receive_from_player(i, is, connection);
               if (verbose)
                 {
                   printf("Open Check: Received : %d : ", i);
-                  for (unsigned int i= 0; i < SHA256_DIGEST_LENGTH; i++)
+                  for (unsigned int k= 0; k < SHA256_DIGEST_LENGTH; k++)
                     {
-                      printf("%02x", (uint8_t) is.c_str()[i]);
+                      printf("%02x", (uint8_t) is.c_str()[k]);
                     }
                   printf("\n");
                   printf("%lu %d\n", is.size(), SHA256_DIGEST_LENGTH);
@@ -336,25 +336,25 @@ void Open_Protocol::RunOpenCheck(Player &P, const string &aux, int connection, b
       if (verbose)
         {
           printf("Auxillary Check: Sending  : %d : ", P.whoami());
-          for (unsigned int i= 0; i < aux.size(); i++)
+          for (unsigned int k= 0; k < aux.size(); k++)
             {
-              printf("%02x", (uint8_t) aux.c_str()[i]);
+              printf("%02x", (uint8_t) aux.c_str()[k]);
             }
           printf("\n");
         }
-      P.send_all(aux, connection, verbose);
+      P.send_all(aux, connection);
       for (unsigned int i= 0; i < P.nplayers(); i++)
         {
           if (i != P.whoami())
             {
               string is;
-              P.receive_from_player(i, is, connection, verbose);
+              P.receive_from_player(i, is, connection);
               if (verbose)
                 {
                   printf("Auxillary Check: Received : %d : ", i);
-                  for (unsigned int i= 0; i < is.size(); i++)
+                  for (unsigned int k= 0; k < is.size(); k++)
                     {
-                      printf("%02x", (uint8_t) is.c_str()[i]);
+                      printf("%02x", (uint8_t) is.c_str()[k]);
                     }
                   printf("\n");
                 }
@@ -380,7 +380,7 @@ void Open_Protocol::Open_To_One_Begin(unsigned int player_num,
 
   buff.resize(max_len);
 
-  unsigned int length= 0;
+  size_t length= 0;
   for (unsigned int k= 0; k < Share::SD.M.shares_per_player(P.whoami()); k++)
     {
       for (unsigned int i= 0; i < S.size(); i++)

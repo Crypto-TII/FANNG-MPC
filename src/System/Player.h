@@ -91,29 +91,30 @@ public:
   ~Player();
 
   // Send and receive arrays of uint8_t's
-  void send_all(const uint8_t *data, unsigned int length,
-                int connection, bool verbose= false) const;
-  void send_to_player(int player, const uint8_t *data, unsigned int length,
+  // One message holds at most INT_MAX bytes, a longer one throws sending_error
+  void send_all(const uint8_t *data, size_t length,
+                int connection) const;
+  void send_to_player(int player, const uint8_t *data, size_t length,
                       int connection) const;
   // Note repeated calls to this function OVERWRITES the data
   // pointed to by the returned pointer, the length received is
   // placed in the length variable
   const uint8_t *receive_from_player(int i, unsigned int &length,
-                                     int connection, bool verbose= false) const;
+                                     int connection) const;
 
   // Now the string versions
-  void send_all(const string &o, int connection, bool verbose= false) const
+  void send_all(const string &o, int connection) const
   {
-    send_all((uint8_t *) o.c_str(), o.length(), connection, verbose);
+    send_all((uint8_t *) o.c_str(), o.length(), connection);
   }
   void send_to_player(int player, const string &o, int connection) const
   {
     send_to_player(player, (uint8_t *) o.c_str(), o.length(), connection);
   }
-  void receive_from_player(int i, string &o, int connection, bool verbose= false) const
+  void receive_from_player(int i, string &o, int connection) const
   {
     unsigned int length;
-    receive_from_player(i, length, connection, verbose);
+    receive_from_player(i, length, connection);
 
     o.assign((char *) buff.get_buffer(), length);
   }

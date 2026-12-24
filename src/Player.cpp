@@ -278,6 +278,10 @@ void main_logic(vector<int> pns, vector<int> minimums, vector<int> maximums, uns
      *   constructor                          *
      ******************************************/
     offline_control_data OCD;
+    if (minimums.size() < 3 || maximums.size() < 3)
+    {
+        throw runtime_error("-min and -max need three values each");
+    }
     OCD.minm = (unsigned int)minimums[0];
     OCD.mins = (unsigned int)minimums[1];
     OCD.minb = (unsigned int)minimums[2];
@@ -379,7 +383,7 @@ void main_logic(vector<int> pns, vector<int> minimums, vector<int> maximums, uns
     ShareData2 ShD2;
     if (ShD.Etype != HSS)
     {
-        ifstream inp("Data/SharingData2.txt");
+        inp.open("Data/SharingData2.txt");
         if (inp.fail())
         {
             throw file_error("Data/SharingData2.txt");
@@ -432,12 +436,11 @@ void main_logic(vector<int> pns, vector<int> minimums, vector<int> maximums, uns
     Ring Rg;
     if (Share::SD.type == Full)
     {
-        stringstream ss;
-        ss << "Data/FHE-Key-" << my_number << ".key";
-        inp.open(ss.str().c_str());
+        string key_file = "Data/FHE-Key-" + to_string(my_number) + ".key";
+        inp.open(key_file);
         if (inp.fail())
         {
-            throw file_error(ss.str());
+            throw file_error(key_file);
         }
         bigint p0, p1, pr;
         unsigned int hwt, N;

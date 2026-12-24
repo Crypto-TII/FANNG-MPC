@@ -545,16 +545,6 @@ template <class SRegint, class SBit> class Processor
         sbit.at(i) = x;
     }
 
-    void write_daBit(int i1, int j1, Player &P)
-    {
-        SBit aB;
-        daBitV.get_daBit(temp.Sansp, aB, *daBitGen, P);
-        rwp[i1 + reg_maxp] = 1;
-        rwsb[j1] = 1;
-        Sp.at(i1) = temp.Sansp;
-        sbit.at(j1) = aB;
-    }
-
 #else
     const gfp &read_Cp(int i) const
     {
@@ -619,6 +609,8 @@ template <class SRegint, class SBit> class Processor
     {
         sbit[i] = x;
     }
+#endif
+
     void write_daBit(int i1, int j1, Player &P)
     {
         SBit aB;
@@ -989,8 +981,6 @@ template <class SRegint, class SBit> class Processor
         std::cout << number_of_times << " Random Values with bound " << bound_id
                   << " have been correctly loaded to the memory\n";
     }
-
-#endif
 
     /* Run interaction with other players */
 

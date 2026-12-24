@@ -353,7 +353,7 @@ def set_global_instruction_type(t):
     if t == 'modp' or t == 'mod2n':
         global_instruction_type_stack.append(t)
     else:
-        raise CompilerError('Invalid type %s for setting global instruction type')
+        raise CompilerError('Invalid type %s for setting global instruction type' % t)
 
 
 def reset_global_vector_size():
@@ -531,7 +531,7 @@ class String(ArgFormat):
         if not isinstance(arg, str):
             raise ArgumentError(arg, 'Argument is not string')
         if len(arg) > cls.length:
-            raise ArgumentError(arg, 'String longer than ' + cls.length)
+            raise ArgumentError(arg, 'String longer than %d' % cls.length)
         if '\0' in arg:
             raise ArgumentError(arg, 'String contains zero-byte')
 

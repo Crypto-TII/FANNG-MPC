@@ -362,7 +362,6 @@ void PRSS::batch_production(Player &P)
     {
       if (j != whoami)
         {
-          string ss;
           unsigned int len;
           const uint8_t *P_sbuff= P.receive_from_player(j, len, 0);
           if (len != batch.size() * gfp::size())

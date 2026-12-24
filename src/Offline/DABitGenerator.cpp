@@ -186,7 +186,7 @@ void SmallPrimeDABitGenerator<SBit>::provide_random_inputs(vector<vector<Share>>
       if (player == P.whoami())
         {
           (*this).timers["Sending input bits"].start();
-          P.send_all((*this).buff.get_buffer(), (*this).num_dabits * (1 + gfp::size()), 2, false);
+          P.send_all((*this).buff.get_buffer(), (*this).num_dabits * (1 + gfp::size()), 2);
           (*this).timers["Sending input bits"].stop();
         }
       else
@@ -194,7 +194,7 @@ void SmallPrimeDABitGenerator<SBit>::provide_random_inputs(vector<vector<Share>>
           (*this).timers["Receiving input bits"].start();
           // Receive via Channel 2
           unsigned int len;
-          const uint8_t *P_buff= P.receive_from_player(player, len, 2, false);
+          const uint8_t *P_buff= P.receive_from_player(player, len, 2);
           if (len != (*this).num_dabits * (1 + gfp::size()))
             {
               throw invalid_length();

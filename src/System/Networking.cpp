@@ -129,28 +129,12 @@ int OpenListener(int port, int max)
 // Connect for the client
 int OpenConnection(const string &hostname, int port)
 {
-  int sd;
-
-  sd= socket(AF_INET, SOCK_STREAM, 0);
-  if (sd == -1)
-    {
-      throw Networking_error("Unable to open socket");
-    }
-
-  /* disable Nagle's algorithm */
-  int one= 1;
-  int fl= setsockopt(sd, IPPROTO_TCP, TCP_NODELAY, (char *) &one, sizeof(int));
-  if (fl < 0)
-    {
-      throw Networking_error("OpenConnection: setsockopt : TCP_NODELAY");
-    }
-
   struct sockaddr_in addr;
   bzero(&addr, sizeof(addr));
   addr.sin_family= AF_INET;
   addr.sin_port= htons(port);
 
-  struct addrinfo hints, *ai= NULL, *rp;
+  struct addrinfo hints, *ai= NULL;
   memset(&hints, 0, sizeof(hints));
   hints.ai_family= AF_INET;
   hints.ai_flags= AI_CANONNAME;
@@ -182,36 +166,39 @@ int OpenConnection(const string &hostname, int port)
       throw Networking_error("set_up_socket:getaddrinfo");
     }
 
-  for (rp= ai; rp != NULL; rp= rp->ai_next)
-    {
-      const struct in_addr *addr4=
-          &((const struct sockaddr_in *) ai->ai_addr)->sin_addr;
-      if (ai->ai_family == AF_INET)
-        {
-          memcpy((char *) &addr.sin_addr.s_addr, addr4, sizeof(in_addr));
-          continue;
-        }
-    }
+  addr.sin_addr= ((const struct sockaddr_in *) ai->ai_addr)->sin_addr;
   freeaddrinfo(ai);
 
-  // Loop until connection made
-  do
+  // Loop until connection made: a new socket each time, as a failed connect
+  // leaves the socket unusable on some systems
+  while (true)
     {
-      fl= 1;
-      while (fl == 1 || errno == EINPROGRESS)
+      int sd= socket(AF_INET, SOCK_STREAM, 0);
+      if (sd == -1)
         {
-          fl= connect(sd, (struct sockaddr *) &addr, sizeof(struct sockaddr));
+          throw Networking_error("Unable to open socket");
         }
-    }
-  while (fl == -1 && errno == ECONNREFUSED);
-  if (fl < 0)
-    {
-      close(sd);
-      string err= hostname + " on port " + to_string(port);
-      throw Networking_error("Set_up_socket:connect: to " + err);
-    }
 
-  return sd;
+      /* disable Nagle's algorithm */
+      int one= 1;
+      if (setsockopt(sd, IPPROTO_TCP, TCP_NODELAY, (char *) &one, sizeof(int)) < 0)
+        {
+          close(sd);
+          throw Networking_error("OpenConnection: setsockopt : TCP_NODELAY");
+        }
+
+      if (connect(sd, (struct sockaddr *) &addr, sizeof(addr)) == 0)
+        {
+          return sd;
+        }
+      int err= errno;
+      close(sd);
+      if (err != ECONNREFUSED)
+        {
+          throw Networking_error("Set_up_socket:connect: to " + hostname + " on port " + to_string(port));
+        }
+      usleep(10000); // the peer is not listening yet
+    }
 }
 
 /* This gets nthreads connections between SD.n players

@@ -26,21 +26,21 @@ void LaAND::make_more(Player &P, int num_online)
 
   list<aBit> get_r= OTD.aBD.get_aShares(num_online, number);
   vector<string> o(P.nplayers());
-  unsigned int t= 0;
+  unsigned int cnt= 0;
   for (list<aBit>::const_iterator zz= get_r.begin(); zz != get_r.end(); ++zz)
     {
-      triples[t].x= HA.get_x(t);
-      triples[t].y= HA.get_y(t);
-      triples[t].z= *zz;
-      int zt= (triples[t].x.get_value() * triples[t].y.get_value()) ^ HA.get_v(t);
-      int et= zt ^ triples[t].z.get_value();
-      buff.get_buffer()[t]= (uint8_t) et;
+      triples[cnt].x= HA.get_x(cnt);
+      triples[cnt].y= HA.get_y(cnt);
+      triples[cnt].z= *zz;
+      int zt= (triples[cnt].x.get_value() * triples[cnt].y.get_value()) ^ HA.get_v(cnt);
+      int et= zt ^ triples[cnt].z.get_value();
+      buff.get_buffer()[cnt]= (uint8_t) et;
       // Sets my z value to z+e
-      triples[t].z.set_value(triples[t].z.get_value() ^ et);
-      t++;
+      triples[cnt].z.set_value(triples[cnt].z.get_value() ^ et);
+      cnt++;
     }
 
-  o[P.whoami()]= string((char *) buff.get_buffer(), t);
+  o[P.whoami()]= string((char *) buff.get_buffer(), cnt);
   P.Broadcast_Receive(o, true, 2);
   for (unsigned int i= 0; i < P.nplayers(); i++)
     {

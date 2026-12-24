@@ -21,12 +21,16 @@ void PRNG::ReSeed(int thread)
   memset(seed, 0, sizeof(uint8_t) * SEED_SIZE);
 #else
   FILE *rD= fopen("/dev/urandom", "r");
-  if (fread(seed, sizeof(uint8_t), SEED_SIZE, rD) != SEED_SIZE)
+  if (rD == NULL)
+    {
+      throw C_problem("cannot open /dev/urandom");
+    }
+  size_t nread= fread(seed, sizeof(uint8_t), SEED_SIZE, rD);
+  fclose(rD);
+  if (nread != SEED_SIZE)
     {
       throw C_problem("fread on urandom gone wrong");
     }
-
-  fclose(rD);
 #endif
   uint8_t buff[4];
   INT_TO_BYTES(buff, thread);
@@ -80,10 +84,12 @@ void PRNG::next()
   // Increment state
   for (int i= 0; i < PIPELINES; i++)
     {
-      int64_t *s= (int64_t *) &state[i * AES_BLK_SIZE];
+      uint64_t s[2];
+      memcpy(s, state + i * AES_BLK_SIZE, sizeof(s));
       s[0]+= PIPELINES;
       if (s[0] == 0)
         s[1]++;
+      memcpy(state + i * AES_BLK_SIZE, s, sizeof(s));
     }
   hash();
 }
@@ -95,7 +101,8 @@ unsigned int PRNG::get_uint()
     {
       next();
     }
-  unsigned int ans= *((unsigned int *) &random[cnt]);
+  unsigned int ans;
+  memcpy(&ans, random + cnt, sizeof(ans));
   cnt= cnt + 4;
   return ans;
 }
@@ -107,7 +114,8 @@ word PRNG::get_word()
     {
       next();
     }
-  word ans= *((word *) &random[cnt]);
+  word ans;
+  memcpy(&ans, random + cnt, sizeof(ans));
   cnt= cnt + 8;
   return ans;
 }
@@ -153,12 +161,12 @@ void PRNG::get_random_bytes(uint8_t *ans, int len)
 /* Returns len random bytes */
 void PRNG::get_random_bytes(vector<uint8_t> &ans)
 {
-  int pos= 0;
-  int len= ans.size();
+  size_t pos= 0;
+  size_t len= ans.size();
   while (len)
     {
-      int step= min(len, RAND_SIZE - cnt);
-      for (int i= 0; i < step; i++)
+      size_t step= min(len, (size_t) (RAND_SIZE - cnt));
+      for (size_t i= 0; i < step; i++)
         {
           ans[pos + i]= random[cnt + i];
         }

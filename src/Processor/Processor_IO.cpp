@@ -63,7 +63,7 @@ void Processor_IO<SRegint, SBit>::Common_Subroutine_I(unsigned int player, unsig
   if (player == P.whoami())
     {
       // Send via Channel 1 to ensure does not conflict with START/STOP OPENs
-      P.send_all(ss.str(), 1, false);
+      P.send_all(ss.str(), 1);
     }
 }
 
@@ -82,7 +82,7 @@ void Processor_IO<SRegint, SBit>::private_input(
     {
       // Receive via Channel 1
       string ss;
-      P.receive_from_player(player, ss, 1, false);
+      P.receive_from_player(player, ss, 1);
       stringstream is(ss);
       gfp te;
       for (unsigned int i= 0; i < vectorize; i++)
@@ -117,7 +117,7 @@ void Processor_IO<SRegint, SBit>::mprivate_input(
     {
       // Receive via Channel 1
       string ss;
-      P.receive_from_player(player, ss, 1, false);
+      P.receive_from_player(player, ss, 1);
       stringstream is(ss);
       gfp te;
       unsigned int cnt= 0;
