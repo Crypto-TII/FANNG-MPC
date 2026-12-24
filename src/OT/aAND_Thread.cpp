@@ -7,6 +7,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 */
 
 #include "OT_Thread_Data.h"
+#include "Offline/Material_Run.h"
 #include "config.h"
 #include <unistd.h>
 
@@ -102,6 +103,11 @@ void aAND_Thread(Player &P, unsigned int no_online_threads,
 
 aTriple aAND_Data::get_aAND(unsigned int q)
 {
+  // Online run: only thread q uses queue q, so no lock is needed
+  while (material_run.mode == Run_Mode::online && aANDs[q].size() < 1)
+    {
+      material_run.take_aANDs(q, aANDs[q]);
+    }
   bool wait= true;
   while (wait)
     {
@@ -128,6 +134,11 @@ list<aTriple> aAND_Data::get_aANDs(unsigned int q, unsigned int num)
   if (num >= max_aAND_queue)
     {
       throw GC_Error("Too many aANDs being requested. Contact the developers");
+    }
+  // Online run: only thread q uses queue q, so no lock is needed
+  while (material_run.mode == Run_Mode::online && aANDs[q].size() < num)
+    {
+      material_run.take_aANDs(q, aANDs[q]);
     }
   bool wait= true;
   while (wait)

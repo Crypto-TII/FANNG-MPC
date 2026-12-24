@@ -12,14 +12,60 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
  */
 
 #include "offline_data.h"
+#include "Material_Run.h"
 #include "Processor/Instruction.h"
 #include <unistd.h>
 
 extern vector<sacrificed_data> SacrificeD;
 
+thread_local function<void(int type, unsigned int player)> make_more;
+
+/* Online run: take stored blocks until the queue holds enough. Offline run: make them.
+ * In both, only one thread uses the queues, so they need no lock here.
+ */
+static void Fill_Queue(int type, unsigned int size, int thread, unsigned int player)
+{
+  sacrificed_data &S= SacrificeD[thread];
+  const bool online= material_run.mode == Run_Mode::online;
+  switch (type)
+    {
+      case DATA_TRIPLE:
+        while (S.TD.ta.size() < size)
+          {
+            online ? material_run.take_triples(thread, S.TD.ta, S.TD.tb, S.TD.tc) : make_more(type, player);
+          }
+        break;
+      case DATA_SQUARE:
+        while (S.SD.sa.size() < size)
+          {
+            online ? material_run.take_squares(thread, S.SD.sa, S.SD.sb) : make_more(type, player);
+          }
+        break;
+      case DATA_BIT:
+      case DATA_SRAND:
+        while (S.BD.bb.size() < size)
+          {
+            online ? material_run.take_bits(thread, S.BD.bb) : make_more(type, player);
+          }
+        break;
+      case DATA_INPUT_MASK:
+        while (S.ID.ios[player].size() < size)
+          {
+            online ? material_run.take_masks(thread, player, S.ID.ios[player], S.ID.opened_ios) : make_more(type, player);
+          }
+        break;
+    }
+}
+
 void Wait_For_Preproc(int type, unsigned int size, int thread,
                       offline_control_data &OCD, unsigned int player)
 {
+  if (material_run.mode != Run_Mode::all)
+    {
+      Fill_Queue(type, size, thread, player);
+      return;
+    }
+
   // Check to see if we have to wait
   bool wait= true;
   while (wait)

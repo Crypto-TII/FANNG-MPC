@@ -335,7 +335,7 @@ class OT_disabled : public exception
 {
   virtual const char *what() const throw()
   {
-    return "You are calling an operation which needs OT, but you disabled it";
+    return "This operation needs OT or mod-2 triples, which -dOT and -mode online switch off";
   }
 };
 

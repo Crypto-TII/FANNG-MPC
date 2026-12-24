@@ -15,6 +15,7 @@ Kasteelpark Arenberg 10, bus 2452, B-3001 Leuven-Heverlee, Belgium.
 #include <stdexcept>
 #include <stack>
 
+#include "Offline/Material_Run.h"
 #include "LSSS/Open_Protocol.h"
 #include "LSSS/Open_Protocol2.h"
 #include "Online/Machine.h"
@@ -750,9 +751,12 @@ template <class SRegint, class SBit> class Processor
 
             if (total_times > actual_times)
             {
-                cout << "Not Enough Random Beaver triples loaded to the memory, "
-                        "switching to Offline Factory Generation"
-                     << endl;
+                if (material_run.mode != Run_Mode::online) // online, they come from the batch
+                {
+                    cout << "Not Enough Random Beaver triples loaded to the memory, "
+                            "switching to Offline Factory Generation"
+                         << endl;
+                }
             }
             else
             {

@@ -20,6 +20,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 using namespace std;
 
 #include "Mod2Engine/aBitVector2.h"
+#include "Offline/Material_Run.h"
 #include "OT/aBitVector.h"
 #include "System/Networking.h"
 #include "System/RunTime.h"
@@ -182,6 +183,73 @@ int main(int argc, const char *argv[])
             "-fhefactories" // Flag token.
     );
 
+    opt.add("all", // Default.
+            0,     // Required?
+            1,     // Number of args expected.
+            0,     // Delimiter if expecting multiple args.
+            "What to run (default: all). Must be the same on each machine\n"
+            "\t  all:     make offline material and use it at the same time\n"
+            "\t  offline: only make material and store it as one batch\n"
+            "\t           -max and -maxI say how much per online thread;\n"
+            "\t           -maxI counts input masks per player\n"
+            "\t  online:  only use the batch given with -batch",
+            "-mode" // Flag token.
+    );
+    opt.add("",  // Default.
+            0,   // Required?
+            1,   // Number of args expected.
+            0,   // Delimiter if expecting multiple args.
+            "The batch to use with -mode online, as printed by -mode offline",
+            "-batch" // Flag token.
+    );
+    opt.add("0", // Default.
+            0,   // Required?
+            1,   // Number of args expected.
+            0,   // Delimiter if expecting multiple args.
+            "For -mode offline: how many words of 64 mod-2 triples to make per online thread,\n"
+            "\t  for sbit, sregint and circuits. Only for sets without OT (with Data/SharingData2.txt)",
+            "-mod2" // Flag token.
+    );
+    opt.add("0", // Default.
+            0,   // Required?
+            1,   // Number of args expected.
+            0,   // Delimiter if expecting multiple args.
+            "For -mode offline: how many daBits to make per online thread, for changes between sint and\n"
+            "\t  sbit or sregint",
+            "-dabits" // Flag token.
+    );
+    opt.add("0", // Default.
+            0,   // Required?
+            1,   // Number of args expected.
+            0,   // Delimiter if expecting multiple args.
+            "For -mode offline, sets with OT (without Data/SharingData2.txt): how many shared random bits to make per\n"
+            "\t  online thread, for random sbit and sregint",
+            "-abits" // Flag token.
+    );
+    opt.add("0", // Default.
+            0,   // Required?
+            1,   // Number of args expected.
+            0,   // Delimiter if expecting multiple args.
+            "For -mode offline, sets with OT (without Data/SharingData2.txt): how many AND triples to make per online\n"
+            "\t  thread, one per AND of two sbit and 64 per AND of two sregint",
+            "-aands" // Flag token.
+    );
+    opt.add("",  // Default.
+            0,   // Required?
+            1,   // Number of args expected.
+            0,   // Delimiter if expecting multiple args.
+            "For -mode offline, sets with OT (without Data/SharingData2.txt): which garbled circuits to make per online\n"
+            "\t  thread, as number:how many,number:how many. Example: -circuits 66001:100,7:20",
+            "-circuits" // Flag token.
+    );
+    opt.add("0", // Default.
+            0,   // Required?
+            0,   // Number of args expected.
+            0,   // Delimiter if expecting multiple args.
+            "Allow stored material from a fake offline phase. Tests only: it protects nothing",
+            "-mock-material" // Flag token.
+    );
+
     opt.parse(argc, argv);
 
     unsigned int my_number;
@@ -249,6 +317,65 @@ int main(int argc, const char *argv[])
 
     int maxI;
     opt.get("-maxI")->getInt(maxI);
+
+    int mod2, dabits;
+    opt.get("-dabits")->getInt(dabits);
+    opt.get("-mod2")->getInt(mod2);
+    int abits, aands;
+    opt.get("-abits")->getInt(abits);
+    opt.get("-aands")->getInt(aands);
+    string circuits;
+    opt.get("-circuits")->getString(circuits);
+    istringstream list(circuits);
+    for (string item; getline(list, item, ',');)
+    {
+        unsigned int number, amount;
+        int end = 0;
+        if (sscanf(item.c_str(), "%u:%u%n", &number, &amount, &end) != 2 || (size_t)end != item.size() || amount == 0 ||
+            item.find('-') != string::npos || material_run.circuits.count(number) != 0)
+        {
+            cerr << "ERROR: -circuits needs number:how many,number:how many, each number once" << endl;
+            return 1;
+        }
+        material_run.circuits[number] = amount;
+    }
+
+    string mode;
+    opt.get("-mode")->getString(mode);
+    opt.get("-batch")->getString(material_run.batch);
+    material_run.mock = opt.isSet("-mock-material");
+    if (mode == "offline")
+    {
+        material_run.mode = Run_Mode::offline;
+        if (maximums.size() != 3 || *min_element(maximums.begin(), maximums.end()) < 0 || maxI < 0 ||
+            mod2 < 0 || dabits < 0 || abits < 0 || aands < 0 || (maximums[0] == 0 && maximums[1] == 0 && maximums[2] == 0 && maxI == 0 && mod2 == 0 && dabits == 0 &&
+              abits == 0 && aands == 0 && material_run.circuits.empty()))
+        {
+            cerr << "ERROR: -mode offline needs -max m,s,b, -maxI, -mod2, -dabits, -abits, -aands or -circuits to say how much to make" << endl;
+            return 1;
+        }
+        copy(maximums.begin(), maximums.end(), material_run.amounts);
+        material_run.amounts[3] = maxI;
+        material_run.amounts[4] = mod2;
+        material_run.amounts[5] = dabits;
+        material_run.amounts[6] = abits;
+        material_run.amounts[7] = aands;
+    }
+    else if (mode == "online")
+    {
+        material_run.mode = Run_Mode::online;
+    }
+    else if (mode != "all")
+    {
+        cerr << "ERROR: -mode is all, offline or online" << endl;
+        return 1;
+    }
+    if ((mode == "online") != (opt.isSet("-batch") != 0) || (mode == "all" && material_run.mock) ||
+        (mode != "offline" && (opt.isSet("-mod2") || opt.isSet("-dabits") || opt.isSet("-abits") || opt.isSet("-aands") || opt.isSet("-circuits"))))
+    {
+        cerr << "ERROR: -batch goes with -mode online, -mod2, -dabits, -abits, -aands and -circuits with -mode offline, -mock-material with either" << endl;
+        return 1;
+    }
     main_logic(pns, minimums, maximums, maxI, my_number, verbose, fhefacts, progname, memtype, portnumbase, OT_disable,
                nullptr, nullptr);
 }
@@ -380,6 +507,22 @@ void main_logic(vector<int> pns, vector<int> minimums, vector<int> maximums, uns
     }
     Share::init_share_data(ShD);
 
+    if (ShD.Etype == HSS && material_run.amounts[4] > 0)
+    {
+        throw runtime_error("-mod2 is for sets without OT: use -abits, -aands and -circuits here");
+    }
+    if (ShD.Etype != HSS && (material_run.amounts[6] + material_run.amounts[7] > 0 || !material_run.circuits.empty()))
+    {
+        throw runtime_error("-abits, -aands and -circuits are for sets with OT: use -mod2 here");
+    }
+    if (OT_disable && material_run.wants_bits())
+    {
+        throw runtime_error("-dOT switches off what -dabits, -abits, -aands and -circuits need");
+    }
+    if (material_run.amounts[5] > 0 && numBits(p) < 64)
+    {
+        throw runtime_error("-dabits needs a prime of at least 64 bits");
+    }
     ShareData2 ShD2;
     if (ShD.Etype != HSS)
     {
@@ -486,6 +629,7 @@ void main_logic(vector<int> pns, vector<int> minimums, vector<int> maximums, uns
     {
         number_FHE_threads = fhefacts;
     }
+    material_run.fhe_factories = number_FHE_threads;
 
     // Here you configure the IO in the machine
     //  - This depends on what IO machinary you are using
@@ -535,7 +679,10 @@ void main_logic(vector<int> pns, vector<int> minimums, vector<int> maximums, uns
         Run_Scale(my_number, no_online_threads, PTD, pk, sk, MacK, ctx, portnum, SD, machine, OCD, number_FHE_threads,
                   OT_disable, verbose);
 
-        machine.Dump_Memory(my_number);
+        if (material_run.mode != Run_Mode::offline)
+        {
+            machine.Dump_Memory(my_number);
+        }
     }
     else
     {
@@ -556,7 +703,10 @@ void main_logic(vector<int> pns, vector<int> minimums, vector<int> maximums, uns
         Run_Scale(my_number, no_online_threads, PTD, pk, sk, MacK, ctx, portnum, SD, machine, OCD, number_FHE_threads,
                   OT_disable, verbose);
 
-        machine.Dump_Memory(my_number);
+        if (material_run.mode != Run_Mode::offline)
+        {
+            machine.Dump_Memory(my_number);
+        }
     }
 
     Destroy_SSL_CTX(ctx);

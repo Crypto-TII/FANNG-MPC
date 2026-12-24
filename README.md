@@ -198,6 +198,8 @@ Now, we've made it easy for you by providing a method to do this for various tas
 
 You can learn more about our feature to load preprocessed materials [here](MD-Files/preprocessing-material-loading.md).
 
+The offline and the online phase can also be run apart, see [offline-online.md](MD-Files/offline-online.md).
+
 >Do not forget, `Trusted Dealers` are not real, no matter what people say. 
 
 ### __Conversion of Preprocessed Materials in the Dealer Model__

@@ -6,6 +6,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 */
 
+#include "Material_Run.h"
 #include "DABitGenerator.h"
 #include "DABitMachine.h"
 #include "OT/BitVector.h"
@@ -699,12 +700,34 @@ void LargePrimeDABitGenerator<SBit>::run(daBitVector<SBit> &dabs, Player &P)
 }
 
 template<class SBit>
+unsigned int daBitVector<SBit>::make_and_store(AbstractDABitGenerator<SBit> &daBitGen, Player &P)
+{
+  daBitGen.run(*this, P);
+  material_run.put_daBits(daBitGen.get_thread(), bp, b2);
+  unsigned int made= bp.size();
+  bp.clear();
+  b2.clear();
+  return made;
+}
+
+template<class SBit>
 void daBitVector<SBit>::get_daBit(Share &bpr, SBit &b2r, AbstractDABitGenerator<SBit> &daBitGen, Player &P)
 {
-  OTD.check();
-  if (used >= bp.size())
+  if (material_run.mode == Run_Mode::online)
     {
-      daBitGen.run(*this, P);
+      if (used >= bp.size())
+        {
+          material_run.take_daBits(daBitGen.get_thread(), bp, b2);
+          used= 0;
+        }
+    }
+  else
+    {
+      OTD.check();
+      if (used >= bp.size())
+        {
+          daBitGen.run(*this, P);
+        }
     }
   bpr= bp[used];
   b2r= b2[used];
@@ -719,7 +742,6 @@ template<class SBit>
 void daBitVector<SBit>::get_daBits(vector<Share> &bpr, vector<SBit> &b2r,
                                    AbstractDABitGenerator<SBit> &daBitGen, Player &P)
 {
-  OTD.check();
   if (bpr.size() != b2r.size())
     {
       throw bad_value();

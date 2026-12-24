@@ -17,9 +17,11 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "OT/OT_Thread_Data.h"
 #include "OT/aBitVector.h"
 #include "Offline/FHE_Factory.h"
+#include "Offline/Material_Run.h"
 #include "Offline/offline_phases.h"
 #include "Online/Online.h"
 #include "System/Networking.h"
+#include "Tools/Crypto.h"
 #include "Tools/Timer.h"
 
 #include <algorithm>
@@ -47,7 +49,7 @@ template<class SRegint, class SBit>
 class thread_info
 {
 public:
-  int thread_num;
+  int thread_num; // also tells the thread what to do, see Main_Func
   const SystemData *SD;
   bigint pr;
   offline_control_data *OCD;
@@ -75,6 +77,7 @@ public:
 //   - Mult Triple Production
 //   - Square Pair Production
 //   - Bit Production
+//  - An offline run (Material_Run.h) leaves out the online threads, an online run starts only those
 vector<thread> threads;
 
 Timer global_time;
@@ -122,14 +125,45 @@ void Run_Scale(unsigned int my_number, unsigned int no_online_threads,
                bool OT_disable,
                int verbose)
 {
+  const bool OT_wanted= !OT_disable;
+  const bool make= material_run.mode != Run_Mode::online, use= material_run.mode != Run_Mode::offline;
+  const bool HSS_set= Share::SD.Etype == HSS;
+  if (!make || (!use && !(HSS_set && material_run.wants_bits())))
+    { // no thread for sharings mod 2; without OT an offline run starts its own, below
+      OT_disable= true;
+    }
+  if (!make)
+    {
+      number_FHE_threads= 0;
+      OCD.minm= OCD.mins= OCD.minb= 0; // no thread adds to the queues before they are used
+    }
+  string program= OT_wanted ? "with OT" : "without OT";
+  if (!make)
+    { // players with other programs would take other items and lose the batch
+      for (const stringstream &tape : machine.schedule.progs)
+        {
+          program+= Hash(tape.str());
+        }
+      for (const auto &line : machine.schedule.Sch)
+        {
+          for (const auto &entry : line)
+            {
+              program+= " " + to_string(entry[0]) + ":" + to_string(entry[1]);
+            }
+          program+= "\n";
+        }
+    }
+  Global_Circuit_Store.initialize(gfp::pr());
+  material_run.start(my_number, SD, ctx, portnum, MacK, no_online_threads, program);
+
   machine.Load_Schedule_Into_Memory();
   machine.SetUp_Threads(no_online_threads);
 
-  Global_Circuit_Store.initialize(gfp::pr());
-
   OCD.resize(no_online_threads, SD.n, my_number);
-  OTD.init(no_online_threads, OT_disable);
-  MTD.init(no_online_threads, OT_disable);
+  // An online run takes these from the batch, so there they are not disabled
+  OTD.init(no_online_threads, make ? OT_disable : !OT_wanted);
+  OTD.ready= !make;
+  MTD.init(no_online_threads, make ? OT_disable : !OT_wanted);
 
   SacrificeD.resize(no_online_threads);
   for (unsigned int i= 0; i < no_online_threads; i++)
@@ -137,27 +171,40 @@ void Run_Scale(unsigned int my_number, unsigned int no_online_threads,
       SacrificeD[i].initialize(SD.n);
     }
 
-  unsigned int nthreads= 5 * no_online_threads;
-  // Add in the FHE threads
-  unsigned int tnthreads= nthreads + number_FHE_threads;
-  // Add in the Mod2 Engine threads
-  if (!OTD.disabled)
+  // What each thread does. All players start the same threads in the same order
+  vector<int> thread_nums;
+  for (unsigned int i= 0; i < 5 * no_online_threads; i++)
     {
-      if (Share::SD.Etype == HSS)
+      // In an offline run the place of the online thread makes daBits
+      if (i % 5 == 4 ? use || material_run.wants_bits() : make)
         {
-          tnthreads+= 2;
-        }
-      else
-        {
-          tnthreads+= 1;
+          thread_nums.push_back(i);
         }
     }
+  for (unsigned int i= 0; i < number_FHE_threads; i++)
+    {
+      thread_nums.push_back(10000 + i);
+    }
+  if (!OT_disable)
+    { // The Mod2 Engine thread, or the two OT threads
+      thread_nums.push_back(20000);
+      if (HSS_set)
+        {
+          thread_nums.push_back(20001);
+        }
+    }
+  if (!use && material_run.amounts[4] > 0)
+    {
+      thread_nums.push_back(20000);
+    }
+  unsigned int tnthreads= thread_nums.size();
   machine.daBitMachine.Initialize(SD.n, OCD);
 
   /* Initialize the networking TCP sockets */
   int ssocket;
   vector<vector<vector<int>>> csockets(tnthreads, vector<vector<int>>(SD.n, vector<int>(maximum_number_of_ssl_connections)));
   Get_Connections(ssocket, csockets, portnum, my_number, SD, verbose - 2);
+  material_run.connected(MacK);
   printf("All connections now done\n");
 
   FHE_Industry industry(number_FHE_threads);
@@ -169,18 +216,7 @@ void Run_Scale(unsigned int my_number, unsigned int no_online_threads,
   vector<thread_info<SRegint, SBit>> tinfo(tnthreads);
   for (unsigned int i= 0; i < tnthreads; i++)
     {
-      if (i < nthreads)
-        {
-          tinfo[i].thread_num= i;
-        }
-      else if (i < nthreads + number_FHE_threads)
-        {
-          tinfo[i].thread_num= 10000 + i - nthreads;
-        }
-      else
-        {
-          tinfo[i].thread_num= 20000 + i - nthreads - number_FHE_threads;
-        }
+      tinfo[i].thread_num= thread_nums[i];
       tinfo[i].SD= &SD;
       tinfo[i].pr= gfp::pr();
       tinfo[i].OCD= &OCD;
@@ -199,11 +235,14 @@ void Run_Scale(unsigned int my_number, unsigned int no_online_threads,
       threads.push_back(move(th1));
     }
 
-  // Get all online threads in sync
-  machine.Synchronize();
+  if (use)
+    {
+      // Get all online threads in sync
+      machine.Synchronize();
 
-  // Now run the programs
-  machine.run();
+      // Now run the programs
+      machine.run();
+    }
 
   printf("Waiting for all clients to finish\n");
   fflush(stdout);
@@ -214,6 +253,7 @@ void Run_Scale(unsigned int my_number, unsigned int no_online_threads,
     }
 
   Close_Connections(ssocket, csockets, my_number);
+  material_run.finish(); // a failed check has ended the process before this line
 
   global_time.stop();
   cout << "Total Time (with thread locking) = " << global_time.elapsed() << " seconds" << endl;
@@ -279,7 +319,17 @@ void Main_Func(thread_info<SRegint, SBit> &tinfo)
   fflush(stdout);
 
   int num5= num % 5;
-  if (num < 10000)
+  if (num < 10000 && num5 < 4 && material_run.mode == Run_Mode::offline)
+    {
+      make_and_store(num5, num / 5, P, (tinfo.SD)->fake_sacrifice, *(tinfo.OCD),
+                     *(tinfo.pk), *(tinfo.sk), *(tinfo.PTD), *(tinfo.industry));
+    }
+  else if (num < 10000 && material_run.mode == Run_Mode::offline)
+    {
+      make_and_store_bits(num / 5, P, (tinfo.SD)->fake_sacrifice, *(tinfo.OCD), tinfo.machine->daBitMachine,
+                            *(tinfo.pk), *(tinfo.sk), *(tinfo.PTD), *(tinfo.industry));
+    }
+  else if (num < 10000)
     {
       int num_online= (num - num5) / 5;
       switch (num5)
@@ -317,6 +367,10 @@ void Main_Func(thread_info<SRegint, SBit> &tinfo)
       if (Share::SD.Etype == HSS)
         {
           aBit_Thread(P, (tinfo.no_online_threads), *(tinfo.OCD), verbose);
+        }
+      else if (material_run.mode == Run_Mode::offline)
+        {
+          Mod2_Make_And_Store(P, tinfo.no_online_threads, verbose);
         }
       else
         {

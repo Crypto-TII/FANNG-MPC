@@ -38,7 +38,7 @@ A code example can be found [here](../Programs/test_OGC_LOADGC_EGC/test_OGC_LOAD
 ### LOADGC
 This instruction is an intermediate operation between ```OGC``` and ```EGC```. It receives two arguments: the circuit number and the number of circuits to be loaded into memory.
 
-It will read the garbled circuits from the selected storage system and store then in memory, so they can later be consumed by the EGC instruction.
+It will read the garbled circuits from the selected storage system and store then in memory, so they can later be consumed by the EGC instruction. With [`-mode online`](offline-online.md) it takes them from the batch instead.
 
 A code example can be found [here](../Programs/test_OGC_LOADGC_EGC_float/test_OGC_LOADGC_EGC_float.mpc)
 

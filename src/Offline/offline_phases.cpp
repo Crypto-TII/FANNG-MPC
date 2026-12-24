@@ -5,6 +5,11 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 
 */
+#include "GC/Garbled.h"
+#include "GC/Base_Circuits.h"
+#include "OT/OT_Thread_Data.h"
+#include "LSSS/Open_Protocol2.h"
+#include "Material_Run.h"
 #include "offline_phases.h"
 #include "config.h"
 #include "offline.h"
@@ -23,6 +28,8 @@ using namespace std;
 extern Timer global_time;
 
 extern vector<sacrificed_data> SacrificeD;
+extern OT_Thread_Data OTD;
+extern Base_Circuits Global_Circuit_Store;
 
 enum ODtype {
   Triples,
@@ -516,3 +523,176 @@ void inputs_phase(int num_online, Player &P, int fake_sacrifice,
         }
     }
 }
+
+void make_and_store(int kind, int thread, Player &P, int fake_sacrifice,
+                    offline_control_data &OCD,
+                    const FHE_PK &pk, const FHE_SK &sk, const FFT_Data &PTD,
+                    FHE_Industry &industry)
+{
+  PRSS prss(P);
+  PRZS przs(P);
+  FakePrep prep(P);
+  list<Share> a, b, c;
+  const unsigned int amount= material_run.amounts[kind];
+  if (kind == 3)
+    {
+      for (unsigned int owner= 0; owner < P.nplayers(); owner++)
+        {
+          for (unsigned int made= 0; made < amount;)
+            {
+              list<gfp> clear;
+              make_IO_data(P, fake_sacrifice, prss, owner, a, clear, pk, sk, PTD, OCD, thread, industry);
+              made+= a.size();
+              OCD.totI[thread]+= a.size();
+              material_run.put_masks(thread, owner, a, clear);
+            }
+        }
+    }
+  else
+    {
+      for (unsigned int made= 0; made < amount;)
+        {
+          if (kind == 0)
+            {
+              offline_phase_triples(P, prss, przs, prep, a, b, c, pk, sk, PTD, fake_sacrifice, industry);
+              P.OP->RunOpenCheck(P, "", 0);
+              made+= a.size();
+              OCD.totm[thread]+= a.size();
+              material_run.put_triples(thread, a, b, c);
+            }
+          else if (kind == 1)
+            {
+              offline_phase_squares(P, prss, przs, prep, a, b, pk, sk, PTD, fake_sacrifice, industry);
+              P.OP->RunOpenCheck(P, "", 0);
+              made+= a.size();
+              OCD.tots[thread]+= a.size();
+              material_run.put_squares(thread, a, b);
+            }
+          else
+            {
+              offline_phase_bits(P, prss, przs, prep, b, pk, sk, PTD, fake_sacrifice, industry);
+              P.OP->RunOpenCheck(P, "", 0);
+              made+= b.size();
+              OCD.totb[thread]+= b.size();
+              material_run.put_bits(thread, b);
+            }
+        }
+    }
+  // The FHE factories stop when all four kinds are done
+  lock_guard<mutex> guard(OCD.OCD_mutex[thread]);
+  OCD.finished_offline[thread]++;
+}
+
+// Shared bits, AND triples and garbled circuits. The OT threads check the bits and triples before they give them out
+static void make_and_store_OT(int thread, Player &P)
+{
+  const unsigned int step= 32768;
+  for (unsigned int made= 0; made < material_run.amounts[6]; made+= step)
+    {
+      list<aBit> b= OTD.aBD.get_aShares(thread, step);
+      material_run.put_aBits(thread, b);
+    }
+  for (unsigned int made= 0; made < material_run.amounts[7]; made+= step)
+    {
+      list<aTriple> t= OTD.aAD.get_aANDs(thread, step);
+      material_run.put_aANDs(thread, t);
+    }
+  for (const auto &c : material_run.circuits)
+    {
+      const Circuit &C= Global_Circuit_Store.Circuits[c.first];
+      const size_t size= Base_Garbled_Circuit::size(C, P.nplayers());
+      Material_Block block= {0, ""};
+      for (unsigned int i= 0; i < c.second; i++)
+        {
+          Base_Garbled_Circuit GC;
+          GC.Garble(C, P, thread);
+          P.Check_Broadcast(2); // all players have the same table; otherwise only the evaluation checks it
+          block.data+= GC.output();
+          block.items++;
+          if (block.data.size() + size > circuits_block_size || i + 1 == c.second)
+            {
+              material_run.put_circuits(thread, c.first, block);
+              block= {0, ""};
+            }
+        }
+    }
+}
+
+template<class SBit>
+void make_and_store_bits(int thread, Player &P, int fake_sacrifice,
+                           offline_control_data &OCD, MaliciousDABitMachine<SBit> &machine,
+                           const FHE_PK &pk, const FHE_SK &sk, const FFT_Data &PTD,
+                           FHE_Industry &industry)
+{
+  PRSS prss(P);
+  PRZS przs(P);
+  FakePrep prep(P);
+  sacrificed_data &S= SacrificeD[thread];
+  make_more= [&](int type, unsigned int player) {
+    list<Share> a, b, c;
+    list<gfp> clear;
+    switch (type)
+      {
+        case DATA_TRIPLE:
+          offline_phase_triples(P, prss, przs, prep, a, b, c, pk, sk, PTD, fake_sacrifice, industry);
+          P.OP->RunOpenCheck(P, "", 0);
+          S.TD.ta.splice(S.TD.ta.end(), a);
+          S.TD.tb.splice(S.TD.tb.end(), b);
+          S.TD.tc.splice(S.TD.tc.end(), c);
+          break;
+        case DATA_BIT:
+          offline_phase_bits(P, prss, przs, prep, b, pk, sk, PTD, fake_sacrifice, industry);
+          P.OP->RunOpenCheck(P, "", 0);
+          S.BD.bb.splice(S.BD.bb.end(), b);
+          break;
+        case DATA_INPUT_MASK:
+          make_IO_data(P, fake_sacrifice, prss, player, a, clear, pk, sk, PTD, OCD, thread, industry);
+          S.ID.ios[player].splice(S.ID.ios[player].end(), a);
+          if (player == P.whoami())
+            {
+              S.ID.opened_ios.splice(S.ID.opened_ios.end(), clear);
+            }
+          break;
+        default:
+          throw bad_value();
+      }
+  };
+  if (Share::SD.Etype == HSS)
+    { // the key of the shared bits is set just before this flag
+      for (bool wait= true; wait;)
+        {
+          nanosleep(&time_s, NULL);
+          lock_guard<mutex> guard(OTD.aBD.aBD_mutex);
+          wait= !OTD.ready;
+        }
+    }
+  unique_ptr<AbstractDABitGenerator<SBit>> generator(machine.new_generator(P, thread));
+  daBitVector<SBit> daBits;
+  for (unsigned int made= 0; made < material_run.amounts[5];)
+    {
+      made+= daBits.make_and_store(*generator, P);
+    }
+  if (Share::SD.Etype == HSS)
+    {
+      make_and_store_OT(thread, P);
+    }
+  // Every opened value, also on the other connections, is checked before the batch can be used
+  for (int connection : {0, 2})
+    {
+      P.OP->RunOpenCheck(P, "", connection);
+      P.OP2->RunOpenCheck(P, "", connection);
+    }
+  make_more= nullptr; // it refers to this function's data
+  // The FHE factories and the OT threads can stop
+  lock_guard<mutex> guard(OCD.OCD_mutex[thread]);
+  OCD.finished_offline[thread]++;
+  OCD.finish_offline[thread]= 1;
+  OCD.finished_online[thread]= 1;
+}
+
+template void make_and_store_bits(int thread, Player &P, int fake_sacrifice, offline_control_data &OCD,
+                                    MaliciousDABitMachine<aBit> &machine, const FHE_PK &pk, const FHE_SK &sk,
+                                    const FFT_Data &PTD, FHE_Industry &industry);
+template void make_and_store_bits(int thread, Player &P, int fake_sacrifice, offline_control_data &OCD,
+                                    MaliciousDABitMachine<Share2> &machine, const FHE_PK &pk, const FHE_SK &sk,
+                                    const FFT_Data &PTD, FHE_Industry &industry);

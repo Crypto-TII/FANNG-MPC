@@ -165,3 +165,12 @@ void Base_Circuits::check(int num)
       l->second= true;
     }
 }
+
+bool Base_Circuits::exists(int num)
+{
+  if (loaded.count(num) != 0)
+    {
+      check(num);
+    }
+  return Circuits.count(num) != 0;
+}

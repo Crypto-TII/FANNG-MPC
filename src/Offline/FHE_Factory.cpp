@@ -9,6 +9,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "FHE_Factory.h"
 #include "FHE/ZKPoK.h"
 #include "LSSS/PRSS.h"
+#include "Offline/Material_Run.h"
 #include "Tools/Crypto.h"
 #include "Tools/Timer.h"
 
@@ -185,6 +186,8 @@ int FHE_Industry::Next_Off_Production_Line(Plaintext &mess, Ciphertext &ctx,
 bool FHE_Industry::is_finished(unsigned int num, Player &P, const offline_control_data &OCD, bool main)
 {
   bool finished= false, wait= true;
+  // Triples, squares, bits, input masks, and in an offline run also the thread for daBits and circuits
+  const int threads_per_online= material_run.wants_bits() ? 5 : 4;
   // Loop if we are waiting and not finished
   while (wait && !finished)
     {
@@ -194,7 +197,7 @@ bool FHE_Industry::is_finished(unsigned int num, Player &P, const offline_contro
           //printf("Waiting for sacrifice lock %d %d B\n",num,i); fflush(stdout);
           OCD.OCD_mutex[i].lock();
           //printf("Got sacrifice lock %d %d B\n",num,i); fflush(stdout);
-          if (OCD.finished_offline[i] < 4)
+          if (OCD.finished_offline[i] < threads_per_online)
             {
               finished= false;
             }
