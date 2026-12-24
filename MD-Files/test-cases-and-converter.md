@@ -9,7 +9,7 @@ Run them from the repository root. Each prints `CASE <name> PASSED` and exits wi
 | Case | What it runs | Command |
 |---|---|---|
 | C1 | One container, test set 1 (3 parties, Shamir): every program of `Scripts/test.sh`, each in a fresh container, 10 minutes at most, then the unit tests and the assembler check (below) | `docker/run-case.sh C1` |
-| C2 | One container, test set 18 (2 parties): matrix triples from the mock converter | `docker/run-case.sh C2` |
+| C2 | One container, test set 18 (2 parties): matrix triples from the mock converter, then `test_matrix_triple_lib` with more of them | `docker/run-case.sh C2` |
 | C3 | Two containers, one per player, test set 18: `test_array` | `docker/run-case.sh C3` |
 | C4 | Two containers, test set 18: matrix triples from the mock converter | `docker/run-case.sh C4` |
 | C5 | Two containers, test set 18: matrix triples from the real converter, fed by mock dealers | `docker/run-case.sh C5` |
@@ -35,7 +35,7 @@ C2, C4, C5 and C6 use MySQL: copy `.env.sample` to `.env` and set `MYSQL_ROOT_PA
 
 The GitHub Actions workflow ([tests.yml](../.github/workflows/tests.yml)) runs C3, C4 and C4 `--corrupt` (which must fail at the triple check) every time. Pull requests add four programs of C1; the weekly and on-demand runs add all of C1 and C2. C5, C6 and the converter's own tests run only by hand.
 
-C1 skips `test_float`, `test_sigmoid`, `test_folding_lib` and `test_math`: the assembler takes too long on them ([#25](https://github.com/Crypto-TII/FANNG-MPC/issues/25)). In C6, `test_bounded_randomness_lib` ran for more than 3 hours in our test ([#26](https://github.com/Crypto-TII/FANNG-MPC/issues/26)).
+C1 skips `test_float`, `test_sigmoid`, `test_folding_lib` and `test_math`: the assembler takes too long on them ([#25](https://github.com/Crypto-TII/FANNG-MPC/issues/25)). C6 took about 10 minutes in our test, 6 of them for `test_bounded_randomness_lib`.
 
 All cases compile through `compile.sh` and `compile-new.sh`, which use the Rust assembler `scasm`. Only the assembler check uses the Python compiler alone.
 
