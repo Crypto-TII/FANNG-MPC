@@ -120,22 +120,12 @@ unsigned int calculate_Number_Of_Batches(unsigned long size, unsigned long batch
     return number_of_batches;
 }
 
-template <typename T> vector<T> fill_batch(vector<T> original_vector, unsigned int inserted_values)
+// Batch number i of all: at most open_values_workaround_batch_size values
+template <typename T> vector<T> get_batch(const vector<T> &all, unsigned long i)
 {
-    vector<T> batched_vector;
-    batched_vector.resize(open_values_workaround_batch_size);
-    batched_vector.assign(original_vector.begin() + inserted_values,
-                          original_vector.begin() + inserted_values + open_values_workaround_batch_size);
-    return batched_vector;
-}
-
-template <typename T>
-vector<T> fill_last_batch(vector<T> original_vector, unsigned int inserted_values, unsigned int batch_size)
-{
-    vector<T> batched_vector;
-    batched_vector.resize(batch_size);
-    batched_vector.assign(original_vector.begin() + inserted_values, original_vector.end());
-    return batched_vector;
+    unsigned long first = i * open_values_workaround_batch_size;
+    unsigned long last = min(first + open_values_workaround_batch_size, (unsigned long)all.size());
+    return vector<T>(all.begin() + first, all.begin() + last);
 }
 
 template <class SRegint, class SBit>
@@ -178,36 +168,12 @@ void Processor<SRegint, SBit>::POpen_Start_Batched(const vector<int> &reg, int s
         throw Not_enough_ssl_connections_exception();
     }
 
-    vector<vector<gfp>> batched_PO(number_of_batches);
-    vector<vector<Share>> batched_Sh_PO(number_of_batches);
-
-    unsigned int inserted_values = 0;
-    unsigned int remaining_elements = size * sz;
     for (unsigned int i = 0; i < number_of_batches; i++)
     {
-        if (remaining_elements >= open_values_workaround_batch_size)
-        {
-            batched_PO[i] = fill_batch(PO, inserted_values);
-            batched_Sh_PO[i] = fill_batch(Sh_PO, inserted_values);
-
-            remaining_elements -= open_values_workaround_batch_size;
-            inserted_values += open_values_workaround_batch_size;
-        }
-        else
-        {
-            batched_PO[i] = fill_last_batch(PO, inserted_values, remaining_elements);
-            batched_Sh_PO[i] = fill_last_batch(Sh_PO, inserted_values, remaining_elements);
-        }
-        int connection = i + number_of_original_connections;
-        P.OP->Open_To_All_Begin(batched_PO[i], batched_Sh_PO[i], P, connection);
-    }
-
-    PO.resize(0);
-    Sh_PO.resize(0);
-    for (unsigned int i = 0; i < number_of_batches; i++)
-    {
-        PO.insert(PO.end(), batched_PO[i].begin(), batched_PO[i].end());
-        Sh_PO.insert(Sh_PO.end(), batched_Sh_PO[i].begin(), batched_Sh_PO[i].end());
+        vector<gfp> batched_PO;
+        P.OP->Open_To_All_Begin(batched_PO, get_batch(Sh_PO, i), P, i + number_of_original_connections);
+        // POpen_Stop_Batched adds the other players' shares to these
+        copy(batched_PO.begin(), batched_PO.end(), PO.begin() + i * open_values_workaround_batch_size);
     }
 }
 
@@ -219,41 +185,11 @@ void Processor<SRegint, SBit>::POpen_Stop_Batched(const vector<int> &reg, int si
 
     // divide in batches
     unsigned long number_of_batches = calculate_Number_Of_Batches(size * sz, open_values_workaround_batch_size);
-    vector<vector<gfp>> batched_PO(number_of_batches);
-    vector<vector<Share>> batched_Sh_PO(number_of_batches);
-
-    unsigned int inserted_values = 0;
-    unsigned int remaining_elements = size * sz;
     for (unsigned int i = 0; i < number_of_batches; i++)
     {
-        if (remaining_elements >= open_values_workaround_batch_size)
-        {
-            batched_PO[i] = fill_batch(PO, inserted_values);
-            batched_Sh_PO[i] = fill_batch(Sh_PO, inserted_values);
-
-            remaining_elements -= open_values_workaround_batch_size;
-            inserted_values += open_values_workaround_batch_size;
-        }
-        else
-        {
-            batched_PO[i] = fill_last_batch(PO, inserted_values, remaining_elements);
-            batched_Sh_PO[i] = fill_last_batch(Sh_PO, inserted_values, remaining_elements);
-        }
-    }
-
-    Sh_PO.resize(0);
-    PO.resize(0);
-    inserted_values = 0;
-
-    for (unsigned int i = 0; i < number_of_batches; i++)
-    {
-        int connection = i + number_of_original_connections;
-        P.OP->Open_To_All_End(batched_PO[i], batched_Sh_PO[i], P, connection);
-
-        Sh_PO.insert(Sh_PO.begin() + inserted_values, batched_Sh_PO[i].begin(), batched_Sh_PO[i].end());
-        PO.insert(PO.begin() + inserted_values, batched_PO[i].begin(), batched_PO[i].end());
-
-        inserted_values += open_values_workaround_batch_size;
+        vector<gfp> batched_PO = get_batch(PO, i);
+        P.OP->Open_To_All_End(batched_PO, get_batch(Sh_PO, i), P, i + number_of_original_connections);
+        copy(batched_PO.begin(), batched_PO.end(), PO.begin() + i * open_values_workaround_batch_size);
     }
     P.OP->Increase_Number_Of_Used_Connections(number_of_batches);
 
@@ -297,7 +233,10 @@ template <class SRegint, class SBit> void Processor<SRegint, SBit>::clear_regist
     }
     for (unsigned int i = 0; i < srint.size(); i++)
     {
-        srint[i].assign_zero();
+        if (srint[i])
+        {
+            srint[i]->assign_zero();
+        }
     }
     for (unsigned int i = 0; i < sbit.size(); i++)
     {

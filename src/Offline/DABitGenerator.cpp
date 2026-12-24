@@ -646,9 +646,11 @@ void LargePrimeDABitGenerator<SBit>::run(daBitVector<SBit> &dabs, Player &P)
       //Take the linear combination in GF(p)
       S_p[k]= final_sharing_p[0];
       S_p[k]*= r_p[0];
+      Share term(P.whoami());
       for (unsigned int i= 1; i < (*this).num_dabits; i++)
         {
-          S_p[k]+= (final_sharing_p[i] * r_p[i]);
+          term.mul(final_sharing_p[i], r_p[i]);
+          S_p[k].add(term);
         }
 
       S_2[k].assign_zero(P.whoami());

@@ -9,6 +9,7 @@ Kasteelpark Arenberg 10, bus 2452, B-3001 Leuven-Heverlee, Belgium.
 #ifndef _Processor
 #define _Processor
 
+#include <memory>
 #include <deque>
 #include <map>
 #include <stdexcept>
@@ -86,7 +87,18 @@ template <class SRegint, class SBit> class Processor
     vector<gfp> Cp;
     vector<Share> Sp;
     vector<long> Ri;
-    vector<SRegint> srint;
+    // Made on first use: the program counts one for every plain integer register too, and each
+    // takes about 10 KB with two players
+    mutable vector<unique_ptr<SRegint>> srint;
+    SRegint &srint_at(int i) const
+    {
+        unique_ptr<SRegint> &x = srint.at(i);
+        if (!x)
+        {
+            x.reset(new SRegint());
+        }
+        return *x;
+    }
     vector<SBit> sbit;
 
 // In DEBUG mode we keep track of valid/invalid read/writes on the registers
@@ -514,17 +526,17 @@ template <class SRegint, class SBit> class Processor
         {
             throw Processor_Error("Invalid read on srint register");
         }
-        return srint.at(i);
+        return srint_at(i);
     }
     SRegint &get_srint_ref(int i)
     {
         rwsr[i] = 1;
-        return srint.at(i);
+        return srint_at(i);
     }
     void write_srint(int i, const SRegint &x)
     {
         rwsr[i] = 1;
-        srint.at(i) = x;
+        srint_at(i) = x;
     }
 
     const SBit &read_sbit(int i) const
@@ -587,15 +599,15 @@ template <class SRegint, class SBit> class Processor
 
     const SRegint &read_srint(int i) const
     {
-        return srint[i];
+        return srint_at(i);
     }
     SRegint &get_srint_ref(int i)
     {
-        return srint[i];
+        return srint_at(i);
     }
     void write_srint(int i, const SRegint &x)
     {
-        srint[i] = x;
+        srint_at(i) = x;
     }
 
     const SBit &read_sbit(int i) const
