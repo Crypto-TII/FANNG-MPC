@@ -417,6 +417,11 @@ bool Do_ZKPoK(ZKPoK &ZK, Player &P,
       {
         if (i != whoami)
           {
+            // The values have a fixed size: a peer's message must match ours
+            if (vsTZ[i].size() != vsTZ[whoami].size())
+              {
+                throw invalid_length();
+              }
             ZK.Step2_Step((uint8_t *) vsTZ[i].c_str(), pk);
           }
       }
