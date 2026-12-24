@@ -246,7 +246,8 @@ public:
 protected:
   void lock(bool) override
   {
-    auto s= prepare("SELECT GET_LOCK(SHA1(CONCAT(DATABASE(), ?, '-', ?)), 0)");
+    // Waits 5 seconds: MySQL frees the lock of a process that just ended a moment later
+    auto s= prepare("SELECT GET_LOCK(SHA1(CONCAT(DATABASE(), ?, '-', ?)), 5)");
     s->setString(1, batch);
     s->setInt(2, player);
     unique_ptr<sql::ResultSet> r(s->executeQuery());
