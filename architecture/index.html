@@ -341,7 +341,7 @@ docker compose --profile db down -v</code></pre>
 
 <h3 class="sub">Known limits, found while testing</h3>
 <ul class="plain">
-  <li><code>test_matrix_triple_lib</code> needs matrix triples in storage; without them it stops with <code>Not_Enough_Matrix_Triple_Elements</code>. Cases C2 and C4 check matrix triples from a mock converter, and C5 from the real converter, with <code>test_converter_triples</code> (<a href="../MD-Files/test-cases-and-converter.md">test cases</a>).</li>
+  <li><code>test_matrix_triple_lib</code> needs matrix triples in storage; without them it stops with <code>Not_Enough_Matrix_Triple_Elements</code>. Case C2 runs it with triples from a mock converter; C2 and C4 also check such triples, and C5 from the real converter, with <code>test_converter_triples</code> (<a href="../MD-Files/test-cases-and-converter.md">test cases</a>).</li>
   <li><code>test_float</code>, <code>test_sigmoid</code>, <code>test_folding_lib</code> and <code>test_math</code> take more than 10 minutes in the <code>scasm</code> assembler (issue #25).</li>
   <li><code>test_relu</code> and <code>test_relu_parallel</code> draw unseeded random numbers at compile time, so their bytecode differs on every compile.</li>
 </ul>

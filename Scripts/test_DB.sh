@@ -15,11 +15,9 @@ $ROOT/compile.sh -O3 Programs/test_matrix_lib || exit 1
 $ROOT/compile.sh -O3 Programs/test_IO_floats_and_negatives || exit 1
 ./Scripts/run-online-interactive-with-answers.sh "o out.txt i out.txt o out.txt i out.txt o out.txt i out.txt o out.txt i out.txt" Programs/test_IO_floats_and_negatives || exit 1
 
-#Run test_matrix_triple_lib without IO
-# EXTRA_FLAGS overrides the test switches in src/config.h for this build only (make reads it from the environment).
-EXTRA_FLAGS="-Dreturn_share_zero=0" $ROOT/compile.sh -O3 Programs/test_matrix_triple_lib || exit 1
-./Scripts/run-online.sh Programs/test_matrix_triple_lib || exit 1
+# test_matrix_triple_lib needs matrix triples in the database: docker/run-case.sh C2 runs it with mock ones.
 
+# EXTRA_FLAGS overrides the test switches in src/config.h for this build only (make reads it from the environment).
 # Run test_bounded_randomness_lib using full DB functionality.
 sed -i 's/MySQL_insert_batch_size=100/MySQL_insert_batch_size=5000/' Data/StorageConfig-P*
 
