@@ -1,0 +1,7 @@
+# Takes one stored triple, square pair, bit and daBit, and opens what they give. Used by Scripts/test-mock-material.sh
+print_ln('product %s', (sint(3) * sint(5)).reveal())
+print_ln('square %s', sint(3).square().reveal())
+b = sint.get_random_bit().reveal()
+x, y = sint(), sbit()
+dabit(x, y)
+print_ln('bit %s, halves of the daBit differ: %s', b * (b - 1), x.reveal() != cint(y.reveal()))
