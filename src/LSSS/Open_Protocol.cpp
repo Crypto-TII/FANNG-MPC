@@ -394,6 +394,11 @@ void Open_Protocol::Open_To_One_Begin(unsigned int player_num,
 void Open_Protocol::Open_To_One_End(vector<gfp> &values, const vector<Share> &S,
                                     Player &P)
 {
+  // Full threshold has no parity check matrix; its inputs use offline_FHE_IO
+  if (Share::SD.type == Full)
+    {
+      throw not_implemented();
+    }
   const uint8_t *P_sbuff= 0;
   unsigned int length, p= P.whoami();
   vector<vector<gfp>> vs(Share::SD.Parity[0].size(), vector<gfp>(S.size()));

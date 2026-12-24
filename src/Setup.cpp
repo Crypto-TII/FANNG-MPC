@@ -317,9 +317,9 @@ extern "C" int init_conversion_rust()
 #ifndef USE_RUST
 int main(int argc, const char *argv[])
 {
-  if (!cpu_has_aes())
+  if (!cpu_is_supported())
     {
-      cerr << "This program needs a CPU with the AES-NI instructions" << endl;
+      cerr << "This program needs a CPU with AES-NI, PCLMUL, SSE4.1, AVX, BMI2 and ADX" << endl;
       return 1;
     }
 
