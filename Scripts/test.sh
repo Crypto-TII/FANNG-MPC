@@ -11,7 +11,7 @@ export PYTHONPATH=$ROOT:$PYTHONPATH
 
 # C++ unit tests: Scripts/test.sh unit (built here: make does not build Test/)
 unit_tests() {
-    for t in Test-Serialization Test-Choicebits Test-Storage-Config; do
+    for t in Test-Serialization Test-Choicebits Test-Storage-Config Test-Material-Store; do
         make -s -C Test $t.x > /dev/null || exit 1
         ./Test/$t.x || { echo "FAIL $t"; exit 1; }
     done
