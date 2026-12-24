@@ -36,7 +36,7 @@ Using the `run-online-interactive-with-answers.sh` script.
 It requires two arguments: a string with all the responses **in the order they are required by the test program** and
 the program's path. `test_matrix_lib` could be executed non-interactively running:
 
-```./Scripts/run-online-interactive-with-answers.sh "n out.txt y out.txt" Programs/test_matrix_lib```
+```./Scripts/run-online-interactive-with-answers.sh "o out.txt i out.txt" Programs/test_matrix_lib```
 
 The string `"o out.txt i out.txt"` contains the whitespace separated answers to the 4 questions that `Programs/test_matrix_lib` will ask:
 

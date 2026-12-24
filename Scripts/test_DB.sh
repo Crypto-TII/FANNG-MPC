@@ -11,9 +11,9 @@ make -s -C Test Test-GC_Storage.x > /dev/null || exit 1
 
 # Run test_matrix_lib in a non interactive way
 $ROOT/compile.sh -O3 Programs/test_matrix_lib || exit 1
-./Scripts/run-online-interactive-with-answers.sh "o i" Programs/test_matrix_lib || exit 1
+./Scripts/run-online-interactive-with-answers.sh "o out.txt i out.txt" Programs/test_matrix_lib || exit 1
 $ROOT/compile.sh -O3 Programs/test_IO_floats_and_negatives || exit 1
-./Scripts/run-online-interactive-with-answers.sh "o i o i o i o i" Programs/test_IO_floats_and_negatives || exit 1
+./Scripts/run-online-interactive-with-answers.sh "o out.txt i out.txt o out.txt i out.txt o out.txt i out.txt o out.txt i out.txt" Programs/test_IO_floats_and_negatives || exit 1
 
 #Run test_matrix_triple_lib without IO
 # EXTRA_FLAGS overrides the test switches in src/config.h for this build only (make reads it from the environment).
