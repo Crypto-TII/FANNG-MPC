@@ -55,25 +55,13 @@ void Memory<T>::initialize(int verbose)
     }
   free_list.resize(MEMSIZE + 1);
   unsigned int sz= 1 << MEMSIZE;
-  if (sz > M.size())
+  if (verbose > 0)
     {
-      if (verbose > 0)
-        {
-          fprintf(stderr, "Initializing SCALE memory %s to size %d\n",
-                  T::type_string().c_str(), sz);
-        }
-      try
-        {
-          M.resize(sz, def_value);
-        }
-      catch (std::bad_alloc &e)
-        {
-          fprintf(stderr, "Initializing SCALE memory %s to size %d failed\n",
-                  T::type_string().c_str(), sz);
-          fflush(stderr);
-          throw e;
-        }
+      fprintf(stderr, "Initializing SCALE memory %s to size %d\n",
+              T::type_string().c_str(), sz);
     }
+  blocks= vector<atomic<T *>>(sz >> block_bits);
+  total_size= sz;
 
   for (unsigned int i= 0; i <= MEMSIZE; i++)
     {
@@ -83,6 +71,20 @@ void Memory<T>::initialize(int verbose)
   // Initially whole block of specified size is available
   free_list[MEMSIZE].push_back(make_pair(0, sz - 1));
   initialized= true;
+}
+
+template<class T>
+T *Memory<T>::allocate_block(unsigned int b)
+{
+  lock_guard<mutex> guard(memory_mutex);
+  T *ans= blocks[b].load(memory_order_relaxed);
+  if (ans == nullptr)
+    {
+      owned.push_back(vector<T>(block_size, def_value));
+      ans= owned.back().data(); // stays valid when owned grows, as the inner vectors are moved
+      blocks[b].store(ans, memory_order_release);
+    }
+  return ans;
 }
 
 template<class T>
@@ -253,17 +255,15 @@ ostream &operator<<(ostream &s, const Memory<T> &M)
 {
   unsigned int psz= 1 << 20;
   s << psz << endl;
-  if (M.M.size() < psz)
+  if (M.total_size < psz)
     {
       throw memory_invalid_size();
     }
 
-    // printf("Memory %s : size = %d\n",T::type_string().c_str(),M.M.size());
-
 #ifdef DEBUG
   for (unsigned int i= 0; i < psz; i++)
     {
-      M.M[i].output(s, true);
+      M.get(i).output(s, true);
       s << endl;
     }
   s << endl;
@@ -271,8 +271,8 @@ ostream &operator<<(ostream &s, const Memory<T> &M)
 #else
   for (unsigned int i= 0; i < psz; i++)
     {
-      M.M[i].output(s, false);
-      //cout << i << " : " << T::type_string() << " : "; M.M[i].output(cout,true); cout << endl;
+      M.get(i).output(s, false);
+      //cout << i << " : " << T::type_string() << " : "; M.get(i).output(cout,true); cout << endl;
     }
 
 #endif
@@ -296,7 +296,7 @@ istream &operator>>(istream &s, Memory<T> &M)
 
   for (unsigned int i= 0; i < psz; i++)
     {
-      M.M[i].input(s, false);
+      M.get_for_write(i).input(s, false);
     }
 
   return s;
@@ -305,9 +305,14 @@ istream &operator>>(istream &s, Memory<T> &M)
 template<class T>
 void Memory<T>::clear_memory()
 {
-  for (unsigned int i= 0; i < M.size(); i++)
+  lock_guard<mutex> guard(memory_mutex);
+  def_value.assign_zero(); // for the blocks which are not allocated
+  for (auto &b : owned)
     {
-      M[i].assign_zero();
+      for (auto &x : b)
+        {
+          x.assign_zero();
+        }
     }
 }
 

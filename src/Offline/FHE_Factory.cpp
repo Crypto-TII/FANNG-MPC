@@ -20,8 +20,8 @@ extern Timer global_time;
 
 FHE_Industry::FHE_Industry(unsigned int maxnumber)
 {
-  Factory_List_Lock= new mutex[maxnumber];
-  Current_Factory_Lock= new mutex[maxnumber];
+  Factory_List_Lock.reset(new mutex[maxnumber]);
+  Current_Factory_Lock.reset(new mutex[maxnumber]);
   Factory.resize(maxnumber);
   batch_number.resize(maxnumber);
   Current_Factory.resize(maxnumber);
@@ -38,12 +38,6 @@ FHE_Industry::FHE_Industry(unsigned int maxnumber)
         }
     }
   ready= false;
-}
-
-FHE_Industry::~FHE_Industry()
-{
-  delete[] Factory_List_Lock;
-  delete[] Current_Factory_Lock;
 }
 
 // Assume Current_Factory_Lock[num] is locked!!!
@@ -538,6 +532,7 @@ void FHE_Industry::FHE_Factory(Player &P, const offline_control_data &OCD, const
 
           if (!finished)
             {
+              ZK.clear_coins();
               Factory_List_Lock[mynumber].lock();
               Factory[mynumber].push_back(move(ZK));
               if (verbose > 0)

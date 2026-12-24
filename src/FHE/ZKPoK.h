@@ -118,9 +118,8 @@ class ZKPoK
 
 public:
   // Default settings (standard TopGear)
-  //   Define a big size of the buffer to avoid redoing stuff
-  //       V_estimate*(2 for ctx)*(2 for lev)*(32768 for dim)*maxsizeof(modp)
-  ZKPoK() : buff(20 * 4 * 32768 * MAX_MOD_SZ * sizeof(mp_limb_t))
+  //   The get_v* functions grow buff to the size they need
+  ZKPoK()
   {
     single= false;
     prover= false;
@@ -179,6 +178,13 @@ public:
   void Step2_Step(const uint8_t *vT_vZ, const FHE_PK &pk);
 
   bool Step3(const FHE_PK &pk, const FFT_Data &PTD, unsigned int nplayers);
+
+  // Free the random coins. Call this after the last proof for these ciphertexts,
+  // as Step2 needs the coins every time the proof is repeated
+  void clear_coins()
+  {
+    vector<Random_Coins>().swap(r);
+  }
 
   // Have we used up all the values yet of a completed proof?
   bool isempty() const;

@@ -2626,10 +2626,6 @@ class sfloat(_number):
     def __ne__(self, other):
         return 1 - (self == other)
 
-    def value(self):
-        """ Gets actual floating point value, if emulation is enabled. """
-        return (1 - 2 * self.s.value) * (1 - self.z.value) * self.v.value / float(2 ** self.p.value)
-
     ##
     # reveals instance as a floating point number, by creating an instance of cfloat.
     # in case there was an error during the circuit execution, it returns 0 in all

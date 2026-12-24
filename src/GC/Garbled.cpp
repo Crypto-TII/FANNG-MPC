@@ -201,7 +201,7 @@ void Base_Garbled_Circuit::Open_Garbling(Player &P)
 {
   vector<string> oo(P.nplayers());
 
-  uint8_t *buff= new uint8_t[(gab.size() * 4 * P.nplayers() + 1) * gf2n::size()];
+  vector<uint8_t> buff((gab.size() * 4 * P.nplayers() + 1) * gf2n::size());
   unsigned int pos= 0;
   for (unsigned int g= 0; g < gab.size(); g++)
     {
@@ -211,14 +211,13 @@ void Base_Garbled_Circuit::Open_Garbling(Player &P)
             {
               for (unsigned int i= 0; i < P.nplayers(); i++)
                 {
-                  pos+= gab[g][a][b][i].output(buff + pos);
+                  pos+= gab[g][a][b][i].output(buff.data() + pos);
                 }
             }
         }
     }
-  pos+= one_label[P.whoami()].output(buff + pos);
-  oo[P.whoami()]= string((char *) buff, pos);
-  delete[] buff;
+  pos+= one_label[P.whoami()].output(buff.data() + pos);
+  oo[P.whoami()]= string((char *) buff.data(), pos);
 
   P.Broadcast_Receive(oo, true, 2);
 
@@ -263,16 +262,15 @@ void Base_Garbled_Circuit::Evaluate_Core(vector<int> &Gamma,
     }
 
   // Line 2
-  uint8_t *buff= new uint8_t[tot_num_iwires * gf2n::size()];
+  vector<uint8_t> buff(tot_num_iwires * gf2n::size());
   vector<string> o(P.nplayers());
   unsigned int pos= 0;
   for (unsigned int i= 0; i < tot_num_iwires; i++)
     {
       ok[i][P.whoami()]= k[i][Gamma[i]];
-      pos+= ok[i][P.whoami()].output(buff + pos);
+      pos+= ok[i][P.whoami()].output(buff.data() + pos);
     }
-  o[P.whoami()]= string((char *) buff, pos);
-  delete[] buff;
+  o[P.whoami()]= string((char *) buff.data(), pos);
 
   P.Broadcast_Receive(o, true, 2);
 
