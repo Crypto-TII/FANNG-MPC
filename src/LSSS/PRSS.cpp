@@ -365,13 +365,19 @@ void PRSS::batch_production(Player &P)
           string ss;
           unsigned int len;
           const uint8_t *P_sbuff= P.receive_from_player(j, len, 0);
-          if (len != batch.size() * gfp::size())
+          // Each share is our player number (one byte) and our share values
+          if (len != batch.size() * (1 + Share::SD.M.shares_per_player(whoami) * gfp::size()))
             {
               throw invalid_length();
             }
           unsigned int pos= 0;
           for (unsigned int i= 0; i < batch.size(); i++)
             {
+              // Another player's number would change how many values are read
+              if (P_sbuff[pos] != whoami)
+                {
+                  throw bad_value();
+                }
               pos+= temp.input(P_sbuff + pos);
               batch[i].add(temp);
             }
