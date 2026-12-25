@@ -6,7 +6,8 @@
 #   docker/run-case.sh C4   two containers, set 18: matrix triples from the mock converter
 #   docker/run-case.sh C5   two containers, set 18: matrix triples from the real converter (docker/converter.Dockerfile)
 #   docker/run-case.sh C6   one container + MySQL: Scripts/test_DB.sh
-# Add --corrupt to C2, C4 or C5 to make the first triple of each type wrong: the case must then fail.
+# Add --corrupt to C2, C4 or C5 to make the first triple of each type wrong. The case must then fail at the triple check:
+# it exits with 3 if the check found wrong values, and with 1 for any other reason.
 # Images: FANNG_IMAGE (default fanng-mpc:testmode) and, for C2, C4 and C5, FANNG_CHECK_IMAGE
 # (default fanng-mpc:check, built with EXTRA_FLAGS="-Dreturn_share_zero=0 -Dignore_share_db_count=0");
 # for C5 also CONVERTER_IMAGE (default fanng-converter:v0.1.0, from docker/converter.Dockerfile).
@@ -42,10 +43,18 @@ run_converter() {
   echo "share rows written: $(echo 'SELECT COUNT(*) FROM share;' | sql)"
   rm -r "$out"
 }
+LOG=${TMPDIR:-/tmp}/fanng-$CASE.log
+# A failed run. With --corrupt: exit with 3 if the triple check found wrong values.
+failed_run() {
+  if [ "$MOCK_ARGS" = --corrupt ] && grep -Eq 'triple type [0-9]+: [1-9][0-9]* wrong values' "$LOG"; then
+    echo "CASE $CASE --corrupt: the triple check found the wrong triples, as it must"; exit 3
+  fi
+  echo "CASE $CASE FAILED"; exit 1
+}
 two_party_check() {
   FANNG_IMAGE=$CHECK_IMAGE FANNG_STORAGE=mysql FANNG_PROGRAM=$PROGRAM FANNG_NO_RESULT_CHECK=1 \
-    dc --profile two-party up --abort-on-container-exit --exit-code-from p0 p0 p1 2>&1 | tee "${TMPDIR:-/tmp}/fanng-$CASE.log"
-  grep -q CONVERTER-TRIPLES-OK "${TMPDIR:-/tmp}/fanng-$CASE.log"
+    dc --profile two-party up --abort-on-container-exit --exit-code-from p0 p0 p1 2>&1 | tee "$LOG" || failed_run
+  grep -q CONVERTER-TRIPLES-OK "$LOG" || failed_run
   share_table_empty
 }
 share_table_empty() {
@@ -61,20 +70,20 @@ case "$CASE" in
       skip=" test_float test_sigmoid test_folding_lib test_math "
       fails=0
       # Each loop of Scripts/test.sh with its own options (the library loop needs -O3 -l).
-      c1list=$(mktemp); trap 'rm -f "$c1list"; down' EXIT
+      c1list=$(mktemp); c1log=$(mktemp); trap 'rm -f "$c1list" "$c1log"; down' EXIT
       awk '/for test in/ {l=$0; sub(/.*for test in /,"",l); sub(/;.*/,"",l); next}
            l && /run_test \$test/ {o=$0; sub(/.*run_test \$test */,"",o); print o "|" l; l=""}
            /^[ \t]*run_test test_/ {print $3 "|" $2}' Scripts/test.sh > "$c1list"
       while IFS='|' read -r opts list; do for p in $list; do
         case "$skip" in *" $p "*) echo "SKIP $p (#25)"; continue ;; esac
         n=fanng-case-c1-$p
-        if timeout -k 30 600 docker run --rm --name "$n" -e FANNG_SET=1 "$FANNG_IMAGE" Scripts/test.sh "$p" $opts > /dev/null 2>&1; then echo "PASS $p"; else echo "FAIL $p"; fails=$((fails + 1)); fi
+        if timeout -k 30 600 docker run --rm --name "$n" -e FANNG_SET=1 "$FANNG_IMAGE" Scripts/test.sh "$p" $opts > "$c1log" 2>&1; then echo "PASS $p"; else echo "FAIL $p"; tail -30 "$c1log"; fails=$((fails + 1)); fi
         docker rm -f "$n" > /dev/null 2>&1 || true
       done; done < "$c1list"
       [ "$fails" = 0 ] ;;
   C2) load_mock
       FANNG_IMAGE=$CHECK_IMAGE dc --profile db run --rm -e FANNG_SET=18 fanng bash -c \
-        "./compile-new.sh Programs/$PROGRAM && Scripts/run-online.sh Programs/$PROGRAM && grep -q CONVERTER-TRIPLES-OK Scripts/logs/0"
+        "./compile-new.sh Programs/$PROGRAM && Scripts/run-online.sh Programs/$PROGRAM && grep -q CONVERTER-TRIPLES-OK Scripts/logs/0" 2>&1 | tee "$LOG" || failed_run
       share_table_empty ;;
   C3) dc --profile two-party up --abort-on-container-exit --exit-code-from p0 p0 p1 ;;
   C4) load_mock; two_party_check ;;
