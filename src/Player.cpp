@@ -85,7 +85,7 @@ int main(int argc, const char *argv[])
 {
     if (!cpu_is_supported())
     {
-        cerr << "This program needs a CPU with AES-NI, PCLMUL, SSE4.1, AVX, BMI2 and ADX" << endl;
+        cerr << "This program needs a CPU with AES-NI, PCLMUL, SSE4.1, AVX and BMI2" << endl;
         return 1;
     }
 

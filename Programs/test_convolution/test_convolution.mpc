@@ -385,6 +385,32 @@ def test_convolutions_for_padding_l_and_padding_0(timers = 1):
 
     test((Zp1st2 == conv_test_result_st2[2]).reveal(), 1)
 
+def test_non_square_against_textbook():
+    """Height, width and kernel sides all differ, so an index mix-up between them shows. The expected values are the
+    textbook sum, computed here in plain Python without matrix_lib; Scripts/mock-converter.py must give them too."""
+    import imp
+    h, w, s, kh, kw, s_ = 4, 6, 2, 2, 3, 2
+    hp, wp = h - kh + 1, w - kw + 1
+    a = [[(7 * i + 3 * c) % 11 for c in range(s)] for i in range(h * w)]
+    b = [[(5 * i + 2 * c) % 13 for c in range(s * s_)] for i in range(kh * kw)]
+    expected = [[sum(a[(y + ky) * w + x + kx][c] * b[ky * kw + kx][out * s + c]
+                     for ky in range(kh) for kx in range(kw) for c in range(s)) for out in range(s_)]
+                for y in range(hp) for x in range(wp)]
+
+    if imp.load_source('mock_converter', 'Scripts/mock-converter.py').conv(a, b, h, w, s, kh, kw, s_) != expected:
+        raise CompilerError('Scripts/mock-converter.py computes another convolution')
+
+    A, B = sint.Matrix(h * w, s), sint.Matrix(kh * kw, s * s_)
+    for M, values in ((A, a), (B, b)):
+        for i, row in enumerate(values):
+            for j, value in enumerate(row):
+                M[i][j] = value
+    C = matrix_lib.mult_matrixes(matrix_lib.transform_input_features(A, h, w, s, kh, kw),
+                                 matrix_lib.transform_kernels(B, kh, kw, s, s_))
+    for i in range(hp * wp):
+        for j in range(s_):
+            test(C[i][j].reveal(), expected[i][j])
+
 #######   THROW TESTS
 
 total_tests = cint(0)
@@ -395,6 +421,7 @@ failed_tests_mem = failed_tests.store_in_mem(6000)
 
 timers = 0
 test_convolutions_for_padding_l_and_padding_0(timers)
+test_non_square_against_textbook()
 print_str("\n \n TESTS:" + bcolors.OKGREEN + " %s" + bcolors.ENDC + "/" + bcolors.FAIL + "%s failed" + bcolors.ENDC + "\n \n", cint.load_mem(5000), cint.load_mem(6000))
 
 

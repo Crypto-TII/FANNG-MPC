@@ -3,8 +3,8 @@
 # FANNG_SET=<n> copies Auto-Test-Data/<n> into Data/ and the test certificates into Cert-Store/.
 set -euo pipefail
 
-# Built with -maes -mpclmul -msse4.1 -mavx -mbmi2 -madx: a missing flag means SIGILL anywhere.
-for f in aes pclmulqdq sse4_1 avx bmi2 adx; do
+# Built with -maes -mpclmul -msse4.1 -mavx -mbmi2: a missing flag means SIGILL anywhere.
+for f in aes pclmulqdq sse4_1 avx bmi2; do
   grep -qw "$f" /proc/cpuinfo || { echo "fanng: CPU lacks '$f'; the binaries would crash (SIGILL)." >&2; exit 1; }
 done
 
