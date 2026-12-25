@@ -29,18 +29,20 @@ from Compiler import offline_triple_lib
 
 ##
 ## This version performs batched truncations during ReLUs
+## The sizes come from X and Y: LeNet for MNIST has 32x32x1 features, 5x5 kernels with 6, 16 and 120 outputs,
+## then fully connected layers with 84 and 10 outputs. The third convolution must give 1x1 features.
 ##
 def oblivious_lenet(X, Y, Biases):
 
 
 #######   LAYER 1   #######
 
-    h = 32
-    w = 32
-    kh = 5
-    kw = 5
-    s = 1
-    s_ = 6
+    h = len(X[0])
+    w = len(X[0][0])
+    kh = len(Y[0][0][0])
+    kw = len(Y[0][0][0][0])
+    s = len(X)
+    s_ = len(Y[0])
 
     stride = 1
     padding = 0
@@ -58,8 +60,8 @@ def oblivious_lenet(X, Y, Biases):
     X1_biased = matrix_lib.add_matrices(X1_convolved, B1_layer)
     X1_activated = matrix_lib.truncate_sfix_matrix_plus_ReLU(X1_biased, 1)
 
-    h = 28
-    w = 28
+    h = h - kh + 1
+    w = w - kw + 1
     kh = 2
     kw = 2
     stride = 2
@@ -73,12 +75,12 @@ def oblivious_lenet(X, Y, Biases):
 
     X2_layer = X1_folded
 
-    h = 14
-    w = 14
-    kh = 5
-    kw = 5
-    s = 6
-    s_ = 16
+    h = h // 2
+    w = w // 2
+    kh = len(Y[1][0][0])
+    kw = len(Y[1][0][0][0])
+    s = s_
+    s_ = len(Y[1])
 
     stride = 1
     padding = 0
@@ -93,8 +95,8 @@ def oblivious_lenet(X, Y, Biases):
     X2_biased = matrix_lib.add_matrices(X2_convolved, B2_layer)
     X2_activated = matrix_lib.truncate_sfix_matrix_plus_ReLU(X2_biased, 2)
 
-    h = 10
-    w = 10
+    h = h - kh + 1
+    w = w - kw + 1
     kh = 2
     kw = 2
     stride = 2
@@ -107,12 +109,12 @@ def oblivious_lenet(X, Y, Biases):
 
     X3_layer = X2_folded
 
-    h = 5
-    w = 5
-    kh = 5
-    kw = 5
-    s = 16
-    s_ = 120
+    h = h // 2
+    w = w // 2
+    kh = len(Y[2][0][0])
+    kw = len(Y[2][0][0][0])
+    s = s_
+    s_ = len(Y[2])
 
     stride = 1
     padding = 0
@@ -130,10 +132,10 @@ def oblivious_lenet(X, Y, Biases):
 
     X4_layer = X3_activated
 
-    s = 120
-    s_ = 84
+    s = s_
+    s_ = len(Y[3][0])
 
-    # (wh x s) where wh=1 and s=120
+    # (wh x s) where wh=1
 
     LENET_L4 = offline_triple_lib.TripleType(0, 1, s, s, s_, 1, s_)
 
@@ -149,10 +151,10 @@ def oblivious_lenet(X, Y, Biases):
 
     X5_layer = X4_activated
 
-    s = 84
-    s_ = 10
+    s = s_
+    s_ = len(Y[4][0])
 
-    # (wh x s) where wh=1 and s=84
+    # (wh x s) where wh=1
 
     ### get matrix triple
 

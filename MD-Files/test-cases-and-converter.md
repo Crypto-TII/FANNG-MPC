@@ -48,6 +48,8 @@ C2 and C4 to C9 use MySQL: copy `.env.sample` to `.env` and set `MYSQL_ROOT_PASS
 
 The GitHub Actions workflow ([tests.yml](../.github/workflows/tests.yml)) runs C3, C4 and C4 `--corrupt` (which must fail at the triple check, exit code 3) every time. Pull requests add four programs of C1; the weekly and on-demand runs add all of C1 and C2. C5 to C9 and the converter's own tests run only by hand.
 
+C1 also runs a whole small network: `test_lenet_reduced` is the LeNet of `Programs/obliv_nn_lenet` with small layers, from the image to the class. It compares every layer with the same network computed in plain Python, and takes about 1 minute.
+
 C1 skips `test_float`, `test_sigmoid`, `test_folding_lib` and `test_math`: the assembler takes too long on them ([#25](https://github.com/Crypto-TII/FANNG-MPC/issues/25)). C6 took about 10 minutes in our test, 6 of them for `test_bounded_randomness_lib`.
 
 All cases compile through `compile.sh` and `compile-new.sh`, which use the Rust assembler `scasm`. Only the assembler check uses the Python compiler alone.

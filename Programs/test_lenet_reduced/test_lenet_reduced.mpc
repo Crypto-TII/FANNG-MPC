@@ -1,0 +1,132 @@
+# Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
+#
+# The network of Programs/obliv_nn_lenet with small layers, on secret inputs and weights, from the image to the class:
+#   12x14x1 image, convolution 3x3 (2 outputs), ReLU, average pooling, convolution 2x3 (3), ReLU, average pooling,
+#   convolution 2x2 (5), ReLU, fully connected (4), ReLU, fully connected (3), softmax.
+# Image and weights are fixed, from a seed. The expected values come from the plain Python functions below, which use
+# nothing of the libraries. Every layer is compared, so a FAILURE line names the first layer that is wrong.
+import imp
+import math
+import random
+from Compiler import folding_lib, matrix_lib
+
+ovlenet = imp.load_source('ovlenet', 'Programs/obliv_nn_lenet/obliv_nn_lenet.mpc')
+F = 12
+sfix.set_precision(F, 41)
+cfix.set_precision(F, 41)
+rng = random.Random(14)
+
+
+# --- The network in the clear. Features are [channel][row][column], kernels [output][channel][row][column]
+
+def conv(x, kernels, biases):
+    kh, kw = len(kernels[0][0]), len(kernels[0][0][0])
+    return [[[bias + sum(k[c][a][b] * x[c][i + a][j + b] for c in range(len(x)) for a in range(kh) for b in range(kw))
+              for j in range(len(x[0][0]) - kw + 1)] for i in range(len(x[0]) - kh + 1)]
+            for k, bias in zip(kernels, biases)]
+
+
+def relu(x):
+    return [[[max(v, 0) for v in row] for row in m] for m in x]
+
+
+def pool(x):
+    return [[[(m[i][j] + m[i][j + 1] + m[i + 1][j] + m[i + 1][j + 1]) / 4.0 for j in range(0, len(m[0]), 2)]
+             for i in range(0, len(m), 2)] for m in x]
+
+
+def values(low, high, scale, *size):  # nested lists of random multiples of 1/scale
+    if not size:
+        return int(low + rng.random() * (high - low + 1)) / scale
+    return [values(low, high, scale, *size[1:]) for _ in range(size[0])]
+
+
+# Outputs, channels, rows and columns of the kernels of each layer. A fully connected layer is a convolution of 1x1
+SIZES = [(2, 1, 3, 3), (3, 2, 2, 3), (5, 3, 2, 2), (4, 5, 1, 1), (3, 4, 1, 1)]
+image = values(0, 8, 8.0, 1, 12, 14)
+weights = [values(-6, 6, 8.0, *size) for size in SIZES]
+biases = [values(-6, 6, 8.0, size[0]) for size in SIZES]
+
+expected, inputs, x = [], [], image
+for i in range(5):
+    inputs.append((len(x[0]), len(x[0][0])))
+    x = conv(x, weights[i], biases[i])
+    if i < 4:
+        signs = [v > 0 for m in x for row in m for v in row]
+        assert True in signs and False in signs  # or a missing ReLU would not be seen
+        x = relu(x)
+    expected.append(x)
+    if i < 2:
+        x = pool(x)
+scores = [m[0][0] for m in x]
+best = scores.index(max(scores))
+probability = 1 / sum(math.exp(v - scores[best]) for v in scores)
+
+
+# --- The same network on secret values
+
+def rows(x):  # [channel][row][column] as the libraries want it: [row * columns + column][channel]
+    return [[m[i][j] for m in x] for i in range(len(x[0])) for j in range(len(x[0][0]))]
+
+
+def fc_rows(kernels):  # the weights of a fully connected layer: [input][output]
+    return [[k[c][0][0] for k in kernels] for c in range(len(kernels[0]))]
+
+
+def secret(matrix, kind=sfix):
+    m = kind.Matrix(len(matrix), len(matrix[0]))
+    for i, row in enumerate(matrix):
+        for j, v in enumerate(row):
+            m[i][j] = kind(v)
+    return m
+
+
+# In test mode the runtime gives matrix triples of zeros, which hide errors in the multiplication. So each layer gets a
+# triple of random numbers, made here in the clear with the conv() above.
+layers = iter(range(5))
+
+
+def matrix_triple(triple_type):
+    layer = next(layers)
+    outputs, channels, kh, kw = SIZES[layer]
+    a = values(0, 2 ** 50, 1, channels, *inputs[layer])
+    b = values(0, 2 ** 50, 1, outputs, channels, kh, kw)
+    c = conv(a, b, [0] * outputs)
+    b = rows(sum(b, [])) if layer < 3 else fc_rows(b)
+    return [secret(m, sint) for m in (rows(a), b, rows(c))]
+
+
+matrix_lib.get_specific_matrix_triple_as_matrix = matrix_triple
+
+K = [[[secret(m) for m in k] for k in weights[i]] for i in range(3)] + [secret(fc_rows(weights[i])) for i in (3, 4)]
+B = [secret([biases[i]] * (len(m[0]) * len(m[0][0]))) for i, m in enumerate(expected)]
+results = ovlenet.oblivious_lenet([secret(m) for m in image], K, B)
+results.reverse()
+found, found_probability = folding_lib.softmax_scaled(results[4], -15)
+
+
+# --- Comparison
+
+def report(name, wrong, total):
+    if_then(wrong != 0)
+    print_ln('FAILURE: ' + name + ': %s wrong of ' + str(total), wrong)
+    else_then()
+    print_ln(name + ': right (' + str(total) + ')')
+    end_if()
+
+
+def is_wrong(value, target, tolerance):
+    d = value.v.reveal() - int(round(target * 2 ** F))
+    return (d > tolerance) + (d < -tolerance)
+
+
+# In units of 2^-12. Layers 1 and 2 are exact: their values have at most 11 bits after the point. From layer 3 on each
+# truncation can be wrong by 1, and the weights, at most 3/4, add up the errors of the 5 and then 4 inputs.
+for i, tolerance in enumerate([0, 0, 1, 5, 16]):
+    got = results[i].to_vector() if i < 4 else results[i]
+    target = sum(rows(expected[i]), [])
+    assert len(got) == len(target)
+    report('layer %d' % (i + 1), sum(is_wrong(g, t, tolerance) for g, t in zip(got, target)), len(got))
+assert min(scores[best] - v for i, v in enumerate(scores) if i != best) > 0.1
+report('class', found.reveal() != best, 1)
+report('probability', is_wrong(found_probability, probability, 41), 1)  # 1%
