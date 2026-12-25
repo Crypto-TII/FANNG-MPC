@@ -14,6 +14,7 @@ using namespace std;
 #include "Math/Matrix.h"
 #include "Open_Protocol.h"
 #include "Tools/Crypto.h"
+#include "Tools/Fault.h"
 
 Open_Protocol::Open_Protocol()
 {
@@ -59,6 +60,19 @@ void Open_Protocol::AddToValues(const vector<gfp> &values, int connection)
   vals[connection].insert(vals[connection].end(), values.begin(), values.end());
 }
 
+// Negative tests (Tools/Fault.h): a last byte that is missing, and a field value that is not below p
+static void inject_faults(uint8_t *message, unsigned int &length, unsigned int whoami)
+{
+  if (length > 0 && fault("short_message", whoami))
+    {
+      length--;
+    }
+  if (length > 0 && fault("value_out_of_range", whoami))
+    {
+      memset(message, 0xFF, gfp::size());
+    }
+}
+
 void Open_Protocol::Open_To_All_Begin(vector<gfp> &values,
                                       const vector<Share> &S, Player &P,
                                       int connection,
@@ -81,6 +95,7 @@ void Open_Protocol::Open_To_All_Begin(vector<gfp> &values,
           values[i]= S[i].a[0];
           length+= values[i].output(buff.get_buffer() + length);
         }
+      inject_faults(buff.get_buffer(), length, P.whoami());
       P.send_all(buff.get_buffer(), length, connection);
     }
   else
@@ -100,6 +115,7 @@ void Open_Protocol::Open_To_All_Begin(vector<gfp> &values,
                         }
                     }
                 }
+              inject_faults(buff.get_buffer(), length, P.whoami());
               P.send_to_player(p, buff.get_buffer(), length, connection);
             }
         }

@@ -1054,7 +1054,7 @@ class _secretInt(_secretMod2):
         local_other = parse_sregint(other)
         res = sregint()
 
-        if ~reverse:
+        if not reverse:
             divsint(res, self, local_other)
         else:
             divsint(res, local_other, self)
