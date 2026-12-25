@@ -11,3 +11,10 @@ test(sfloat(2) < m, 1)
 test(sfloat(4) < m, 0)
 test(sfloat(3) == m, 1)
 test(sfloat(2) == m, 0)
+
+# a Python loop over a matrix ends after its last row (#52)
+M = Matrix(2, 3, sint)
+for i in range(2):
+    for j in range(3):
+        M[i][j] = 10 * i + j
+test(sum(x for row in M for x in row), 36)
