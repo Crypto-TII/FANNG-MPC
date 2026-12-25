@@ -2,6 +2,12 @@
 
 This is a step-by-step guide to know how to run [`test_obliv_nn_lenet`](../Programs/test_obliv_nn_lenet/) program from scratch.
 
+For a first look without training and without a dataset, run the same network with small layers. It takes about 1 minute and compares every layer with plain Python:
+
+```bash
+docker run --rm -e FANNG_SET=1 fanng-mpc:testmode Scripts/test.sh test_lenet_reduced -O3 -l
+```
+
 ## Running oblivious LeNet by scratch
 
 ### Parameters and input and output files generation
@@ -35,9 +41,9 @@ These prerequisites can be installed in an Ubuntu 20.04 machine by applying the 
    
 3. The [LeNet_jupyter.ipynb](../pytorch-implementations/Lenet/LeNet_jupiter.ipynb) file contains the pytorch implementation of the LeNet neural network. 
 
-   The MNIST dataset is not stored in the repository. Download it first, checked against fixed checksums:
+   The MNIST dataset is not stored in the repository. Download it first (still in `pytorch-implementations/Lenet`), checked against fixed checksums:
    ```bash
-   bash pytorch-implementations/download-datasets.sh
+   bash ../download-datasets.sh
    ```
 
 You can run the cells of the Jupyter notebook one by one to generate the parameters and input and output files or 
@@ -74,3 +80,18 @@ Data folder.
         ./Scripts/run-lenet.sh . Programs/test_obliv_nn_lenet/
     ```
 
+    Or in the Docker image, from the main folder of the repository and without step 5:
+
+    ``` bash
+        docker run --rm -e FANNG_SET=1 -v "$PWD/pytorch-implementations/Lenet/LenetData:/lenet:ro" fanng-mpc:testmode bash -c \
+          'cp -r /lenet Data/LenetData && ./compile.sh -O1 Programs/test_obliv_nn_lenet && ./Scripts/run-lenet.sh . Programs/test_obliv_nn_lenet/'
+    ```
+
+    The program runs the network on the first 3 images and compares 5 layers of each with the files of the notebook. A good
+    run prints `TEST: 1 equals 1` 15 times and no `FAILURE`.
+
+    All data comes from player 0, but every player opens each file: `run-lenet.sh` makes empty files for the other players.
+
+    On a 32-core server, in test mode, the compiler took about 4 minutes. The run took 3 minutes with test set 1 (3 players,
+    Shamir) and 23 minutes with test set 18 (2 players, full threshold), most of them for the offline material. We measured
+    this with random weights and images, not with a trained network.
