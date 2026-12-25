@@ -11,15 +11,18 @@
 #                           then one container: what the normal mode does with the keys after a failed run
 #   docker/run-case.sh C9   two containers, set 18: an offline run, then an online run with triples from the real converter
 #                           (or the mock one: FANNG_MOCK_CONVERTER=1), all under a fresh dealer key
-# Add --corrupt to C2, C4, C5 or C9 to make the first triple of each type wrong, to C7 or C8 to change stored material:
+#   docker/run-case.sh C10  one container with everything (docker/standalone.Dockerfile), set 18: triples from the real converter,
+#                           the triple check, then a convolution with ReLU (Scripts/demo-converter.sh)
+# Add --corrupt to C2, C4, C5, C9 or C10 to make the first triple of each type wrong, to C7 or C8 to change stored material:
 # the case must then fail: it exits with 3 if the right check stopped the run, and with 1 for any other reason.
 # Images: FANNG_IMAGE (default fanng-mpc:testmode) and, for C2, C4 and C5, FANNG_CHECK_IMAGE
 # (default fanng-mpc:check, built with EXTRA_FLAGS="-Dreturn_share_zero=0 -Dignore_share_db_count=0");
 # for C7 to C9 FANNG_STRICT_IMAGE (default fanng-mpc:strict, every test switch at 0: see MD-Files/offline-online.md);
-# for C5 and C9 also CONVERTER_IMAGE (default fanng-converter:v0.1.0, from docker/converter.Dockerfile).
+# for C5 and C9 also CONVERTER_IMAGE (default fanng-converter:v0.1.0, from docker/converter.Dockerfile);
+# for C10 only FANNG_STANDALONE_IMAGE (default fanng-mpc:standalone, from docker compose build demo-converter).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-CASE=${1:?usage: docker/run-case.sh C1|C2|C3|C4|C5|C6|C7|C8|C9 [--corrupt]}
+CASE=${1:?usage: docker/run-case.sh C1|C2|C3|C4|C5|C6|C7|C8|C9|C10 [--corrupt]}
 MOCK_ARGS=${2:-}
 export FANNG_IMAGE=${FANNG_IMAGE:-fanng-mpc:testmode}
 CHECK_IMAGE=${FANNG_CHECK_IMAGE:-fanng-mpc:check}
@@ -251,6 +254,7 @@ case "$CASE" in
   C8) KEYS=$(mktemp -d); trap 'rm -rf "$KEYS"; down' EXIT; stored_material offline_then_online
       echo "--- the keys in the normal mode"; docker run --rm -e FANNG_SET=18 "$STRICT" Scripts/test-mac-keys.sh ;;
   C9) KEYS=$(mktemp -d); trap 'rm -rf "$KEYS"; down' EXIT; converter_online ;;
+  C10) dc run --rm -T demo-converter $MOCK_ARGS < /dev/null ;;
   *) echo "unknown case $CASE"; exit 2 ;;
 esac
 echo "CASE $CASE PASSED"

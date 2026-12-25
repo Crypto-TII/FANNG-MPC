@@ -112,6 +112,8 @@ git clone --depth 1 https://github.com/Crypto-TII/FANNG-MPC.git
 docker compose run --rm --build demo
 ```
 
+A second demo runs test dealers, the converter and a small network layer in one container: `docker compose run --rm demo-converter`. [Build its images first](MD-Files/test-cases-and-converter.md#one-container-with-everything-c10).
+
 Build the image:
 ```bash
 docker build -t fanng-mpc:testmode .

@@ -3,7 +3,7 @@
 #
 # Case C5: mock dealers for the real FANNG-MPC-Converter. Runs inside the converter image
 # (docker/converter.Dockerfile), from its proj/ folder, next to a MySQL server with an empty root
-# password (test only):
+# password (test only), or with the one in MYSQL_ROOT_PASSWORD (Scripts/demo-converter.sh):
 #
 #   python3 /fanng/Scripts/mock-dealers.py --set /fanng/set --out /out/triples.sql
 #
@@ -18,10 +18,14 @@
 #    `share` table, in order, values in [0, p).
 # Test data only: the MAC key comes from the test set, or is new with --new-key; no share or key is printed.
 import argparse
+import functools
 import importlib.util
 import os
 import random
 import sys
+
+import mysql.connector
+import yaml
 
 sys.path.insert(0, os.path.join(os.getcwd(), 'scripts'))
 import conf  # noqa: E402  (copies the converter's 3p test config into config/)
@@ -33,6 +37,19 @@ from utils import get_connection, set_search_path, modify_config_per_test  # noq
 P = conf.P
 MYSQL = conf.db_engine.mysql.value
 NAMES = {777777: 'LENET11_25_2_9_4_9_2', 777778: 'PRUNEDRESNET_5_5_2_3_3_2_1_0'}  # 104 values each
+
+
+def use_password(password):
+    """The converter's scripts connect without a password, its programs read theirs from config.yaml."""
+    mysql.connector.connect = functools.partial(mysql.connector.connect, password=password)
+    with open('config/config.yaml') as f:
+        config = yaml.safe_load(f)
+    for entry in sum(config.values(), []):
+        for k in entry:
+            if k.endswith(('mysql_password', 'mysql_pwd')):
+                entry[k] = password
+    with open('config/config.yaml', 'w') as f:
+        yaml.dump(config, f)
 
 
 def signed(v):
@@ -116,6 +133,8 @@ def main():
     ap.add_argument('--new-key', metavar='FOLDER', help='the dealers use a fresh random MAC key; the two shares of it that the '
                                                         'converter gives out go there, for Scripts/install-mac-key.py')
     args = ap.parse_args()
+    if os.environ.get('MYSQL_ROOT_PASSWORD'):
+        use_password(os.environ['MYSQL_ROOT_PASSWORD'])
 
     here = os.path.dirname(os.path.abspath(__file__))
     mock = load_mock(os.path.join(here, 'mock-converter.py'))
