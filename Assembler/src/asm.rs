@@ -10,6 +10,7 @@ mod relexer;
 mod statement;
 
 pub use instructions::*;
+pub use statement::Effects;
 
 use std::num::NonZeroU32;
 

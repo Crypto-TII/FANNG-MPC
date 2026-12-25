@@ -5,7 +5,7 @@
 use super::{Instruction, IoInstruction, Statement};
 use crate::binary::instructions::RegisterMode;
 use crate::compiler::Compiler;
-use crate::lexer::{MapAllValues, Register};
+use crate::lexer::{Lexical, MapAllValues, Register};
 use crate::span::Spanned;
 use crate::transforms::vectorize;
 use std::num::NonZeroU32;
@@ -60,7 +60,37 @@ impl IntoIterator for RegisterIterator {
     }
 }
 
+/// What an instruction reads, writes and blocks.
+pub struct Effects {
+    pub reads: RegisterIterator,
+    pub writes: RegisterIterator,
+    pub barrier: bool,
+    pub memory_read: bool,
+    pub memory_write: bool,
+}
+
 impl<'a> Statement<'a> {
+    /// The answers of `read_registers`, `write_registers`, `is_barrier`, `memory_read` and `memory_write`.
+    /// Each of these builds the text form of the instruction again, this one builds it once.
+    pub fn effects(&self, cx: &Compiler) -> Effects {
+        let relexed = self.relex(cx).0;
+        let instr = relexed.fetch_instr(cx).map(|(instr, _)| instr);
+        let v = self.vectorized.elem;
+        Effects {
+            reads: RegisterIterator {
+                v,
+                registers: Self::registers::<RegisterModeRead>(&relexed, cx),
+            },
+            writes: RegisterIterator {
+                v,
+                registers: Self::registers::<RegisterModeWrite>(&relexed, cx),
+            },
+            barrier: instr.map_or(false, |i| i.barrier),
+            memory_read: instr.map_or(false, |i| i.mem_read),
+            memory_write: instr.map_or(false, |i| i.mem_write),
+        }
+    }
+
     /// All registers this instruction writes to. So for vectorized instructions all
     /// elements of the vector, not just the base.
     pub fn write_registers(&self, cx: &Compiler) -> RegisterIterator {
@@ -81,17 +111,16 @@ impl<'a> Statement<'a> {
 
     /// The base registers (so for vector ops, just the first register of the vector)
     pub fn write_registers_base(&self, cx: &Compiler) -> Vec<Register> {
-        self.read_registers_generic::<RegisterModeWrite>(cx)
+        Self::registers::<RegisterModeWrite>(&self.relex(cx).0, cx)
     }
 
     /// The base registers (so for vector ops, just the first register of the vector)
     pub fn read_registers_base(&self, cx: &Compiler) -> Vec<Register> {
-        self.read_registers_generic::<RegisterModeRead>(cx)
+        Self::registers::<RegisterModeRead>(&self.relex(cx).0, cx)
     }
 
-    fn read_registers_generic<T: RegisterModeTrait>(&self, cx: &Compiler) -> Vec<Register> {
+    fn registers<T: RegisterModeTrait>(relexed: &Lexical<'_>, cx: &Compiler) -> Vec<Register> {
         use crate::binary::instructions::ArgTy;
-        let relexed = self.relex(cx).0;
         let (instr, args) = match relexed.fetch_instr(cx) {
             Some(i) => i,
             None => return Vec::new(),

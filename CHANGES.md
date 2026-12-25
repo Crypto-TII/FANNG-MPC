@@ -51,6 +51,7 @@ Docker, tests and documentation
 
 - Memory grows with use: `test_array` needs 0.14 GB per player instead of 3.7 GB. Secret-integer registers are made only when used, and large openings copy no shares (#50, #51).
 - The Python compiler takes about half the time and gives the same assembler (#51).
+- `scasm` takes time in proportion to the size of the program, and writes the same bytecode: `test_sigmoid`, `test_folding_lib` and `test_float` took over 35 minutes each on a busy server and now take less than two (#25).
 - `compile.sh` rebuilds only the runtime files whose source, headers or flags changed; no `make clean` needed (#51).
 - Players that wait for mod-2 triples or MAC keys continue as soon as they arrive (#51).
 - Connecting waits 10 ms between attempts instead of keeping a core busy (#52).

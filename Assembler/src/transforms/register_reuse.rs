@@ -384,10 +384,13 @@ impl super::Pass for Pass {
                         // List of free register allocations to pick the next allocation from.
                         // The value is the size of the hole.
                         let mut free: BTreeMap<u32, u32> = BTreeMap::new();
+                        // The same holes as (size, start), to find the smallest one that fits
+                        let mut by_size: BTreeSet<(u32, u32)> = BTreeSet::new();
 
                         // The first index we may use starts after the first cross block
                         // register. This is true for every block by itself.
                         free.insert(block_start_idx, u32::max_value() - block_start_idx);
+                        by_size.insert((u32::max_value() - block_start_idx, block_start_idx));
 
                         // FIXME: use an allocator crate
                         let mut allocate = |size: NonZeroU32, dealloc: Vec<(u32, NonZeroU32)>| {
@@ -396,52 +399,41 @@ impl super::Pass for Pass {
                                 let size = size.get();
                                 trace!(dealloc);
                                 // See if we fit right behind a hole, before a hole or in the middle of two.
-                                let mut iter = free.iter();
-                                loop {
-                                    if let Some((&r, &s)) = iter.next() {
-                                        if r + s == dealloc {
-                                            if let Some((&r2, &s2)) = iter.next() {
-                                                if r2 == dealloc + size {
-                                                    // Merge prev and next elements.
-                                                    free.remove(&r2);
-                                                    *free.get_mut(&r).unwrap() += size + s2;
-                                                    break;
-                                                }
-                                            }
-                                            // Merge with prev.
-                                            *free.get_mut(&r).unwrap() += size;
-                                            break;
-                                        } else if r > dealloc {
-                                            // New hole
-                                            free.insert(dealloc, size);
-                                            break;
-                                        }
-                                    } else {
-                                        free.insert(dealloc, size);
-                                        break;
+                                let prev = free.range(..dealloc).next_back().map(|(&r, &s)| (r, s));
+                                let (start, mut len) = match prev {
+                                    Some((r, s)) if r + s == dealloc => {
+                                        // Merge with prev.
+                                        by_size.remove(&(s, r));
+                                        (r, s + size)
+                                    }
+                                    // New hole
+                                    _ => (dealloc, size),
+                                };
+                                if start != dealloc {
+                                    if let Some(&s2) = free.get(&(dealloc + size)) {
+                                        // Merge prev and next elements.
+                                        free.remove(&(dealloc + size));
+                                        by_size.remove(&(s2, dealloc + size));
+                                        len += s2;
                                     }
                                 }
+                                free.insert(start, len);
+                                by_size.insert((len, start));
                             }
                             let size = size.get();
                             trace!(?free, ?size, "allocate");
-                            // Naive "smallest fit" algorithm
-                            let smallest = free
-                                .iter()
-                                .find(|(_, &s)| s >= size)
+                            // The smallest hole that fits, and the first one of that size
+                            let (smallest_size, smallest) = *by_size
+                                .range((size, 0)..)
+                                .next()
                                 .expect("no more registers available");
-                            let mut smallest_size = *smallest.1;
-                            let mut smallest = *smallest.0;
-                            for (&r, &s) in free.range(smallest..) {
-                                if s < smallest_size && s >= size {
-                                    smallest = r;
-                                    smallest_size = s;
-                                }
-                            }
+                            by_size.remove(&(smallest_size, smallest));
                             free.remove(&smallest).unwrap();
                             if smallest_size != size {
                                 assert!(smallest_size > size);
                                 // Reinsert the leftover hole
                                 free.insert(smallest + size, smallest_size - size);
+                                by_size.insert((smallest_size - size, smallest + size));
                             }
                             trace!(smallest, ?free, "allocated");
                             smallest
