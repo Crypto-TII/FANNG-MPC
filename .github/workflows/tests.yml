@@ -1,10 +1,17 @@
 # Builds the Docker images and runs the test cases of docker/run-case.sh on free GitHub runners.
-# Pull requests: a short set. Weekly and on demand: the full one-container cases.
+# Pull requests: a short set, not for drafts or changes in the docs only. Pushes to develop, weekly and on demand: the
+# full one-container cases. A run on develop also fills the build cache, which every pull request into develop can use.
+# The weekly run and the button start only when this file is on the default branch (master).
 # The converter image (docker/converter.Dockerfile) and the MySQL suite (C6) are too long for these runners.
 name: tests
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ['**', '!**.md', '!architecture/**', '!papers/**']
+  push:
+    branches: [develop]
+    paths: ['**', '!**.md', '!architecture/**', '!papers/**']
   schedule:
     - cron: '17 3 * * 1'  # Mondays 03:17 UTC
   workflow_dispatch:
@@ -18,6 +25,7 @@ concurrency:
 
 jobs:
   tests:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     env:
@@ -27,7 +35,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
 
       - name: CPU flags the binaries need
-        run: for f in aes pclmulqdq sse4_1 avx bmi2 adx; do grep -qw "$f" /proc/cpuinfo || { echo "missing $f"; exit 1; }; done
+        run: for f in aes pclmulqdq sse4_1 avx bmi2; do grep -qw "$f" /proc/cpuinfo || { echo "missing $f"; exit 1; }; done
 
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f  # v3.12.0
 
@@ -47,7 +55,9 @@ jobs:
           load: true
           tags: fanng-mpc:check
           build-args: EXTRA_FLAGS=-Dreturn_share_zero=0 -Dignore_share_db_count=0
-          cache-from: type=gha,scope=check
+          cache-from: |
+            type=gha,scope=check
+            type=gha,scope=testmode
           cache-to: type=gha,mode=max,scope=check
 
       - name: MySQL password for this run only
@@ -66,8 +76,10 @@ jobs:
       - name: C4 two containers, mock converter
         run: docker/run-case.sh C4
 
-      - name: C4 with a wrong triple must fail
-        run: '! docker/run-case.sh C4 --corrupt'
+      - name: C4 with a wrong triple must fail, at the triple check
+        run: |
+          rc=0; docker/run-case.sh C4 --corrupt || rc=$?
+          [ "$rc" = 3 ]  # 3: the triple check found the wrong values
 
       - name: C1 one container, all programs (set 1)
         if: github.event_name != 'pull_request'
