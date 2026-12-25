@@ -1,0 +1,43 @@
+# Converts secret bits from sint to sbit: one at a time, a product, as a vector, and during another open
+n = 100
+bad = regint(0)
+for i in range(8):
+    b = i % 2
+    bad = bad + (sbit(sint(b)).reveal() != b)
+
+# the product of two bits, whose own opens are not checked yet
+for i in range(4):
+    x = sint(i % 2) * sint(i / 2)
+    c = sint(100 + i).reveal()
+    bad = bad + (sbit(x).reveal() != (i % 2) * (i / 2))
+    bad = bad + (regint(c) != 100 + i)
+
+for i in range(n):
+    sint((i * i / 3) % 2).store_in_mem(10000 + i)
+start_timer(1)
+w = sbit(sint.load_mem(10000, size=n), size=n)
+r = w.reveal()
+stop_timer(1)
+r.store_in_mem(20000)
+for i in range(n):
+    bad = bad + (regint.load_mem(20000 + i) != (i * i / 3) % 2)
+
+# a vector that is converted in more than one part
+m = 12000
+regint.push(sbit(sint(1, size=m), size=m).reveal())
+bad = bad + (regint.pop() != 1) # the last one
+
+# in between the start and the end of another open
+a, x, c = sint(7), sint(1), cint()
+startopen(a)
+y = sbit(x)
+stopopen(c)
+bad = bad + (y.reveal() != 1) + (regint(c) != 7)
+
+start_timer(2)
+one = sint(1)
+@for_range(n)
+def f(i):
+    sbit(one).reveal().store_in_mem(30000)
+stop_timer(2)
+print_ln("wrong conversions %s", bad)

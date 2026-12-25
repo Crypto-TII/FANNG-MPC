@@ -209,12 +209,16 @@ void Open_Protocol::Open_To_All_End(vector<gfp> &values, const vector<Share> &S,
 /* We run it on the connection c as other connection might have
  * some opening still to do
  */
-void Open_Protocol::RunOpenCheck(Player &P, const string &aux, int connection, bool verbose)
+void Open_Protocol::RunOpenCheck(Player &P, const string &aux, int connection, bool verbose, int channel)
 {
+  if (channel < 0)
+    {
+      channel= connection;
+    }
   if (Share::SD.type == Full)
     {
       uint8_t seed[SEED_SIZE];
-      Create_Random_Seed(seed, SEED_SIZE, P, connection);
+      Create_Random_Seed(seed, SEED_SIZE, P, channel);
       PRNG G;
       G.SetSeedFromRandom(seed);
 
@@ -243,7 +247,7 @@ void Open_Protocol::RunOpenCheck(Player &P, const string &aux, int connection, b
         }
       vals[connection].erase(vals[connection].begin(), vals[connection].begin() + open_cnt[connection]);
 
-      Commit_And_Open(tau, P, false, connection);
+      Commit_And_Open(tau, P, false, channel);
 
       gfp t;
       for (int j= 0; j < neqs; j++)
@@ -264,7 +268,7 @@ void Open_Protocol::RunOpenCheck(Player &P, const string &aux, int connection, b
       //   - Removes need for the Broadcast check in original SPDZ
       vector<string> OK(P.nplayers());
       OK[P.whoami()]= "Y";
-      P.Broadcast_Receive(OK, false, connection);
+      P.Broadcast_Receive(OK, false, channel);
       for (unsigned int i= 0; i < P.nplayers(); i++)
         {
           if (OK[i].compare("Y") != 0)
@@ -288,13 +292,13 @@ void Open_Protocol::RunOpenCheck(Player &P, const string &aux, int connection, b
           printf("\n");
           printf("%lu %d\n", ss.size(), SHA256_DIGEST_LENGTH);
         }
-      P.send_all(ss, connection, verbose);
+      P.send_all(ss, channel, verbose);
       for (unsigned int i= 0; i < P.nplayers(); i++)
         {
           if (i != P.whoami())
             {
               string is;
-              P.receive_from_player(i, is, connection, verbose);
+              P.receive_from_player(i, is, channel, verbose);
               if (verbose)
                 {
                   printf("Open Check: Received : %d : ", i);
@@ -326,13 +330,13 @@ void Open_Protocol::RunOpenCheck(Player &P, const string &aux, int connection, b
             }
           printf("\n");
         }
-      P.send_all(aux, connection, verbose);
+      P.send_all(aux, channel, verbose);
       for (unsigned int i= 0; i < P.nplayers(); i++)
         {
           if (i != P.whoami())
             {
               string is;
-              P.receive_from_player(i, is, connection, verbose);
+              P.receive_from_player(i, is, channel, verbose);
               if (verbose)
                 {
                   printf("Auxillary Check: Received : %d : ", i);

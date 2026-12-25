@@ -436,6 +436,8 @@ void Processor<SRegint, SBit>::convert_sint_to_sregint_small(int i0, int i1, Pla
         }
         z.sub(r2, p, P, online_thread_num);
         bit = z.less_than_zero();
+        // The comparison must be right before its result is opened
+        P.OP2->RunOpenCheck(P, "", 2);
         P.OP2->Open_Bit(b, bit, P);
         if (b == 1)
         {
@@ -710,69 +712,81 @@ template <class SRegint, class SBit> void Processor<SRegint, SBit>::convert_sbit
 }
 
 template <class SRegint, class SBit>
-void Processor<SRegint, SBit>::convert_sint_to_sbit(int i0, int i1, Player &P, offline_control_data &OCD)
+void Processor<SRegint, SBit>::convert_sint_to_sbit(int i0, int i1, unsigned int size, Player &P,
+                                                    offline_control_data &OCD)
 {
-    Share apr;
-    SBit a2r;
-
-    /* Get a single daBit */
+    /* Get a daBit for every input */
+    vector<Share> apr(size);
+    vector<SBit> a2r(size);
     auto &daBitGen = get_generator();
-    daBitV.get_daBit(apr, a2r, daBitGen, P);
+    daBitV.get_daBits(apr, a2r, daBitGen, P);
 
-    /* Multiply apr by the input register */
+    /* Multiply each apr by its input register */
 
-    // First get the triple
-    list<Share> la, lb, lc;
-    Wait_For_Preproc(TRIPLE, 1, online_thread_num, OCD);
+    // First get the triples
+    vector<Share> a, b, c;
+    Wait_For_Preproc(DATA_TRIPLE, size, online_thread_num, OCD);
     OCD.mul_mutex[online_thread_num].lock();
-    Split_Lists(la, SacrificeD[online_thread_num].TD.ta, 1);
-    Split_Lists(lb, SacrificeD[online_thread_num].TD.tb, 1);
-    Split_Lists(lc, SacrificeD[online_thread_num].TD.tc, 1);
+    Split_Lists(a, SacrificeD[online_thread_num].TD.ta, size);
+    Split_Lists(b, SacrificeD[online_thread_num].TD.tb, size);
+    Split_Lists(c, SacrificeD[online_thread_num].TD.tc, size);
     OCD.mul_mutex[online_thread_num].unlock();
 
-    // Now compute rho and sigma
-    vector<Share> rho_sigma(2);
-    Share a = la.front();
-    Share b = lb.front();
-    Share c = lc.front();
-
-    rho_sigma[0].sub(read_Sp(i0), a);
-    rho_sigma[1].sub(apr, b);
-
-    // Open rho and sigma
-    vector<gfp> gfp_rho_sigma(2);
+    // Now compute and open the rhos and sigmas
+    vector<Share> rho_sigma(2 * size);
+    for (unsigned int i = 0; i < size; i++)
+    {
+        rho_sigma[2 * i].sub(read_Sp(i0 + i), a[i]);
+        rho_sigma[2 * i + 1].sub(apr[i], b[i]);
+    }
+    vector<gfp> gfp_rho_sigma(2 * size);
     P.OP->Open_To_All_Begin(gfp_rho_sigma, rho_sigma, P, 2);
     P.OP->Open_To_All_End(gfp_rho_sigma, rho_sigma, P, 2);
 
-    // Compute the product
-    Share te1, te2, product = c;
-    gfp te3;
-    te3.mul(gfp_rho_sigma[0], gfp_rho_sigma[1]);
-    te1.mul(b, gfp_rho_sigma[0]);
-    te2.mul(a, gfp_rho_sigma[1]);
+    vector<Share> bit(size);
+    for (unsigned int i = 0; i < size; i++)
+    {
+        // Compute the product
+        Share te1, te2, product = c[i];
+        gfp te3;
+        te3.mul(gfp_rho_sigma[2 * i], gfp_rho_sigma[2 * i + 1]);
+        te1.mul(b[i], gfp_rho_sigma[2 * i]);
+        te2.mul(a[i], gfp_rho_sigma[2 * i + 1]);
 
-    product.add(te1);
-    product.add(te2);
-    product.add(product, te3, P.get_mac_keys());
+        product.add(te1);
+        product.add(te2);
+        product.add(product, te3, P.get_mac_keys());
 
-    // Now compute the shared bit on the modp side of apr xor Sp[i0]
-    vector<Share> bit(1);
-    bit[0].add(apr, read_Sp(i0));
-    bit[0].sub(product);
-    bit[0].sub(product);
+        // Now compute the shared bit on the modp side of apr xor Sp[i0]
+        bit[i].add(apr[i], read_Sp(i0 + i));
+        bit[i].sub(product);
+        bit[i].sub(product);
+    }
 
-    // Open this bit
-    vector<gfp> gfp_bit(1);
+    // The input and the product must be right before the bits are opened.
+    // The program may be between a STARTOPEN and its STOPOPEN on connection 0,
+    // so the check of connection 0 also talks over connection 2
+    if (P.OP->needs_check(0))
+    {
+        P.OP->RunOpenCheck(P, "", 0, false, 2);
+    }
+    P.OP->RunOpenCheck(P, "", 2);
+
+    // Open these bits
+    vector<gfp> gfp_bit(size);
     P.OP->Open_To_All_Begin(gfp_bit, bit, P, 2);
     P.OP->Open_To_All_End(gfp_bit, bit, P, 2);
 
-    // Xor the bit on the gf2 side
-    bigint ans;
-    to_bigint(ans, gfp_bit[0]);
-    a2r.add(ans.get_ui());
+    for (unsigned int i = 0; i < size; i++)
+    {
+        // Xor the bit on the gf2 side
+        bigint ans;
+        to_bigint(ans, gfp_bit[i]);
+        a2r[i].add(ans.get_ui());
 
-    // Write back into the processor
-    write_sbit(i1, a2r);
+        // Write back into the processor
+        write_sbit(i1 + i, a2r[i]);
+    }
 }
 
 template <class SRegint, class SBit> void Processor<SRegint, SBit>::load_daBits(unsigned int number_of_times, const Player &P)

@@ -88,7 +88,15 @@ public:
   // Usually called automatically, unless you need to do it
   // yourself (e.g. before an open/end of protocol)
   // Takes in some auxillary string which is also checked
-  void RunOpenCheck(Player &P, const string &aux, int connection, bool verbose= false);
+  // Checks what was opened on connection; the messages go over channel if it
+  // is given (needed when connection still has an open that has not ended)
+  void RunOpenCheck(Player &P, const string &aux, int connection, bool verbose= false, int channel= -1);
+
+  // True if something was opened on connection since its last check
+  bool needs_check(int connection) const
+  {
+    return open_cnt[connection] > 0;
+  }
 
   void Increase_Number_Of_Used_Connections(unsigned int connections);
 };

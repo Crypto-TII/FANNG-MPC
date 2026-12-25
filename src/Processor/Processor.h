@@ -1049,10 +1049,10 @@ template <class SRegint, class SBit> class Processor
     //   Uses the daBits
     void convert_suregint_to_sint(int i0, int i1, Player &P);
 
-    // Converts a sint register i0 to a sbit register i1
-    // Programmer must guarantee that i0 only contains a bit
+    // Converts the size sint registers from i0 on to the sbit registers from i1 on
+    // Programmer must guarantee that they only contain bits
     //   Uses the daBits
-    void convert_sint_to_sbit(int i0, int i1, Player &P, offline_control_data &OCD);
+    void convert_sint_to_sbit(int i0, int i1, unsigned int size, Player &P, offline_control_data &OCD);
 
     // Converts an sbit register i0 to an sint register i1
     //   Uses the daBits
