@@ -28,7 +28,7 @@ A third one shows the whole flow on a picture of a digit: FANNG-MPC makes the ma
 | Make and store material | [Offline and online runs](MD-Files/offline-online.md) · [Material stored by a program](MD-Files/preprocessing-material-loading.md): [Beaver triples](MD-Files/beaver-triple-loading.md), [matrix triples](MD-Files/matrix-triple-loading.md), [bounded randomness](MD-Files/bounded-randomness-loading.md), [daBits](MD-Files/dabit-tuple-loading.md), [garbled circuits](MD-Files/offline-garbling.md) · [Storage config file](MD-Files/storage-config-file.md) · [MySQL set-up](MD-Files/database-setup.md) |
 | Run neural networks | [LeNet on a picture](MD-Files/lenet-demo.md) · [Build a private network](MD-Files/oblivios_nn.md) · [LeNet step by step](MD-Files/lenet-step-by-step-guide.md) · [Pruned ResNet step by step](MD-Files/pruned-resnet-step-by-step-guide.md) · [ReLU](MD-Files/relu-lib.md) · [Convolution and fully connected layers](MD-Files/matrix_lib.md) · [Pooling, normalization, softmax](MD-Files/folding_lib.md) |
 | Run the tests | [Test cases C1 to C11, and the converter](MD-Files/test-cases-and-converter.md) |
-| Look something up | [Architecture](architecture/index.html) (open it in a browser) · [Design of the offline and online runs](MD-Files/offline-online-design.md) · [How we build FANNG-MPC](architecture/software-factory/README.md) · [Changes](CHANGES.md) |
+| Look something up | [Architecture](architecture/index.html) (open it in a browser) · [Security settings](MD-Files/security-settings.md) · [Design of the offline and online runs](MD-Files/offline-online-design.md) · [How we build FANNG-MPC](architecture/software-factory/README.md) · [Changes](CHANGES.md) |
 
 These pages are ours. `documentation_legacy/`, `RustDocumentation/`, `WebAssembly/` and the docs in `Assembler/` come from SCALE-MAMBA. We keep them but do not update them.
 
@@ -76,7 +76,7 @@ How we organise the work (drawn on the [architecture page](architecture/index.ht
 ### Report Issues
 We appreciate your inputs. If you have found some issues and wish to report them, please don't forget the following:
 
-* Please Create a Github Issue/Jira ticket.
+* Please Create a Github Issue/Jira ticket. For a security weakness, see also [SECURITY.md](SECURITY.md).
 * Add a description of the issue, including inputs and outputs and configuration (prime size, protocols, players and parameters if modified).  
 * Include a code example of your issue. Be sure is reproducible. 
   
@@ -127,7 +127,7 @@ Learn more about storage config files [here](MD-Files/storage-config-file.md).
 ### Run with Docker
 The tested way to build and run FANNG-MPC. It needs Docker with BuildKit (the default since Docker 23) and an x86-64 CPU with AES-NI, PCLMULQDQ, SSE4.1, AVX and BMI2; the image checks them when it starts. On a Mac, see [macos-docker.md](MD-Files/macos-docker.md). For the test cases and the converter, see [test-cases-and-converter.md](MD-Files/test-cases-and-converter.md).
 
-> **Test mode.** The image is built with the test switches of `src/config.h` on (zero triples, daBits and shares; reused garbled circuits; no mask on secret indexes) and uses the test certificates of `Auto-Test-Data`, whose CA key is in this repository. It is not secure: never use it with real data. It says so every time it starts.
+> **Test mode.** The image is built with the test switches of `src/config.h` on (zero triples, daBits and shares; reused garbled circuits; no mask on secret indexes) and uses the test certificates of `Auto-Test-Data`, whose CA key is in this repository. It is not secure: never use it with real data. It says so every time it starts. What to set for real use: [security-settings.md](MD-Files/security-settings.md).
 
 The one-command demo is in [Start here](#start-here).
 
@@ -135,16 +135,6 @@ Get the code. Its history holds old data sets, so take only the last version:
 ```bash
 git clone --depth 1 https://github.com/Crypto-TII/FANNG-MPC.git
 ```
-
-**See it work with one command.** It builds the image, which takes a while the first time, then compiles the [tutorial](Programs/tutorial/tutorial.mpc), runs it with three players and checks every result:
-```bash
-docker compose run --rm --build demo
-```
-
-A second demo runs test dealers, the converter and a small network layer in one container: `docker compose run --rm demo-converter`. [Build its images first](MD-Files/test-cases-and-converter.md#one-container-with-everything-c10).
-
-A third one shows the whole flow on a picture of a digit: FANNG-MPC makes the matrix triples, the converter turns them into shares, and two players run LeNet: `docker compose run --rm demo-lenet Auto-Test-Data/lenet/seven.png`. [Build its images first](MD-Files/lenet-demo.md#run-it).
-
 Build the image:
 ```bash
 docker build -t fanng-mpc:testmode .
