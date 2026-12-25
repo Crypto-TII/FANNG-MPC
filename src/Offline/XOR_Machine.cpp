@@ -247,8 +247,6 @@ void XOR_Machine<SBit>::combine(vector<Share> &combinedp, vector<SBit> &combined
         }
     }
   this->party_log_xor(combinedp, Lst);
-  P.OP->Open_To_All_Begin(valuesp, combinedp, P, 2);
-  P.OP->Open_To_All_End(valuesp, combinedp, P, 2);
 
   combined2.clear();
   combined2.resize(num_bits);
