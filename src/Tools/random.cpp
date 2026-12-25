@@ -15,6 +15,11 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include <string.h>
 using namespace std;
 
+#ifdef DETERMINISTIC
+// Runs before main, in every program that links the library
+static const int warned= fprintf(stderr, "WARNING: built with -DDETERMINISTIC: no randomness, nothing is secret. For debugging only.\n");
+#endif
+
 void PRNG::ReSeed(int thread)
 {
 #ifdef DETERMINISTIC
