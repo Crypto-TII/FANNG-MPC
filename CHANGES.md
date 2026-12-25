@@ -9,7 +9,7 @@ This file lists what each release brings to users. From 0.2.1 on, each release i
 - Guide for macOS (Docker Desktop with Rosetta), with a one-minute CPU-flag check, in `MD-Files/macos-docker.md`.
 - Test cases C1–C6, each one command (`docker/run-case.sh`), with a mock converter that writes matrix triples and a program that checks them; C5 runs the real converter, fed by mock dealers.
 - Image for the FANNG-MPC-Converter, pinned by release tag and built only when asked.
-- GitHub Actions: on pull requests a short set plus C3 and C4; C1 and C2 weekly.
+- GitHub Actions: on pull requests a short set plus C3 and C4; on `develop`, weekly and on demand also C1 and C2.
 - Local keys, certificates, passwords and triple files stay out of the images; a docs change reuses the compiled layers.
 - One install script for a native Ubuntu 20.04 set-up, with the same pinned versions and checksums as the image.
 - Datasets are downloaded by a script with checksums instead of being kept in the repository.
