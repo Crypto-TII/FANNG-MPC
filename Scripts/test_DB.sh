@@ -44,6 +44,6 @@ EXTRA_FLAGS="-Dignore_dabit_db_count=0 -Dreturn_dabit_zero=0" $ROOT/compile.sh -
 sed -i 's/MySQL_insert_batch_size=1000/MySQL_insert_batch_size=100/' Data/StorageConfig-P*
 
 make clean
-make progs -j
+make progs -j"$(nproc)"
 
 printf "\n\n\n\n\n\n\n\n\n\n"
