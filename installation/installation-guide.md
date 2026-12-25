@@ -12,7 +12,7 @@ To check your CPU:
 for f in aes pclmulqdq sse4_1 avx bmi2; do grep -qw $f /proc/cpuinfo && echo "$f yes" || echo "$f MISSING"; done
 ```
 
-If all six say `yes`, you can proceed with the installation.
+If all five say `yes`, you can proceed with the installation.
 
 __NOTE:__ Please take into consideration that those instructions are only present on x86 architectures. At the moment we do not offer support for ARM chipsets.
 
