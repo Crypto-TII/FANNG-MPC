@@ -3140,6 +3140,9 @@ class Matrix(object):
     def __len__(self):
         return self.rows
 
+    def __iter__(self):  # without it a Python for loop never ends
+        return (self[i] for i in range(self.rows))
+
     def assign_all(self, value):
         @library.for_range(len(self))
         def f(i):
