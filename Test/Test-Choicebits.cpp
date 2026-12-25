@@ -44,7 +44,12 @@ TEST_CASE("should read content of choicebit config file when not empty"){
     pseudoRandomNumberGenerator.ReSeed(20000);
 
     auto bits = Choicebits::create(file_name, pseudoRandomNumberGenerator);
+    // 0 1 1, then i*i/3 mod 2 for i = 0..124: OT_comp_sec bits, the only size accepted
     vector<int> expected_result{0, 1, 1};
+    for (int i = 0; i < 125; i++)
+    {
+        expected_result.push_back((i * i / 3) % 2);
+    }
 
     REQUIRE(bits->to_vector() == expected_result);
 }
