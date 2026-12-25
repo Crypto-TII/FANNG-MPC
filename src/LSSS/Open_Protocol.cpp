@@ -61,7 +61,7 @@ void Open_Protocol::AddToValues(const vector<gfp> &values, int connection)
 }
 
 // Negative tests (Tools/Fault.h): a last byte that is missing, and a field value that is not below p
-static void inject_faults(uint8_t *message, unsigned int &length, unsigned int whoami)
+static void inject_faults(uint8_t *message, size_t &length, unsigned int whoami)
 {
   if (length > 0 && fault("short_message", whoami))
     {
