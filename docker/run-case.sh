@@ -234,7 +234,7 @@ case "$CASE" in
       awk '/for test in/ {l=$0; sub(/.*for test in /,"",l); sub(/;.*/,"",l); next}
            l && /run_test \$test/ {o=$0; sub(/.*run_test \$test */,"",o); print o "|" l; l=""}
            /^[ \t]*run_test test_/ {print $3 "|" $2}' Scripts/test.sh > "$c1list"
-      echo "|unit asm" >> "$c1list"  # the unit tests and the assembler check, as Scripts/test.sh unit and asm
+      echo "|unit asm guide" >> "$c1list"  # the unit tests, the assembler check and the language guide: Scripts/test.sh unit, asm and guide
       for p in $only; do grep -Eq "[| ]$p( |\$)" "$c1list" || { echo "Scripts/test.sh does not run $p"; exit 1; }; done
       while IFS='|' read -r opts list; do for p in $list; do
         case "$only" in "  " | *" $p "*) ;; *) continue ;; esac

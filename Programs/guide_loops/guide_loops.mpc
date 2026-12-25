@@ -1,0 +1,20 @@
+# MD-Files/mamba-language-guide.md: loops
+total = MemValue(sint(0))
+@for_range(5)
+def body(i):
+    total.write(total + i * i)
+print_ln('0 + 1 + 4 + 9 + 16 = %s', total.reveal())
+
+@for_range(10, 0, -4)
+def body(i):
+    print_ln('for_range: i = %s', i)
+
+x = MemValue(regint(1))
+@do_while
+def body():
+    x.write(x * 3)
+    return x < 100
+print_ln('first power of 3 above 100: %s', x)
+
+for i in range(3):
+    print_ln('Python loop: copy %s of this line', i)

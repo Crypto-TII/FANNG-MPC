@@ -31,6 +31,7 @@ Each entry is one effect a user can notice, with its issue. Every release has a 
 - The same library sorts rows by a secret key, with equal keys in the order they had (`sort_by_key`), and rotates data by a secret offset (`rotate`) (#103).
 - With Shamir sharing, three players, threshold one and a prime of more than 80 bits, a third way to shuffle: pairs of players move the shares, and a tag on every value shows if one of them cheats. 13 rounds and about n multiplications per column of n values. `auto` takes it where it can (#103).
 - A troubleshooting page (`MD-Files/troubleshooting.md`), an index of all guides at the top of the README, and an architecture page that shows the offline and online runs (#84).
+- Guide to writing programs, with ten examples: `MD-Files/mamba-language-guide.md` and `Programs/guide_*`. `Scripts/test.sh guide` runs them and compares the output with the page (#82).
 
 ### Changed
 

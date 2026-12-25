@@ -8,7 +8,7 @@ Run them from the repository root. Each prints `CASE <name> PASSED` and exits wi
 
 | Case | What it runs | Command |
 |---|---|---|
-| C1 | One container, test set 1 (3 parties, Shamir): every program of `Scripts/test.sh`, each in a fresh container, 10 minutes at most, then the unit tests and the assembler check (below) | `docker/run-case.sh C1` |
+| C1 | One container, test set 1 (3 parties, Shamir): every program of `Scripts/test.sh`, each in a fresh container, 10 minutes at most, then the unit tests, the assembler check (below) and the examples of the [language guide](mamba-language-guide.md) | `docker/run-case.sh C1` |
 | C2 | One container, test set 18 (2 parties): matrix triples from the mock converter, then `test_matrix_triple_lib` with more of them | `docker/run-case.sh C2` |
 | C3 | Two containers, one per player, test set 18: `test_array` | `docker/run-case.sh C3` |
 | C4 | Two containers, test set 18: matrix triples from the mock converter | `docker/run-case.sh C4` |
@@ -56,7 +56,7 @@ With `--corrupt`, C2, C4, C5, C7, C8, C9 and C10 change some material and must f
 
 C2, C4 to C9 and C11 use MySQL: copy `.env.sample` to `.env` and set `MYSQL_ROOT_PASSWORD` first. C2, C4 and C5 also need the check image (below), C5 the converter image, C7 and C8 the strict image of [offline-online.md](offline-online.md), C9 the converter image and the strict image. C11 needs the [fault image](#the-fault-image-c11). C10 needs only the [standalone image](#one-container-with-everything-c10), and no password.
 
-The GitHub Actions workflow ([tests.yml](../.github/workflows/tests.yml)) runs C3, C4 and C4 `--corrupt` (which must fail at the triple check, exit code 3) every time. Pull requests add four programs of C1, the unit tests and the assembler check. Pushes to `develop`, the weekly run and runs on demand add all of C1 and C2. The weekly run and runs on demand also run `Scripts/test-mac-keys.sh`, `Scripts/test-mock-material.sh` and `Scripts/test-offline-online.sh` on test sets 1, 4 and 18. C5 to C11 and the converter's own tests run only by hand.
+The GitHub Actions workflow ([tests.yml](../.github/workflows/tests.yml)) runs C3, C4 and C4 `--corrupt` (which must fail at the triple check, exit code 3) every time. Pull requests add four programs of C1, the unit tests, the assembler check and the examples of the language guide. Pushes to `develop`, the weekly run and runs on demand add all of C1 and C2. The weekly run and runs on demand also run `Scripts/test-mac-keys.sh`, `Scripts/test-mock-material.sh` and `Scripts/test-offline-online.sh` on test sets 1, 4 and 18. C5 to C11 and the converter's own tests run only by hand.
 
 C1 also runs a whole small network: `test_lenet_reduced` is the LeNet of `Programs/obliv_nn_lenet` with small layers, from the image to the class. It compares every layer with the same network computed in plain Python, and takes about 1 minute.
 

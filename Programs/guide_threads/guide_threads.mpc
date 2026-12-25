@@ -1,0 +1,21 @@
+# MD-Files/mamba-language-guide.md: threads
+n = 1000
+parts = 4
+size = n / parts
+a = Array(n, sint)
+b = Array(n, sint)
+@for_range(n)
+def body(i):
+    a[i] = i
+
+def square_part():
+    first = get_arg() * size
+    @for_range(first, first + size)
+    def body(i):
+        b[i] = a[i] * a[i]
+
+tape = program.new_tape(square_part)
+threads = [program.run_tape(tape, part) for part in range(parts)]
+for t in threads:
+    program.join_tape(t)
+print_ln('b[3] = %s, b[999] = %s', b[3].reveal(), b[999].reveal())

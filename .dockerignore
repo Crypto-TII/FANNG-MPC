@@ -3,6 +3,8 @@ pytorch-implementations
 papers
 architecture
 MD-Files
+# Scripts/test.sh guide compares the examples with this page
+!MD-Files/mamba-language-guide.md
 RustDocumentation
 target
 **/*.o

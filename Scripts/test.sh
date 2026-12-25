@@ -58,6 +58,26 @@ run_test() {
     fi
 }
 
+# The examples of MD-Files/mamba-language-guide.md: Scripts/test.sh guide (test set 1). The players start as on the page
+guide_tests() {
+    players=$(sed -n 2p Data/NetworkData.txt)
+    mkdir -p Scripts/logs
+    for dir in Programs/guide_*; do
+        name=${dir##*/}
+        $ROOT/compile.sh $dir > Scripts/logs/compile 2>&1 || { tail Scripts/logs/compile; echo "FAIL $name: compile"; exit 1; }
+        rm -f Scripts/logs/*
+        pids=()
+        for ((i = 0; i < players; i++)); do
+            input=$dir/input-P$i.txt
+            [ -e $input ] || input=/dev/null
+            ./Player.x $i $dir < $input > Scripts/logs/$i 2>&1 &
+            pids+=($!)
+        done
+        for p in "${pids[@]}"; do wait $p || { grep -a "what()" Scripts/logs/*; echo "FAIL $name: run"; exit 1; }; done
+        python2 Scripts/test-guide.py $name Scripts/logs/0 || exit 1
+    done
+}
+
 # Programs for a 32-bit prime: no sfix, float, math, sqrt and custom_array tests
 TESTS_32="test_array test_stacks test_branch test_branching test_comparison test_count test_empty_tape test_flex test_for_range_multithread test_function test_idle_threads test_lib test_loop test_map_reduce test_mem_order test_new_threads test_threads test_vector test_all test_sbit test_permutation_waksman"
 # Programs for many players: none with a lot of threads
@@ -67,6 +87,8 @@ if [ "$1" = unit ]; then
     unit_tests
 elif [ "$1" = asm ]; then
     Scripts/test-asm.sh || exit 1
+elif [ "$1" = guide ]; then
+    guide_tests
 elif [ "$1" = 32 ]; then
     for t in ${2:-$TESTS_32}; do
         if [ $t = test_permutation_waksman ]; then run_test $t -O3 -l; else run_test $t; fi
@@ -87,6 +109,7 @@ else
 	    run_test $test
     done
     run_test test_math -O1
+    guide_tests
     for test in test_sint_sbit test_matrix_address test_folding_lib test_sigmoid test_convolution test_convolution_sfix test_fc_layer test_fc_layer_sfix test_random_gc test_relu test_relu_parallel test_rabbit test_parallel_trunc test_workaround_open_huge_vectors test_lenet_reduced test_new_bytecodes test_sums test_copies test_permutation_lib test_permutation_waksman test_permutation_reshare test_graph; do
 	run_test $test -O3 -l
 	  done

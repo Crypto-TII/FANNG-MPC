@@ -1,0 +1,10 @@
+# MD-Files/mamba-language-guide.md: fixed point
+x = sfix(1.5)
+y = sfix(2.25)
+print_ln('x * y = %s', (x * y).reveal())
+print_ln('x - y = %s', (x - y).reveal())
+print_ln('x < y = %s', (x < y).reveal())
+print_ln('1 / 3 = %s', (sfix(1) / 3).reveal())
+
+z = sfix(2000)
+print_ln('2000 * 2000 = %s', (z * z).reveal())

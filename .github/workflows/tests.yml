@@ -9,10 +9,10 @@ name: tests
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths: ['**', '!**.md', '!MD-Files/**', '!architecture/**', '!papers/**']
+    paths: ['**', '!**.md', '!MD-Files/**', '!architecture/**', '!papers/**', 'MD-Files/mamba-language-guide.md']  # the examples of the guide are tests
   push:
     branches: [develop]
-    paths: ['**', '!**.md', '!MD-Files/**', '!architecture/**', '!papers/**']
+    paths: ['**', '!**.md', '!MD-Files/**', '!architecture/**', '!papers/**', 'MD-Files/mamba-language-guide.md']  # the examples of the guide are tests
   schedule:
     - cron: '17 3 * * 1'  # Mondays 03:17 UTC
   workflow_dispatch:
@@ -67,9 +67,9 @@ jobs:
       - name: MySQL password for this run only
         run: echo "MYSQL_ROOT_PASSWORD=$(openssl rand -hex 16)" > .env
 
-      - name: Short one-container set (set 1), unit tests and assembler check
+      - name: Short one-container set (set 1), unit tests, assembler check and language guide
         if: github.event_name == 'pull_request'
-        run: docker/run-case.sh C1 "test_array test_branch test_function test_sfix unit asm"
+        run: docker/run-case.sh C1 "test_array test_branch test_function test_sfix unit asm guide"
 
       - name: C3 two containers
         run: docker/run-case.sh C3

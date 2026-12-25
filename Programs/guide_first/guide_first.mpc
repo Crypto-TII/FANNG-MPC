@@ -1,0 +1,5 @@
+# MD-Files/mamba-language-guide.md: the first program
+a = sint(6)
+b = sint(7)
+c = a * b
+print_ln('6 * 7 = %s', c.reveal())

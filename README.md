@@ -118,6 +118,7 @@ On the How's we have included:
 
 * A **new [installation guide](installation/installation-guide.md)** that includes instructions for an automatized install and nix support execution. 
 * If you are not a read the docs kinda person, don't you worry, we gotcha! We provided you with a script that automatize the installation. Just run `installation/setup-project.sh` and it will quickly install and set the project up (It also copies an example from [Auto-Test-Data](Auto-Test-Data/), with its test certificates: give its number, 1 to 27, or the script asks for it). More details can be found, on the link above. 
+* A **[guide to writing programs](MD-Files/mamba-language-guide.md)** for people who know Python but not MPC: types, inputs, loops, vectors, fixed point and common mistakes, with examples you can run.
 
 We support DB's now. Hence, we have added a **new configuration file** to the Data folder: The Storage config file. We have added them to all the [Auto-Test-Data](Auto-Test-Data/) example setups, persisting information on files.
 
