@@ -317,12 +317,12 @@
 <div class="cards">
   <div class="card warn"><h3>Test mode is on</h3><p><code>src/config.h</code> sets every test switch to 1: zero triples, zero daBits, zero shares, and garbled circuit 0 reused (<code>Processor.cpp</code> 871–882). Builds from master are test builds, not secure ones.</p></div>
   <div class="card"><h3>Dealers and converter</h3><p>Neither is in this repo. Dealers make matrix triples only; the MPC servers make the other material.</p></div>
-  <div class="card"><h3>x86-64 only</h3><p>AES-NI, PCLMUL, AVX, BMI2 and ADX flags, plus x86 intrinsics and inline assembly in <code>src/Tools</code>, <code>Math</code>, <code>OT</code> and <code>GC</code>. A Mac runs it through Docker.</p></div>
+  <div class="card"><h3>x86-64 only</h3><p>AES-NI, PCLMUL, AVX and BMI2 flags, plus x86 intrinsics and inline assembly in <code>src/Tools</code>, <code>Math</code>, <code>OT</code> and <code>GC</code>. A Mac runs it through Docker.</p></div>
   <div class="card"><h3>Older toolchain</h3><p>The compiler is Python 2, and the assembler uses Rust <code>nightly-2021-01-15</code>. <code>compile.sh</code> rebuilds the C++ runtime on every compile.</p></div>
 </div>
 
 <h2 id="run">How to run</h2>
-<p>With Docker, on an x86-64 machine with AES-NI, PCLMUL, SSE4.1, AVX, BMI2 and ADX (a Mac: <a href="../docker/MACOS.md">docker/MACOS.md</a>). Each command below was run on maia.</p>
+<p>With Docker, on an x86-64 machine with AES-NI, PCLMUL, SSE4.1, AVX and BMI2 (a Mac: <a href="../docker/MACOS.md">docker/MACOS.md</a>). Each command below was run on maia.</p>
 <pre><code># build the image (test mode)
 docker build -t fanng-mpc:testmode .
 
