@@ -31,7 +31,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #define amortize 512
 
 /* Number of openings between a OpenCheck call */
-#define open_check_gap 100000
+#define open_check_gap 0 // secure: check every opening before the program uses it (raise it only if you trust the players)
 
 /****************************
  * Stat security parameters *

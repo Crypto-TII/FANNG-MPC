@@ -89,7 +89,7 @@ We support DB's now. Hence, we have added a **new configuration file** to the Da
 
 Learn more about storage config files [here](MD-Files/storage-config-file.md). 
 
-**If a player may cheat:** opened values are checked late by default, and a cheating player can learn secrets first. Read [when opened values are checked](MD-Files/revealing-values.md) before you use real data.
+**Active security:** opened values are checked before the program uses them, so a cheating player cannot learn secrets from them. See [when opened values are checked](MD-Files/revealing-values.md) for the cost and the one case programs must still guard (a player's own out-of-range input).
 
 ### Setting up your own MySQL
 We use `MySql` as the default DB Engine. Our architecture is flexible enough to allow you incorporate different engines. They are used by the Input/Output database system and the Offline Garbling feature. At the moment however we only support `MySql`. 
