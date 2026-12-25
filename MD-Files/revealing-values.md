@@ -1,8 +1,8 @@
-# When are revealed values checked?
+# When are opened values checked?
 
-FANNG-MPC opens secret values during a run: when a program calls `reveal()`, and inside every multiplication. All opened values are checked with MACs or hashes. If a player changed one, the run stops.
+During a run, the players open values. Some are results, from `reveal()` and `reveal_to()`. Most are masked secrets, inside multiplications, comparisons, truncations (every `sfix` multiplication has one) and conversions. All of them are checked with MACs or hashes. If a player changed one, the run stops when the check runs.
 
-**The check comes late.** The runtime checks after about 100,000 openings and at the end of a tape, not before each `reveal()`. A player who cheats is always caught, but can learn something first.
+**In a program, the check comes late.** The runtime checks after about 100,000 openings and at the end of a tape. It does not check before each `reveal()`, comparison or truncation. A player who cheats is caught by the check, but can learn a secret first. Players who follow the protocol learn nothing extra.
 
 ## Example
 
@@ -12,18 +12,22 @@ y = sint(41)
 print_ln("%s", (x * y).reveal())
 ```
 
-The right answer is 0, and 0 says nothing about `y`. A player who changes its share inside the multiplication sees 42, and so learns `y`. The run stops afterwards, too late.
+The right answer is 0, and 0 says nothing about `y`. A player who adds 1 to its share of the masked `x` inside the multiplication sees 41, and so learns `y`. The run stops afterwards, too late.
 
-Players who follow the protocol learn nothing extra. Conversions from `sint` to `sbit` check before they open, since version 0.2.2.
+A program without `reveal()` has the same problem. A comparison hides its input with a random mask that is only as long as the input should be, plus 40 bits. A player who adds a very large number inside the multiplication before it pushes the secret above the mask.
 
-## What to do
+## What is safe without a change
 
-If a player may cheat, and the program reveals values that depend on multiplications, check after every opening. In `src/config.h`, set
+Conversions from `sint` to `sbit` and to `sregint` check everything their thread has opened before they open a value, since version 0.2.2.
+
+## What to do if a player may cheat
+
+Check after every opening. In `src/config.h`, set
 
 ```c
 #define open_check_gap 0
 ```
 
-and build again (`make clean`, then `make progs`). All players need the same value. With this setting the run in the example stops before the result is opened.
+and build again (`make clean`, then `make progs`). All players need the same value. With this setting the run stops before the secret is shown, in the example and in a comparison.
 
-This makes programs slower, as every round of openings also runs a check. We have not measured by how much. A `reveal()` that always checks first is planned.
+This makes programs slower, as every round of openings also runs a check. We have not measured by how much. Checks that run by themselves before such openings are planned.
