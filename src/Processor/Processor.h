@@ -1049,6 +1049,10 @@ template <class SRegint, class SBit> class Processor
     //   Uses the daBits
     void convert_suregint_to_sint(int i0, int i1, Player &P);
 
+    // Checks all values that this thread opened so far. A conversion opens a masked
+    // secret: a wrong value behind it can make the mask too small, or cancel it
+    void check_opened_values(Player &P);
+
     // Converts the size sint registers from i0 on to the sbit registers from i1 on
     // Programmer must guarantee that they only contain bits
     //   Uses the daBits

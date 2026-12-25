@@ -413,6 +413,24 @@ void Processor<SRegint, SBit>::execute(const Program<SRegint, SBit> &prog, int a
     }
 }
 
+template <class SRegint, class SBit> void Processor<SRegint, SBit>::check_opened_values(Player &P)
+{
+    // The program may be between a STARTOPEN and its STOPOPEN on connection 0,
+    // so the check of connection 0 talks over connection 2
+    if (P.OP->needs_check(0))
+    {
+        P.OP->RunOpenCheck(P, "", 0, false, 2);
+    }
+    if (P.OP->needs_check(2))
+    {
+        P.OP->RunOpenCheck(P, "", 2);
+    }
+    if (P.OP2->needs_check(2))
+    {
+        P.OP2->RunOpenCheck(P, "", 2);
+    }
+}
+
 template <class SRegint, class SBit>
 void Processor<SRegint, SBit>::convert_sint_to_sregint_small(int i0, int i1, Player &P)
 {
@@ -436,8 +454,7 @@ void Processor<SRegint, SBit>::convert_sint_to_sregint_small(int i0, int i1, Pla
         }
         z.sub(r2, p, P, online_thread_num);
         bit = z.less_than_zero();
-        // The comparison must be right before its result is opened
-        P.OP2->RunOpenCheck(P, "", 2);
+        check_opened_values(P);
         P.OP2->Open_Bit(b, bit, P);
         if (b == 1)
         {
@@ -459,6 +476,7 @@ void Processor<SRegint, SBit>::convert_sint_to_sregint_small(int i0, int i1, Pla
     S_xr[0].sub(read_Sp(i0), r);
 
     // Now open x-r
+    check_opened_values(P);
     vector<gfp> gfp_xr(1);
     P.OP->Open_To_All_Begin(gfp_xr, S_xr, P, 2);
     P.OP->Open_To_All_End(gfp_xr, S_xr, P, 2);
@@ -578,6 +596,7 @@ template <class SRegint, class SBit> void Processor<SRegint, SBit>::convert_sint
     S_xr[0].sub(read_Sp(i0), r);
 
     // Now open x-r
+    check_opened_values(P);
     vector<gfp> gfp_xr(1);
     P.OP->Open_To_All_Begin(gfp_xr, S_xr, P, 2);
     P.OP->Open_To_All_End(gfp_xr, S_xr, P, 2);
@@ -763,16 +782,8 @@ void Processor<SRegint, SBit>::convert_sint_to_sbit(int i0, int i1, unsigned int
         bit[i].sub(product);
     }
 
-    // The input and the product must be right before the bits are opened.
-    // The program may be between a STARTOPEN and its STOPOPEN on connection 0,
-    // so the check of connection 0 also talks over connection 2
-    if (P.OP->needs_check(0))
-    {
-        P.OP->RunOpenCheck(P, "", 0, false, 2);
-    }
-    P.OP->RunOpenCheck(P, "", 2);
-
     // Open these bits
+    check_opened_values(P);
     vector<gfp> gfp_bit(size);
     P.OP->Open_To_All_Begin(gfp_bit, bit, P, 2);
     P.OP->Open_To_All_End(gfp_bit, bit, P, 2);
