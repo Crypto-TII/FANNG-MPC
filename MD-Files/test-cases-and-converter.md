@@ -34,9 +34,19 @@ After an intended compiler change, rebuild the image, write the new copies to `T
 docker run --rm -e FANNG_SET=1 fanng-mpc:testmode bash -c 'Scripts/test-asm.sh save >&2 && tar c Test/asm' | tar x
 ```
 
+What a PASS shows:
+
+| Case | A PASS means | It does not show |
+|---|---|---|
+| C1 | Every program compiled and ran, and every value it checks equals the expected one | The four skipped programs ([#25](https://github.com/Crypto-TII/FANNG-MPC/issues/25)) |
+| C2, C4, C5 | Every triple was opened, its MACs were right, C is the convolution of A and B, and the `share` table is empty afterwards | A run of a whole network |
+| C3 | Two containers ran `test_array` together, and player 0's values equal the expected ones | Matrix triples |
+| C6 | Every program compiled and ran to its end; no player stopped with an error | Values that a program only prints: read the output |
+| C7, C8, C9 | Every value was right with stored material, each item was taken once, and changed material stopped the run at the right check | A run of a whole network |
+
 C2 and C4 to C9 use MySQL: copy `.env.sample` to `.env` and set `MYSQL_ROOT_PASSWORD` first. C2, C4 and C5 also need the check image (below), C5 the converter image, C7 and C8 the strict image of [offline-online.md](offline-online.md), and C9 the converter image and the strict image.
 
-The GitHub Actions workflow ([tests.yml](../.github/workflows/tests.yml)) runs C3, C4 and C4 `--corrupt` (which must fail at the triple check) every time. Pull requests add four programs of C1; the weekly and on-demand runs add all of C1 and C2. C5 to C9 and the converter's own tests run only by hand.
+The GitHub Actions workflow ([tests.yml](../.github/workflows/tests.yml)) runs C3, C4 and C4 `--corrupt` (which must fail at the triple check, exit code 3) every time. Pull requests add four programs of C1; the weekly and on-demand runs add all of C1 and C2. C5 to C9 and the converter's own tests run only by hand.
 
 C1 skips `test_float`, `test_sigmoid`, `test_folding_lib` and `test_math`: the assembler takes too long on them ([#25](https://github.com/Crypto-TII/FANNG-MPC/issues/25)). C6 took about 10 minutes in our test, 6 of them for `test_bounded_randomness_lib`.
 
@@ -94,7 +104,7 @@ python3 Scripts/mock-converter.py --set Auto-Test-Data/18 --count 6 > triples.sq
 `Programs/test_converter_triples` opens the triples, checks that C is the convolution of A and B for every triple, and stops with an error after the first triple type that has a wrong value. `--corrupt` makes the first triple of each type wrong, to check that the test fails:
 
 ```bash
-docker/run-case.sh C2 --corrupt   # must fail
+docker/run-case.sh C2 --corrupt   # must fail with exit code 3
 ```
 
 The mock uses the test set's MAC key: it is for tests only.
@@ -108,7 +118,7 @@ The mock uses the test set's MAC key: it is for tests only.
 3. It checks that the client's and the model owner's shares give back the dealers' values, their MACs and the key.
 4. It writes the client's shares as player 0 and the model owner's as player 1 to a SQL file. `run-case.sh` loads that file into the `share` table of FANNG's MySQL.
 
-The two players then run `Programs/test_converter_triples`, as in C4. Build the converter image first (above), tagged `fanng-converter:v0.1.0`, or set `CONVERTER_IMAGE`. The case takes about 6 minutes on a 32-core machine, and `docker/run-case.sh C5 --corrupt` must fail. The run pulls `mysql:8.4` (pinned by digest) for the converter's database, and the players' log goes to `${TMPDIR:-/tmp}/fanng-C5.log`. The converter's MySQL has an empty root password: it is for tests only.
+The two players then run `Programs/test_converter_triples`, as in C4. Build the converter image first (above), tagged `fanng-converter:v0.1.0`, or set `CONVERTER_IMAGE`. The case takes about 6 minutes on a 32-core machine, and `docker/run-case.sh C5 --corrupt` must fail with exit code 3. The run pulls `mysql:8.4` (pinned by digest) for the converter's database, and the players' log goes to `${TMPDIR:-/tmp}/fanng-C5.log`. The converter's MySQL has an empty root password: it is for tests only.
 
 ### Offline and online runs with the converter (C9)
 

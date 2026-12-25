@@ -21,11 +21,11 @@ inline bool check_cpu(int func, bool ecx, int feature)
   return ((ecx ? cx : bx) >> feature) & 1;
 }
 
-/* The instructions that src/Makefile compiles for: AES, PCLMUL, SSE4.1, AVX, BMI2 and ADX */
+/* The instructions that src/Makefile compiles for: AES, PCLMUL, SSE4.1, AVX and BMI2 */
 inline bool cpu_is_supported()
 {
   return check_cpu(1, true, 25) && check_cpu(1, true, 1) && check_cpu(1, true, 19) &&
-         check_cpu(1, true, 28) && check_cpu(7, false, 8) && check_cpu(7, false, 19);
+         check_cpu(1, true, 28) && check_cpu(7, false, 8);
 }
 
 #endif /* TOOLS_CPU_SUPPORT_H_ */

@@ -88,7 +88,7 @@ Opcode from `Compiler/instructions_base.py`, runtime case in `src/Processor/Inst
   Builds from master return zero triples, daBits and shares, and reuse garbled circuit 0 (`src/Processor/Processor.cpp:814–832`). They are test builds, not secure ones.
 - **F24.** Dealers make matrix triples only; the other material is made by the MPC servers. [P §5]
 - **F25.** x86-64 only:
-  - flags `-maes -mpclmul -msse4.1 -mavx -mbmi2 -madx` (`src/Makefile:5`, `Test/Makefile:8`);
+  - flags `-maes -mpclmul -msse4.1 -mavx -mbmi2` (`src/Makefile:5`, `Test/Makefile:8`);
   - intrinsics and inline assembly in `src/Tools`, `src/Math`, `src/OT`, `src/GC`.
 - **F26.** Compiler in Python 2.
 - **F27.** Docker today runs only MySQL (`docker-compose.yml`); the full image is #7.

@@ -19,7 +19,7 @@ labels: ""
 
 ## Definition of Done
 - [ ] All sub-issues closed
-- [ ] Every check re-run in Docker on x86-64 with AES-NI, PCLMUL, SSE4.1, AVX, BMI2 and ADX
+- [ ] Every check re-run in Docker on x86-64 with AES-NI, PCLMUL, SSE4.1, AVX and BMI2
 - [ ] Docs match the code; crypto or protocol changes argued against by a second reviewer
 - [ ] `CHANGES.md` has a line for release-level changes
 - [ ] Pull request merged with a merge commit

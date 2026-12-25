@@ -12,7 +12,7 @@
 #   docker/run-case.sh C9   two containers, set 18: an offline run, then an online run with triples from the real converter
 #                           (or the mock one: FANNG_MOCK_CONVERTER=1), all under a fresh dealer key
 # Add --corrupt to C2, C4, C5 or C9 to make the first triple of each type wrong, to C7 or C8 to change stored material:
-# the case must then fail. C7 to C9 exit with 3 if the right check stopped the run, and with 1 for any other reason.
+# the case must then fail: it exits with 3 if the right check stopped the run, and with 1 for any other reason.
 # Images: FANNG_IMAGE (default fanng-mpc:testmode) and, for C2, C4 and C5, FANNG_CHECK_IMAGE
 # (default fanng-mpc:check, built with EXTRA_FLAGS="-Dreturn_share_zero=0 -Dignore_share_db_count=0");
 # for C7 to C9 FANNG_STRICT_IMAGE (default fanng-mpc:strict, every test switch at 0: see MD-Files/offline-online.md);
@@ -55,10 +55,18 @@ run_converter() {
   if [ -n "${KEYS:-}" ]; then cp "$out"/MKey-*.key "$KEYS"; fi
   rm -rf "$CONV_OUT"
 }
+LOG=${TMPDIR:-/tmp}/fanng-$CASE.log
+# A failed run. With --corrupt: exit with 3 if the triple check found wrong values.
+failed_run() {
+  if [ "$MOCK_ARGS" = --corrupt ] && grep -Eq 'triple type [0-9]+: [1-9][0-9]* wrong values' "$LOG"; then
+    echo "CASE $CASE --corrupt: the triple check found the wrong triples, as it must"; exit 3
+  fi
+  echo "CASE $CASE FAILED"; exit 1
+}
 two_party_check() {
   FANNG_IMAGE=$CHECK_IMAGE FANNG_STORAGE=mysql FANNG_PROGRAM=$PROGRAM FANNG_NO_RESULT_CHECK=1 \
-    dc --profile two-party up --abort-on-container-exit --exit-code-from p0 p0 p1 2>&1 | tee "${TMPDIR:-/tmp}/fanng-$CASE.log"
-  grep -q CONVERTER-TRIPLES-OK "${TMPDIR:-/tmp}/fanng-$CASE.log"
+    dc --profile two-party up --abort-on-container-exit --exit-code-from p0 p0 p1 2>&1 | tee "$LOG" || failed_run
+  grep -q CONVERTER-TRIPLES-OK "$LOG" || failed_run
   share_table_empty
 }
 share_table_empty() {
@@ -102,7 +110,6 @@ install_keys() { # after a run that failed, the choice bits must be new too: the
       bash -c "python2 Scripts/install-mac-key.py $i --replace && : > Data/choicebits-P$i" < "$KEYS/MKey-$i.key"
   done
 }
-LOG="${TMPDIR:-/tmp}/fanng-$CASE.log"
 player() { echo "./compile-new.sh Programs/$PROGRAM > Data/compile.log 2>&1 && ./Player.x $* \$I Programs/$PROGRAM"; }
 offline() {
   players "$LOG" "$(player -mode offline $1)" || { echo "FAIL: offline run"; tail -n 5 "$LOG".[01]; return 1; }
@@ -229,7 +236,7 @@ case "$CASE" in
       [ "$fails" = 0 ] ;;
   C2) load_mock
       FANNG_IMAGE=$CHECK_IMAGE dc --profile db run --rm -e FANNG_SET=18 fanng bash -c \
-        "./compile-new.sh Programs/$PROGRAM && Scripts/run-online.sh Programs/$PROGRAM && grep -q CONVERTER-TRIPLES-OK Scripts/logs/0"
+        "./compile-new.sh Programs/$PROGRAM && Scripts/run-online.sh Programs/$PROGRAM && grep -q CONVERTER-TRIPLES-OK Scripts/logs/0" 2>&1 | tee "$LOG" || failed_run
       share_table_empty
       # the program takes 16 triples of the first type and 8 of the second
       MOCK_ARGS="--count 16" load_mock

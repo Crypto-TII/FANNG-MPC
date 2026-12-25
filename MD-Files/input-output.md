@@ -70,7 +70,7 @@ During the tests execution, every player (all of them launched from a single she
 
 ## Switching between the available Input/Output systems
 
-The way to switch between the available Input/Output systems requires the user to modify `src/Player.cpp` file and run `make progs`. 
+The way to switch between the available Input/Output systems requires the user to modify `src/Player.cpp` and run `make progs`. 
 
 Replace the lines of code in the snippets below to switch between Input/Output database and Input/Output filesystem in `src/Player.cpp`:
 

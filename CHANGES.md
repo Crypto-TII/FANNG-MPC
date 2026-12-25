@@ -17,7 +17,7 @@ Planned as 0.3.0: runs from a Docker image, separate offline and online runs, le
 - A database made before this version needs `database/upgrade-material.sql` once.
 - Full threshold sets: runs that failed before this version left no mark. If you are not sure that every earlier run ended well, make new MAC keys once (`MD-Files/offline-online.md`).
 - `-min` and `-max` need three values each, for example `-max 10,10,10`.
-- `Player.x` and `Setup.x` need a CPU with AES-NI, PCLMUL, SSE4.1, AVX, BMI2 and ADX, and stop at start without them.
+- `Player.x` and `Setup.x` need a CPU with AES-NI, PCLMUL, SSE4.1, AVX and BMI2, and stop at start without them.
 - `test_32.sh`, `test-n-10.sh` and `run_unit_tests.sh` are now `Scripts/test.sh 32`, `Scripts/test.sh n-10` and `Scripts/test.sh unit`.
 - The datasets are no longer in the repository; a script downloads them.
 
@@ -84,6 +84,13 @@ Docker, tests and documentation
 
 Fixes only. Everyone on 0.2.0 should upgrade: some outputs were wrong without an error, and checks on data from other players were missing.
 
+### Upgrade notes
+
+- Upgrade all players together: players of different versions cannot run together (#55).
+- Then each player empties its `Data/choicebits-P<i>` and deletes garbled circuits stored with an older version. Old material does not work with this version (#55).
+- `a[0] = sint(3)` on an `sfix` array or matrix now stores 3.0. Before, it stored the raw value, 3 / 2^20 (#37).
+- Opening more than 600000 values at once stops with an error. Before, the results were wrong (#36).
+
 ### Changed
 
 - The installation scripts link Crypto++ correctly ([pull request 4](https://github.com/Crypto-TII/FANNG-MPC/pull/4)).
@@ -98,7 +105,7 @@ Programs that did not compile or run ([#11](https://github.com/Crypto-TII/FANNG-
 
 Results that were wrong without an error ([#35](https://github.com/Crypto-TII/FANNG-MPC/issues/35))
 
-- Batched openings of several registers open every value; more than 7 batches stop with an error (#36).
+- Batched openings of several registers open every value; more than 600000 values at once stop with an error (#36).
 - Constants ask for the right prime size, matrix truncation masks with the full size of the product, `sfix.conv` scales a secret integer once, and padding keeps the type of the matrix (#37).
 - Field shifts, the equality gate on Q2 sets, `RANDFLOAT` per thread, the `CTRIPLE` opcode, and `EGC`, which now takes the circuit it is asked for (#38).
 - FHE: plaintext addition reduces `p` to 0, the infinity norm counts negative coefficients, and parameter generation uses its NewHope argument (#39).
