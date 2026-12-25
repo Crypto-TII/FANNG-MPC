@@ -1,7 +1,7 @@
 #from Compiler import example_new_bytecodes_lib
 from Compiler import matrix_lib
 from instructions import vldms, vstms, vldmc, vstmc, vsubs, vadds, vaddm, vaddc, vmulm, vmulc, vstartopen, vstopopen, \
-    addsi, addci, sums, stms, adds, sumc
+    addsi, addci, sums, stms, adds, sumc, invint
 
 
 
@@ -182,6 +182,11 @@ test_new_sums_bytecode(535)
 test_new_sumc_bytecode(535)
 test_new_sumc_bytecode(7000)
 test_new_sums_bytecode(7000)
+
+# the bitwise inverse of a public integer
+r = regint()
+invint(r, regint(5))
+test(r, -6)
 
 print_str("\n \n TESTS:" + bcolors.OKGREEN + " %s" + bcolors.ENDC + "/" + bcolors.FAIL + "%s failed" + bcolors.ENDC + "\n \n", cint.load_mem(5000), cint.load_mem(6000))
 

@@ -747,7 +747,7 @@ class invint(base.Instruction):
      """
     __slots__ = []
     code = base.opcodes['INVINT']
-    arg_format = ['srw', 'sr']
+    arg_format = ['rw', 'r']
 
 
 @base.vectorize
