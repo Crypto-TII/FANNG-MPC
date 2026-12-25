@@ -2,8 +2,8 @@
 
 All notable changes to FANNG-MPC, release by release. The form is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/):
 
-- **patch** (0.2.x): fixes only; programs and stored data keep working.
-- **minor** (0.x.0): new features; before 1.0.0 it may also change behaviour, always listed under *Changed*.
+- **patch** (0.2.x): fixes only. If a fix affects programs or stored data, the upgrade notes say so.
+- **minor** (0.x.0): new features; before 1.0.0 it may also change behaviour, listed under *Changed* or in the upgrade notes.
 - **major**: from 1.0.0 on, changes that break programs or stored data.
 
 Each entry is one effect a user can notice, with its issue. Every release has a tag, a section here and the same text as [release notes on GitHub](https://github.com/Crypto-TII/FANNG-MPC/releases). Security fixes are under *Security* and say who is affected and what to do.
@@ -25,7 +25,7 @@ Planned as 0.3.0: runs from a Docker image, separate offline and online runs, le
 
 Offline and online runs ([#64](https://github.com/Crypto-TII/FANNG-MPC/issues/64), guide `MD-Files/offline-online.md`)
 
-- `Player.x -mode offline` makes a batch of material; `-mode online` only uses it and never starts the offline engine. `-mode all`, the default, works as before (#68, #70–#74).
+- `Player.x -mode offline` makes a batch of material; `-mode online` only uses it and never starts the offline engine. `-mode all`, the default, works as before, except for the rules about old keys on full threshold sets (see *Security*) (#68, #70–#74).
 - All material is covered: triples, squares, bits, input masks, mod-2 triples, daBits (primes of at least 64 bits), shared bits, AND triples and garbled circuits (#70–#74).
 - Storage in MySQL or in files. Each block is taken once and erased before use (#66, #67).
 - After a run that did not end cleanly, the batch is refused, and on sets with MACs or OT the keys too (#68).
@@ -41,7 +41,7 @@ Docker, tests and documentation
 - Docker Compose profiles: MySQL 8.4 for the storage tests, and two parties in two containers (#7, #8).
 - Test cases C1–C6, each one command (`docker/run-case.sh`), with a mock converter and a program that checks its triples; C5 runs the real converter, fed by mock dealers (#19, #24).
 - Image for the FANNG-MPC-Converter, pinned by release tag and commit, built only when asked (#18).
-- GitHub Actions: on pull requests a short set plus C3 and C4; C1 and C2 weekly (#21).
+- GitHub Actions: on pull requests a short set plus C3 and C4; on `develop`, weekly and on demand also C1 and C2 (#21).
 - One install script for a native Ubuntu 20.04 set-up, with the same pinned versions and checksums as the image (#7).
 - Guides for macOS (`MD-Files/macos-docker.md`) and for the test cases and the converter (#9, #23).
 - Architecture page: system design, compile-and-run pipeline, ReLU with batched truncation, known limits and how we develop (#7).
@@ -66,7 +66,8 @@ Docker, tests and documentation
 
 ### Fixed
 
-- Two threads no longer load the same matrix triples from the database (#40).
+- Matrix triples are loaded and deleted in one transaction (#75, #40).
+- `run-lenet.sh` and `run-pruned-resnet.sh` make empty input files for the other players, which stopped before (#19).
 - With `-D`, the compiler keeps the code that writes registers used as one vector (#52).
 - `relu` and `softmax` raise an error on an unknown option instead of returning nothing (#52).
 - A Python `for` over a `Matrix` ends after its last row; it used to compile without end (#52).

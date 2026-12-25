@@ -35,14 +35,12 @@ Pruned Resnet implementation and to ensure we obtain the same results in both im
       pip install -r requirements.txt
       ```
    
-3. The [Pruned Resnet pytorch implementation](../pytorch-implementations/Pruned-Resnet/) contains
-
-   The CIFAR-10 dataset is not stored in the repository. Download it first, checked against fixed checksums:
+3. The CIFAR-10 dataset is not stored in the repository. Download it first (still in `pytorch-implementations/Pruned-Resnet`), checked against fixed checksums:
    ```bash
-   bash pytorch-implementations/download-datasets.sh
+   bash ../download-datasets.sh
    ```
 
-   3 different files Jupyter Notebook files,
+   The [Pruned Resnet pytorch implementation](../pytorch-implementations/Pruned-Resnet/) contains 3 Jupyter Notebook files,
    [Pruned_Resnet_CNN.ipynb](../pytorch-implementations/Pruned-Resnet/Pruned_Resnet_CNN/Pruned_Resnet_CNN.ipynb),
    [extraction_of_parameters.ipynb](../pytorch-implementations/Pruned-Resnet/Pruned_Resnet_CNN/inference/extraction_of_parameters.ipynb),
    [input_output_layer_extraction.ipynb](../pytorch-implementations/Pruned-Resnet/Pruned_Resnet_CNN/inference/input_output_layer_extraction.ipynb) and their python

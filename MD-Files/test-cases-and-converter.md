@@ -42,11 +42,13 @@ What a PASS shows:
 | C2, C4, C5 | Every triple was opened, its MACs were right, C is the convolution of A and B, and the `share` table is empty afterwards | A run of a whole network |
 | C3 | Two containers ran `test_array` together, and player 0's values equal the expected ones | Matrix triples |
 | C6 | Every program compiled and ran to its end; no player stopped with an error | Values that a program only prints: read the output |
-| C7, C8, C9 | Every value was right with stored material, each item was taken once, and changed material stopped the run at the right check | A run of a whole network |
+| C7, C8, C9 | Every value was right with stored material and each item was taken once. C8: a batch is refused after a player was killed. C9: the triples fail the MAC check under another key | A run of a whole network |
+
+With `--corrupt`, C2, C4, C5, C7, C8 and C9 change some material and must fail with exit code 3.
 
 C2 and C4 to C9 use MySQL: copy `.env.sample` to `.env` and set `MYSQL_ROOT_PASSWORD` first. C2, C4 and C5 also need the check image (below), C5 the converter image, C7 and C8 the strict image of [offline-online.md](offline-online.md), and C9 the converter image and the strict image.
 
-The GitHub Actions workflow ([tests.yml](../.github/workflows/tests.yml)) runs C3, C4 and C4 `--corrupt` (which must fail at the triple check, exit code 3) every time. Pull requests add four programs of C1; the weekly and on-demand runs add all of C1 and C2. C5 to C9 and the converter's own tests run only by hand.
+The GitHub Actions workflow ([tests.yml](../.github/workflows/tests.yml)) runs C3, C4 and C4 `--corrupt` (which must fail at the triple check, exit code 3) every time. Pull requests add four programs of C1. Pushes to `develop`, the weekly run and runs on demand add all of C1 and C2. C5 to C9 and the converter's own tests run only by hand.
 
 C1 also runs a whole small network: `test_lenet_reduced` is the LeNet of `Programs/obliv_nn_lenet` with small layers, from the image to the class. It compares every layer with the same network computed in plain Python, and takes about 1 minute.
 
@@ -62,7 +64,7 @@ The default image returns zero shares and never deletes what it reads from the d
 docker build --build-arg EXTRA_FLAGS="-Dreturn_share_zero=0 -Dignore_share_db_count=0" -t fanng-mpc:check .
 ```
 
-`run-case.sh` uses `fanng-mpc:testmode` and `fanng-mpc:check`; set `FANNG_IMAGE` and `FANNG_CHECK_IMAGE` to use other tags.
+`run-case.sh` uses `fanng-mpc:testmode`, `fanng-mpc:check` and, for C7 to C9, `fanng-mpc:strict`; set `FANNG_IMAGE`, `FANNG_CHECK_IMAGE` and `FANNG_STRICT_IMAGE` to use other tags.
 
 ### What goes into the images
 

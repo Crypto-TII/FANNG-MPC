@@ -6,7 +6,7 @@ How it works inside: [offline-online-design.md](offline-online-design.md).
 
 | Option | What runs |
 |---|---|
-| `-mode all` (default) | makes material and uses it, as before |
+| `-mode all` (default) | makes material and uses it |
 | `-mode offline` | only makes material and stores it as one batch |
 | `-mode online -batch <id>` | only uses that batch. No thread that makes material is started |
 

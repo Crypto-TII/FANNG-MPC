@@ -2,7 +2,7 @@
 
 This is a step-by-step guide to know how to run [`test_obliv_nn_lenet`](../Programs/test_obliv_nn_lenet/) program from scratch.
 
-For a first look without training and without a dataset, run the same network with small layers. It takes about 1 minute and compares every layer with plain Python:
+For a first look without training and without a dataset, run the same network with small layers. It takes about 1 minute and compares every layer with plain Python. Build the image first ([Run with Docker](../README.md#run-with-docker)):
 
 ```bash
 docker run --rm -e FANNG_SET=1 fanng-mpc:testmode Scripts/test.sh test_lenet_reduced -O3 -l

@@ -122,7 +122,7 @@ Run one test program on test set 1 (three parties, one container). `FANNG_SET=<n
 docker run --rm -e FANNG_SET=1 fanng-mpc:testmode Scripts/test.sh test_array
 ```
 
-Two parties, one container each (test set 18, full threshold, the paper's setting). `FANNG_PROGRAM=<name>` picks another program in `Programs/`:
+Two parties, one container each (test set 18, full threshold, the paper's setting). `FANNG_PROGRAM=<name>` picks another program in `Programs/`. For the library programs that `Scripts/test.sh` runs with `-l`, also set `FANNG_NO_RESULT_CHECK=1`:
 ```bash
 docker compose --profile two-party up --abort-on-container-exit --exit-code-from p0
 ```
@@ -247,7 +247,7 @@ All functions are described [here](MD-Files/folding_lib.md).
 
 [Here](MD-Files/oblivios_nn.md) we explain how to construct an oblivious neural network using the libraries detailed above. Specifically, it explains how to construct a CNN to classify CIFAR-10 data. The CNN architecture is included in a diagram, and PyTorch code is included in the repository [here](./pytorch-implementations/Pruned-Resnet/), and the private version is included [here](./Programs/test_obliv_nn_pruned_resnet/). 
 
-If you need guidance on generating the required input and output files, along with the essential parameters, using the [pytorch Pruned Resnet implementation](./pytorch-implementations/Pruned-Resnet/), as well as compiling and running the [FANNG-MPC oblivious-CIFAR10 test program](./Programs/obliv_nn_pruned_resnet/), you can refer to this [step-by-step guide](MD-Files/pruned-resnet-step-by-step-guide.md).
+If you need guidance on generating the required input and output files, along with the essential parameters, using the [pytorch Pruned Resnet implementation](./pytorch-implementations/Pruned-Resnet/), as well as compiling and running the [FANNG-MPC oblivious-CIFAR10 test program](./Programs/test_obliv_nn_pruned_resnet/), you can refer to this [step-by-step guide](MD-Files/pruned-resnet-step-by-step-guide.md).
 
 
 There is a smaller CNN for MNIST also implemented privately in the previous repo, and the Pytorch code for that one is [here](./pytorch-implementations/Lenet/).
