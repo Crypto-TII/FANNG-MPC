@@ -29,7 +29,11 @@ CONVERTER = $(patsubst %.cpp,%.o,$(wildcard Converter/*.cpp))
 UTILS = $(patsubst %.cpp,%.o,$(wildcard Utils/*.cpp))
 LIB = libMPC.a
 
-%.o: %.cpp
+# config.h holds the build-wide switches (open_check_gap, the test-mode zeros, sizes).
+# It has no .cpp of its own, so list it here: a change to it rebuilds every object,
+# even without `make clean`. Otherwise an upgrade that only edits config.h could keep
+# stale objects, for example with the old open_check_gap.
+%.o: %.cpp config.h
 	$(CC) $(CFLAGS) -o $@ -c $<
 
 $(OBJ): $(SRC)
