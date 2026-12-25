@@ -94,6 +94,11 @@ The tested way to build and run FANNG-MPC. It needs Docker and an x86-64 CPU wit
 
 > **Test mode.** The image is built with the test switches of `src/config.h` on (zero triples, daBits and shares; reused garbled circuits) and uses the test certificates of `Auto-Test-Data`, whose CA key is in this repository. It is not secure: never use it with real data. It says so every time it starts.
 
+Get the code. Its history holds old data sets, so take only the last version:
+```bash
+git clone --depth 1 https://github.com/Crypto-TII/FANNG-MPC.git
+```
+
 Build the image:
 ```bash
 docker build -t fanng-mpc:testmode .

@@ -1,5 +1,7 @@
 # FANNG-MPC on a Mac (Docker Desktop)
 
+**Not tested yet:** nobody has run this guide on a Mac so far ([#9](https://github.com/Crypto-TII/FANNG-MPC/issues/9)). Tell us how it went.
+
 There is no native macOS build. On a Mac, FANNG-MPC runs in the same Linux image as on a server, through Docker Desktop. The image is built for x86-64 (`linux/amd64`); on Apple silicon it runs emulated, so timings there say nothing about real performance.
 
 ## 1. Docker Desktop settings
