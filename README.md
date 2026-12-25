@@ -89,7 +89,7 @@ We support DB's now. Hence, we have added a **new configuration file** to the Da
 
 Learn more about storage config files [here](MD-Files/storage-config-file.md). 
 
-**Active security:** opened values are checked before the program uses them, so a cheating player cannot learn secrets from them. See [when opened values are checked](MD-Files/revealing-values.md) for the cost and the one case programs must still guard (a player's own out-of-range input).
+**Active security:** opened values are checked before the program uses them. This protects secrets only when testing mode is off (it is on by default), and programs must keep their values in range. See [when opened values are checked](MD-Files/revealing-values.md) for both, and for the cost.
 
 ### Setting up your own MySQL
 We use `MySql` as the default DB Engine. Our architecture is flexible enough to allow you incorporate different engines. They are used by the Input/Output database system and the Offline Garbling feature. At the moment however we only support `MySql`. 
