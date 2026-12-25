@@ -2222,7 +2222,7 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
     if (opcode == SQUARE || opcode == BIT || opcode == OTRIPLE || opcode == TRIPLE || opcode == DABIT ||
         opcode == ODABIT || opcode == PRIVATE_OUTPUT || opcode == PRIVATE_INPUT || opcode == STARTOPEN ||
         opcode == STOPOPEN || opcode == MPRIVATE_OUTPUT || opcode == MPRIVATE_INPUT || opcode == OSRAND ||
-        opcode == SRAND)
+        opcode == SRAND || opcode == CONVSINTSBIT)
     {
         if (opcode == SQUARE || opcode == BIT || opcode == OTRIPLE || opcode == TRIPLE || opcode == OSRAND ||
             opcode == SRAND)
@@ -2248,6 +2248,16 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
 #ifdef BENCH_OFFLINE
             P.dabits += size;
 #endif
+        }
+        else if (opcode == CONVSINTSBIT)
+        {
+            // Many at once, as every call checks the opened values, but in parts:
+            // one very long opening fills the buffers of the connections
+            const unsigned int part = 10000;
+            for (unsigned int i = 0; i < size; i += part)
+            {
+                Proc.convert_sint_to_sbit(r[1] + i, r[0] + i, min(part, size - i), P, OCD);
+            }
         }
         else if (opcode == ODABIT)
         {
@@ -3063,6 +3073,8 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
             case REQBL:
                 break;
             case RUN_TAPE:
+                // The new thread cannot check what this one opened
+                Proc.check_opened_values(P);
                 machine.run_tape(r[0], r[2], r[1], n);
                 break;
             case JOIN_TAPE:
@@ -3312,9 +3324,6 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
                 break;
             case CONVREGSREG:
                 Proc.write_srint(r[0], Proc.read_Ri(r[1]));
-                break;
-            case CONVSINTSBIT:
-                Proc.convert_sint_to_sbit(r[1], r[0], P, OCD);
                 break;
             case CONVSBITSINT:
                 Proc.convert_sbit_to_sint(r[1], r[0], P);
