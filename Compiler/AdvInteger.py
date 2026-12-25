@@ -104,10 +104,11 @@ def divide_by_two(res, x):
     """ Faster clear division by two using a cached value of 2^-1 mod p """
     from program import Program
     import types
-    block = Program.prog.curr_block
-    if len(inverse_of_two) == 0 or block not in inverse_of_two:
-        inverse_of_two[block] = types.cint(1) / 2
-    mulc(res, x, inverse_of_two[block])
+    # a register has one vector size, so each size needs its own
+    key = (Program.prog.curr_block, get_global_vector_size())
+    if key not in inverse_of_two:
+        inverse_of_two[key] = types.cint(1) / 2
+    mulc(res, x, inverse_of_two[key])
 
 
 def bits(a, m):
