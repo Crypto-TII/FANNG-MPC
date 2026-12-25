@@ -2,6 +2,15 @@
 # Stops with an error if a value is wrong.
 n = 100
 bad = regint(0)
+
+# in between the start and the end of another open. Keep it before the conversions to sregint:
+# the Rust assembler orders a hand-written startopen after them wrongly
+a, x, c = sint(7), sint(1), cint()
+startopen(a)
+y = sbit(x)
+stopopen(c)
+bad = bad + (y.reveal() != 1) + (regint(c) != 7)
+
 for i in range(8):
     b = i % 2
     bad = bad + (sbit(sint(b)).reveal() != b)
@@ -38,13 +47,6 @@ for v in [0, 1, 5, -7, 2**20 + 3]:
     bad = bad + (sregint(sint(v) * sint(3)).reveal() != 3 * v)
 for b in range(2):
     bad = bad + (sbit(sint(sregint(b))).reveal() != b)
-
-# in between the start and the end of another open
-a, x, c = sint(7), sint(1), cint()
-startopen(a)
-y = sbit(x)
-stopopen(c)
-bad = bad + (y.reveal() != 1) + (regint(c) != 7)
 
 start_timer(2)
 one = sint(1)

@@ -3065,6 +3065,8 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
             case REQBL:
                 break;
             case RUN_TAPE:
+                // The new thread cannot check what this one opened
+                Proc.check_opened_values(P);
                 machine.run_tape(r[0], r[2], r[1], n);
                 break;
             case JOIN_TAPE:
