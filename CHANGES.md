@@ -69,6 +69,7 @@ Docker, tests and documentation
 - Two threads no longer load the same matrix triples from the database (#40).
 - With `-D`, the compiler keeps the code that writes registers used as one vector (#52).
 - `relu` and `softmax` raise an error on an unknown option instead of returning nothing (#52).
+- A Python `for` over a `Matrix` ends after its last row; it used to compile without end (#52).
 - Messages over 2 GB stop with an error instead of being cut (#52).
 - One-limb modular addition is right when the result overwrites an operand (#51).
 - The `-DDEBUG` build compiles (#52).
