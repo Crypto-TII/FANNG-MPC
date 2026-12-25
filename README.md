@@ -102,6 +102,11 @@ The tested way to build and run FANNG-MPC. It needs Docker with BuildKit (the de
 
 > **Test mode.** The image is built with the test switches of `src/config.h` on (zero triples, daBits and shares; reused garbled circuits) and uses the test certificates of `Auto-Test-Data`, whose CA key is in this repository. It is not secure: never use it with real data. It says so every time it starts.
 
+**See it work with one command.** It builds the image, which takes a while the first time, then compiles the [tutorial](Programs/tutorial/tutorial.mpc), runs it with three players and checks every result:
+```bash
+docker compose run --rm --build demo
+```
+
 Build the image:
 ```bash
 docker build -t fanng-mpc:testmode .

@@ -1,4 +1,5 @@
 # FANNG-MPC with Docker. Test mode and test certificates only: never use with real data (see README, "Run with Docker").
+#   demo:            docker compose run --rm --build demo
 #   MySQL tests:     docker compose --profile db run --rm fanng ./Scripts/test_DB.sh
 #   two parties:     docker compose --profile two-party up --abort-on-container-exit --exit-code-from p0
 # Nothing is published on the host: the containers talk on the internal network "fanng" only.
@@ -11,6 +12,13 @@ x-fanng: &fanng
   networks: [fanng]
 
 services:
+  # The tutorial with three players in one container (set 1)
+  demo:
+    <<: *fanng
+    profiles: [demo]
+    environment: {FANNG_SET: '${FANNG_SET:-1}'}
+    command: ['Scripts/demo.sh']
+
   db:
     profiles: [db]
     image: mysql:8.4@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378

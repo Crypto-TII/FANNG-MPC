@@ -36,6 +36,7 @@ Offline and online runs ([#64](https://github.com/Crypto-TII/FANNG-MPC/issues/64
 Docker, tests and documentation
 
 - Docker image for x86-64 (Ubuntu 20.04, pinned toolchains) that builds the whole stack in test mode, with a CPU-flag check at start-up (#7).
+- A demo with one command: `docker compose run --rm --build demo` builds the image, runs the tutorial with three players and checks every result. After a native installation: `Scripts/demo.sh` (#80).
 - Docker Compose profiles: MySQL 8.4 for the storage tests, and two parties in two containers (#7, #8).
 - Test cases C1–C6, each one command (`docker/run-case.sh`), with a mock converter and a program that checks its triples; C5 runs the real converter, fed by mock dealers (#19, #24).
 - Image for the FANNG-MPC-Converter, pinned by release tag and commit, built only when asked (#18).
