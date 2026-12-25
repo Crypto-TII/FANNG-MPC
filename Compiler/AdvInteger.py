@@ -36,6 +36,7 @@ overloading.
 ####################################
 
 
+# or_op, mul_op and xor_op ignore void: PreOpL passes its operator a third argument (compute_p of carry)
 def or_op(a, b, void=None):
     return a + b - a * b
 
