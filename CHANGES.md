@@ -75,6 +75,7 @@ Docker, tests and documentation
 - Messages over 2 GB stop with an error instead of being cut (#52).
 - One-limb modular addition is right when the result overwrites an operand (#51).
 - The `-DDEBUG` build compiles (#52).
+- `scasm -O0` writes bytecode again; nearly every program stopped with `unimplemented instruction: nop` (#27).
 - `cargo test -p scasm` passes, and fails when the output of the assembler changes (#27).
 
 ### Security

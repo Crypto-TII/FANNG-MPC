@@ -70,3 +70,18 @@ fn optimizations() -> std::io::Result<()> {
     assert!(changed.is_empty(), "the output changed: {:?}", changed);
     Ok(())
 }
+
+/// `nop` has no bytecode, so it must also go at level 0
+#[test]
+fn nop_at_level_0() {
+    let helper = scasm::Helper::default();
+    let mut cx = scasm::Compiler::new(Box::new(helper), false);
+    cx.optimization_level = 0;
+    let mut parsed = cx.parse_asm_buf("nop.asm", "ldint r0, 5\njmp 0\nprint_int r0\n".into());
+    scasm::transforms::apply_default_optimization_pipeline(&cx, &mut parsed, None);
+    let mut bytecode = Vec::new();
+    scasm::binary::generate_bytecode(&cx, &parsed.relex(&cx), &mut bytecode).unwrap();
+    cx.check_for_errors().unwrap();
+    // two instructions: opcode, register, value and opcode, register
+    assert_eq!(bytecode.len(), 5 * 4);
+}
