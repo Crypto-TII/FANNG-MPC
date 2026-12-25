@@ -6,12 +6,12 @@ Copy [.env.sample](../.env.sample) to `.env`, both in the root folder of the pro
 docker compose --profile db up -d --wait db
 ```
 
-On the first start it creates all databases and tables listed below. No port is published: only the containers reach it.
+On the first start it creates all databases and tables listed below. No port is published: only containers of the same Compose project reach it, as host `db`. To stop it and delete its data: `docker compose --profile db down -v`.
 
 ## On your own MySQL server
 
 To create the schemas and tables, there is a script [here](../database/setup-mpclib-database.sh).
-It will create 11 databases, all of them with the tables needed for both the Input/Output database system and the Offline Garbling feature.
+It will create 11 databases, all of them with the tables needed for both the Input/Output database system and the Offline Garbling feature, and for stored material.
 Run it from the root folder of the project:
 
 ```bash
@@ -26,7 +26,7 @@ export MYSQL_ROOT_USER="root"
 export MYSQL_ROOT_PASSWORD="<your-password>"
 ```
 
-Once the command has finished running, the following schemas will have been created in your MySQL server:
+The databases:
 - mpclib-database-test → _testing purpose database_
 - mpclib-database-0 →  _production database_
 - mpclib-database-1 → _production database_

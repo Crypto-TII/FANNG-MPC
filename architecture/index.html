@@ -8,9 +8,9 @@
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root { /* palette sampled from petalguard.tii.ae, 2026-12-11 */
-    --color-paper: #fafbfc; --color-paper-2: #f9f5ff; --color-ink: #233847;
-    --color-muted: #5a6a75; --color-soft: #5f6f7a; --color-rule: rgba(35,56,71,0.12);
-    --color-accent: #6400ff; --color-accent-tint: rgba(100,0,255,0.08); --color-link: #0b5ed7;
+    --color-paper: #fafbfc; --color-ink: #233847;
+    --color-muted: #5a6a75; --color-rule: rgba(35,56,71,0.12);
+    --color-accent: #6400ff; --color-link: #0b5ed7; --color-surface: #fff;
     --font-sans: 'Geist', system-ui, sans-serif;
     --font-title: 'Geist', system-ui, sans-serif;
     --font-mono: 'Geist Mono', ui-monospace, Menlo, monospace;
@@ -28,7 +28,7 @@
   .subtitle { color: var(--color-muted); max-width: 60ch; }
   a { color: var(--color-link); }
   code { font-family: var(--font-mono); font-size: 0.85em; }
-  pre { background: #fff; border: 1px solid var(--color-rule); border-radius: 6px; padding: 0.9rem 1rem; overflow-x: auto; margin: 0.9rem 0; }
+  pre { background: var(--color-surface); border: 1px solid var(--color-rule); border-radius: 6px; padding: 0.9rem 1rem; overflow-x: auto; margin: 0.9rem 0; }
   pre code { font-size: 0.78rem; line-height: 1.55; }
   h3.sub { font-size: 0.95rem; font-weight: 600; margin: 1.4rem 0 0.5rem; }
   nav { margin-top: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-family: var(--font-mono); font-size: 0.75rem; }
@@ -36,28 +36,44 @@
   svg.fig { width: 100%; min-width: 1000px; display: block; }
   .caption { font-size: 0.8rem; color: var(--color-muted); }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; margin-top: 1.25rem; }
-  .card { background: #fff; border: 1px solid var(--color-rule); border-radius: 6px; padding: 1rem 1.1rem; }
+  .card { background: var(--color-surface); border: 1px solid var(--color-rule); border-radius: 6px; padding: 1rem 1.1rem; }
   .card h3 { font-size: 0.9rem; font-weight: 600; margin-bottom: 0.4rem; }
   .card p { font-size: 0.83rem; color: var(--color-muted); }
-  .card.warn { border-color: rgba(100,0,255,0.45); background: #fff; }
+  .card.warn { border-color: var(--color-accent); }
   .table-wrap { overflow-x: auto; margin-top: 1rem; }
-  table { border-collapse: collapse; font-size: 0.85rem; min-width: 620px; width: 100%; background: #fff; border: 1px solid var(--color-rule); }
+  table { border-collapse: collapse; font-size: 0.85rem; min-width: 620px; width: 100%; background: var(--color-surface); border: 1px solid var(--color-rule); }
   th, td { text-align: left; padding: 0.5rem 0.7rem; border-bottom: 1px solid var(--color-rule); vertical-align: top; }
   th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-muted); font-weight: 500; }
   td code { white-space: nowrap; }
+  @media (max-width: 640px) { table.two { min-width: 0; } table.two td code { white-space: normal; } }
   footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--color-rule); font-size: 0.8rem; color: var(--color-muted); }
+  @media screen and (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --color-paper: #14191f; --color-surface: #1c232b; --color-ink: #e3e9ee; --color-muted: #a3b1bc;
+      --color-rule: rgba(227,233,238,0.18); --color-accent: #b592ff; --color-link: #7db3ff; }
+    /* the diagrams carry their light colours as attributes */
+    svg.fig [fill="#fafbfc"] { fill: var(--color-paper); }
+    svg.fig [fill="#ffffff"], svg.fig [fill="#fff"] { fill: var(--color-surface); }
+    svg.fig [fill="#233847"] { fill: var(--color-ink); }
+    svg.fig [fill="#5a6a75"], svg.fig [fill="#5f6f7a"] { fill: var(--color-muted); }
+    svg.fig [fill="#6400ff"] { fill: var(--color-accent); }
+    svg.fig [fill="rgba(100,0,255,0.08)"] { fill: rgba(181,146,255,0.16); }
+    svg.fig [stroke="#233847"] { stroke: var(--color-ink); }
+    svg.fig [stroke="#5a6a75"], svg.fig [stroke="#5f6f7a"] { stroke: var(--color-muted); }
+    svg.fig [stroke="#6400ff"] { stroke: var(--color-accent); }
+    svg.fig [stroke^="rgba(35,56,71"] { stroke: rgba(227,233,238,0.3); }
+  }
   @media print { .diagram-container { overflow-x: visible; } svg.fig { min-width: 0; } }
 </style>
 </head>
 <body>
 <div class="container">
 
-<p class="eyebrow">FANNG-MPC · Architecture · 2026-12-11</p>
+<p class="eyebrow">FANNG-MPC · Architecture · 2026-12-25</p>
 <h1>FANNG-MPC: what it does and how the code is laid out</h1>
 <p class="subtitle">A fork of SCALE-MAMBA for private neural-network inference with active security. Preprocessed material is made ahead of time, stored, and loaded when a query arrives.</p>
 <nav>
   <a href="#what">What it does</a><a href="#design">System design</a><a href="#pipeline">Pipeline</a>
-  <a href="#material">Preprocessed material</a><a href="#relu">ReLU</a><a href="#results">Results</a>
+  <a href="#modes">Offline and online</a><a href="#material">Stored by a program</a><a href="#relu">ReLU</a><a href="#results">Results</a>
   <a href="#code">Paper vs code</a><a href="#run">How to run</a><a href="#sdlc">How we develop</a><a href="#map">Code map</a>
 </nav>
 
@@ -74,11 +90,10 @@
 <div class="diagram-container">
 <svg class="fig" viewBox="0 0 1000 470" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="system-title system-desc">
   <title id="system-title">FANNG-MPC system design</title>
-  <desc id="system-desc">Dealers and the preprocessing unit store material offline; for each query the evaluation engine loads it and combines the client's input with the model owner's weights.</desc>
+  <desc id="system-desc">Dealers and the offline run store material; for each query the evaluation engine loads it and combines the client's input with the model owner's weights.</desc>
   <defs>
     <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5a6a75"/></marker>
     <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6400ff"/></marker>
-    <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#0b5ed7"/></marker>
   </defs>
   <rect width="100%" height="100%" fill="#fafbfc"/>
 
@@ -145,8 +160,8 @@
   <rect x="776" y="96" width="160" height="64" rx="6" fill="#ffffff" stroke="#233847" stroke-width="1"/>
   <rect x="784" y="102" width="28" height="12" rx="2" fill="none" stroke="rgba(35,56,71,0.40)" stroke-width="0.8"/>
   <text x="798" y="111" fill="#233847" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">OFF</text>
-  <text x="856" y="130" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Preprocessing</text>
-  <text x="856" y="146" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">GCs · daBits · masks</text>
+  <text x="856" y="130" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Offline run</text>
+  <text x="856" y="146" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">triples · bits · GCs</text>
 
   <!-- nodes: row 2 -->
   <rect x="288" y="320" width="160" height="64" rx="6" fill="#fafbfc"/>
@@ -185,14 +200,14 @@
   <text x="704" y="448" fill="#233847" font-size="9" font-family="'Geist', system-ui, sans-serif">Party with a private input</text>
 </svg>
 </div>
-<p class="caption">Paper §2, Fig. 2. In the paper, dealers make Beaver, matrix and convolution triples with BGV FHE and zero-knowledge proofs. The converter turns them into 2-party shares. The MPC servers make the rest themselves.</p>
+<p class="caption">Paper §2, Fig. 2. In the paper, dealers make Beaver, matrix and convolution triples with BGV FHE and zero-knowledge proofs. The converter turns them into 2-party shares. The MPC servers make the rest themselves, in a run before the query or in the same run.</p>
 
 <div class="cards">
-  <div class="card"><h3>Dealers</h3><p>Matrix and convolution triples from 4-level BGV (log q ≈ 760, 128-bit security). Not in this repo; only matrix triples so far.</p></div>
-  <div class="card"><h3>Converter</h3><p>Re-shares the dealers' SPDZ values (x, MAC(x), Δ) to client and model owner, using a PRF to save bandwidth. Separate repo; <code>src/Converter/</code> here only stores the result.</p></div>
-  <div class="card"><h3>Preprocessing unit</h3><p>Garbled circuits made offline, truncation masks, daBits and authenticated singles, made by the MPC servers themselves.</p></div>
-  <div class="card"><h3>Storage</h3><p>A per-player config file chooses the file system or MySQL for garbled circuits, with no recompilation (<code>StorageConfig-P*.txt</code>, <code>src/DatabaseControllers/</code>). Beaver triples, matrix triples, daBits and bounded randomness need MySQL. To switch program input and output, edit <code>src/Player.cpp</code> and rebuild.</p></div>
-  <div class="card"><h3>Evaluation engine</h3><p>The SCALE runtime (<code>Player.x</code>) runs the online phase with the machine-learning libraries and loads stored material as it needs it.</p></div>
+  <div class="card"><h3>Dealers</h3><p>Matrix and convolution triples from 4-level BGV (log q ≈ 760, 128-bit security). The BGV dealer module is not in this repo. <code>Programs/matrix_triples_generation</code> makes matrix triples for LeNet from FANNG's own offline phase; the <a href="../MD-Files/lenet-demo.md">LeNet demo</a> uses it.</p></div>
+  <div class="card"><h3>Converter</h3><p>Re-shares the dealers' SPDZ values (x, MAC(x), Δ) to client and model owner, using a PRF to save bandwidth. Separate repo; <code>src/Converter/</code> here reads the result from the <code>share</code> table and deletes what it used.</p></div>
+  <div class="card"><h3>Offline run</h3><p>The MPC servers make all other material: triples, squares, random bits, input masks, daBits, AND triples, garbled circuits and, for two players with full threshold, DPF items (<code>src/Offline/</code>, <code>src/OT/</code>).</p></div>
+  <div class="card"><h3>Storage</h3><p>One config file per player, <code>Data/StorageConfig-P*.txt</code>, chooses files or MySQL for batches and garbled circuits, with no recompilation. Matrix triples, and Beaver triples, daBits and bounded randomness that a program stores itself, need MySQL. To switch program input and output, edit <code>src/Player.cpp</code> and rebuild.</p></div>
+  <div class="card"><h3>Evaluation engine</h3><p>The SCALE runtime (<code>Player.x</code>) runs the compiled program and takes stored material as it needs it.</p></div>
 </div>
 
 <h2 id="pipeline">Compile-and-run pipeline</h2>
@@ -228,23 +243,90 @@
     <text x="940" y="141">compile-mamba.py → .asm</text>
     <text x="940" y="205">Assembler/ → .bc + .sch</text>
     <text x="940" y="269">src/Processor · LSSS · Offline · OT · GC · FHE</text>
-    <text x="940" y="333">Input_Output · DatabaseControllers · System (TLS)</text>
+    <text x="940" y="333">Input_Output · DatabaseControllers · Converter · System (TLS)</text>
   </g>
 </svg>
 </div>
 <p class="caption"><code>compile.sh</code> runs L1 to L3 and then rebuilds what changed in L4 (<code>make progs</code>).</p>
 
-<h2 id="material">Preprocessed material</h2>
-<p>FANNG splits each kind of material into three steps: make and store (offline), load into memory, then use. If nothing is loaded, <code>TRIPLE</code>, <code>SRAND</code> and <code>DABIT</code> make the material in the same run; <code>EGC</code>, <code>CT_DYN</code> and <code>CTRIPLE</code> do not: load their material first. In test mode, <code>EGC</code> makes one circuit and the others use zeros. Opcodes are from <code>Compiler/instructions_base.py</code>.</p>
+<h2 id="modes">Offline and online runs</h2>
+<p><code>Player.x</code> has three modes. <code>-mode all</code>, the default, makes material and uses it in one run. <code>-mode offline</code> only makes material and stores it as one batch. <code>-mode online</code> only uses a batch, and starts no thread that makes material.</p>
+<div class="diagram-container">
+<svg class="fig" viewBox="0 0 1000 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="modes-title modes-desc">
+  <title id="modes-title">Offline and online runs of Player.x</title>
+  <desc id="modes-desc">The threads of an offline run store one batch of material; the threads of an online run take each block of it once; the online run then reports how much it used, which sets the size of the next batch.</desc>
+  <defs>
+    <marker id="arrow-m" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5a6a75"/></marker>
+    <marker id="arrow-ma" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6400ff"/></marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#fafbfc"/>
+  <rect x="24" y="24" width="272" height="184" rx="8" fill="rgba(35,56,71,0.02)" stroke="rgba(35,56,71,0.10)" stroke-width="0.8"/>
+  <text x="82" y="40" fill="#5f6f7a" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">-MODE OFFLINE</text>
+  <rect x="704" y="24" width="272" height="184" rx="8" fill="rgba(35,56,71,0.02)" stroke="rgba(35,56,71,0.10)" stroke-width="0.8"/>
+  <text x="764" y="40" fill="#5f6f7a" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">-MODE ONLINE</text>
+  <path d="M272,80 H340 Q348,80 348,88 V108 Q348,116 356,116 H398" fill="none" stroke="#5a6a75" stroke-width="1.2" marker-end="url(#arrow-m)"/>
+  <path d="M272,160 H340 Q348,160 348,152 V124 Q348,116 356,116 H398" fill="none" stroke="#5a6a75" stroke-width="1.2"/>
+  <line x1="600" y1="116" x2="726" y2="116" stroke="#6400ff" stroke-width="1.4" marker-end="url(#arrow-ma)"/>
+  <rect x="614" y="95" width="76" height="12" rx="2" fill="#fafbfc"/>
+  <text x="652" y="104" fill="#5f6f7a" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">TAKE ONCE</text>
+  <rect x="324" y="63" width="48" height="12" rx="2" fill="#fafbfc"/>
+  <text x="348" y="72" fill="#5f6f7a" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">STORE</text>
+  <path d="M840,148 V240 Q840,248 832,248 H168 Q160,248 160,240 V212" fill="none" stroke="#5a6a75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow-m)"/>
+  <rect x="366" y="242" width="268" height="12" rx="2" fill="#fafbfc"/>
+  <text x="500" y="251" fill="#5f6f7a" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">USAGE REPORT: THE AMOUNTS FOR THE NEXT BATCH</text>
+
+  <rect x="48" y="48" width="224" height="64" rx="6" fill="#fafbfc"/>
+  <rect x="48" y="48" width="224" height="64" rx="6" fill="#ffffff" stroke="#233847" stroke-width="1"/>
+  <text x="58" y="63" fill="#233847" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.08em">PER ONLINE THREAD</text>
+  <text x="160" y="82" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Material threads</text>
+  <text x="160" y="98" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">triples · squares · bits · masks</text>
+  <rect x="48" y="128" width="224" height="64" rx="6" fill="#fafbfc"/>
+  <rect x="48" y="128" width="224" height="64" rx="6" fill="#ffffff" stroke="#233847" stroke-width="1"/>
+  <text x="58" y="143" fill="#233847" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.08em">IF ASKED FOR</text>
+  <text x="160" y="162" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Mod-2 threads</text>
+  <text x="160" y="178" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">daBits · ANDs · GCs · DPFs</text>
+  <rect x="400" y="84" width="200" height="64" rx="6" fill="#fafbfc"/>
+  <rect x="400" y="84" width="200" height="64" rx="6" fill="rgba(35,56,71,0.05)" stroke="#5a6a75" stroke-width="1"/>
+  <text x="410" y="99" fill="#233847" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.08em">FILES OR MYSQL</text>
+  <text x="500" y="118" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Batch</text>
+  <text x="500" y="134" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">blocks, tied to the keys</text>
+  <rect x="728" y="84" width="224" height="64" rx="6" fill="#fafbfc"/>
+  <rect x="728" y="84" width="224" height="64" rx="6" fill="rgba(100,0,255,0.08)" stroke="#6400ff" stroke-width="1"/>
+  <text x="738" y="99" fill="#6400ff" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.08em">PER PROGRAM THREAD</text>
+  <text x="840" y="118" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Online threads</text>
+  <text x="840" y="134" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">run the bytecode</text>
+</svg>
+</div>
+<p class="caption"><code>src/System/RunTime.cpp</code> starts the threads; <code>src/Offline/Material_Run.*</code>, <code>Material_Store.*</code> and <code>Material_Use.*</code> hold the modes, the storage and the report.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Threads of a player</th><th>all</th><th>offline</th><th>online</th></tr></thead>
+  <tbody>
+    <tr><td>Triples, squares, bits and input masks: four for each online thread</td><td>yes</td><td>yes, into the batch</td><td>no</td></tr>
+    <tr><td>FHE factories, full threshold only (<code>-f</code>, 2 by default)</td><td>yes</td><td>yes</td><td>no</td></tr>
+    <tr><td>Sharings mod 2: two OT threads, or one mod-2 thread on sets with <code>Data/SharingData2.txt</code></td><td>yes, unless <code>-dOT</code></td><td>if the options ask for it</td><td>no</td></tr>
+    <tr><td>Online threads: as many as the program needs</td><td>yes</td><td>no; in their place, daBits, OT bits, circuits and DPF items are made if asked for</td><td>yes</td></tr>
+  </tbody>
+</table>
+</div>
+<ul class="plain">
+  <li>Before an offline or online run, the players compare mode, amounts, sharing, batch and program, and stop if something differs.</li>
+  <li>A block is erased in the storage before it is used. After a run that did not end cleanly the batch is refused for ever, and on sets with MACs or OT the keys too. On sets with MACs the normal mode refuses them as well.</li>
+  <li>Both modes need a build with every test switch off (<a href="#code">below</a>). Guide: <a href="../MD-Files/offline-online.md">offline-online.md</a>. Reasons and sizes: <a href="../MD-Files/offline-online-design.md">offline-online-design.md</a>.</li>
+</ul>
+
+<h2 id="material">Material that a program stores itself</h2>
+<p>The older way, and the one in the paper: a program makes one kind of material with an instruction, and another program loads it. In a build with every test switch off: if too little is loaded, <code>TRIPLE</code>, <code>DABIT</code> and <code>SRAND</code> make the rest in the same run; <code>EGC</code> and the matrix triples stop with an error. With <code>-mode online</code> only the rows for garbled circuits (without <code>OGC</code>), for matrix triples and for DPF items work. DPF items and masks are newer: an offline run makes them, not an instruction. Opcodes are from <code>Compiler/instructions_base.py</code>.</p>
 <div class="table-wrap">
 <table>
   <thead><tr><th>Material</th><th>Make and store</th><th>Load</th><th>Use</th><th>Library</th></tr></thead>
   <tbody>
     <tr><td>Garbled circuits</td><td><code>OGC</code></td><td><code>LOADGC</code></td><td><code>EGC</code></td><td><code>offline_gc_lib.py</code></td></tr>
     <tr><td>Beaver triples</td><td><code>OTRIPLE</code></td><td><code>LOADTRIPLE</code></td><td><code>TRIPLE</code></td><td><code>triple_lib.py</code></td></tr>
-    <tr><td>Matrix and convolution triples</td><td>dealers</td><td><code>LOADCT</code></td><td><code>CT_DYN</code>, <code>CTRIPLE</code></td><td><code>matrix_triple_lib.py</code></td></tr>
+    <tr><td>Matrix and convolution triples</td><td>dealers and converter; for LeNet, <code>matrix_triples_generation</code> and converter</td><td><code>LOADCT</code></td><td><code>CT_DYN</code>, <code>CTRIPLE</code></td><td><code>matrix_triple_lib.py</code></td></tr>
     <tr><td>daBits</td><td><code>ODABIT</code></td><td><code>LOADDABIT</code></td><td><code>DABIT</code></td><td><code>dabit_lib.py</code></td></tr>
     <tr><td>Bounded random masks</td><td><code>OSRAND</code></td><td><code>LOADSRAND</code></td><td><code>SRAND</code></td><td><code>bounded_randomness_lib.py</code></td></tr>
+    <tr><td>DPF items and masks</td><td><code>-mode offline -dpfs</code>, <code>-dpf-masks</code></td><td><code>-mode online</code></td><td><code>MASKDPF</code>, <code>EVALDPF</code></td><td><code>dpf_lib.py</code></td></tr>
   </tbody>
 </table>
 </div>
@@ -317,16 +399,16 @@
 
 <h2 id="code">Paper vs code as committed</h2>
 <div class="cards">
-  <div class="card warn"><h3>Test mode is on</h3><p><code>src/config.h</code> sets every test switch to 1: zero triples, zero daBits, zero shares, no mask on secret indexes, and garbled circuit 0 reused (<code>evaluate_garbled_circuit</code> in <code>Processor.cpp</code>). Builds from master are test builds, not secure ones.</p></div>
-  <div class="card"><h3>Dealers and converter</h3><p>Neither is in this repo. Dealers make matrix triples only; the MPC servers make the other material.</p></div>
-  <div class="card"><h3>x86-64 only</h3><p>AES-NI, PCLMUL, SSE4.1, AVX and BMI2 flags, plus x86 intrinsics and inline assembly in <code>src/Tools</code>, <code>Math</code>, <code>OT</code> and <code>GC</code>. A Mac runs it through Docker.</p></div>
-  <div class="card"><h3>Older toolchain</h3><p>The compiler is Python 2, and the assembler uses Rust <code>nightly-2021-01-15</code>.</p></div>
+  <div class="card warn"><h3>Test mode is on</h3><p><code>src/config.h</code> sets every test switch to 1: zero triples, zero daBits, zero shares, no mask on secret indexes, and garbled circuits used again. Such a build is not secure. <code>EXTRA_FLAGS</code> can set each switch to 0 (<a href="../MD-Files/offline-online.md#example">example</a>).</p></div>
+  <div class="card"><h3>More than the paper</h3><p>The offline and online modes came after the paper. They are experimental: their design still needs a review by a second person. Also new: one set of encrypted MAC keys for all runs (<a href="../MD-Files/keys-between-runs.md">keys between runs</a>), secret indexes with <a href="../MD-Files/dpf.md">DPFs</a>, and a <a href="../MD-Files/permutation-lib.md">permutation library</a>.</p></div>
+  <div class="card"><h3>x86-64 only</h3><p>The build uses AES-NI, PCLMUL, SSE4.1, AVX and BMI2, with intrinsics and inline assembly in <code>src/Tools</code>, <code>Math</code>, <code>OT</code> and <code>GC</code>. A Mac runs it through Docker.</p></div>
+  <div class="card"><h3>Older toolchain</h3><p>The compiler is Python 2, the assembler uses Rust <code>nightly-2021-01-15</code>, and the image is Ubuntu 20.04 with OpenSSL 3.5.10 and GMP 6.3.0.</p></div>
 </div>
 
 <h2 id="run">How to run</h2>
-<p>With Docker, on an x86-64 machine with AES-NI, PCLMUL, SSE4.1, AVX and BMI2 (a Mac: <a href="../MD-Files/macos-docker.md">MD-Files/macos-docker.md</a>). Each command below was run on an x86-64 Linux server with these flags.</p>
-<pre><code># build the image (test mode)
-docker build -t fanng-mpc:testmode .
+<p>With Docker, on an x86-64 machine with AES-NI, PCLMUL, SSE4.1, AVX and BMI2 (a Mac: <a href="../MD-Files/macos-docker.md">macos-docker.md</a>). Each command below was run on an x86-64 Linux server with these flags.</p>
+<pre><code># build the image, run the tutorial with three players, check every result
+docker compose run --rm --build demo
 
 # one test program on test set 1: three parties in one container
 docker run --rm -e FANNG_SET=1 fanng-mpc:testmode Scripts/test.sh test_array
@@ -337,7 +419,17 @@ docker compose --profile two-party up --abort-on-container-exit --exit-code-from
 # MySQL tests (set MYSQL_ROOT_PASSWORD in .env first; no port is published)
 docker compose --profile db run --rm fanng ./Scripts/test_DB.sh
 docker compose --profile db down -v</code></pre>
-<p>Without Docker: <code>bash installation/setup-project.sh 1</code> on Ubuntu 20.04, with the same pinned versions and checksums as the image.</p>
+<p>Without Docker: <code>bash installation/setup-project.sh 1</code> on Ubuntu 20.04, with the same pinned versions and checksums as the image. When something fails: <a href="../MD-Files/troubleshooting.md">troubleshooting.md</a>.</p>
+
+<h3 class="sub">Test cases</h3>
+<p>Each is one command, <code>docker/run-case.sh C1</code> to <code>C10</code>, and prints <code>CASE &lt;name&gt; PASSED</code>. What each needs: <a href="../MD-Files/test-cases-and-converter.md">test-cases-and-converter.md</a>.</p>
+<ul class="plain">
+  <li><b>C1</b>: every test program, the unit tests and the assembler check, three parties in one container.</li>
+  <li><b>C2 to C5</b>: two parties, full threshold. C2, C4 and C5 check matrix triples, from a mock converter or from the real one (C5).</li>
+  <li><b>C6</b>: the MySQL storage tests.</li>
+  <li><b>C7 to C9</b>: online runs on stored material: mock material (C7), an offline run (C8), an offline run with the converter's matrix triples (C9).</li>
+  <li><b>C10</b>: test dealers, the converter, MySQL and both players in one container. It is also a demo: <code>docker compose run --rm demo-converter</code>.</li>
+</ul>
 
 <h3 class="sub">Known limits, found while testing</h3>
 <ul class="plain">
@@ -413,13 +505,28 @@ docker compose --profile db down -v</code></pre>
 </ol>
 
 <h2 id="map">Appendix: code map</h2>
-<p>Built with graphify from the 515 source files: C++, Python, Rust and shell, by syntax only. Made before the clean-up of issue #47: some files on it no longer exist.</p>
-<ul class="plain">
-  <li>9,498 symbols, 22,353 links, 327 clusters. Cohesion is low, so the clusters follow files more than modules.</li>
-  <li>The most connected symbols: <code>Share</code>, <code>sint</code>, <code>Compiler</code>, <code>bigint</code>, <code>Processor</code>, <code>gfp</code>, <code>gf2n</code>, <code>cint</code>, <code>regint</code>.</li>
-  <li>Import cycles only in the Rust assembler: <code>compiler.rs</code> ↔ <code>errors.rs</code> ↔ <code>span.rs</code>.</li>
-</ul>
-<p><a href="graphify/graph.html">Interactive graph</a> (cluster view) · <a href="graphify/GRAPH_REPORT.md">Graph report</a></p>
+<div class="table-wrap">
+<table class="two">
+  <thead><tr><th>Folder</th><th>What is in it</th></tr></thead>
+  <tbody>
+    <tr><td><code>Compiler/</code></td><td>The MAMBA compiler (Python 2): <code>types.py</code>, <code>library.py</code>, <code>instructions.py</code>, <code>program.py</code>. Libraries for programs end in <code>_lib.py</code>.</td></tr>
+    <tr><td><code>Assembler/</code></td><td><code>scasm</code>, the Rust assembler, from SCALE-MAMBA.</td></tr>
+    <tr><td><code>src/Online/</code>, <code>src/Processor/</code></td><td>The online phase: loads the bytecode, schedules the threads, runs each instruction.</td></tr>
+    <tr><td><code>src/Offline/</code></td><td>Makes triples, squares, bits, input masks and daBits. The offline and online modes, their storage and the usage report.</td></tr>
+    <tr><td><code>src/OT/</code>, <code>src/GC/</code>, <code>src/Mod2Engine/</code></td><td>Sharings mod 2: OT, shared bits and AND triples; garbled circuits and their storage; the engine for sets without OT.</td></tr>
+    <tr><td><code>src/LSSS/</code>, <code>src/Math/</code>, <code>src/FHE/</code></td><td>Secret sharing, opening and MAC checks; fields; BGV for the full-threshold offline phase.</td></tr>
+    <tr><td><code>src/System/</code>, <code>src/Tools/</code>, <code>src/Utils/</code></td><td>Start of a run, TLS connections; hashes, random numbers, the storage config.</td></tr>
+    <tr><td><code>src/Input_Output/</code>, <code>src/DatabaseControllers/</code>, <code>src/Converter/</code></td><td>Input and output in files or MySQL; the MySQL connection; matrix triples, Beaver triples and bounded masks in the <code>share</code> table.</td></tr>
+    <tr><td><code>Programs/</code>, <code>Auto-Test-Data/</code>, <code>Test/</code>, <code>Circuits/</code></td><td>Example and test programs; 27 test sets, whose keys are in git and protect nothing; C++ unit tests; Boolean circuits.</td></tr>
+    <tr><td><code>pytorch-implementations/</code></td><td>The example networks in PyTorch: they give the weights and the expected results.</td></tr>
+    <tr><td><code>Scripts/</code>, <code>docker/</code></td><td><code>demo.sh</code>, <code>run-online.sh</code>, <code>offline-online.sh</code>, <code>test.sh</code>; the entry script of the image and <code>run-case.sh</code>.</td></tr>
+    <tr><td><code>database/</code>, <code>installation/</code>, <code>nix/</code></td><td>MySQL schemas; the native installation; a nix shell.</td></tr>
+    <tr><td><code>KeyGen/</code></td><td><code>PlayerKeyGen.x</code>: full threshold keys made with MPC, without a dealer (<a href="../MD-Files/keygen.md">keygen.md</a>).</td></tr>
+    <tr><td><code>WebAssembly/</code>, <code>RustPrograms/</code>, <code>documentation_legacy/</code></td><td>Other parts of SCALE-MAMBA, not developed here.</td></tr>
+  </tbody>
+</table>
+</div>
+<p style="margin-top:0.75rem">For who calls what, there is a graph made with graphify from 515 source files, by syntax only: 9,498 symbols, 22,353 links, 327 clusters. It was made before the clean-up of issue #47, so some files on it no longer exist and newer ones are missing. Most connected: <code>Share</code>, <code>sint</code>, <code>Compiler</code>, <code>bigint</code>, <code>Processor</code>. <a href="graphify/graph.html">Interactive graph</a> (cluster view) · <a href="graphify/GRAPH_REPORT.md">Graph report</a></p>
 
 <footer>
   Every claim about the paper and the design is listed with its source in <a href="FACTS.md">FACTS.md</a>.

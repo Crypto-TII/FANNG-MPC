@@ -7,6 +7,32 @@
 * Technology Innovation Institute Abu Dhabi*                  : TII 
 * Framework for Artificial Neural Networks and General - MPC* : FANNG-MPC.  
 
+FANNG-MPC runs programs on secret data. Several parties compute together, and none of them sees the input of another. The main use is private neural-network inference: a client and a model owner compute a prediction, and both keep their data to themselves.
+
+## Start here
+On an x86-64 machine with Docker, one command builds the image, compiles the [tutorial](Programs/tutorial/tutorial.mpc), runs it with three players and checks every result. The first build takes a while.
+```bash
+docker compose run --rm --build demo
+```
+This is a test build with public keys. It is not secure: never use it with real data ([why](#run-with-docker)).
+
+A second demo runs test dealers, the converter and a small network layer in one container: `docker compose run --rm demo-converter`. [Build its images first](MD-Files/test-cases-and-converter.md#one-container-with-everything-c10).
+
+A third one shows the whole flow on a picture of a digit: FANNG-MPC makes the matrix triples, the converter turns them into shares, and two players run LeNet: `docker compose run --rm demo-lenet Auto-Test-Data/lenet/seven.png`. [Build its images first](MD-Files/lenet-demo.md#run-it).
+
+| I want to | Read |
+|---|---|
+| Start | [Run with Docker](#run-with-docker) · [Installation without Docker](installation/installation-guide.md) · [On a Mac](MD-Files/macos-docker.md) · [Troubleshooting](MD-Files/troubleshooting.md) |
+| Write programs | [MAMBA language guide](MD-Files/mamba-language-guide.md) · [Input and output](MD-Files/input-output.md) · [When opened values are checked](MD-Files/revealing-values.md) · [Graph algorithms](MD-Files/mpc-graph-lib.md) · [Shuffle, permute and sort](MD-Files/permutation-lib.md) · [Secret indexes with DPFs](MD-Files/dpf.md) · [Opening huge vectors](MD-Files/open-huge-vectors-workaround.md) · [Register sizes](MD-Files/streamlined-memory-management.md) |
+| Set up keys | [What to keep and delete between runs](MD-Files/keys-between-runs.md) · [Keys without a dealer](MD-Files/keygen.md) |
+| Make and store material | [Offline and online runs](MD-Files/offline-online.md) · [Material stored by a program](MD-Files/preprocessing-material-loading.md): [Beaver triples](MD-Files/beaver-triple-loading.md), [matrix triples](MD-Files/matrix-triple-loading.md), [bounded randomness](MD-Files/bounded-randomness-loading.md), [daBits](MD-Files/dabit-tuple-loading.md), [garbled circuits](MD-Files/offline-garbling.md) · [Storage config file](MD-Files/storage-config-file.md) · [MySQL set-up](MD-Files/database-setup.md) |
+| Run neural networks | [LeNet on a picture](MD-Files/lenet-demo.md) · [Build a private network](MD-Files/oblivios_nn.md) · [LeNet step by step](MD-Files/lenet-step-by-step-guide.md) · [Pruned ResNet step by step](MD-Files/pruned-resnet-step-by-step-guide.md) · [ReLU](MD-Files/relu-lib.md) · [Convolution and fully connected layers](MD-Files/matrix_lib.md) · [Pooling, normalization, softmax](MD-Files/folding_lib.md) |
+| Run the tests | [Test cases C1 to C11, and the converter](MD-Files/test-cases-and-converter.md) |
+| Look something up | [Architecture](architecture/index.html) (open it in a browser) · [Design of the offline and online runs](MD-Files/offline-online-design.md) · [How we build FANNG-MPC](architecture/software-factory/README.md) · [Changes](CHANGES.md) |
+
+These pages are ours. `documentation_legacy/`, `RustDocumentation/`, `WebAssembly/` and the docs in `Assembler/` come from SCALE-MAMBA. We keep them but do not update them.
+
+## About this fork
 We focus on the usability/deployability aspects of legacy **SCALE-MAMBA**. The new additions target Mamba rather than the rust compiler: `compile.sh` runs the Mamba compiler, then the `scasm` assembler from **SCALE-MAMBA**. The Python compiler is maintained. We fix `scasm` but do not extend it. We dedicate time to implement missing functionality and new libraries to manage ML related operations.
 
 Remember, **this is a completely independent** fork from version 1.13, If you want to revise the original documentation of ```SCALE-MAMBA```, you can do so [here](https://nigelsmart.github.io/SCALE/Documentation.pdf).
@@ -83,18 +109,6 @@ Besides what you can find above, the framework is complemented by following cont
 If you are interested on only one of the aspects above, we do not mind you citing that work instead.
 
 ## The How's (Before You Start):
-**Where to start:** run a test program [with Docker](#run-with-docker), then read the [architecture page](architecture/index.html).
-
-| You want to | Read |
-|---|---|
-| Run the tests | [test cases](MD-Files/test-cases-and-converter.md) |
-| Store material in advance | [preprocessed material](MD-Files/preprocessing-material-loading.md) |
-| Build a neural network | [oblivious NNs](MD-Files/oblivios_nn.md) and [the example programs](Programs/README.md) |
-| Install without Docker | [installation guide](installation/installation-guide.md) |
-| See what changed | [CHANGES.md](CHANGES.md) |
-
-These pages are ours. `documentation_legacy/`, `RustDocumentation/`, `WebAssembly/` and the docs in `Assembler/` come from SCALE-MAMBA. We keep them but do not update them.
-
 On the Where's (for now): 
 
 * We only support up to Ubuntu 20.04
@@ -113,6 +127,8 @@ Learn more about storage config files [here](MD-Files/storage-config-file.md).
 The tested way to build and run FANNG-MPC. It needs Docker with BuildKit (the default since Docker 23) and an x86-64 CPU with AES-NI, PCLMULQDQ, SSE4.1, AVX and BMI2; the image checks them when it starts. On a Mac, see [macos-docker.md](MD-Files/macos-docker.md). For the test cases and the converter, see [test-cases-and-converter.md](MD-Files/test-cases-and-converter.md).
 
 > **Test mode.** The image is built with the test switches of `src/config.h` on (zero triples, daBits and shares; reused garbled circuits; no mask on secret indexes) and uses the test certificates of `Auto-Test-Data`, whose CA key is in this repository. It is not secure: never use it with real data. It says so every time it starts.
+
+The one-command demo is in [Start here](#start-here).
 
 Get the code. Its history holds old data sets, so take only the last version:
 ```bash
