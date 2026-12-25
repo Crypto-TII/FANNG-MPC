@@ -1,5 +1,7 @@
 # FANNG-MPC on a Mac (Docker Desktop)
 
+**Not tested yet:** nobody has run this guide on a Mac so far ([#9](https://github.com/Crypto-TII/FANNG-MPC/issues/9)). Tell us how it went.
+
 There is no native macOS build. On a Mac, FANNG-MPC runs in the same Linux image as on a server, through Docker Desktop. The image is built for x86-64 (`linux/amd64`); on Apple silicon it runs emulated, so timings there say nothing about real performance.
 
 ## 1. Docker Desktop settings
@@ -12,10 +14,10 @@ There is no native macOS build. On a Mac, FANNG-MPC runs in the same Linux image
 
 ## 2. Check the CPU flags first (one minute)
 
-The binaries are built with `-maes -mpclmul -msse4.1 -mavx -mbmi2 -madx`. If the emulated CPU lacks one of these, a binary can crash with `SIGILL` anywhere, because the compiler may use those instructions in any function. Check before the long build:
+The binaries are built with `-maes -mpclmul -msse4.1 -mavx -mbmi2`. If the emulated CPU lacks one of these, a binary can crash with `SIGILL` anywhere, because the compiler may use those instructions in any function. Check before the long build:
 
 ```bash
-docker run --rm --platform linux/amd64 ubuntu:20.04 sh -c 'for f in aes pclmulqdq sse4_1 avx bmi2 adx; do grep -qw $f /proc/cpuinfo && echo "$f yes" || echo "$f MISSING"; done'
+docker run --rm --platform linux/amd64 ubuntu:20.04 sh -c 'for f in aes pclmulqdq sse4_1 avx bmi2; do grep -qw $f /proc/cpuinfo && echo "$f yes" || echo "$f MISSING"; done'
 ```
 
 The image runs the same check every time it starts and stops with `fanng: CPU lacks '<flag>'` if one is missing.
@@ -33,7 +35,7 @@ docker run --rm --platform linux/amd64 -e FANNG_SET=1 fanng-mpc:testmode Scripts
 
 1. With Rosetta on, turn it off and run the check again: QEMU emulates more instructions than Rosetta, more slowly.
 2. If a flag is still missing, this Mac cannot run the image as built.
-   - Only `bmi2` or `adx` missing: the image cannot run either. The entry script, `Player.x` and `Setup.x` stop when one of the six flags is missing.
+   - Only `bmi2` missing: the image cannot run either. The entry script, `Player.x` and `Setup.x` stop when one of the five flags is missing.
    - `aes`, `pclmulqdq` or `avx` missing: no way round it. The code calls these instructions with no fallback (for example `src/Tools/aes.h:35`).
 
 ## Tested on

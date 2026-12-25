@@ -43,7 +43,7 @@ How we organise the work (drawn on the [architecture page](architecture/index.ht
 * Work is planned as GitHub issues: a parent issue per goal, split into sub-issues, each labelled with a priority, `P1` to `P3`.
 * Each parent issue has one branch, named as in git flow: `feature/<issue>-<short-name>`, cut from `develop`. Each sub-issue is one commit holding the code, its test and its docs.
 * Issue, commit and pull-request titles follow [Conventional Commits](https://www.conventionalcommits.org/), and a commit ends with its issue: `fix(compiler): restore the third argument of or_op (#12)`.
-* Bug fixes for the current release are the exception: their branch, `hotfix/<issue>-<short-name>`, is cut from `master`, returns to it by pull request squashed into one commit, and `master` is then merged into `develop`.
+* Bug fixes for the current release are the exception: their branch, `hotfix/<issue>-<short-name>`, is cut from `master`, returns to it by pull request squashed into one commit, and `master` is then merged into `develop`. When a hotfix builds on another one, merge the first, then bring the second up to date with `master` before its review: until then it still shows the commits of the first.
 * A parent issue reaches `develop` through a pull request. A release squashes `develop` into `master`, is tagged and is listed in [CHANGES.md](CHANGES.md).
 
 ### Report Issues
@@ -56,7 +56,7 @@ We appreciate your inputs. If you have find some issues and wish to report them,
 If you want to have a chat or have questions, you can also find us on this [Slack Channel](https://fanng-mpc.slack.com). If you are ol'school and would like to mail us, you can do so at [fanngs-mpc@tii.ae](mailto:fanng-mpc@tii.ae). 
 
 ## How to Cite it?
-This work is under submission, until then we recommend you cite us as follows:
+Please cite us as follows:
 
 ```bibtex 
 @article{AAGMMPSSSSS23,
@@ -98,9 +98,14 @@ We support DB's now. Hence, we have added a **new configuration file** to the Da
 Learn more about storage config files [here](MD-Files/storage-config-file.md). 
 
 ### Run with Docker
-The tested way to build and run FANNG-MPC. It needs Docker with BuildKit (the default since Docker 23) and an x86-64 CPU with AES-NI, PCLMULQDQ, SSE4.1, AVX, BMI2 and ADX; the image checks them when it starts. On a Mac, see [macos-docker.md](MD-Files/macos-docker.md). For the test cases and the converter, see [test-cases-and-converter.md](MD-Files/test-cases-and-converter.md).
+The tested way to build and run FANNG-MPC. It needs Docker with BuildKit (the default since Docker 23) and an x86-64 CPU with AES-NI, PCLMULQDQ, SSE4.1, AVX and BMI2; the image checks them when it starts. On a Mac, see [macos-docker.md](MD-Files/macos-docker.md). For the test cases and the converter, see [test-cases-and-converter.md](MD-Files/test-cases-and-converter.md).
 
 > **Test mode.** The image is built with the test switches of `src/config.h` on (zero triples, daBits and shares; reused garbled circuits) and uses the test certificates of `Auto-Test-Data`, whose CA key is in this repository. It is not secure: never use it with real data. It says so every time it starts.
+
+Get the code. Its history holds old data sets, so take only the last version:
+```bash
+git clone --depth 1 https://github.com/Crypto-TII/FANNG-MPC.git
+```
 
 Build the image:
 ```bash

@@ -5,11 +5,11 @@ This guide provides instructions for setting up the [FANNG-MPC](https://github.c
 ## Prerequisites
 <a id="cpu-support"></a>
 ### CPU Requirements
-FANNG-MPC needs a CPU with **AES-NI**, **PCLMULQDQ**, **SSE4.1**, **AVX**, **BMI2** and **ADX**. `Player.x` and `Setup.x` check this at start and stop if one is missing.
+FANNG-MPC needs a CPU with **AES-NI**, **PCLMULQDQ**, **SSE4.1**, **AVX** and **BMI2**. `Player.x` and `Setup.x` check this at start and stop if one is missing.
 
 To check your CPU:
 ```bash
-for f in aes pclmulqdq sse4_1 avx bmi2 adx; do grep -qw $f /proc/cpuinfo && echo "$f yes" || echo "$f MISSING"; done
+for f in aes pclmulqdq sse4_1 avx bmi2; do grep -qw $f /proc/cpuinfo && echo "$f yes" || echo "$f MISSING"; done
 ```
 
 If all six say `yes`, you can proceed with the installation.
@@ -20,7 +20,7 @@ __NOTE:__ Please take into consideration that those instructions are only presen
 
 ## Docker (recommended)
 
-The tested way to build and run FANNG-MPC is the Docker image; see "Run with Docker" in the [README](../README.md). It needs an x86-64 machine with AES-NI, PCLMUL, SSE4.1, AVX, BMI2 and ADX (on a Mac, see [macos-docker.md](../MD-Files/macos-docker.md)).
+The tested way to build and run FANNG-MPC is the Docker image; see "Run with Docker" in the [README](../README.md). It needs an x86-64 machine with AES-NI, PCLMUL, SSE4.1, AVX and BMI2 (on a Mac, see [macos-docker.md](../MD-Files/macos-docker.md)).
 
 ## Quick Installation Script
 
