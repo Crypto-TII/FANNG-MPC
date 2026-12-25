@@ -15,7 +15,7 @@ Run them from the repository root. Each prints `CASE <name> PASSED` and exits wi
 | C5 | Two containers, test set 18: matrix triples from the real converter, fed by mock dealers | `docker/run-case.sh C5` |
 | C6 | One container and MySQL: `Scripts/test_DB.sh`, which starts with the unit test `Test-GC_Storage` | `docker/run-case.sh C6` |
 | C7 | Two containers, test set 18: online runs on mock material, stored in MySQL and in files | `docker/run-case.sh C7` |
-| C8 | Two containers, test set 18: an offline run, then online runs in new containers, MySQL and files; one player is killed | `docker/run-case.sh C8` |
+| C8 | Two containers, test set 18: an offline run, then online runs in new containers, MySQL and files; one player is killed. Then one container: `Scripts/test-mac-keys.sh`, the [keys after a failed run](offline-online.md#new-keys-after-a-failed-run) in the normal mode | `docker/run-case.sh C8` |
 | C9 | Two containers, test set 18: an offline run, then an online run of a convolution and ReLU, with matrix triples from the real converter under a fresh dealer key | `docker/run-case.sh C9` |
 
 A program fails when any player stops with an error. In C1, a program of `Scripts/test.sh` also fails when `Scripts/test-result.py` finds a wrong value or when a library test prints `FAILURE`; C1 prints the last 30 lines of each failed program. C6 fails only on exit codes. C2, C4 and C5 fail when the triple check finds a wrong value.

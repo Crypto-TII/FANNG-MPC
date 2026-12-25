@@ -39,7 +39,7 @@ Items are in blocks of at most 1,024 items, or 4 MB of garbled circuits. A block
 |---|---|
 | A block is erased, on disk too, before its items are used | After a crash an item comes back and is used twice. A mask or triple that is used twice reveals a private value |
 | A batch is "in use" from the start of a run. Only a run that ends with all checks passed makes it "ready" again | A cheater forces a failed check, learns the MAC key from it, and drops the connection so that it looks like a crash. The next run on this material could be forged |
-| The same for the MAC keys and the choice bits, for every batch made with them | The same attack, with another batch |
+| The same for the MAC keys and the choice bits, for every batch made with them. On sets with MACs also for `-mode all` | The same attack, with another batch or in the normal mode |
 | Tags of the keys of failed runs are kept for ever | The old keys are put back later |
 | One run at a time per player on such keys (a file lock) | A second run starts before the first one fails |
 | All players must have the same mode, threads, amounts, header, program and number of blocks left. They compare this first, with a checked broadcast and a time limit | Players use different items at the same place, or wait for ever |
@@ -59,7 +59,7 @@ The dealers choose the MAC key, because their triples are made under it. The ord
 - **An old copy of a storage** that is put back breaks "used once". The program cannot see it.
 - **A reader of one player's storage** has that player's shares. With circuits, also its choice bits. A reader of the storages of enough players has the secrets.
 - **Erased data** can stay on SSDs, in snapshots and in database logs.
-- **`-mode all`** does not look at the marks of failed runs.
+- **`-mode all`** looks at the marks of failed runs only on sets with MACs. On other sets with OT it does not protect the choice bits.
 
 ## 7. Questions for the reviewer
 1. Garbled tables are opened offline, long before the inputs are known. Does the security proof cover that?

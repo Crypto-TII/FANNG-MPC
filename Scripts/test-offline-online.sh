@@ -77,7 +77,7 @@ FIRST="-max 1,1,1" refused "has other settings" "players that want different amo
 refused "no stored batch" "an unknown batch" -mode online -batch 00ff
 if [ $((macs + ot)) != 0 ]; then
     exec 9> Data/MaterialKey-0.lock; flock 9 # as a run that is going on
-    refused "another offline or online run of this player" "a second run at the same time" -mode online -batch "$batch"
+    refused "another run of this player" "a second run at the same time" -mode online -batch "$batch"
     exec 9>&-
 fi
 FIRST=-mock-material refused "is not mock material" "-mock-material with a real batch" -mode online -batch "$batch"

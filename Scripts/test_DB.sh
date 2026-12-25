@@ -4,6 +4,7 @@ HERE=$(cd `dirname $0`; pwd)
 # Assuming it lives in Scripts/, set ROOT to the root directory of the
 # project.
 ROOT=$HERE/..
+export NEW_KEYS=1 # see run-common.sh
 
 # Unit test that needs MySQL (the other unit tests run in Scripts/test.sh unit)
 make -s -C Test Test-GC_Storage.x > /dev/null || exit 1

@@ -90,6 +90,28 @@ void sync_data_folder()
   close(fd);
 }
 
+// Writes text and waits until it is on the disk
+void write_synced(const string &name, const string &text, int flags)
+{
+  int fd= open(name.c_str(), O_WRONLY | O_CREAT | flags, 0600);
+  if (fd < 0 || write(fd, text.data(), text.size()) != (ssize_t) text.size() || fsync(fd) != 0)
+    {
+      throw file_error(name);
+    }
+  close(fd);
+}
+
+// The file is renamed when it is complete, so it is never half written
+void replace_synced(const string &name, const string &text)
+{
+  write_synced(name + ".new", text, O_TRUNC);
+  if (rename((name + ".new").c_str(), name.c_str()) != 0)
+    {
+      throw file_error(name);
+    }
+  sync_data_folder();
+}
+
 // The number in the header line "<name> <number>"
 unsigned int header_number(const string &header, const string &name)
 {
@@ -138,13 +160,7 @@ string Material_Run::make_tag(const string &header, const vector<gfp> &MacK, con
       PRNG G;
       G.ReSeed(0);
       G.get_random_bytes(random, sizeof(random));
-      string text= hex(string((char *) random, sizeof(random)));
-      int fd= open(name.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
-      if (fd < 0 || write(fd, text.data(), text.size()) != (ssize_t) text.size() || fsync(fd) != 0)
-        {
-          throw file_error(name);
-        }
-      close(fd);
+      replace_synced(name, hex(string((char *) random, sizeof(random))));
     }
   string secret= read_all(name);
   if (secret.size() != 64)
@@ -168,46 +184,35 @@ string Material_Run::make_tag(const string &header, const vector<gfp> &MacK, con
   return hex(string((char *) tag, length));
 }
 
-// Writes text and waits until it is on the disk
-static void write_synced(const string &name, const string &text, int flags)
+bool Material_Run::guards_keys() const
 {
-  int fd= open(name.c_str(), O_WRONLY | O_CREAT | flags, 0600);
-  if (fd < 0 || write(fd, text.data(), text.size()) != (ssize_t) text.size() || fsync(fd) != 0)
-    {
-      throw file_error(name);
-    }
-  close(fd);
-}
-
-static bool has_keys()
-{
-  return Share::SD.nmacs > 0 || Share::SD.Etype == HSS;
+  return Share::SD.nmacs > 0 || (mode != Run_Mode::all && Share::SD.Etype == HSS);
 }
 
 /* A failed MAC check shows a cheater the MAC key, and a dropped connection can hide it as a crash.
  * Each run that fails can also tell a cheater something about the choice bits, the key of the OT
  * based sharing. So a file in Data/ says that a run uses the keys; only a clean end removes it.
- * While it is there, no other batch is made or used with either of them. It holds one tag per key.
+ * While it is there, no run starts with either of them. It holds one tag per key.
  * When a run with new keys replaces it, the old tags move to a list that is never emptied: a key that
  * may be known stays refused when it is put back later.
  */
-string Material_Run::key_tags(const vector<gfp> &MacK) const
+string Material_Run::key_tags(const vector<gfp> &MacK, bool new_secret) const
 {
   string tags;
   if (Share::SD.nmacs > 0)
     {
-      tags+= make_tag("key in use\n", MacK, "", false) + "\n";
+      tags+= make_tag("key in use\n", MacK, "", new_secret) + "\n";
     }
   if (Share::SD.Etype == HSS)
     {
-      tags+= make_tag("choice bits in use\n", {}, choicebits, false) + "\n";
+      tags+= make_tag("choice bits in use\n", {}, choicebits, new_secret) + "\n";
     }
   return tags;
 }
 
 void Material_Run::mark_key(const vector<gfp> &MacK) const
 {
-  if (!has_keys())
+  if (!guards_keys())
     {
       return;
     }
@@ -217,18 +222,12 @@ void Material_Run::mark_key(const vector<gfp> &MacK) const
       write_synced(burned_keys(me), "\n" + read_all(key_mark(me)) + "\n", O_APPEND);
       sync_data_folder();
     }
-  // Renamed when it is complete, so a mark is never half written
-  write_synced(key_mark(me) + ".new", key_tags(MacK), O_TRUNC);
-  if (rename((key_mark(me) + ".new").c_str(), key_mark(me).c_str()) != 0)
-    {
-      throw file_error(key_mark(me));
-    }
-  sync_data_folder();
+  replace_synced(key_mark(me), key_tags(MacK, true));
 }
 
 void Material_Run::check_key(const vector<gfp> &MacK) const
 {
-  if (!has_keys())
+  if (!guards_keys())
     {
       return;
     }
@@ -241,12 +240,14 @@ void Material_Run::check_key(const vector<gfp> &MacK) const
     }
   if (flock(fd, LOCK_EX | LOCK_NB) != 0)
     {
-      throw runtime_error("another offline or online run of this player uses the keys in Data/: wait until it ends");
+      throw runtime_error("another run of this player uses the keys in Data/: wait until it ends");
     }
+  const string new_keys= "A failed check can reveal them. Make new ones: python2 Scripts/install-mac-key.py " + to_string(me) +
+                         " --new, or --replace with a new share from the dealers (MD-Files/offline-online.md, \"New keys after a failed run\")";
   // Some key in Data/ is in the file
   auto holds_key= [&](const string &name) {
     const string known= "\n" + read_all(name) + "\n";
-    istringstream tags(key_tags(MacK));
+    istringstream tags(key_tags(MacK, false));
     for (string tag; getline(tags, tag);)
       {
         if (known.find("\n" + tag + "\n") != string::npos)
@@ -258,13 +259,11 @@ void Material_Run::check_key(const vector<gfp> &MacK) const
   };
   if (access(burned_keys(me).c_str(), F_OK) == 0 && holds_key(burned_keys(me)))
     {
-      throw runtime_error("the MAC keys or choice bits in Data/ were used by an earlier run that did not end cleanly. "
-                          "A failed check can reveal them: make new ones (MD-Files/offline-online.md)");
+      throw runtime_error("the MAC keys or choice bits in Data/ were used by an earlier run that did not end cleanly. " + new_keys);
     }
   if (access(key_mark(me).c_str(), F_OK) == 0 && (read_all(key_mark(me)).empty() || holds_key(key_mark(me))))
     {
-      throw runtime_error("a run with the MAC keys or choice bits in Data/ did not end cleanly. "
-                          "A failed check can reveal them: make new ones (MD-Files/offline-online.md)");
+      throw runtime_error("a run with the MAC keys or choice bits in Data/ did not end cleanly. " + new_keys);
     }
 }
 
@@ -278,7 +277,7 @@ void Material_Run::prepare_choicebits()
       return;
     }
   const string name= Choicebits::get_config_file_name(me);
-  if (mode == Run_Mode::offline)
+  if (mode != Run_Mode::online)
     {
       // Setup makes this file, empty, only for full threshold
       int fd= open(name.c_str(), O_WRONLY | O_CREAT, 0600);
@@ -297,6 +296,10 @@ void Material_Run::prepare_choicebits()
       throw runtime_error(name + " is missing or empty: a batch needs the choice bits it was made with");
     }
   choicebits= bits->to_string();
+  if (mode == Run_Mode::all)
+    {
+      return; // the OT threads set the key, unless -dOT switches them off
+    }
   gf2n::init_field(OT_comp_sec);
   gf2n Delta= Delta_from_choicebits(bits->to_vector());
   aBit::set_nplayers(Share::SD.M.nplayers(), me, Delta);
@@ -305,6 +308,13 @@ void Material_Run::prepare_choicebits()
 // Everything that one player can check alone. settings: what must be equal on all players
 void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsigned int threads, const string &program, string &settings)
 {
+  if (mode == Run_Mode::all)
+    {
+      prepare_choicebits();
+      check_key(MacK);
+      settings= "threads " + to_string(threads) + "\nmode all\nmemory " + memory + "\nprogram " + hex(Hash(program)) + "\n";
+      return;
+    }
   if (return_share_zero || return_triple_zero || return_dabit_zero || ignore_share_db_count || ignore_dabit_db_count ||
       ignore_triple_db_count || reuse_circuit_zero)
     {
@@ -379,7 +389,7 @@ void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsign
 void Material_Run::start(unsigned int my_number, const SystemData &SD, SSL_CTX *ctx, const vector<unsigned int> &portnum,
                          const vector<gfp> &MacK, unsigned int threads, const string &program)
 {
-  if (mode == Run_Mode::all)
+  if (mode == Run_Mode::all && !guards_keys())
     {
       return;
     }
@@ -390,14 +400,18 @@ void Material_Run::start(unsigned int my_number, const SystemData &SD, SSL_CTX *
     {
       prepare(SD, MacK, threads, program, settings);
     }
-  catch (...)
+  catch (const exception &e)
     {
+      cerr << "Player " << me << " cannot start: " << e.what() << endl;
       problem= current_exception(); // tell the others first, so they do not wait
       settings.clear();
     }
 
-  signal(SIGALRM, too_late);
-  alarm(connect_limit);
+  if (mode != Run_Mode::all || problem)
+    {
+      signal(SIGALRM, too_late);
+      alarm(connect_limit);
+    }
   int ssocket;
   vector<vector<vector<int>>> csockets(1, vector<vector<int>>(SD.n, vector<int>(1)));
   Get_Connections(ssocket, csockets, portnum, me, SD, 0);
@@ -433,7 +447,10 @@ void Material_Run::start(unsigned int my_number, const SystemData &SD, SSL_CTX *
         string header= make_header(batch, SD.n, threads, mock);
         store->begin_batch(batch, header, make_tag(header, MacK, choicebits, true));
       }
-    cout << "Batch " << batch << (mock ? " (MOCK MATERIAL, NOT SECURE)" : "") << endl;
+    if (mode != Run_Mode::all)
+      {
+        cout << "Batch " << batch << (mock ? " (MOCK MATERIAL, NOT SECURE)" : "") << endl;
+      }
 
     // The main connections use the same port. Nobody may connect while an old server socket is open
     close(ssocket);
@@ -459,10 +476,6 @@ void Material_Run::start_mock(unsigned int player, const SystemData &SD, const v
 
 void Material_Run::connected(const vector<gfp> &MacK)
 {
-  if (mode == Run_Mode::all)
-    {
-      return;
-    }
   alarm(0);
   mark_key(MacK);
   if (mode == Run_Mode::online)
@@ -789,22 +802,25 @@ void Material_Run::finish()
     {
       Material_Use::print();
     }
-  if (mode == Run_Mode::all)
+  if (mode != Run_Mode::all)
     {
-      return;
+      if (Share::SD.Etype == HSS && aBit::get_Delta() != Delta_from_choicebits(Choicebits::read_from_config_file(me)->to_vector()))
+        {
+          throw runtime_error("the OT set-up used other choice bits than Data/ holds: this batch cannot be used");
+        }
+      store->end_clean();
     }
-  if (Share::SD.Etype == HSS && aBit::get_Delta() != Delta_from_choicebits(Choicebits::read_from_config_file(me)->to_vector()))
-    {
-      throw runtime_error("the OT set-up used other choice bits than Data/ holds: this batch cannot be used");
-    }
-  store->end_clean();
-  if (has_keys())
+  if (guards_keys())
     {
       if (unlink(key_mark(me).c_str()) != 0)
         {
           throw file_error(key_mark(me));
         }
       sync_data_folder();
+    }
+  if (mode == Run_Mode::all)
+    {
+      return;
     }
   cout << "Batch " << batch << (mode == Run_Mode::offline ? " is ready. It holds, per thread:" : " can be used again. Left, per thread:") << endl;
   for (const auto &l : store->left())

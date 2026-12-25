@@ -630,6 +630,7 @@ void main_logic(vector<int> pns, vector<int> minimums, vector<int> maximums, uns
         number_FHE_threads = fhefacts;
     }
     material_run.fhe_factories = number_FHE_threads;
+    material_run.memory = memtype;
 
     // Here you configure the IO in the machine
     //  - This depends on what IO machinary you are using

@@ -138,8 +138,8 @@ void Run_Scale(unsigned int my_number, unsigned int no_online_threads,
       OCD.minm= OCD.mins= OCD.minb= 0; // no thread adds to the queues before they are used
     }
   string program= OT_wanted ? "with OT" : "without OT";
-  if (!make)
-    { // players with other programs would take other items and lose the batch
+  if (!make || Share::SD.nmacs > 0)
+    { // players with other programs would lose the batch or the MAC keys
       for (const stringstream &tape : machine.schedule.progs)
         {
           program+= Hash(tape.str());

@@ -7,7 +7,8 @@
 #   docker/run-case.sh C5   two containers, set 18: matrix triples from the real converter (docker/converter.Dockerfile)
 #   docker/run-case.sh C6   one container + MySQL: Scripts/test_DB.sh
 #   docker/run-case.sh C7   two containers, set 18: online runs on mock material, stored in MySQL and in files
-#   docker/run-case.sh C8   two containers, set 18: an offline run, then online runs in new containers, MySQL and files
+#   docker/run-case.sh C8   two containers, set 18: an offline run, then online runs in new containers, MySQL and files;
+#                           then one container: what the normal mode does with the keys after a failed run
 #   docker/run-case.sh C9   two containers, set 18: an offline run, then an online run with triples from the real converter
 #                           (or the mock one: FANNG_MOCK_CONVERTER=1), all under a fresh dealer key
 # Add --corrupt to C2, C4, C5 or C9 to make the first triple of each type wrong, to C7 or C8 to change stored material:
@@ -240,7 +241,8 @@ case "$CASE" in
   C5) run_converter; two_party_check ;;
   C6) dc --profile db run --rm fanng ./Scripts/test_DB.sh ;;
   C7) stored_material mock_online ;;
-  C8) KEYS=$(mktemp -d); trap 'rm -rf "$KEYS"; down' EXIT; stored_material offline_then_online ;;
+  C8) KEYS=$(mktemp -d); trap 'rm -rf "$KEYS"; down' EXIT; stored_material offline_then_online
+      echo "--- the keys in the normal mode"; docker run --rm -e FANNG_SET=18 "$STRICT" Scripts/test-mac-keys.sh ;;
   C9) KEYS=$(mktemp -d); trap 'rm -rf "$KEYS"; down' EXIT; converter_online ;;
   *) echo "unknown case $CASE"; exit 2 ;;
 esac

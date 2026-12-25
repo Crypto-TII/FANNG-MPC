@@ -8,6 +8,7 @@ ROOT=$HERE/..
 # Now set the PYTHONPATH so we don't have to worry about the CWD
 # whenever we invoke python scripts.
 export PYTHONPATH=$ROOT:$PYTHONPATH
+export NEW_KEYS=1 # see run-common.sh
 
 # C++ unit tests: Scripts/test.sh unit (built here: make does not build Test/)
 unit_tests() {

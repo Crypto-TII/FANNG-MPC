@@ -30,6 +30,10 @@ for i in $(seq $FIRST $LAST); do
     *) script=$TEST_SCRIPT ;;
   esac
   cp -R Auto-Test-Data/$i/* Data/
+  # This put the public test keys back. If a stopped test has ended them, they stay refused: make new ones
+  for f in Data/MaterialKey-*.burned; do
+    [ ! -e "$f" ] || python2 Scripts/install-mac-key.py "${f//[!0-9]/}" --new
+  done
   echo Running testscript on set $i
   set -- $script # "test 32" is Scripts/test.sh 32
   ./Scripts/$1.sh $2

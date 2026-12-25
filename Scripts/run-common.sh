@@ -51,6 +51,15 @@ run_player() {
 pkill -9 -u "$(id -u)" -x 'Player(Binary)?\.x' || echo "no previous processes running"
 sleep 0.5
 
+# The test scripts set NEW_KEYS=1. On sets with MACs a test that was stopped has ended its keys; the next test must
+# not fail for that, so it gets new ones. Without NEW_KEYS the players refuse to start and say what to do.
+if [ -n "$NEW_KEYS" ]; then
+    for mark in Data/MaterialKey-*.in-use; do
+      [ -e "$mark" ] || continue
+      python2 $HERE/install-mac-key.py "${mark//[!0-9]/}" --new
+    done
+fi
+
 declare -i players=$(sed -n 2p Data/NetworkData.txt)
 
 #. Scripts/setup.sh

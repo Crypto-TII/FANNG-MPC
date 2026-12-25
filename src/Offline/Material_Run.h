@@ -36,7 +36,8 @@ class Material_Run
   string choicebits; // of this player, on sets with OT
 
   void prepare_choicebits();
-  string key_tags(const vector<gfp> &MacK) const;
+  bool guards_keys() const; // a run that does not end cleanly ends the keys in Data/
+  string key_tags(const vector<gfp> &MacK, bool new_secret) const;
   void mark_key(const vector<gfp> &MacK) const;
   void check_key(const vector<gfp> &MacK) const;
   string make_tag(const string &header, const vector<gfp> &MacK, const string &choicebits, bool new_secret) const;
@@ -51,6 +52,7 @@ public:
   Run_Mode mode= Run_Mode::all;
   string batch;            // the batch to use, for online
   bool mock= false;        // -mock-material given
+  string memory;           // old or empty: where the memory comes from
   // per thread, for offline: triples, squares, bits, input masks per player, words of mod-2 triples, daBits,
   // shared random bits (OT), AND triples (OT)
   unsigned int amounts[8]= {0, 0, 0, 0, 0, 0, 0, 0};
@@ -63,13 +65,13 @@ public:
     return amounts[5] + amounts[6] + amounts[7] > 0 || !circuits.empty();
   }
 
-  // Does nothing in mode all. Compares the settings of all players over a connection of its own.
-  // program: what must be equal on all players in an online run. A time limit runs until connected()
+  // Does nothing in mode all on sets without MACs. Compares the settings of all players over a connection of its own.
+  // program: what must be equal on all players in a run that uses material. In the other modes a time limit runs until connected()
   void start(unsigned int my_number, const SystemData &SD, SSL_CTX *ctx, const vector<unsigned int> &portnum,
              const vector<gfp> &MacK, unsigned int threads, const string &program);
   // For Test/Mock-Material: opens a batch of mock material for one player, without a network. finish() ends it
   void start_mock(unsigned int player, const SystemData &SD, const vector<gfp> &MacK, unsigned int threads, const string &batch_id);
-  // All players are connected, nothing has been made or taken yet: from here on the batch is in use
+  // All players are connected, nothing has been made or taken yet: from here on the keys and the batch are in use
   void connected(const vector<gfp> &MacK);
 
   // Offline: store new items. The lists are emptied. An input mask also has the clear value, on its owner only
