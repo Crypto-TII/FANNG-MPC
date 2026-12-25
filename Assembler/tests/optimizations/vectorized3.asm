@@ -14,13 +14,13 @@ vmulm 2, s11, s5, c7 # 12
 vaddm 2, s13, s5, c1 # 13
 vsubs 2, s7, s13, s11 # 14
 vaddsi 2, s15, s7, 1 # 15
-triple s23, s21, s31 # 16
+triple 3, s23, s21, s31 # 16
 startopen 1, s31 # 17
 stopopen 1, c15 # 18
-triple s24, s22, s32 # 19
+triple 3, s24, s22, s32 # 19
 startopen 1, s32 # 20
 stopopen 1, c16 # 21
-triple s35, s36, s37 # 22
+triple 3, s35, s36, s37 # 22
 subs s38, s22, s35 # 23
 subs s39, s23, s36 # 24
 startopen 2, s38, s39 # 25
@@ -36,7 +36,7 @@ divc c19, c26, c15 # 34
 divc c20, c26, c16 # 35
 mulm s28, s25, c19 # 36
 mulm s30, s24, c20 # 37
-triple s44, s45, s46 # 38
+triple 3, s44, s45, s46 # 38
 subs s47, s21, s44 # 39
 subs s48, s16, s45 # 40
 startopen 2, s47, s48 # 41
@@ -49,7 +49,7 @@ adds s52, s51, s50 # 47
 addm s33, s52, c29 # 48
 startopen 1, s33 # 49
 stopopen 1, c17 # 50
-triple s53, s54, s55 # 51
+triple 3, s53, s54, s55 # 51
 subs s56, s28, s53 # 52
 subs s57, s15, s54 # 53
 startopen 2, s56, s57 # 54
@@ -71,56 +71,56 @@ mulm s19, s9, c9 # 69
 subcfi c10, c2, 1 # 70
 mulm s18, s10, c10 # 71
 adds s20, s19, s18 # 72
-bit s107 # 73
+bit 1, s107 # 73
 adds s74, s107, s107 # 74
-bit s91 # 75
+bit 1, s91 # 75
 adds s108, s74, s91 # 76
 adds s75, s108, s108 # 77
-bit s92 # 78
+bit 1, s92 # 78
 adds s109, s75, s92 # 79
 adds s76, s109, s109 # 80
-bit s93 # 81
+bit 1, s93 # 81
 adds s110, s76, s93 # 82
 adds s77, s110, s110 # 83
-bit s94 # 84
+bit 1, s94 # 84
 adds s111, s77, s94 # 85
 adds s78, s111, s111 # 86
-bit s95 # 87
+bit 1, s95 # 87
 adds s112, s78, s95 # 88
 adds s79, s112, s112 # 89
-bit s96 # 90
+bit 1, s96 # 90
 adds s113, s79, s96 # 91
 adds s80, s113, s113 # 92
-bit s97 # 93
+bit 1, s97 # 93
 adds s114, s80, s97 # 94
 adds s81, s114, s114 # 95
-bit s98 # 96
+bit 1, s98 # 96
 adds s115, s81, s98 # 97
 adds s82, s115, s115 # 98
-bit s99 # 99
+bit 1, s99 # 99
 adds s116, s82, s99 # 100
 adds s83, s116, s116 # 101
-bit s100 # 102
+bit 1, s100 # 102
 adds s117, s83, s100 # 103
 adds s84, s117, s117 # 104
-bit s101 # 105
+bit 1, s101 # 105
 adds s118, s84, s101 # 106
 adds s85, s118, s118 # 107
-bit s102 # 108
+bit 1, s102 # 108
 adds s119, s85, s102 # 109
 adds s86, s119, s119 # 110
-bit s103 # 111
+bit 1, s103 # 111
 adds s120, s86, s103 # 112
 adds s87, s120, s120 # 113
-bit s104 # 114
+bit 1, s104 # 114
 adds s121, s87, s104 # 115
 adds s88, s121, s121 # 116
-bit s105 # 117
+bit 1, s105 # 117
 adds s122, s88, s105 # 118
 adds s89, s122, s122 # 119
-bit s106 # 120
+bit 1, s106 # 120
 adds s62, s89, s106 # 121
-bit s64 # 122
+bit 1, s64 # 122
 movs s63, s64 # 123
 mulsi s65, s62, 2 # 124
 adds s67, s65, s20 # 125

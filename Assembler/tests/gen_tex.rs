@@ -5,7 +5,7 @@ use std::io::Write;
 #[test]
 #[allow(clippy::write_literal)]
 fn generate_instruction_tex_table() -> std::io::Result<()> {
-    let mut file = std::fs::File::create("documentation_legacy/Instructions.tex")?;
+    let mut file = std::fs::File::create("../documentation_legacy/Instructions.tex")?;
     for group in scasm::binary::instructions::INSTRUCTIONS {
         writeln!(file, r"\subsubsection{{{}}}", group.name.trim())?;
 

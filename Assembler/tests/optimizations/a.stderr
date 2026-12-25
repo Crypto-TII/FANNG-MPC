@@ -1,3 +1,9 @@
+error: invalid number of arguments
+  --> tests/optimizations/a.asm:24:1
+   |
+24 | run_tape 1, 1, 2
+   | ^^^^^^^^^^^^^^^^ The number of arguments given did not match what the assembly instruction requires
+   |
 error: unknown or unimplemented instruction: output_share
   --> tests/optimizations/a.asm:57:1
    |
@@ -76,6 +82,24 @@ error: unknown or unimplemented instruction: memsizesint
 184 | memsizesint 10000
     | ^^^^^^^^^^^^^^^^^
     |
+error: expected Register of type SecretRegint as argument 2 to xorsint sr1, sr2, s3, got `s3`
+   --> tests/optimizations/a.asm:139:19
+    |
+139 | xorsint sr1, sr2, s3
+    |                   ^^ for operand here
+    |
+warning: Write to register is never read
+  --> tests/optimizations/a.asm:56:1
+   |
+56 | input_clear c20, 1
+   | ------------------ register 20 written to but will never be read from again
+   |
+warning: Write to register is never read
+  --> tests/optimizations/a.asm:62:1
+   |
+62 | input_int r11, 10
+   | ----------------- register 11 written to but will never be read from again
+   |
 error: read from uninitialized register
    --> tests/optimizations/a.asm:145:1
     |
@@ -93,4 +117,10 @@ error: read from uninitialized register
     |
 179 | pokesbit r3000, sb2 # 9
     | ^^^^^^^^^^^^^^^^^^^^^^^ register 2 was never written to
+    |
+error: expected Register of type SecretRegint as argument 2 to xorsint sr1, sr2, s3, got `s3`
+   --> tests/optimizations/a.asm:139:19
+    |
+139 | xorsint sr1, sr2, s3
+    |                   ^^ for operand here
     |

@@ -11,7 +11,7 @@ print_char 101 # 9
 print_char 10 # 10
 ldsi s0, 5 # 11
 ldsi s1, 10 # 12
-triple s3, s2, s4 # 13
+triple 3, s3, s2, s4 # 13
 subs s0, s0, s3 # 14
 subs s1, s1, s2 # 15
 startopen 2, s0, s1 # 16
