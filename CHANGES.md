@@ -1,71 +1,146 @@
-# Changes
+# Changelog
 
-This file lists what each release brings to users. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). From 0.2.1 on, each release is squashed into `master` and tagged there (the 0.1.0 and 0.2.0 tags sit on their own release commits); see the [releases](https://github.com/Crypto-TII/FANNG-MPC/releases). Small fixes between releases are not listed here.
+All notable changes to FANNG-MPC, release by release. The form is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/):
+
+- **patch** (0.2.x): fixes only; programs and stored data keep working.
+- **minor** (0.x.0): new features; before 1.0.0 it may also change behaviour, always listed under *Changed*.
+- **major**: from 1.0.0 on, changes that break programs or stored data.
+
+Each entry is one effect a user can notice, with its issue. Every release has a tag, a section here and the same text as [release notes on GitHub](https://github.com/Crypto-TII/FANNG-MPC/releases). Security fixes are under *Security* and say who is affected and what to do.
 
 ## [Unreleased]
 
+Planned as 0.3.0: runs from a Docker image, separate offline and online runs, less memory.
+
+### Upgrade notes
+
+- A database made before this version needs `database/upgrade-material.sql` once.
+- `-min` and `-max` need three values each, for example `-max 10,10,10`.
+- `Player.x` and `Setup.x` need a CPU with AES-NI, PCLMUL, SSE4.1, AVX, BMI2 and ADX, and stop at start without them.
+- `test_32.sh`, `test-n-10.sh` and `run_unit_tests.sh` are now `Scripts/test.sh 32`, `Scripts/test.sh n-10` and `Scripts/test.sh unit`.
+- The datasets are no longer in the repository; a script downloads them.
+
 ### Added
 
-- `Player.x -mode offline` makes a batch of material and stores it in MySQL or files; `-mode online` only uses it and never starts the offline engine. Garbled circuits are included. `-mode all`, the default, works as before. Guide: `MD-Files/offline-online.md`.
-- Online runs can use the matrix triples of the FANNG-MPC-Converter.
-- A run prints how much offline material it used, as options for the next `-mode offline` run.
-- `Mock-Material`, a test program that writes mock material of every type, right or with one wrong share.
-- Test cases C7, C8 and C9 for offline and online runs.
-- Docker image for x86-64 (Ubuntu 20.04, pinned toolchains) that builds the whole stack in test mode, with a CPU-flag check at start-up.
-- Docker Compose profiles: MySQL 8.4 for the storage tests, and two parties in two containers.
-- Guide for macOS (Docker Desktop with Rosetta), with a one-minute CPU-flag check, in `MD-Files/macos-docker.md`.
-- Test cases C1–C6, each one command (`docker/run-case.sh`), with a mock converter that writes matrix triples and a program that checks them; C5 runs the real converter, fed by mock dealers.
-- Image for the FANNG-MPC-Converter, pinned by release tag and commit, built only when asked.
-- GitHub Actions: on pull requests a short set plus C3 and C4; C1 and C2 weekly.
-- One install script for a native Ubuntu 20.04 set-up, with the same pinned versions and checksums as the image.
-- Architecture page: system design, compile-and-run pipeline, ReLU with batched truncation, how to run, known limits and how we develop.
+Offline and online runs ([#64](https://github.com/Crypto-TII/FANNG-MPC/issues/64), guide `MD-Files/offline-online.md`)
+
+- `Player.x -mode offline` makes a batch of material; `-mode online` only uses it and never starts the offline engine. `-mode all`, the default, works as before (#68, #70–#74).
+- All material is covered: triples, squares, bits, input masks, mod-2 triples, daBits (primes of at least 64 bits), shared bits, AND triples and garbled circuits (#70–#74).
+- Storage in MySQL or in files. Each block is taken once and erased before use (#66, #67).
+- After a run that did not end cleanly, the batch is refused, and on sets with MACs or OT the keys too (#68).
+- Online runs can use the matrix triples of the FANNG-MPC-Converter; `Scripts/install-mac-key.py` installs its MAC keys (#75).
+- A run prints how much offline material it used, as options for the next `-mode offline` run (#76).
+- `Mock-Material`, a test program that writes mock material of every type, right or with one wrong share (#69).
+- Test cases C7, C8 and C9, and a design page with the sizes of stored material (#65, #77, #78).
+
+Docker, tests and documentation
+
+- Docker image for x86-64 (Ubuntu 20.04, pinned toolchains) that builds the whole stack in test mode, with a CPU-flag check at start-up (#7).
+- Docker Compose profiles: MySQL 8.4 for the storage tests, and two parties in two containers (#7, #8).
+- Test cases C1–C6, each one command (`docker/run-case.sh`), with a mock converter and a program that checks its triples; C5 runs the real converter, fed by mock dealers (#19, #24).
+- Image for the FANNG-MPC-Converter, pinned by release tag and commit, built only when asked (#18).
+- GitHub Actions: on pull requests a short set plus C3 and C4; C1 and C2 weekly (#21).
+- One install script for a native Ubuntu 20.04 set-up, with the same pinned versions and checksums as the image (#7).
+- Guides for macOS (`MD-Files/macos-docker.md`) and for the test cases and the converter (#9, #23).
+- Architecture page: system design, compile-and-run pipeline, ReLU with batched truncation, known limits and how we develop (#7).
 
 ### Changed
 
-- A database made before this version needs `database/upgrade-material.sql` once.
-- Less memory and less work at run time: memory grows with use, secret-integer registers are made only when used, large openings copy no shares.
-- `compile.sh` rebuilds only the runtime files whose source, headers or flags changed; no `make clean` needed.
-- `Player.x` and `Setup.x` stop at start if the CPU lacks AES-NI, PCLMUL, SSE4.1, AVX, BMI2 or ADX.
-- Local keys, certificates, passwords and triple files stay out of the images; a docs change reuses the compiled layers.
-- Datasets are downloaded by a script with checksums instead of being kept in the repository.
-- Test scripts fail when any player fails or a result is wrong. `test_32.sh`, `test-n-10.sh` and `run_unit_tests.sh` are now `Scripts/test.sh 32`, `Scripts/test.sh n-10` and `Scripts/test.sh unit`.
-- The test database keeps no binary log.
+- Memory grows with use: `test_array` needs 0.14 GB per player instead of 3.7 GB. Secret-integer registers are made only when used, and large openings copy no shares (#50, #51).
+- The Python compiler takes about half the time and gives the same assembler (#51).
+- `compile.sh` rebuilds only the runtime files whose source, headers or flags changed; no `make clean` needed (#51).
+- Players that wait for mod-2 triples or MAC keys continue as soon as they arrive (#51).
+- Connecting waits 10 ms between attempts instead of keeping a core busy (#52).
+- The switches in `src/config.h` can be set with `-D` in `EXTRA_FLAGS` (#7).
+- Local keys, certificates, passwords and triple files stay out of the images; a docs change reuses the compiled layers (#53).
+- Test scripts fail when any player fails or a result is wrong (#48).
+- The test database keeps no binary log: the bounded randomness test takes 6 minutes instead of over 3 hours (#26).
 
 ### Removed
 
-- Compiler modules that could not be imported are gone (`oram`, `path_oram`, `circuit_oram`, `gs`, `dijkstra`, `machine`, `permutation`, `NotUsed`, `GC`).
+- Compiler modules that could not be imported: `oram`, `path_oram`, `circuit_oram`, `gs`, `dijkstra`, `machine`, `permutation`, `NotUsed`, `GC` (#49).
+- Unused C++ classes, duplicate scripts, the stale CMake build and the Rust runtime crate; the runtime is the C++ one (#7, #49).
+- Datasets from the repository tree (#7).
 
 ### Fixed
 
-- Two threads no longer load the same matrix triples from the database.
-
-## [0.2.1] - to be released
-
-### Changed
-
-- `-min` and `-max` need three values each. A choicebits file must be empty or hold exactly 128 bits.
-
-### Fixed
-
-- Programs that use a prefix-OR (`or_op`, `mul_op`, `xor_op` through `PreOpL`) compile again.
-- `test_vector` and `test_count` pass.
-- The unit tests `Test-Serialization`, `Test-GC_Storage` and `Test-Choicebits` compile again.
-- Several outputs that were silently wrong are right: batched openings, field shifts, `sfix.conv` of a secret integer, matrix truncation, and preprocessed shares used by two threads.
-- File and database input/output stops with an error on a missing file or a channel that is not open.
+- Two threads no longer load the same matrix triples from the database (#40).
+- With `-D`, the compiler keeps the code that writes registers used as one vector (#52).
+- `relu` and `softmax` raise an error on an unknown option instead of returning nothing (#52).
+- Messages over 2 GB stop with an error instead of being cut (#52).
+- One-limb modular addition is right when the result overwrites an operand (#51).
+- The `-DDEBUG` build compiles (#52).
 
 ### Security
 
-- Commitments copied from another player are rejected, CBC-MAC absorbs whole blocks, and messages from other players are checked for length and range.
+- Error messages about the storage configuration name the line and never print its text, which can hold a password (#52).
+- Sent and received shares are no longer dumped by debug code (#52).
+- A missing `/dev/urandom` stops the program (#52).
+
+## [0.2.1] - to be released
+
+Fixes only. Everyone on 0.2.0 should upgrade: some outputs were wrong without an error, and checks on data from other players were missing.
+
+### Changed
+
+- The installation scripts link Crypto++ correctly ([pull request 4](https://github.com/Crypto-TII/FANNG-MPC/pull/4)).
+- More documentation for the nix shell ([pull request 6](https://github.com/Crypto-TII/FANNG-MPC/pull/6)).
+
+### Fixed
+
+Programs that did not compile or run ([#11](https://github.com/Crypto-TII/FANNG-MPC/issues/11))
+
+- `or_op`, `mul_op` and `xor_op` work through `PreOpL` again, a regression of 0.2.0; `test_vector` and `test_count` pass (#12).
+- The unit tests `Test-Serialization`, `Test-GC_Storage` and `Test-Choicebits` compile (#13).
+
+Results that were wrong without an error ([#35](https://github.com/Crypto-TII/FANNG-MPC/issues/35))
+
+- Batched openings of several registers open every value; more than 7 batches stop with an error (#36).
+- Constants ask for the right prime size, matrix truncation masks with the full size of the product, `sfix.conv` scales a secret integer once, and padding keeps the type of the matrix (#37).
+- Field shifts, the equality gate on Q2 sets, `RANDFLOAT` per thread, the `CTRIPLE` opcode, and `EGC`, which now takes the circuit it is asked for (#38).
+- FHE: plaintext addition reduces `p` to 0, the infinity norm counts negative coefficients, and parameter generation uses its NewHope argument (#39).
+- Each online thread takes its own slice of the shares made in advance (#40).
+
+Crashes, lost output and undefined behaviour ([#41](https://github.com/Crypto-TII/FANNG-MPC/issues/41))
+
+- File and database input/output stops with an error on a missing file or a channel that is not open, and keeps output that was not closed (#42).
+- The circuit store frees its lock after an error; circuits without AND gates can be stored (#43).
+- Waiting threads no longer miss or invent wake-ups, and memory blocks are merged correctly (#44).
+- Reads past the end in the schedule, byte decoders, buffers and circuits stop with an error; `regint` arithmetic wraps in a defined way (#45).
+- Five compiler paths give a clear `CompilerError` (#46).
+
+### Security
+
+Affects 0.1.0 and 0.2.0 ([#54](https://github.com/Crypto-TII/FANNG-MPC/issues/54)). Upgrade all players together.
+
+- A commitment copied from another player is rejected (#56).
+- The base OT takes its seed from the operating system, and the mod-2 triple check and opened bits are verified (#56).
+- CBC-MAC absorbs whole blocks, and choice bits advance the generator (#55).
+- Lengths, sizes and ranges of data from other players are checked, proof messages included (#57).
 
 ## [0.2.0] - 2024-05-31
 
-- See the [v0.2.0 release](https://github.com/Crypto-TII/FANNG-MPC/releases/tag/v0.2.0).
+First open release.
 
-## [0.1.0]
+### Added
 
-- First public release. See the [v0.1.0 tag](https://github.com/Crypto-TII/FANNG-MPC/tree/v0.1.0).
+- Garbled circuits made in advance (offline garbling).
+- Offline material stored in MySQL.
+- Parallel truncation, and ReLUs based on mixed circuits.
+- MAMBA libraries for machine-learning blocks and for small graphs, with example neural networks.
+- Database support for the older input/output.
+
+### Fixed
+
+- Large MPC programs run.
+- Large vectors can be sent in openings.
+- Less memory use.
+
+## [0.1.0] - 2023-05-11
+
+- Initial release of FANNG-MPC, based on SCALE-MAMBA.
 
 [Unreleased]: https://github.com/Crypto-TII/FANNG-MPC/compare/v0.2.0...develop
 [0.2.1]: https://github.com/Crypto-TII/FANNG-MPC/compare/v0.2.0...master
 [0.2.0]: https://github.com/Crypto-TII/FANNG-MPC/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/Crypto-TII/FANNG-MPC/tree/v0.1.0
+[0.1.0]: https://github.com/Crypto-TII/FANNG-MPC/releases/tag/v0.1.0
