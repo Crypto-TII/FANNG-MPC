@@ -18,7 +18,9 @@ The right answer is 0, and 0 says nothing about `y`. With the late check, a play
 
 ## The cost, and the setting
 
-The check runs after every opening, so a program does more small checks than before. The setting is in `src/config.h`:
+The check runs after every opening, so a program does more small checks than before. We measured 400 operations with two players and full threshold: a comparison went from 1055 ms to 1072 ms, a bare multiplication from 0.54 ms to 1.79 ms. Both players ran on one machine. Over a real network each check also costs extra messages, so expect more; we did not measure that.
+
+The setting is in `src/config.h`:
 
 ```c
 #define open_check_gap 0   // check every opening (the secure default)
