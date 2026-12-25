@@ -39,6 +39,10 @@ class XOR_Machine
   void xors(vector<Share> &result, const vector<Share> &LBits,
             const vector<Share> &RBits);
 
+  // Open many values, in parts, on connection 2
+  void open_p(vector<gfp> &values, const vector<Share> &S);
+  void open_2(vector<word> &values, const vector<SBit> &S);
+
   bool bit_equality(const gfp &x, const word &y);
 
 public:

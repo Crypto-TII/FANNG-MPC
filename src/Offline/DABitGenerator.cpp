@@ -23,7 +23,14 @@ extern OT_Thread_Data OTD;
 template<>
 list<aBit> AbstractDABitGenerator<aBit>::generate_masks(unsigned int num)
 {
-  return OTD.aBD.get_aShares(online_thread_num, num);
+  // A single request has to be smaller than max_aBit_queue
+  list<aBit> ans;
+  while (ans.size() < num)
+    {
+      unsigned int part= min((unsigned int) (num - ans.size()), (unsigned int) max_aBit_queue / 5);
+      ans.splice(ans.end(), OTD.aBD.get_aShares(online_thread_num, part));
+    }
+  return ans;
 }
 
 template<>
@@ -242,7 +249,7 @@ void SmallPrimeDABitGenerator<SBit>::run(daBitVector<SBit> &dabs, Player &P)
   int unopened= (*this).num_dabits / (*this).machine.cnc_param; // (CBl / C)
   for (int i= (*this).num_dabits - 1; i > 0; --i)
     {
-      int k= (int) ((*this).FRand.get_word() % i);
+      int k= (int) ((*this).FRand.get_word() % (i + 1));
       swap(perm[k], perm[i]);
     }
 
@@ -280,7 +287,7 @@ void SmallPrimeDABitGenerator<SBit>::run(daBitVector<SBit> &dabs, Player &P)
                                                                            // Shuffle to place bits into buckets
   for (int i= N - 1; i > 0; i--)
     {
-      int k= (int) ((*this).FRand.get_word() % i);
+      int k= (int) ((*this).FRand.get_word() % (i + 1));
       swap(combinedp[i], combinedp[k]);
       swap(combined2[i], combined2[k]);
     }
@@ -291,6 +298,7 @@ void SmallPrimeDABitGenerator<SBit>::run(daBitVector<SBit> &dabs, Player &P)
   (*this).timers["Correctness Check"].stop();
 
   P.OP->RunOpenCheck(P, "", 2);
+  P.OP2->RunOpenCheck(P, "", 2);
 
   // Final bit output
   dabs.b2.resize((*this).machine.nBitsPerLoop);
@@ -660,6 +668,10 @@ void LargePrimeDABitGenerator<SBit>::run(daBitVector<SBit> &dabs, Player &P)
   P.OP->Open_To_All_End(result_p, S_p, P, 2);
 
   P.OP2->Open_Bits(result_2, S_2, P);
+
+  P.OP->RunOpenCheck(P, "", 2);
+  P.OP2->RunOpenCheck(P, "", 2);
+
   //Check equality
 
   for (unsigned int k= 0; k < (*this).machine.gamma; k++)

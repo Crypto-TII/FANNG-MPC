@@ -23,6 +23,39 @@ extern vector<sacrificed_data> SacrificeD;
 template<class SBit>
 XOR_Machine<SBit>::XOR_Machine(Player &P, offline_control_data &OCD, int thread) : P(P), OCD(OCD), thread(thread) {}
 
+// The players all send before they receive, so one very long opening fills the
+// buffers of the connections and nobody goes on. Open in parts of this size
+static const size_t max_open= 100000;
+
+template<class SBit>
+void XOR_Machine<SBit>::open_p(vector<gfp> &values, const vector<Share> &S)
+{
+  values.clear();
+  values.reserve(S.size());
+  vector<gfp> v;
+  for (size_t i= 0; i < S.size(); i+= max_open)
+    {
+      vector<Share> part(S.begin() + i, S.begin() + min(i + max_open, S.size()));
+      P.OP->Open_To_All_Begin(v, part, P, 2);
+      P.OP->Open_To_All_End(v, part, P, 2);
+      values.insert(values.end(), v.begin(), v.end());
+    }
+}
+
+template<class SBit>
+void XOR_Machine<SBit>::open_2(vector<word> &values, const vector<SBit> &S)
+{
+  values.clear();
+  values.reserve(S.size());
+  vector<word> v;
+  for (size_t i= 0; i < S.size(); i+= max_open)
+    {
+      vector<SBit> part(S.begin() + i, S.begin() + min(i + max_open, S.size()));
+      P.OP2->Open_Bits(v, part, P);
+      values.insert(values.end(), v.begin(), v.end());
+    }
+}
+
 template<class SBit>
 void XOR_Machine<SBit>::check_debug(const vector<vector<Share>> &combinedp, const vector<vector<SBit>> &combined2)
 {
@@ -46,10 +79,9 @@ void XOR_Machine<SBit>::check_debug(const vector<vector<Share>> &combinedp, cons
     }
 
   // Open bits in both fields
-  P.OP->Open_To_All_Begin(valuesp, allShp, P, 2);
-  P.OP->Open_To_All_End(valuesp, allShp, P, 2);
+  open_p(valuesp, allShp);
 
-  P.OP2->Open_Bits(values2, allSh2, P);
+  open_2(values2, allSh2);
 
   // Check bit consistency in both fields
   for (unsigned int i= 0; i < total; ++i)
@@ -88,10 +120,9 @@ void XOR_Machine<SBit>::consistency_check(const vector<vector<Share>> &Shp,
     }
 
   // Open bits in both fields
-  P.OP->Open_To_All_Begin(valuesp, allShp, P, 2);
-  P.OP->Open_To_All_End(valuesp, allShp, P, 2);
+  open_p(valuesp, allShp);
 
-  P.OP2->Open_Bits(values2, allSh2, P);
+  open_2(values2, allSh2);
 
   // Check bit consistency in both fields
   for (int i= 0; i < total_cnc; ++i)
@@ -149,8 +180,7 @@ void XOR_Machine<SBit>::xors(vector<Share> &result, const vector<Share> &LBits,
       shares.push_back(RBits[i] - triples[1][i]);
     }
 
-  P.OP->Open_To_All_Begin(opened, shares, P, 2);
-  P.OP->Open_To_All_End(opened, shares, P, 2);
+  open_p(opened, shares);
   auto it= opened.begin();
 
   result.resize(LBits.size()); // Make sure we have enough space
@@ -307,10 +337,9 @@ void XOR_Machine<SBit>::check_correctness(vector<Share> &combinedp,
           to_check2.push_back(tmp);
         }
     }
-  P.OP->Open_To_All_Begin(valuesp, to_checkp, P, 2);
-  P.OP->Open_To_All_End(valuesp, to_checkp, P, 2);
+  open_p(valuesp, to_checkp);
 
-  P.OP2->Open_Bits(values2, to_check2, P);
+  open_2(values2, to_check2);
   for (int i= 0; i < (int) to_checkp.size(); ++i)
     if (!bit_equality(valuesp[i], values2[i]))
       throw Sacrifice_Check_Error("daBit correctness error");
