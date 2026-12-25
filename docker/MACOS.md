@@ -1,13 +1,13 @@
 # FANNG-MPC on a Mac (Docker Desktop)
 
-**Not tested yet:** nobody has run this guide on a Mac so far ([#9](https://github.com/Crypto-TII/FANNG-MPC/issues/9)). Tell us how it went.
+**Does not work yet on Apple silicon** ([#9](https://github.com/Crypto-TII/FANNG-MPC/issues/9)): the image starts and compiles there, but the players stop at the end of a run with `Receiving error`. Use an x86-64 Linux machine. Intel Macs are not tested.
 
 There is no native macOS build. On a Mac, FANNG-MPC runs in the same Linux image as on a server, through Docker Desktop. The image is built for x86-64 (`linux/amd64`); on Apple silicon it runs emulated, so timings there say nothing about real performance.
 
 ## 1. Docker Desktop settings
 
 - **Apple silicon:** Settings → General → turn on **"Use Rosetta for x86_64/amd64 emulation on Apple Silicon"**. Without it, Docker Desktop emulates amd64 with QEMU, which is much slower.
-- Settings → Resources: give the VM at least **8 GB of memory**. The build compiles the whole C++ runtime in parallel.
+- Settings → Resources: give the VM at least **16 GB of memory**. The three players of `test_array` used 11 GB.
 - **Intel Mac:** nothing to change; the image runs natively.
 
 `docker-compose.yml` already asks for `linux/amd64`. With plain `docker`, add `--platform linux/amd64` to `build` and `run`.
@@ -42,4 +42,4 @@ docker run --rm --platform linux/amd64 -e FANNG_SET=1 fanng-mpc:testmode Scripts
 
 | Mac | macOS | Docker Desktop | Emulation | Flag check | `test_array` |
 |---|---|---|---|---|---|
-| *to fill after the first run* | | | | | |
+| Apple M2 Max, 16 GB for Docker | 26.5 | 4.35.1 | Rosetta | all five yes | fails: `Receiving error` at the end of the run |

@@ -21,7 +21,7 @@ unset ARGS[${#ARGS[@]}-1]
 #./compile-old.sh $target || exit 1
 
 make clean
-make progs -j
+make progs -j"$(nproc)"
 
 # Check if -F is present in the arguments
 if [[ " ${ARGS[@]} " =~ " -F " ]]; then
