@@ -189,16 +189,14 @@ void inputBigint(string &s, bigint &x)
 
 bigint compute_binomial(int n, int k)
 {
-  // compute ((k+1) * ... * (n-1) * n) / (n-k)!
-  bigint denom= 1; // Compute factorial[n-k]
-  for (int i= 1; i <= n - k; i++)
-    denom*= i;
-
-  bigint nominator= 1;
-  for (int i= k + 1; i <= n; i++)
-    nominator*= i;
-
-  return nominator / denom;
+  // After step i the value is binomial(n - k + i, i), so every division is exact
+  bigint ans= 1;
+  for (int i= 1; i <= k; i++)
+    {
+      ans*= n - k + i;
+      ans/= i;
+    }
+  return ans;
 }
 
 void bigint_to_bits(vector<int> &bits, const bigint &x)
