@@ -12,6 +12,12 @@ test(sfloat(4) < m, 0)
 test(sfloat(3) == m, 1)
 test(sfloat(2) == m, 0)
 
+# comparisons of single values and of vectors of different sizes in one block
+test(sint(3) < 5, 1)
+test(sint(3, size=4) < 5, 1)
+test(sint(7, size=2) < 5, 0)
+test(sint(7) < 5, 0)
+
 # a Python loop over a matrix ends after its last row (#52)
 M = Matrix(2, 3, sint)
 for i in range(2):
