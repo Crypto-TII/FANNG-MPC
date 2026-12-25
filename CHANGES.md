@@ -13,9 +13,51 @@ This file lists what each release brings to users. From 0.2.1 on, each release i
 
 ## 0.2.1 (to be released)
 
-- Programs that use a prefix-OR (`or_op`, `mul_op`, `xor_op` through `PreOpL`) compile again.
-- `test_vector` and `test_count` pass.
-- The unit tests `Test-Serialization`, `Test-GC_Storage` and `Test-Choicebits` compile again.
+Fixes only. Everyone on 0.2.0 should upgrade: some outputs were wrong without an error, and checks on data from other players were missing.
+
+### Upgrade notes
+
+- Upgrade all players together: players of different versions cannot run together (#55).
+- Then each player empties its `Data/choicebits-P<i>` and deletes garbled circuits stored with an older version. Old material does not work with this version (#55).
+- `a[0] = sint(3)` on an `sfix` array or matrix now stores 3.0. Before, it stored the raw value, 3 / 2^20 (#37).
+- Opening more than 600000 values at once stops with an error. Before, the results were wrong (#36).
+
+### Changed
+
+- The installation scripts link Crypto++ correctly ([pull request 4](https://github.com/Crypto-TII/FANNG-MPC/pull/4)).
+- More documentation for the nix shell ([pull request 6](https://github.com/Crypto-TII/FANNG-MPC/pull/6)).
+
+### Fixed
+
+Programs that did not compile or run ([#11](https://github.com/Crypto-TII/FANNG-MPC/issues/11))
+
+- `or_op`, `mul_op` and `xor_op` work through `PreOpL` again, a regression of 0.2.0; `test_vector` and `test_count` pass (#12).
+- The unit tests `Test-Serialization`, `Test-GC_Storage` and `Test-Choicebits` compile (#13).
+
+Results that were wrong without an error ([#35](https://github.com/Crypto-TII/FANNG-MPC/issues/35))
+
+- Batched openings of several registers open every value; more than 600000 values at once stop with an error (#36).
+- Constants ask for the right prime size, matrix truncation masks with the full size of the product, `sfix.conv` scales a secret integer once, and padding keeps the type of the matrix (#37).
+- Field shifts, the equality gate on Q2 sets, `RANDFLOAT` per thread, the `CTRIPLE` opcode, and `EGC`, which now takes the circuit it is asked for (#38).
+- FHE: plaintext addition reduces `p` to 0, the infinity norm counts negative coefficients, and parameter generation uses its NewHope argument (#39).
+- Each online thread takes its own slice of the shares made in advance (#40).
+
+Crashes, lost output and undefined behaviour ([#41](https://github.com/Crypto-TII/FANNG-MPC/issues/41))
+
+- File and database input/output stops with an error on a missing file or a channel that is not open, and keeps output that was not closed (#42).
+- The circuit store frees its lock after an error; circuits without AND gates can be stored (#43).
+- Waiting threads no longer miss or invent wake-ups, and memory blocks are merged correctly (#44).
+- Reads past the end in the schedule, byte decoders, buffers and circuits stop with an error; `regint` arithmetic wraps in a defined way (#45).
+- Five compiler paths give a clear `CompilerError` (#46).
+
+### Security
+
+Affects 0.1.0 and 0.2.0 ([#54](https://github.com/Crypto-TII/FANNG-MPC/issues/54)). Upgrade all players together.
+
+- A commitment copied from another player is rejected (#56).
+- The base OT takes its seed from the operating system, and the mod-2 triple check and opened bits are verified (#56).
+- CBC-MAC absorbs whole blocks, and choice bits advance the generator (#55).
+- Lengths, sizes and ranges of data from other players are checked, proof messages included (#57).
 
 ## 0.2.0 (May 31, 2024)
 

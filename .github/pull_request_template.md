@@ -1,4 +1,5 @@
-<!-- FANNG-MPC pull request template, version 1.0 (2026-12-11). Change the version when you change this file. -->
+<!-- FANNG-MPC pull request template, version 1.1 (2026-12-25). Change the version when you change this file.
+     Remove the sections and checklist lines that do not apply, for example for a small docs fix. A crypto or protocol change keeps them all. -->
 
 #### **Context / Problem Description**
 
