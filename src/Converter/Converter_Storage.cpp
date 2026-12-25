@@ -165,9 +165,9 @@ vector<Share_DTO> MySQL_Converter_Storage::read_then_delete(unsigned int number_
 
       deletePreparedStatement->setInt(1, (int) player_number);
       deletePreparedStatement->setInt(2, triple_type_dto.get_id());
-  deletePreparedStatement->setInt(3, max((int) element_id, window_for(triple_type_dto.get_id()).first));
-  deletePreparedStatement->setInt(4, window_for(triple_type_dto.get_id()).second);
-  deletePreparedStatement->setInt(5, (int) number_of_elements);
+      deletePreparedStatement->setInt(3, max((int) element_id, window_for(triple_type_dto.get_id()).first));
+      deletePreparedStatement->setInt(4, window_for(triple_type_dto.get_id()).second);
+      deletePreparedStatement->setInt(5, (int) number_of_elements);
 
       deletePreparedStatement->executeQuery();
     }
@@ -310,9 +310,9 @@ vector<Share_DTO> MySQL_Converter_Storage::read_then_delete(const unsigned int &
 
       deletePreparedStatement->setInt(1, (int) player_number);
       deletePreparedStatement->setInt(2, type_id);
-  deletePreparedStatement->setInt(3, max((int) element_id, window_for(type_id).first));
-  deletePreparedStatement->setInt(4, window_for(type_id).second);
-  deletePreparedStatement->setInt(5, (int) number_of_elements);
+      deletePreparedStatement->setInt(3, max((int) element_id, window_for(type_id).first));
+      deletePreparedStatement->setInt(4, window_for(type_id).second);
+      deletePreparedStatement->setInt(5, (int) number_of_elements);
 
       deletePreparedStatement->executeQuery();
     }
