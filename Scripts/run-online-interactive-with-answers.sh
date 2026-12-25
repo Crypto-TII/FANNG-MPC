@@ -26,8 +26,8 @@ get_answers_for() {
   echo "$player_answers"
 }
 
-pkill -x player || echo "no previous processes running"
-pkill -x PlayerBinary.x || echo "no previous processes running"
+pkill -u "$(id -u)" -x player || echo "no previous processes running"
+pkill -u "$(id -u)" -x PlayerBinary.x || echo "no previous processes running"
 sleep 0.5
 
 declare -i players=$(sed -n 2p Data/NetworkData.txt)
