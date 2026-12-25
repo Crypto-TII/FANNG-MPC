@@ -45,9 +45,11 @@ Results that were wrong without an error ([#35](https://github.com/Crypto-TII/FA
 - Field shifts, the equality gate on Q2 sets, `RANDFLOAT` per thread, the `CTRIPLE` opcode, and `EGC`, which now takes the circuit it is asked for (#38).
 - FHE: plaintext addition reduces `p` to 0, the infinity norm counts negative coefficients, and parameter generation uses its NewHope argument (#39).
 - Each online thread takes its own slice of the shares made in advance (#40).
+- Dividing a vector of `sfix` or `cfix` by public numbers gives the right values; single values were right before. A number divided by an `sregint` (`40 / t`) no longer computes `t / 40` (#86).
 
 Crashes, lost output and undefined behaviour ([#41](https://github.com/Crypto-TII/FANNG-MPC/issues/41))
 
+- Programs that compare single values and then vectors in one block compile (#87).
 - File and database input/output stops with an error on a missing file or a channel that is not open, and keeps output that was not closed (#42).
 - The circuit store frees its lock after an error; circuits without AND gates can be stored (#43).
 - Waiting threads no longer miss or invent wake-ups, and memory blocks are merged correctly (#44).
