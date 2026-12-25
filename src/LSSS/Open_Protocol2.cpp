@@ -51,6 +51,11 @@ void Open_Protocol2::Open_Bit(word &dv, const aBit &v, Player &P)
       if (i != P.whoami())
         {
           buff.get_buffer()[0]= (uint8_t) v.get_value();
+          // The MAC of 0 also fits 2, so only the range check can stop this
+          if (v.get_value() == 0 && fault("bit_not_0_or_1", P.whoami()))
+            {
+              buff.get_buffer()[0]= 2;
+            }
           v.get_MAC(i).output(buff.get_buffer() + 1);
           o[i]= string((char *) buff.get_buffer(), 1 + gf2n::size());
         }
@@ -66,10 +71,6 @@ void Open_Protocol2::Open_Bit(word &dv, const aBit &v, Player &P)
       if (i != P.whoami())
         {
           char c= o[i].c_str()[0];
-          if (fault("bit_not_0_or_1", P.whoami()))
-            {
-              c= 2;
-            }
           M.input(o[i], 1);
           dv= dv ^ ((unsigned int) c);
           // An opened bit is 0 or 1; any other byte would pass the MAC check
