@@ -165,3 +165,14 @@ void Base_Circuits::check(int num)
       l->second= true;
     }
 }
+
+const Circuit &Base_Circuits::get(int num) const
+{
+  lock_guard<mutex> guard(mutex_GC_load);
+  auto c= Circuits.find(num);
+  if (c == Circuits.end())
+    {
+      throw invalid_circuit();
+    }
+  return c->second;
+}
