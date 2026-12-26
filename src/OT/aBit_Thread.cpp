@@ -7,6 +7,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 */
 
 #include "OT_Thread_Data.h"
+#include "Tools/Fault.h"
 #include "aBitFactory.h"
 #include <unistd.h>
 
@@ -110,11 +111,13 @@ int make_aBit_Thread_decision(Player &P)
             }
         }
       OTD.aBD.aBD_mutex.unlock();
+      tamper(ss, "abit_queues", 0);
       P.send_all(ss, 2);
     }
   else
     {
       P.receive_from_player(0, ss, 2);
+      check_length(ss.size(), OTD.aBD.aBits.size());
       for (unsigned int j= 0; j < OTD.aBD.aBits.size(); j++)
         {
           if (ss.c_str()[j] == 'A')

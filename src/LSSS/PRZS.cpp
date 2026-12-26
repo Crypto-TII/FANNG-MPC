@@ -31,17 +31,13 @@ PRZS::PRZS(Player &P)
 
           string ss((char *) my_seed, SEED_SIZE), my_Comm, my_Open, their_Comm,
               their_Open;
-          Commit(my_Comm, my_Open, ss, P.G);
+          Commit(my_Comm, my_Open, ss, whoami, P.G);
 
           // Send my commitment
           P.send_to_player(i, my_Comm, 0);
 
           // Receive their commitment
           P.receive_from_player(i, their_Comm, 0);
-          if (their_Comm == my_Comm)
-            {
-              throw invalid_commitment();
-            }
 
           // Send my opening
           P.send_to_player(i, my_Open, 0);
@@ -51,7 +47,7 @@ PRZS::PRZS(Player &P)
 
           // Get their seed
           string ee;
-          if (!Open(ee, their_Comm, their_Open))
+          if (!Open(ee, their_Comm, their_Open, i, SEED_SIZE))
             {
               throw invalid_commitment();
             }

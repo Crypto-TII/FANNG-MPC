@@ -42,6 +42,17 @@ Open_Protocol2::~Open_Protocol2()
     }
 }
 
+// How many of its shares player j sends to player p when a value is opened to all
+static unsigned int shares_sent(unsigned int j, unsigned int p)
+{
+  unsigned int n= 0;
+  for (unsigned int k= 0; k < Share2::SD.M.shares_per_player(j); k++)
+    {
+      n+= (Share2::SD.RCt[j][p][k] == 1);
+    }
+  return n;
+}
+
 void Open_Protocol2::Open_Bit(word &dv, const aBit &v, Player &P)
 {
   vector<string> o(P.nplayers());
@@ -61,6 +72,7 @@ void Open_Protocol2::Open_Bit(word &dv, const aBit &v, Player &P)
         }
     }
 
+  tamper(o, "opened_bit", P.whoami());
   P.Send_Distinct_And_Receive(o, 2);
 
   dv= v.get_value();
@@ -70,6 +82,7 @@ void Open_Protocol2::Open_Bit(word &dv, const aBit &v, Player &P)
     {
       if (i != P.whoami())
         {
+          check_length(o[i].size(), 1 + gf2n::size());
           char c= o[i].c_str()[0];
           M.input(o[i], 1);
           dv= dv ^ ((unsigned int) c);
@@ -123,7 +136,7 @@ void Open_Protocol2::Open_Bit(word &dv, const Share2 &v, Player &P, int connecti
                     }
                 }
             }
-          P.send_to_player(p, buff.get_buffer(), length, connection);
+          P.send_to_player(p, buff.get_buffer(), length - fault("short_share_of_bit", P.whoami()), connection);
         }
     }
 
@@ -136,6 +149,7 @@ void Open_Protocol2::Open_Bit(word &dv, const Share2 &v, Player &P, int connecti
       if (Share2::SD.OpenC[j][p] == 1 && j != p)
         {
           P_sbuff= P.receive_from_player(j, len, connection);
+          check_length(len, shares_sent(j, p) * num);
         }
 
       size_t length= 0;
@@ -239,7 +253,7 @@ void Open_Protocol2::Open_To_All(vector<word> &values,
                     }
                 }
             }
-          P.send_to_player(p, buff.get_buffer(), length, connection);
+          P.send_to_player(p, buff.get_buffer(), length - fault("short_share_of_words", P.whoami()), connection);
         }
     }
 
@@ -252,6 +266,7 @@ void Open_Protocol2::Open_To_All(vector<word> &values,
       if (Share2::SD.OpenC[j][p] == 1 && j != p)
         {
           P_sbuff= P.receive_from_player(j, len, connection);
+          check_length(len, shares_sent(j, p) * S.size() * sizeof(word));
         }
 
       size_t length= 0;
@@ -479,7 +494,7 @@ void Open_Protocol2::Open_Bits_To(vector<word> &values, unsigned int j, const ve
               length+= sizeof(word);
             }
         }
-      P.send_to_player(j, buff.get_buffer(), length, 2);
+      P.send_to_player(j, buff.get_buffer(), length - fault("short_private_words", P.whoami()), 2);
     }
   else
     {
@@ -492,6 +507,7 @@ void Open_Protocol2::Open_Bits_To(vector<word> &values, unsigned int j, const ve
           if (pl != p)
             {
               P_sbuff= P.receive_from_player(pl, length, 2);
+              check_length(length, Share2::SD.M.shares_per_player(pl) * v.size() * sizeof(word));
             }
           length= 0;
           for (unsigned int k= 0; k < Share2::SD.M.shares_per_player(pl); k++)
@@ -560,6 +576,7 @@ void Open_Protocol2::Open_Bits(vector<word> &dv, const vector<aBit> &v, Player &
         }
     }
 
+  tamper(o, "opened_bits", P.whoami());
   P.Send_Distinct_And_Receive(o, 2);
 
   for (unsigned int t= 0; t < v.size(); t++)
@@ -573,6 +590,7 @@ void Open_Protocol2::Open_Bits(vector<word> &dv, const vector<aBit> &v, Player &
       if (i != P.whoami())
         {
           unsigned int pos= 0;
+          check_length(o[i].size(), v.size() * (1 + gf2n::size()));
           for (unsigned int t= 0; t < v.size(); t++)
             {
               char c= o[i].c_str()[pos];

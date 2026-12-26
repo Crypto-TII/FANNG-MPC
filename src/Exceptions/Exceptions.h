@@ -247,7 +247,8 @@ class mac_fail : public exception
 {
   virtual const char *what() const throw()
   {
-    return "Mac Fail";
+    return "Mac Fail: a player sent wrong data, or the material was made with another MAC key. Part of the MAC key may be known now: make new MAC keys, "
+           "and throw away all stored material that was made with the old key.";
   }
 };
 class hash_fail : public exception

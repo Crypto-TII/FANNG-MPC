@@ -14,6 +14,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 #include "LSSS/PRSS.h"
 #include "LSSS/PRZS.h"
+#include "Tools/Fault.h"
 #include "Tools/Timer.h"
 
 #include <mutex>
@@ -323,10 +324,10 @@ bool propose_what_to_do(int num_online, Player &P, int &finish,
 
   // Propose to other players what I have
   stringstream ss;
-  ss << finish << " ";
+  ss << (fault("bad_finish_proposal", P.whoami()) ? -2 : finish) << " ";
   for (unsigned int i= 0; i < P.nplayers(); i++)
     {
-      ss << make_inputs[i] << " ";
+      ss << (fault("bad_input_proposal", P.whoami()) ? 2 : make_inputs[i]) << " ";
     }
   if (verbose > 1)
     {
@@ -346,10 +347,18 @@ bool propose_what_to_do(int num_online, Player &P, int &finish,
           istringstream is(other);
           int fint, ni;
           is >> fint;
+          if (is.fail() || fint < -1 || fint > 0)
+            {
+              throw bad_value();
+            }
           finish= min(finish, fint);
           for (unsigned int j= 0; j < P.nplayers(); j++)
             {
               is >> ni;
+              if (is.fail() || ni < 0 || ni > 1)
+                {
+                  throw bad_value();
+                }
               make_inputs[j]= max(make_inputs[j], ni);
               if (make_inputs[j] == 1)
                 {

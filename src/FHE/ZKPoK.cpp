@@ -500,6 +500,10 @@ int ZKPoK::get_next_unused() const
 
 void ZKPoK::get_entry(Plaintext &mess, Ciphertext &ctx, unsigned int i)
 {
+  if (i >= used.size()) // player 0 says which entry to take
+    {
+      throw bad_value();
+    }
   if (used[i] == true)
     {
       throw ZKPoK_Used();

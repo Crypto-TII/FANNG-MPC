@@ -18,12 +18,14 @@ using namespace std;
 /* This file defines various helper crypto routines we need  SHA256 based hash of a string */
 string Hash(const string &data);
 
-/* Define the hash based commitment scheme */
-void Commit(string &comm, string &open, const string &data, PRNG &G);
-bool Open(string &data, const string &comm, const string &open);
-
-/* Throws invalid_commitment if two commitments are equal */
-void check_commitments_distinct(const vector<string> &comm);
+/* Define the hash based commitment scheme
+ *   A commitment is bound to the player who makes it and to the length of the data. So a player who sends the
+ *   commitment and the opening of another player as its own is refused.
+ *   Open needs the number of the player the message came from (never a number read from a message) and the
+ *   length the data must have. It returns false if the opening does not fit.
+ */
+void Commit(string &comm, string &open, const string &data, unsigned int player, PRNG &G);
+bool Open(string &data, const string &comm, const string &open, unsigned int player, unsigned long length);
 
 /* Protocols for agreeing on random data  Create a random gfp element agreed between the players */
 void Create_Random(gfp &ans, Player &P, int connection);
@@ -45,6 +47,7 @@ void Commit_And_Open(vector<vector<T>> &data, Player &P, bool check, int connect
  * On input data[j] is only defined for j=me
  *
  * Check defines whether we do broadcast checking
+ * For T=string the data of all players must have the same length
  */
 template<class T>
 void Commit_And_Open(vector<T> &data, Player &P, bool check, int connection);

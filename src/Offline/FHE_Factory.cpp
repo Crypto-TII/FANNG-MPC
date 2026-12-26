@@ -10,6 +10,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "FHE/ZKPoK.h"
 #include "LSSS/PRSS.h"
 #include "Tools/Crypto.h"
+#include "Tools/Fault.h"
 #include "Tools/Timer.h"
 
 #include <list>
@@ -136,7 +137,9 @@ int FHE_Industry::Next_Off_Production_Line(Plaintext &mess, Ciphertext &ctx,
       Current_Factory[num].get_entry(mess, ctx, (unsigned int) i);
       Current_Factory_Lock[num].unlock();
       stringstream ss;
-      ss << num << " " << batch << " " << i;
+      ss << (fault("bad_factory_number") ? (int) Factory.size() : num) << " "
+         << (fault("old_factory_batch") ? batch - 1 : batch) << " "
+         << (fault("bad_factory_entry") ? 1 << 30 : i);
       //printf("\tTelling players to access item : %s : %s\n",ss.str().c_str(),info.c_str());
       P.send_all(ss.str(), 0);
     }
@@ -153,6 +156,10 @@ int FHE_Industry::Next_Off_Production_Line(Plaintext &mess, Ciphertext &ctx,
       //printf("\tBeen told to access item : %s : %s\n",ss.c_str(),info.c_str());
       istringstream is(ss);
       is >> num >> batch >> i;
+      if (is.fail() || num < 0 || (unsigned int) num >= Factory.size() || i < 0)
+        {
+          throw bad_value();
+        }
       bool wait= true;
       while (wait)
         {
@@ -163,7 +170,12 @@ int FHE_Industry::Next_Off_Production_Line(Plaintext &mess, Ciphertext &ctx,
             {
               wait= true;
             }
+          bool gone= batch < batch_number[num]; // an earlier batch never comes back
           Factory_List_Lock[num].unlock();
+          if (gone)
+            {
+              throw bad_value();
+            }
           if (wait)
             {
               nanosleep(&time_s, NULL);
