@@ -21,6 +21,7 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
  *   Matrix Triples:
  *   * 777777 LENET_1_1
  *   * 777778 PRUNED_RESNET_TRIPLE
+ *   * 777779 NON_SQUARE_TRIPLE
  */
 class Base_Triple {
 public:
