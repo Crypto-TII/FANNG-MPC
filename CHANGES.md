@@ -79,6 +79,8 @@ Docker, tests and documentation
 - `scasm -O0` writes bytecode again; nearly every program stopped with `unimplemented instruction: nop` (#27).
 - `invint` compiles; the compiler gave it registers of the wrong kind (#27).
 - `cargo test -p scasm` passes, and fails when the output of the assembler changes (#27).
+- `sums` and `sumc` add up all their inputs, also when each was written on its own. Before, the compiler and `scasm` knew only the first input and could drop or overwrite the others, and a sum of one value or none added two registers: results were wrong without an error (#27).
+- `scasm` keeps vectors whole: a move of one element (`movs` from `x[1]`), or a vector used after a jump, could give a wrong result or stop it. A conversion whose result is not used no longer removes the first instruction of the program (#27).
 
 ### Security
 

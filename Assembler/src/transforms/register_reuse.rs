@@ -72,10 +72,10 @@ impl BodyInfo {
                 let _enter = span.enter();
                 // reads happen before writes, because any instruction will first read values
                 // and then write values.
-                for base_reg in stmt.read_registers_base(cx) {
-                    trace!(%base_reg, v = stmt.vectorized.elem.get(), "read");
-                    mark_seen(base_reg, stmt.vectorized.elem);
-                    for reg in vectorize(stmt.vectorized.elem, base_reg) {
+                for (base_reg, v) in stmt.read_runs(cx) {
+                    trace!(%base_reg, v = v.get(), "read");
+                    mark_seen(base_reg, v);
+                    for reg in vectorize(v, base_reg) {
                         trace!(%reg);
                         // reading from a register makes it not dead code
                         let _ = dead_write.remove(reg);
@@ -98,10 +98,10 @@ impl BodyInfo {
                         );
                     }
                 }
-                for base_reg in stmt.write_registers_base(cx) {
-                    trace!(%base_reg, v = stmt.vectorized.elem.get(), "write");
-                    mark_seen(base_reg, stmt.vectorized.elem);
-                    for reg in vectorize(stmt.vectorized.elem, base_reg) {
+                for (base_reg, v) in stmt.write_runs(cx) {
+                    trace!(%base_reg, v = v.get(), "write");
+                    mark_seen(base_reg, v);
+                    for reg in vectorize(v, base_reg) {
                         trace!(%reg);
                         // Insert into dead write map, reads remove the entry from the map
                         dead_write.get_or_insert(
@@ -259,43 +259,50 @@ impl super::Pass for Pass {
         if blocks.is_empty() {
             return;
         }
-        // Find all accesses that occur in multiple blocks
-        let mut cross_block: RegisterStruct<BTreeSet<u32>> = Default::default();
-        let mut seen_bases: RegisterStruct<BTreeSet<u32>> = Default::default();
-        let mut base_map: RegisterStruct<BTreeMap<u32, u32>> = Default::default();
+        // The vectors of all blocks. One block can use a whole vector and another one only some elements.
         let mut seen: RegisterStruct<BTreeMap<u32, NonZeroU32>> = Default::default();
-        for (id, block) in blocks.iter().enumerate() {
-            let span = debug_span!("block", id);
-            let _enter = span.enter();
+        for block in &blocks {
             trace!(?block.seen);
             seen.as_mut()
-                .join(cross_block.as_mut())
-                .join(seen_bases.as_mut().join(base_map.as_mut()))
                 .join(block.seen.as_ref())
-                .map(
-                    |(((seen, cross_block), (seen_bases, base_map)), block_seen)| {
-                        seen.extend(block_seen);
-                        let mut block_seen_bases: BTreeSet<u32> = Default::default();
-                        // Get the vectorized register if this is a vector element access
-                        // FIXME: this is a bit inefficient (O(n^2)), maybe return a element register -> base register map from `clean`
-                        // instead of computing `base_map` on the fly here
-                        for (&base_r, base_v) in block_seen {
-                            for r in base_r..base_r + base_v.get() {
-                                base_map.insert(r, base_r);
-                            }
-                            block_seen_bases.insert(base_r);
-                        }
-                        cross_block.extend(block_seen_bases.intersection(seen_bases));
-                        seen_bases.extend(block_seen_bases);
-                    },
-                );
+                .map(|(seen, block_seen)| {
+                    for (&r, &v) in block_seen {
+                        let len = seen.entry(r).or_insert(v);
+                        *len = std::cmp::max(*len, v);
+                    }
+                });
         }
-        trace!(?cross_block);
         // Clean them up so sub-vector accesses just count as vector accesses
         seen.as_mut().map(clean);
         trace!(?seen, "cleaned");
-        drop(seen_bases);
+        // The first register of the vector that a register is part of
+        let mut base_map: RegisterStruct<BTreeMap<u32, u32>> = Default::default();
+        base_map
+            .as_mut()
+            .join(seen.as_ref())
+            .map(|(base_map, seen)| {
+                for (&base_r, base_v) in seen {
+                    base_map.extend((base_r..base_r + base_v.get()).map(|r| (r, base_r)));
+                }
+            });
         trace!(?base_map);
+        // Find all accesses that occur in multiple blocks
+        let mut cross_block: RegisterStruct<BTreeSet<u32>> = Default::default();
+        let mut seen_bases: RegisterStruct<BTreeSet<u32>> = Default::default();
+        for block in &blocks {
+            cross_block
+                .as_mut()
+                .join(seen_bases.as_mut())
+                .join(base_map.as_ref().join(block.seen.as_ref()))
+                .map(|((cross_block, seen_bases), (base_map, block_seen))| {
+                    let block_seen_bases: BTreeSet<u32> =
+                        block_seen.keys().map(|r| base_map[r]).collect();
+                    cross_block.extend(block_seen_bases.intersection(seen_bases));
+                    seen_bases.extend(block_seen_bases);
+                });
+        }
+        trace!(?cross_block);
+        drop(seen_bases);
 
         debug!("merge_reg_lifetimes");
         // Merge register lifetimes of the same vector

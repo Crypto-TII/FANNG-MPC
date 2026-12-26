@@ -193,10 +193,10 @@ instructions! {
          i.e. within the current thread.  "## & ""
   },
   "Addition" {
-  SUMS & 0x2D & (dest: sw, value: s, n: int) & & r##"SUMS si sj \newline
-                                              Sums all secret registers si=sum[s1+...+sn] with size n."## & ""
-  SUMC & 0x2E & (dest: cw, value: c, n: int) & & r##"SUMC ci cj \newline
-                                              Sums all secret registers ci=sum[c1+...+cn] with size n."## & ""
+  SUMS & 0x2D & (dest: sw, value: s, n: int) & & r##"SUMS si, sj, n \newline
+                                              Adds up the n secret registers sj, ..., s(j+n-1) and puts the result in si."## & ""
+  SUMC & 0x2E & (dest: cw, value: c, n: int) & & r##"SUMC ci, cj, n \newline
+                                              Adds up the n clear registers cj, ..., c(j+n-1) and puts the result in ci."## & ""
   ADDC & 0x20  & (dest: cw, left: c, right: c) & vectorizable & r##"ADDC ci cj ck \newline
                                             Adds clear registers ci=cj+ck."## & ""
   ADDS & 0x21  & (dest: sw, left: s, right: s) & vectorizable & r##"ADDS si sj sk \newline

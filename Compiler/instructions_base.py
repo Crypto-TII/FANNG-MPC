@@ -578,6 +578,7 @@ class Instruction(object):
     """
     __slots__ = ['args', 'arg_format', 'code', 'caller']
     count = 0
+    reads_run = False  # True if get_used() has more registers than args: sums, sumc
 
     def __init__(self, *args, **kwargs):
         """ Create an instruction and append it to the program list. """

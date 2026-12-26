@@ -149,6 +149,9 @@ def determine_scope(block, options):
                     read(i, n)
             elif last_def.get(reg, -1) == -1:
                 read(reg, n)
+        if instr.reads_run:
+            for reg in instr.get_used():
+                read(reg, n)
         for reg in outputs:
             if is_vec and reg.vector:
                 for i in reg.vector:

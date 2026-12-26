@@ -17,6 +17,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use super::vectorize;
 use crate::{
     asm::Body,
     asm::JumpMode,
@@ -43,6 +44,9 @@ impl super::Pass for Pass {
                             .entry(destination.elem)
                             .and_modify(|entry| *entry = entry.and(Err(MultipleAssignments)))
                             .or_insert(Ok(value.elem));
+                        for reg in stmt.write_registers(cx).into_iter().skip(1) {
+                            writes.insert(reg, Err(MultipleAssignments));
+                        }
                     }
                     _ => {
                         // Treat all other assignments as blocking this optimization for now.
@@ -50,9 +54,12 @@ impl super::Pass for Pass {
                             writes.insert(reg, Err(MultipleAssignments));
                         }
                         // Treat all reads as blocking this optimization if they are part of a vector operation
-                        if stmt.vectorized.elem.get() > 1 {
-                            for reg in stmt.read_registers(cx) {
-                                writes.insert(reg, Err(MultipleAssignments));
+                        // or the inputs of `sums` or `sumc`
+                        for (base, len) in stmt.read_runs(cx) {
+                            if len.get() > 1 {
+                                for reg in vectorize(len, base) {
+                                    writes.insert(reg, Err(MultipleAssignments));
+                                }
                             }
                         }
                     }
@@ -131,7 +138,10 @@ impl super::Pass for Pass {
         // Remove all assignments to registers that are never read
         for block in &mut body.blocks {
             block.stmts.retain(|stmt| match stmt.instr {
-                Instruction::Assign { destination, .. } => reads.contains(&destination.elem),
+                Instruction::Assign { .. } => stmt
+                    .write_registers(cx)
+                    .into_iter()
+                    .any(|reg| reads.contains(&reg)),
                 _ => true,
             })
         }

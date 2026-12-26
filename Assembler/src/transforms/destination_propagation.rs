@@ -17,7 +17,7 @@
 
 use crate::span::*;
 use crate::{
-    asm::Body,
+    asm::{Body, Run, Statement},
     lexer::{Operand, Register},
 };
 use crate::{asm::Instruction, Compiler};
@@ -25,41 +25,33 @@ use crate::{asm::Instruction, Compiler};
 #[derive(Default)]
 pub struct Pass;
 
-// Returns
-//    false: if there is more than one instruction which reads this source register
-//           and more than one instruction which writes this destination register
-//    true: if only one which reads
-fn is_removable<'a>(
+/// Whether the two runs have a register in common
+fn overlap((a, a_len): Run, (b, b_len): Run) -> bool {
+    a.kind() == b.kind() && a.id() < b.id() + b_len.get() && b.id() < a.id() + a_len.get()
+}
+
+/// The only place in the program that reads (or writes, with `Statement::write_runs`) registers of `run`.
+/// `None` if there is no such place or more than one, or if it reads other registers than all of `run`.
+fn only_use<'a>(
     cx: &'a Compiler,
     body: &Body<'a>,
-    source: Register,
-    destination: Register,
-) -> bool {
-    let mut cnts = 0;
-    let mut cntd = 0;
-    for block in &body.blocks {
-        for stmt in &block.stmts {
-            for x in stmt.read_registers_base(cx) {
-                if x == source {
-                    if cnts == 0 {
-                        cnts = 1
-                    } else {
-                        return false;
+    run: Run,
+    runs: impl Fn(&Statement<'a>, &Compiler) -> Vec<Run>,
+) -> Option<(usize, usize)> {
+    let mut found = None;
+    for (b, block) in body.blocks.iter().enumerate() {
+        for (i, stmt) in block.stmts.iter().enumerate() {
+            for x in runs(stmt, cx) {
+                if overlap(x, run) {
+                    if found.is_some() || x != run {
+                        return None;
                     }
-                }
-            }
-            for x in stmt.write_registers_base(cx) {
-                if x == destination {
-                    if cntd == 0 {
-                        cntd = 1
-                    } else {
-                        return false;
-                    }
+                    found = Some((b, i));
                 }
             }
         }
     }
-    return true;
+    found
 }
 
 impl super::Pass for Pass {
@@ -100,54 +92,21 @@ impl super::Pass for Pass {
                         };
                         if back_instr != "none" {
                             let destination = destinations[0].elem;
-                            let mut destination2 = destinations[0].elem; // This will be the new destination reg
                             let source = values[0].elem;
+                            let v = body.blocks[b].stmts[i].vectorized.elem;
                             // The conversion should have a desination register that is read only once
                             // and that should be by the back_instr
-                            let mut cnt = 0;
-                            let mut bj = 0;
-                            let mut ij = 0;
-                            let mut ok = true;
-                            for b1 in 0..body.blocks.len() {
-                                if !ok {
-                                    break;
-                                }
-                                for i1 in 0..body.blocks[b1].stmts.len() {
-                                    if !ok {
-                                        break;
-                                    }
-                                    for x in body.blocks[b1].stmts[i1].read_registers_base(cx) {
-                                        if x == destination {
-                                            if cnt == 0 {
-                                                cnt = 1;
-                                                bj = b1;
-                                                ij = i1;
-                                                match body.blocks[b1].stmts[i1].instr {
-                                                    Instruction::General {
-                                                        instruction, ..
-                                                    } => {
-                                                        if back_instr != instruction {
-                                                            ok = false;
-                                                        } else {
-                                                            destination2 = *body.blocks[b1].stmts
-                                                                [i1]
-                                                                .write_registers_base(cx)
-                                                                .first()
-                                                                .unwrap();
-                                                        }
-                                                    }
-                                                    _ => {
-                                                        ok = false;
-                                                    }
-                                                }
-                                            } else {
-                                                ok = false;
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            if ok {
+                            let read = only_use(cx, body, (destination, v), Statement::read_runs)
+                                .filter(|&(bj, ij)| {
+                                    matches!(
+                                        body.blocks[bj].stmts[ij].instr,
+                                        Instruction::General { instruction, .. }
+                                            if instruction == back_instr
+                                    )
+                                });
+                            if let Some((bj, ij)) = read {
+                                // This will be the new destination reg
+                                let (destination2, _) = body.blocks[bj].stmts[ij].write_runs(cx)[0];
                                 // Convert first function to a MOV and second to a NOP
                                 let dest: Spanned<Register> = Spanned::from(destination2);
                                 let src: Spanned<Operand> = Spanned::from(source);
@@ -173,11 +132,26 @@ impl super::Pass for Pass {
                 {
                     if let Operand::Register(value) = value.elem {
                         // These instructions should be mov* instructions
-                        // Find out if more than one instruction reads this source register
-                        // and if more than one writes this destingation register
+                        // Find out if another instruction reads this source register
+                        // and if another one writes this destination register
                         //   - Should not need to do the latter as we should be in SSA form
                         //     But for some reason we are not
-                        let flag = is_removable(cx, body, value, destination.elem);
+                        let v = body.blocks[b].stmts[i].vectorized.elem;
+                        let source = (value, v);
+                        let flag = only_use(cx, body, source, Statement::read_runs).is_some()
+                            && only_use(cx, body, (destination.elem, v), Statement::write_runs)
+                                .is_some()
+                            && {
+                                // What writes the source must write all of it and nothing else
+                                let mut writes = body
+                                    .blocks
+                                    .iter()
+                                    .flat_map(|block| &block.stmts)
+                                    .flat_map(|stmt| stmt.write_runs(cx))
+                                    .filter(|&x| overlap(x, source))
+                                    .peekable();
+                                writes.peek().is_some() && writes.all(|x| x == source)
+                            };
                         // If only one instruction reads this register then we can remove it
                         if flag {
                             // Search through and replace the write to value with destination
@@ -186,17 +160,9 @@ impl super::Pass for Pass {
                             // This is because we have some instructions which write to source,
                             // whose value is never used (as we know source is only read once,
                             // [by this mov]
-                            let mut cnt = 0;
                             for block1 in &mut body.blocks {
                                 for stmt in &mut block1.stmts {
-                                    let mut flag = false;
-                                    for x in stmt.write_registers_base(cx) {
-                                        if x == value {
-                                            flag = true;
-                                        }
-                                    }
-                                    if flag {
-                                        cnt = cnt + 1;
+                                    if stmt.write_runs(cx).contains(&source) {
                                         stmt.replace_registers(cx, |r| {
                                             if r == value {
                                                 destination.elem

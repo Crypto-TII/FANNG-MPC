@@ -477,14 +477,22 @@ The following bytecodes have been added to the compiler to extend its functional
 Both bytecodes have the following syntax:
 
 ```http
-sums(output, input_array, size)
-sumc(output, input_array, size)
+sums(output, input_vector, size)
+sumc(output, input_vector, size)
 ```
+
+`input_vector` is a vector made with `sint(size=n)` or `cint(size=n)`, or one of its elements: the sum has the `size` elements from there on. An `Array` is in memory, so load it into a vector first.
 
 for example:
 
 ```http
-sint_array1 = sint(size=100) # array of 100 elements  
-summation = sint() # a single sint 
-sums(summation, aint_array, 100) # the variable 'summation' stores the addition of 100 elements  
+from instructions import sums, vldms
+
+A = Array(100, sint)
+A.assign_all(3)
+elements = sint(size=100)         # a vector of 100 elements
+vldms(100, elements, A.address)   # load the array into it
+summation = sint()                # a single sint
+sums(summation, elements, 100)    # the sum of the 100 elements
+print_ln('%s', summation.reveal())   # 300
 ```

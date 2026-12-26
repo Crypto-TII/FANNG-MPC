@@ -1,3 +1,4 @@
+ldi c0, 3
 ldsi s0, 3
 ldmc c1, 3
 ldms s1, 3
