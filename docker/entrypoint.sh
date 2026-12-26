@@ -1,19 +1,11 @@
 #!/usr/bin/env bash
-# Checks the CPU and the test-mode switches, optionally loads a test set, then runs the command.
+# Checks the CPU, optionally loads a test set, then runs the command.
 # FANNG_SET=<n> copies Auto-Test-Data/<n> into Data/ and the test certificates into Cert-Store/.
 set -euo pipefail
 
 # Built with -maes -mpclmul -msse4.1 -mavx -mbmi2: a missing flag means SIGILL anywhere.
 for f in aes pclmulqdq sse4_1 avx bmi2; do
   grep -qw "$f" /proc/cpuinfo || { echo "fanng: CPU lacks '$f'; the binaries would crash (SIGILL)." >&2; exit 1; }
-done
-
-# EXTRA_FLAGS of the image can set the switches of src/config.h to 0
-for switch in return_share_zero return_triple_zero return_dabit_zero reuse_circuit_zero; do
-  if grep -qE "^#define[[:space:]]+${switch}[[:space:]]+1" src/config.h && [[ " ${EXTRA_FLAGS:-} " != *" -D$switch=0 "* ]]; then
-    echo "fanng: TEST MODE: zero triples/daBits/shares or reused garbled circuits (src/config.h). Not secure; never use with real data." >&2
-    break
-  fi
 done
 
 if [ -n "${FANNG_SET:-}" ]; then

@@ -299,6 +299,11 @@ int main(int argc, const char *argv[])
         return 1;
     }
 
+#if return_share_zero || return_triple_zero || return_dabit_zero || reuse_circuit_zero
+    cerr << "WARNING: TEST MODE: this build uses zeros and repeated circuits instead of secret random material "
+            "(src/config.h). It is for testing speed and correctness: nothing is private." << endl;
+#endif
+
     vector<int> pns, minimums, maximums;
     int te;
     opt.get("-portnumbase")->getInt(te);

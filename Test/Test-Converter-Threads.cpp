@@ -1,8 +1,9 @@
 /* Check for #40: two online threads, each with its own database connection,
  * take Beaver triples (3 shares each) from the same table, in both modes
  * (read_then_delete and read). Each thread must get exactly its own fixed
- * slice: thread 0 the first 666 triples, thread 1 the next 666, whatever the
- * timing, so thread t gets the same triples on every player. Nothing is given twice.
+ * part: thread 0 the first 667 triples, thread 1 the next 666, whatever the
+ * timing, so thread t gets the same triples on every player. Nothing is given twice
+ * and no whole triple is left over.
  * Build: make -C Test Test-Converter-Threads.x
  * Usage: Test-Converter-Threads.x URL USER DATABASE (password in MYSQL_PASSWORD)
  * It empties the share table of DATABASE: use a test database only. */
@@ -23,7 +24,8 @@ int main(int argc, char **argv)
       return 2;
     }
   string url= argv[1], user= argv[2], db= argv[3], pw= getenv("MYSQL_PASSWORD");
-  const unsigned int total= 4000, chunk= 9, channel= 1, player= 0, slice= 1998; // 4000 / (2 * 3) * 3
+  const unsigned int total= 4000, chunk= 3, channel= 1, player= 0; // 1333 triples and one row that is not a whole triple
+  const vector<unsigned int> start= {0, 667 * 3, 1333 * 3}; // rows of thread t: from start[t] to start[t + 1]
   int fails= 0;
   for (int mode= 0; mode < 2; mode++)
     {
@@ -68,10 +70,10 @@ int main(int argc, char **argv)
       int bad= 0;
       for (int t= 0; t < 2; t++)
         {
-          if (got[t].size() != slice)
+          if (got[t].size() != start[t + 1] - start[t])
             bad++;
           for (unsigned int i= 0; i < got[t].size(); i++)
-            if (got[t][i] != (int) (t * slice + i + 1))
+            if (got[t][i] != (int) (start[t] + i + 1))
               bad++;
         }
       cout << (mode == 0 ? "read_then_delete" : "read") << ": thread 0 took " << got[0].size() << " (ids "

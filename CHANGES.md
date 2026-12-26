@@ -20,6 +20,7 @@ Planned as 0.3.0: runs from a Docker image, separate offline and online runs, le
 - `Player.x` and `Setup.x` need a CPU with AES-NI, PCLMUL, SSE4.1, AVX and BMI2, and stop at start without them.
 - `test_32.sh`, `test-n-10.sh` and `run_unit_tests.sh` are now `Scripts/test.sh 32`, `Scripts/test.sh n-10` and `Scripts/test.sh unit`.
 - The datasets are no longer in the repository; a script downloads them.
+- OpenSSL 3.5 takes the place of 1.1.1. On a native set-up, run `installation/setup-project.sh` again. Certificates with RSA keys below 2048 bits or SHA-1 signatures are refused; the test certificates are fine.
 
 ### Added
 
@@ -55,6 +56,8 @@ Docker, tests and documentation
 - Players that wait for mod-2 triples or MAC keys continue as soon as they arrive (#51).
 - Connecting waits 10 ms between attempts instead of keeping a core busy (#52).
 - The switches in `src/config.h` can be set with `-D` in `EXTRA_FLAGS` (#7).
+- OpenSSL 3.5, the long-term release supported until April 2030, in place of 1.1.1 (#7).
+- `Player.x` prints a warning when it is built in test mode, which stays the default (#48).
 - Local keys, certificates, passwords and triple files stay out of the images; a docs change reuses the compiled layers (#53).
 - Test scripts fail when any player fails or a result is wrong (#48).
 - The test database keeps no binary log: the bounded randomness test takes 6 minutes instead of over 3 hours (#26).

@@ -9,7 +9,6 @@ from Compiler.matrix_triple_lib import load_matrix_triples_from_db, get_specific
 from Compiler.offline_triple_lib import TRIPLE_TYPES
 
 COUNT = 6  # triples per type; matches the default of Scripts/mock-converter.py
-H, W, S, KH, KW, S_ = 5, 5, 2, 3, 3, 2  # both types: 5x5x2 features, 3x3 kernels, 2 outputs
 
 
 def opened_matrix(values, rows, cols):
@@ -20,18 +19,19 @@ def opened_matrix(values, rows, cols):
     return m
 
 
-def check_type(triple_type):
+def check_type(triple_type, h, w, s, kh, kw, s_):
+    """h x w x s features, kh x kw kernels, s_ outputs"""
     load_matrix_triples_from_db(triple_type, COUNT)
     wrong = cint(0)
     for _ in range(COUNT):
         A, B, C = get_specific_matrix_triple(triple_type)
         a = opened_matrix(A, triple_type.rows_A, triple_type.columns_A)
         b = opened_matrix(B, triple_type.rows_B, triple_type.columns_B)
-        f = matrix_lib.transform_input_features(a, H, W, S, KH, KW)
-        k = matrix_lib.transform_kernels(b, KH, KW, S, S_)
+        f = matrix_lib.transform_input_features(a, h, w, s, kh, kw)
+        k = matrix_lib.transform_kernels(b, kh, kw, s, s_)
         for i in range(triple_type.rows_C):
             for j in range(triple_type.columns_C):
-                expected = sum(f[i][t] * k[t][j] for t in range(KH * KW * S))
+                expected = sum(f[i][t] * k[t][j] for t in range(kh * kw * s))
                 wrong += (C[i * triple_type.columns_C + j].reveal() != expected)
     print_ln('triple type %s: %s wrong values', triple_type.triple_type_id, wrong)
     if_then(wrong != 0)
@@ -39,6 +39,7 @@ def check_type(triple_type):
     end_if()
 
 
-check_type(TRIPLE_TYPES.LENET_1_1)
-check_type(TRIPLE_TYPES.PRUNED_RESNET_TRIPLE)
+check_type(TRIPLE_TYPES.LENET_1_1, 5, 5, 2, 3, 3, 2)
+check_type(TRIPLE_TYPES.PRUNED_RESNET_TRIPLE, 5, 5, 2, 3, 3, 2)
+check_type(TRIPLE_TYPES.NON_SQUARE_TRIPLE, 4, 6, 2, 2, 3, 3)
 print_ln('CONVERTER-TRIPLES-OK')

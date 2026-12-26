@@ -65,10 +65,7 @@ jobs:
 
       - name: Short one-container set (set 1)
         if: github.event_name == 'pull_request'
-        run: |
-          for p in test_array test_branch test_function test_sfix; do
-            docker run --rm -e FANNG_SET=1 "$FANNG_IMAGE" Scripts/test.sh "$p"
-          done
+        run: docker/run-case.sh C1 "test_array test_branch test_function test_sfix"
 
       - name: C3 two containers
         run: docker/run-case.sh C3
@@ -88,3 +85,11 @@ jobs:
       - name: C2 one container, mock converter (set 18)
         if: github.event_name != 'pull_request'
         run: docker/run-case.sh C2
+
+      - name: Keep the logs of a failed or stopped run
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: logs
+          path: /tmp/fanng-*
+          retention-days: 7
