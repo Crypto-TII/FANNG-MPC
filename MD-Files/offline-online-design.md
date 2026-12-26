@@ -84,3 +84,7 @@ For one prediction, computed from the layer sizes with one circuit per ReLU:
 | Pruned ResNet, convolution layers | 196,608 | 94 GB |
 
 So today this is practical for small networks. A circuit that holds only what the evaluation needs would take about 60 KB (computed, not built).
+
+## 9. Limits and future work
+- **MAC keys after a failed check.** In the normal mode a run keeps no state. When a MAC check fails, `Player.x` says that part of the MAC key may be known: make new MAC keys and throw away all material made with the old ones. Doing this automatically, for every mode and every store, is future work.
+- **The same machine.** The time of an addition on shares depends a little on the value, as in SCALE-MAMBA. An attacker who runs code on a player's machine is not covered.
