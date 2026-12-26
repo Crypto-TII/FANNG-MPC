@@ -12,7 +12,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 MPIR_SHA512=c735105db8b86db739fd915bf16064e6bc82d0565ad8858059e4e93f62c9d72d9a1c02a5ca9859b184346a8dc64fa714d4d61404cff1e405dc548cbd54d0a88e
-OPENSSL_SHA256=ddb04774f1e32f0c49751e21b67216ac87852ceb056b75209af2443400636d46
+OPENSSL_SHA256=809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
 CRYPTOPP_SHA256=03f0e2242e11b9d19b28d0ec5a3fa8ed5cc7b27640e6bed365744f593e858058
 CATCH2_SHA256=d54a712b7b1d7708bc7a819a8e6e47b2fde9536f487b89ccbca295072a7d9943
 
@@ -40,11 +40,11 @@ echo "${MPIR_SHA512}  mpir-3.0.0.tar.bz2" | sha512sum -c -
 tar xf mpir-3.0.0.tar.bz2
 (cd mpir-3.0.0 && ./configure --enable-cxx --prefix="${mylocal}/mpir" && make -j"$(nproc)" && make check && sudo make install)
 
-# OpenSSL 1.1.1g
-curl -fsSLO https://www.openssl.org/source/old/1.1.1/openssl-1.1.1g.tar.gz
-echo "${OPENSSL_SHA256}  openssl-1.1.1g.tar.gz" | sha256sum -c -
-tar xf openssl-1.1.1g.tar.gz
-(cd openssl-1.1.1g && ./config --prefix="${mylocal}/openssl" --openssldir="${mylocal}/openssl" shared && make -j"$(nproc)" && sudo make install_sw)
+# OpenSSL 3.5.10 (long-term release, supported until 8 April 2030)
+curl -fsSLO https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz
+echo "${OPENSSL_SHA256}  openssl-3.5.10.tar.gz" | sha256sum -c -
+tar xf openssl-3.5.10.tar.gz
+(cd openssl-3.5.10 && ./config --prefix="${mylocal}/openssl" --openssldir="${mylocal}/openssl" --libdir=lib shared && make -j"$(nproc)" && sudo make install_sw)
 
 # Crypto++ 8.2.0
 curl -fsSLO https://github.com/weidai11/cryptopp/releases/download/CRYPTOPP_8_2_0/cryptopp820.zip

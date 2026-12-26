@@ -25,13 +25,13 @@ RUN curl -fsSLO "https://src.fedoraproject.org/lookaside/extras/mpir/mpir-3.0.0.
     && ./configure --enable-cxx --prefix=/opt/mpir && make -j"$(nproc)" && make check && make install \
     && cd .. && rm -rf mpir-3.0.0*
 
-# OpenSSL 1.1.1g, as the install scripts use (EOL; a later step moves to OpenSSL 3).
-ARG OPENSSL_SHA256=ddb04774f1e32f0c49751e21b67216ac87852ceb056b75209af2443400636d46
-RUN curl -fsSLO https://www.openssl.org/source/old/1.1.1/openssl-1.1.1g.tar.gz \
-    && echo "${OPENSSL_SHA256}  openssl-1.1.1g.tar.gz" | sha256sum -c - \
-    && tar xf openssl-1.1.1g.tar.gz && cd openssl-1.1.1g \
-    && ./config --prefix=/opt/openssl --openssldir=/opt/openssl shared && make -j"$(nproc)" && make install_sw \
-    && cd .. && rm -rf openssl-1.1.1g*
+# OpenSSL 3.5.10: 3.5 is the long-term release, supported until 8 April 2030. Without --libdir it installs into lib64.
+ARG OPENSSL_SHA256=809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
+RUN curl -fsSLO https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz \
+    && echo "${OPENSSL_SHA256}  openssl-3.5.10.tar.gz" | sha256sum -c - \
+    && tar xf openssl-3.5.10.tar.gz && cd openssl-3.5.10 \
+    && ./config --prefix=/opt/openssl --openssldir=/opt/openssl --libdir=lib shared && make -j"$(nproc)" && make install_sw \
+    && cd .. && rm -rf openssl-3.5.10*
 
 # Crypto++ 8.2.0 and Catch2 v2.13.10, sha256 pinned (same value fetched from two networks, 2026-12-11).
 ARG CRYPTOPP_SHA256=03f0e2242e11b9d19b28d0ec5a3fa8ed5cc7b27640e6bed365744f593e858058
