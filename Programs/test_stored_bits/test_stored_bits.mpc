@@ -1,0 +1,28 @@
+# Random shared bits, ANDs and a garbled circuit on two threads. Used by Scripts/test-offline-online.sh
+def f():
+    a, b = sregint(), sregint()
+    randsint(a)
+    randsint(b)
+    x, y, z = a.reveal(), b.reveal(), (a & b).reveal()
+    s = sbit()
+    randsbit(s)
+    t = (s & s).reveal()
+    both = []
+    for left, right in ((3, 5), (5, 3)):
+        sregint.push(sregint(left))
+        sregint.push(sregint(right))
+        GC(66001)  # left <= right
+        bit = sbit()
+        bitsint(bit, sregint.pop(), 0)
+        both.append(bit.reveal())
+    wrong = (z != (x & y)) + (t != s.reveal()) + (x == y) + (both[0] != 1) + (both[1] != 0)
+    if_then(wrong == 0)
+    print_ln("stored bits: right")
+    else_then()
+    print_ln("stored bits: WRONG")
+    end_if()
+
+t = MPCThread(f, 'f')
+t.start()
+f()
+t.join()

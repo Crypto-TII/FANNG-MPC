@@ -4,10 +4,13 @@ HERE=$(cd `dirname $0`; pwd)
 # Assuming it lives in Scripts/, set ROOT to the root directory of the
 # project.
 ROOT=$HERE/..
+export NEW_KEYS=1 # see run-common.sh
 
 # Unit test that needs MySQL (the other unit tests run in Scripts/test.sh unit)
 make -s -C Test Test-GC_Storage.x > /dev/null || exit 1
 ./Test/Test-GC_Storage.x || exit 1
+make -s -C Test Test-Material-Store.x > /dev/null || exit 1
+./Test/Test-Material-Store.x mysql || exit 1
 
 # Run test_matrix_lib in a non interactive way
 $ROOT/compile.sh -O3 Programs/test_matrix_lib || exit 1

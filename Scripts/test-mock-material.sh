@@ -1,0 +1,60 @@
+#!/bin/bash
+# Checks Test/Mock-Material: programs give the right results on its material, and every kind of wrong share stops the run.
+# Needs a build with every test switch of src/config.h at 0 and a test set in Data/ (FANNG_SET).
+set -u
+cd "$(dirname "$0")/.."
+export PYTHONPATH=.
+fails=0
+players=$(sed -n 2p Data/NetworkData.txt)
+ok() { echo "ok: $1"; }
+bad() { echo "FAIL: $1"; fails=$((fails + 1)); tail -n 4 Scripts/logs/t-*; }
+if ls Data/MaterialKey-*.in-use Data/MaterialKey-*.burned > /dev/null 2>&1; then echo "Data/ remembers keys of a failed run, and this test would delete that: use a fresh container"; exit 1; fi
+make -s -C Test Mock-Material.x > /dev/null || exit 1
+mkdir -p Scripts/logs/keys; cp Data/MKey-*.key $(ls Data/choicebits-P* 2> /dev/null) Scripts/logs/keys/
+trap 'cp Scripts/logs/keys/* Data/; rm -rf Scripts/logs/keys' EXIT
+
+# try <program> <options of Mock-Material>: deals the material and runs the program on it
+try() {
+    local prog=Programs/$1 pids=() rc=0 i batch; shift
+    rm -f Scripts/logs/t-* Data/MaterialKey-*.in-use Data/MaterialKey-*.burned # the keys are test keys: a failed check may show them
+    ./compile.sh $prog > Scripts/logs/compile 2>&1 || { tail Scripts/logs/compile; exit 1; }
+    ./Test/Mock-Material.x "$@" > Scripts/logs/mock 2>&1 || { tail -n 3 Scripts/logs/mock; exit 1; }
+    batch=$(sed -n 's/^Batch \([0-9a-f]*\) is ready.*/\1/p' Scripts/logs/mock | head -1)
+    for ((i = 0; i < players; i++)); do
+        timeout -k 5 "${LIMIT:-100}" ./Player.x -mode online -batch "$batch" -mock-material $i $prog > Scripts/logs/t-$i 2>&1 <<< $((6 + i)) & pids+=($!)
+    done
+    for p in "${pids[@]}"; do wait "$p" || rc=$?; done
+    return $rc
+}
+# stops <type> <program> <options>: a wrong share of this type stops the run, and a check of the shares finds it, not a crash or a limit
+stops() {
+    local type=$1 rc=0 why; shift
+    try "$@" -corrupt $type || rc=$?
+    why=$(grep -aho 'Mac Fail\|Hash Fail\|Problem in OT generation\|Circuit evaluation problem' Scripts/logs/t-* | sort -u | head -1)
+    if [ $rc = 0 ]; then bad "wrong $type were accepted"
+    elif [ -z "$why" ]; then bad "wrong $type: stopped for another reason"
+    else ok "wrong $type stop the run: $why"; fi
+}
+
+sfix="test_sfix -max 24000,100,37000"
+opened="test_opened_material -max 1,1,1 -dabits 1"
+input="test_private_input -max 100,100,100 -maxI 100"
+try $sfix && python2 Scripts/test-result.py test_sfix > /dev/null && ok "test_sfix" || bad "test_sfix"
+try $input && grep -aq "product 42" Scripts/logs/t-0 && ok "test_private_input" || bad "test_private_input"
+try $opened && grep -aq "product 15" Scripts/logs/t-0 && grep -aq "square 9" Scripts/logs/t-0 && grep -aq "bit 0, halves of the daBit differ: 0" Scripts/logs/t-0 && ok "test_opened_material" || bad "test_opened_material"
+for type in triples triples-a triples-b squares bits dabits dabits-2; do stops $type $opened; done
+stops masks $input
+if [ -e Data/SharingData2.txt ]; then # without OT
+    sregint="test_sregint -max 1000,1000,1000 -maxI 100 -mod2 20000 -dabits 10000"
+    types="mod2 mod2-a mod2-b"
+else
+    sregint="test_sregint -max 1000,1000,20000 -maxI 100 -dabits 10000 -abits 60000 -aands 60000 -circuits 0:40,1:160,2:40,3:40,4:40,5:160,6:160,7:100"
+    types=""
+    stored="test_stored_bits -threads 2 -abits 129 -aands 65 -circuits 66001:2" # the exact amounts
+    try $stored && [ "$(grep -ac "stored bits: right" Scripts/logs/t-0)" = 2 ] && ok "test_stored_bits" || bad "test_stored_bits"
+    for type in abits aands aands-a aands-b circuits; do stops $type $stored; done
+fi
+try $sregint && python2 Scripts/test-result.py test_sregint > /dev/null && ok "test_sregint" || bad "test_sregint"
+for type in $types; do stops $type $sregint; done
+rm -f Data/MaterialKey-*.in-use Data/MaterialKey-*.burned
+[ $fails = 0 ] && echo "mock material: all passed"

@@ -72,7 +72,7 @@ static void garble_and_evaluate(vector<vector<aBit>> &output, const vector<vecto
                                 Circ_Type T, Player &P, unsigned int online_thread_no)
 {
   Base_Garbled_Circuit GC;
-  GC.Garble(Global_Circuit_Store.Circuits[T], P, online_thread_no);
+  GC.Garble_Or_Take(T, P, online_thread_no);
   GC.Evaluate(output, input, Global_Circuit_Store.Circuits[T], P);
 }
 

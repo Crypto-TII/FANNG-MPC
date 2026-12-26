@@ -92,3 +92,4 @@ cp Auto-Test-Data/Cert-Store/* Cert-Store/
 
 echo "------ FANNG-MPC IS NOW READY TO USE ------"
 echo "In every new shell, run first:  source installation/export-variables.txt"
+echo "Then see it work:  Scripts/demo.sh"

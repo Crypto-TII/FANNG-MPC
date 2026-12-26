@@ -89,6 +89,9 @@ public:
   }
 };
 
+// Offline run only: makes a fixed amount for every online thread and stores it
+void Mod2_Make_And_Store(Player &P, unsigned int no_online_threads, int verbose);
+
 void Mod2_Triple_Thread(Player &P, unsigned int no_online_threads,
                         offline_control_data &OCD, int verbose);
 

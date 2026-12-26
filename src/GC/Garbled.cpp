@@ -7,10 +7,14 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 */
 
 #include "Garbled.h"
+#include "Base_Circuits.h"
 #include "LSSS/PRSS.h"
 #include "OT/OT_Thread_Data.h"
+#include "Offline/Material_Use.h"
+#include "Offline/Material_Run.h"
 
 extern OT_Thread_Data OTD;
+extern Base_Circuits Global_Circuit_Store;
 
 // Apply the PRF with keys k1 and k2 to the message (g||j) where
 // j runs through 1 to n. To get an n-vector of gf2n elements out
@@ -472,4 +476,94 @@ void Base_Garbled_Circuit::set_gab(vector<vector<vector<vector<gf2n>>>> gab)
 void Base_Garbled_Circuit::set_one_label(vector<gf2n> one_label)
 {
     this->one_label = one_label;
+}
+
+// The bytes of the MMO object: its expanded key
+static const size_t mmo_bytes= 176;
+
+size_t Base_Garbled_Circuit::size(const Circuit &C, unsigned int players)
+{
+  return mmo_bytes + C.get_nWires() * (aBit::size() + 2 * gf2n::size()) +
+         (4 * (size_t) C.num_AND_gates() + 1) * players * gf2n::size();
+}
+
+string Base_Garbled_Circuit::output() const
+{
+  const size_t players= one_label.size();
+  string s(mmo_bytes + lambda.size() * (aBit::size() + 2 * gf2n::size()) + (4 * gab.size() + 1) * players * gf2n::size(), 0);
+  uint8_t *at= (uint8_t *) &s[0];
+  MMO m= mmo;
+  memcpy(at, m.getIV(), mmo_bytes);
+  at+= mmo_bytes;
+  for (size_t i= 0; i < lambda.size(); i++)
+    {
+      at+= lambda[i].output(at);
+      at+= k[i][0].output(at);
+      at+= k[i][1].output(at);
+    }
+  for (const auto &gate : gab)
+    {
+      for (unsigned int row= 0; row < 4; row++)
+        {
+          for (const gf2n &x : gate[row / 2][row % 2])
+            {
+              at+= x.output(at);
+            }
+        }
+    }
+  for (const gf2n &x : one_label)
+    {
+      at+= x.output(at);
+    }
+  return s;
+}
+
+void Base_Garbled_Circuit::input(const string &s, const Circuit &C, unsigned int players)
+{
+  if (s.size() != size(C, players))
+    {
+      throw bad_value();
+    }
+  const uint8_t *at= (const uint8_t *) s.data();
+  memcpy(mmo.getIV(), at, mmo_bytes);
+  at+= mmo_bytes;
+  lambda.assign(C.get_nWires(), aBit());
+  k.assign(C.get_nWires(), vector<gf2n>(2));
+  for (size_t i= 0; i < lambda.size(); i++)
+    {
+      at+= lambda[i].input(at);
+      at+= k[i][0].input(at);
+      at+= k[i][1].input(at);
+    }
+  gab.assign(C.num_AND_gates(), vector<vector<vector<gf2n>>>(2, vector<vector<gf2n>>(2, vector<gf2n>(players))));
+  for (auto &gate : gab)
+    {
+      for (unsigned int row= 0; row < 4; row++)
+        {
+          for (gf2n &x : gate[row / 2][row % 2])
+            {
+              at+= x.input(at);
+            }
+        }
+    }
+  one_label.resize(players);
+  for (gf2n &x : one_label)
+    {
+      at+= x.input(at);
+    }
+}
+
+void Base_Garbled_Circuit::Garble_Or_Take(unsigned int circuit_number, Player &P, unsigned int online_thread_no)
+{
+  material_use.count(MATERIAL_CIRCUIT, circuit_number, 1);
+  const Circuit &C= Global_Circuit_Store.Circuits[circuit_number];
+  if (material_run.mode == Run_Mode::online)
+    {
+      input(material_run.take_circuit(online_thread_no, circuit_number, size(C, P.nplayers())), C, P.nplayers());
+    }
+  else
+    {
+      Making_Material making;
+      Garble(C, P, online_thread_no);
+    }
 }

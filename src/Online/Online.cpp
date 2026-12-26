@@ -8,6 +8,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 #include <unistd.h>
 
+#include "Offline/Material_Use.h"
 #include "Mod2Engine/aBitVector2.h"
 #include "OT/OT_Thread_Data.h"
 #include "Online.h"
@@ -108,6 +109,8 @@ void online_phase(int online_num, Player &P, offline_control_data &OCD,
   run_checks();
 
   machine.Lock_Until_Ready(online_num);
+
+  material_use.report(online_num);
 
   // Signal offline threads I am dying now
   OCD.OCD_mutex[online_num].lock();

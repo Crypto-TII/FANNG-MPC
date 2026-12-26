@@ -1,0 +1,15 @@
+# Two circuits loaded with LOADGC and evaluated with EGC, no other garbling. Used by Scripts/test-offline-online.sh
+LOADGC(66001, 2)
+wrong = regint(0)
+for left, right, want in ((3, 5, 1), (5, 3, 0)):
+    sregint.push(sregint(left))
+    sregint.push(sregint(right))
+    EGC(66001)  # left <= right
+    bit = sbit()
+    bitsint(bit, sregint.pop(), 0)
+    wrong += (bit.reveal() != want)
+if_then(wrong == 0)
+print_ln("loaded circuits: right")
+else_then()
+print_ln("loaded circuits: WRONG")
+end_if()

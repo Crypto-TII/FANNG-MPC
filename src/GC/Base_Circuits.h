@@ -75,6 +75,9 @@ public:
 
   // Checks if the indirect circuit is loaded, it not it loads it */
   void check(int num);
+
+  // True for any circuit that can be garbled; loads it if needed
+  bool exists(int num);
 };
 
 #endif

@@ -14,7 +14,7 @@ To ensure seamless execution of these tasks, we've introduced two new instructio
 Among the most notorious architectonical decisions made on the Persistence of DABITs, we can count the following:
 
 1. We manage this material via a novel [`authenticated_material table`](../database/schema-gc.sql). This table is thought to store all GC related authenticated material. 
-2. Storage/Retrieval follows the offline garbling format. It means data is not erased after usage, and content of the material is encoded, either on `Base64` or `json`. 
+2. Storage/Retrieval follows the offline garbling format. It means data is not erased after usage, and content of the material is encoded, either on `Base64` or `json`. The batches of [`-mode offline`](offline-online.md) in the same table are erased before use.
 3. Given the lack of other authenticated material being stored in this way, at present the type of the authenticated material that corresponds to DABITs and used for retrieval, is encoded in the novel [Dabit](../src/Mod2Engine/Dabit.h) datatype. 
 4. The instructions reuse and adapt the pre-existing template infrastructure, so that all types of DABITs can be safely stored in the DB.
 5. We respect and minimize the impact on pre-existing codebase. That means still respecting the places where DABIT extraction occurs and the logic behind it. 

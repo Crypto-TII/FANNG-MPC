@@ -53,7 +53,7 @@ We appreciate your inputs. If you have find some issues and wish to report them,
 * Add a description of the issue, including inputs and outputs and configuration (prime size, protocols, players and parameters if modified).  
 * Include a code example of your issue. Be sure is reproducible. 
   
-If you want to have a chat or have questions, you can also find us on this [Slack Channel](https://fanng-mpc.slack.com). If you are ol'school and would like to mail us, you can do so at [fanngs-mpc@tii.ae](mailto:fanng-mpc@tii.ae). 
+If you want to have a chat or have questions, you can also find us on this [Slack Channel](https://fanng-mpc.slack.com). If you are ol'school and would like to mail us, you can do so at [fanng-mpc@tii.ae](mailto:fanng-mpc@tii.ae). 
 
 ## How to Cite it?
 Please cite us as follows:
@@ -107,6 +107,13 @@ Get the code. Its history holds old data sets, so take only the last version:
 git clone --depth 1 https://github.com/Crypto-TII/FANNG-MPC.git
 ```
 
+**See it work with one command.** It builds the image, which takes a while the first time, then compiles the [tutorial](Programs/tutorial/tutorial.mpc), runs it with three players and checks every result:
+```bash
+docker compose run --rm --build demo
+```
+
+A second demo runs test dealers, the converter and a small network layer in one container: `docker compose run --rm demo-converter`. [Build its images first](MD-Files/test-cases-and-converter.md#one-container-with-everything-c10).
+
 Build the image:
 ```bash
 docker build -t fanng-mpc:testmode .
@@ -117,10 +124,16 @@ Run one test program on test set 1 (three parties, one container). `FANNG_SET=<n
 docker run --rm -e FANNG_SET=1 fanng-mpc:testmode Scripts/test.sh test_array
 ```
 
-Two parties, one container each (test set 18, full threshold, the paper's setting). `FANNG_PROGRAM=<name>` picks another program in `Programs/`:
+Two parties, one container each (test set 18, full threshold, the paper's setting). `FANNG_PROGRAM=<name>` picks another program in `Programs/`. For the library programs that `Scripts/test.sh` runs with `-l`, also set `FANNG_NO_RESULT_CHECK=1`:
 ```bash
 docker compose --profile two-party up --abort-on-container-exit --exit-code-from p0
 ```
+
+**A player refuses to start after a run that failed or was stopped?** With full threshold keys (test sets 18 to 21), such a run leaves the file `Data/MaterialKey-<player>.in-use`, and the old keys are refused. For a clean new run with test keys, delete the file if it exists, for every player, while no run is going on:
+```bash
+rm -f Data/MaterialKey-*.in-use
+```
+Never do this with real data: [make new keys](MD-Files/offline-online.md#new-keys-after-a-failed-run) instead. New containers start without this file.
 
 With MySQL (copy `.env.sample` to `.env` and set `MYSQL_ROOT_PASSWORD` first). No port is published: the database is reachable only from the containers:
 ```bash
@@ -197,11 +210,13 @@ You can learn more about our ReLUs [here](MD-Files/relu-lib.md).
 
 
 ### __Means to Load Preprocessed Materials From DBs__
-RAM Memory has its limitations, but here's the good part: parties can actually pre-compute the stuff they need and save it in their own DB. And guess what? It's totally safe to do so! This approach allows parties to load only the specific material they need into the RAM, resulting in improved performance.
+RAM Memory has its limitations, but here's the good part: parties can actually pre-compute the stuff they need and save it in their own DB. Protect that DB like the keys, and never restore a copy of it. This approach allows parties to load only the specific material they need into the RAM, resulting in improved performance.
 
 Now, we've made it easy for you by providing a method to do this for various tasks, such as matrix triples and bounded randomness. We've even come up with a new set of instructions for it. The best part is, it's super user-friendly and uses a novel and unified way to utilize DBs within the framework. So, you can have your cake and eat it too – optimizing your performance without much hassle! 
 
 You can learn more about our feature to load preprocessed materials [here](MD-Files/preprocessing-material-loading.md).
+
+The offline and the online phase can also be run apart, see [offline-online.md](MD-Files/offline-online.md).
 
 >Do not forget, `Trusted Dealers` are not real, no matter what people say. 
 
@@ -240,7 +255,7 @@ All functions are described [here](MD-Files/folding_lib.md).
 
 [Here](MD-Files/oblivios_nn.md) we explain how to construct an oblivious neural network using the libraries detailed above. Specifically, it explains how to construct a CNN to classify CIFAR-10 data. The CNN architecture is included in a diagram, and PyTorch code is included in the repository [here](./pytorch-implementations/Pruned-Resnet/), and the private version is included [here](./Programs/test_obliv_nn_pruned_resnet/). 
 
-If you need guidance on generating the required input and output files, along with the essential parameters, using the [pytorch Pruned Resnet implementation](./pytorch-implementations/Pruned-Resnet/), as well as compiling and running the [FANNG-MPC oblivious-CIFAR10 test program](./Programs/obliv_nn_pruned_resnet/), you can refer to this [step-by-step guide](MD-Files/pruned-resnet-step-by-step-guide.md).
+If you need guidance on generating the required input and output files, along with the essential parameters, using the [pytorch Pruned Resnet implementation](./pytorch-implementations/Pruned-Resnet/), as well as compiling and running the [FANNG-MPC oblivious-CIFAR10 test program](./Programs/test_obliv_nn_pruned_resnet/), you can refer to this [step-by-step guide](MD-Files/pruned-resnet-step-by-step-guide.md).
 
 
 There is a smaller CNN for MNIST also implemented privately in the previous repo, and the Pytorch code for that one is [here](./pytorch-implementations/Lenet/).

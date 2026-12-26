@@ -15,6 +15,8 @@ Kasteelpark Arenberg 10, bus 2452, B-3001 Leuven-Heverlee, Belgium.
 #include <stdexcept>
 #include <stack>
 
+#include "Offline/Material_Use.h"
+#include "Offline/Material_Run.h"
 #include "LSSS/Open_Protocol.h"
 #include "LSSS/Open_Protocol2.h"
 #include "Online/Machine.h"
@@ -750,9 +752,12 @@ template <class SRegint, class SBit> class Processor
 
             if (total_times > actual_times)
             {
-                cout << "Not Enough Random Beaver triples loaded to the memory, "
-                        "switching to Offline Factory Generation"
-                     << endl;
+                if (material_run.mode != Run_Mode::online) // online, they come from the batch
+                {
+                    cout << "Not Enough Random Beaver triples loaded to the memory, "
+                            "switching to Offline Factory Generation"
+                         << endl;
+                }
             }
             else
             {
@@ -809,6 +814,11 @@ template <class SRegint, class SBit> class Processor
         int total_shares_per_triple = TT->get_shares_per_matrix_triple();
         int total_shares_per_query = total_shares_per_triple * number_of_times;
         vector<Share_DTO> read_matrices;
+        if (material_run.mode == Run_Mode::online)
+        {
+            converter_storage->use_online();
+        }
+        material_use.count(MATERIAL_MATRIX, triple_id, number_of_times);
         check_same_row_count(converter_storage->use_thread_window(TT->get_id(), total_shares_per_triple, P.whoami()), P);
         if (ignore_share_db_count == 0)
         {

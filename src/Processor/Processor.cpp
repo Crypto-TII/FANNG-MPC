@@ -438,7 +438,7 @@ void Processor<aBitVector, aBit>::convert_sint_to_sregint_sub(const vector<vecto
 
     // Evaluate the garbled circuit
     Base_Garbled_Circuit GC;
-    GC.Garble(Global_Circuit_Store.Circuits[LSSS_to_GC], P, online_thread_num);
+    GC.Garble_Or_Take(LSSS_to_GC, P, online_thread_num);
     GC.Evaluate(output, input, Global_Circuit_Store.Circuits[LSSS_to_GC], P);
 
     // Write back into the processor
@@ -754,6 +754,17 @@ template <>
 void Processor<aBitVector, aBit>::load_garbled_circuits(unsigned int circuit_number, unsigned int number_of_times,
                                                         Player &P)
 {
+    Global_Circuit_Store.check(circuit_number);
+    if (material_run.mode == Run_Mode::online)
+    {
+        for (unsigned int i = 0; i < number_of_times; i++)
+        {
+            circuits[circuit_number].emplace_back();
+            circuits[circuit_number].back().Garble_Or_Take(circuit_number, P, online_thread_num);
+        }
+        return;
+    }
+    material_use.count(MATERIAL_CIRCUIT, circuit_number, number_of_times);
     Choicebits choicebits = *Choicebits::get_choicebits(P.whoami());
     vector<Base_Garbled_Circuit> read_circuits =
         gc_storage->read(number_of_times, choicebits, circuit_number, P.whoami());
@@ -907,7 +918,7 @@ template <> void Processor<aBitVector, aBit>::apply_GC(unsigned int circuit_numb
 
     // Evaluate the garbled circuit
     Base_Garbled_Circuit GC;
-    GC.Garble(Global_Circuit_Store.Circuits[circuit_number], P, online_thread_num);
+    GC.Garble_Or_Take(circuit_number, P, online_thread_num);
     GC.Evaluate(output, input, Global_Circuit_Store.Circuits[circuit_number], P);
 
     // Now process the outputs

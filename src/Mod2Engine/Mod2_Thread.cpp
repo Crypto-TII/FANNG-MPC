@@ -6,6 +6,8 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 */
 
+#include "Offline/Material_Use.h"
+#include "Offline/Material_Run.h"
 #include "Mod2_Thread.h"
 #include <unistd.h>
 
@@ -186,6 +188,24 @@ int make_Mod2_Thread_decision(Player &P)
   return result;
 }
 
+void Mod2_Make_And_Store(Player &P, unsigned int no_online_threads, int verbose)
+{
+  PRSS2 prss(P);
+  MTD.Tune(P, prss, verbose); // its triples go to thread 0
+  for (unsigned int i= 0; i < no_online_threads; i++)
+    {
+      for (unsigned int made= 0; made < material_run.amounts[4];)
+        {
+          if (MTD.triples[i].empty())
+            {
+              MTD.Update_Queue(i, P, prss);
+            }
+          made+= MTD.triples[i].size();
+          material_run.put_mod2(i, MTD.triples[i]);
+        }
+    }
+}
+
 void Mod2_Triple_Thread(Player &P, unsigned int no_online_threads,
                         offline_control_data &OCD, int verbose)
 {
@@ -230,7 +250,12 @@ void Mod2_Triple_Thread(Player &P, unsigned int no_online_threads,
 
 void Mod2_Thread_Data::get_Triple(vector<Share2> &T, unsigned int q)
 {
+  material_use.count(MATERIAL_MOD2, 0, 1);
   unique_lock<mutex> lock(MD2_mutex);
+  if (material_run.mode == Run_Mode::online && triples[q].empty())
+    {
+      material_run.take_mod2(q, triples[q]);
+    }
   while (triples[q].size() == 0)
     {
       MD2_new_triples.wait(lock);
@@ -241,11 +266,16 @@ void Mod2_Thread_Data::get_Triple(vector<Share2> &T, unsigned int q)
 
 list<vector<Share2>> Mod2_Thread_Data::get_Triples(unsigned int q, unsigned int num)
 {
+  material_use.count(MATERIAL_MOD2, 0, num);
   if (num >= max_Mod2_Triple_queue)
     {
       throw Mod2Engine_Error("Too many Mod2 triples being requested. Contact the developers");
     }
   unique_lock<mutex> lock(MD2_mutex);
+  while (material_run.mode == Run_Mode::online && triples[q].size() < num)
+    {
+      material_run.take_mod2(q, triples[q]);
+    }
   while (triples[q].size() < num)
     {
       MD2_new_triples.wait(lock);

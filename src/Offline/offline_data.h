@@ -8,6 +8,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #ifndef _offline_data
 #define _offline_data
 
+#include <functional>
 #include <list>
 #include <memory>
 #include <mutex>
@@ -189,6 +190,9 @@ enum {
   DATA_SQUARE= 0x52,
   DATA_INPUT_MASK= 0x53
 };
+
+// Offline run only: how this thread makes the material that a daBit generator asks for
+extern thread_local function<void(int type, unsigned int player)> make_more;
 
 // Does thread locking until data type available.
 void Wait_For_Preproc(int type, unsigned int size, int thread,

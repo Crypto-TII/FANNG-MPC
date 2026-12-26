@@ -9,6 +9,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "Processor/Instruction.h"
 #include "Exceptions/Exceptions.h"
 #include "Local/Float.h"
+#include "Offline/Material_Run.h"
 #include "Offline/offline_data.h"
 #include "Processor/Processor.h"
 #include "Tools/Crypto.h"
@@ -2000,7 +2001,7 @@ void Instruction<SRegint, SBit>::execute_using_sacrifice_data([[maybe_unused]] P
 #endif
 
     // Check to see if we have to wait
-    if (opcode != SRAND && opcode != OSRAND)
+    if (opcode != SRAND && opcode != OSRAND && opcode != TRIPLE) // TRIPLE and SRAND wait below, for what the database does not have
     {
         Wait_For_Preproc(opcode, num, thread, OCD);
     }
@@ -2011,6 +2012,7 @@ void Instruction<SRegint, SBit>::execute_using_sacrifice_data([[maybe_unused]] P
     {
     // ============== Persisted Beaver Triples Instructions
     case OTRIPLE: {
+        material_run.refuse_online("OTRIPLE");
         Proc.require_converter_storage();
         int left_over = n;
         int current_batch_size = beaver_triples_batch_size;
@@ -2109,6 +2111,7 @@ void Instruction<SRegint, SBit>::execute_using_sacrifice_data([[maybe_unused]] P
     break;
     // ============== Persisted Randomness Instructions
     case OSRAND: {
+        material_run.refuse_online("OSRAND");
         Proc.require_converter_storage();
         int left_over = m;
         int current_batch_size = bounded_randomness_batch_size;
@@ -2249,6 +2252,7 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
         else if (opcode == ODABIT)
         {
             std::cout << "Executes ODABIT" << std::endl;
+            material_run.refuse_online("ODABIT");
             Proc.store_daBits(n, P);
 
             std::cout << "Added ODABITs to DB" << std::endl;
@@ -3329,6 +3333,7 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
                 Proc.apply_GC(n, P);
                 break;
             case OGC:
+                material_run.refuse_online("OGC");
                 Proc.garble_circuit(n, m, P);
                 break;
             case LOADGC:
@@ -3342,14 +3347,17 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
                 break;
             // ============== DB Instructions
             case LOADSRAND:
+                material_run.refuse_online("LOADSRAND");
                 Proc.require_converter_storage();
                 Proc.load_bounded_randomness(n, m, P);
                 break;
             case LOADTRIPLE:
+                material_run.refuse_online("LOADTRIPLE");
                 Proc.require_converter_storage();
                 Proc.load_beaver_triples(n, P);
                 break;
             case LOADDABIT:
+                material_run.refuse_online("LOADDABIT");
                 std::cout << "Executes Load DABIT" << std::endl;
                 Proc.load_daBits(n, P);
                 Proc.is_dabits_mem_announced = false;

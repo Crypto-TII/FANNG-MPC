@@ -86,4 +86,7 @@ public:
   void next_checked_iteration(Player &P, unsigned int sz_aB, vector<aBit> &aB);
 };
 
+// The global key of a player in the OT based sharing mod 2
+gf2n Delta_from_choicebits(const vector<int> &bits);
+
 #endif

@@ -3,7 +3,7 @@
 #
 # Case C5: mock dealers for the real FANNG-MPC-Converter. Runs inside the converter image
 # (docker/converter.Dockerfile), from its proj/ folder, next to a MySQL server with an empty root
-# password (test only):
+# password (test only), or with the one in MYSQL_ROOT_PASSWORD (Scripts/demo-converter.sh):
 #
 #   python3 /fanng/Scripts/mock-dealers.py --set /fanng/set --out /out/triples.sql
 #
@@ -16,12 +16,16 @@
 # 3. Checks that client + model owner shares give back the dealers' values, their MACs and the key.
 # 4. Writes the client's (player 0) and the model owner's (player 1) shares as SQL for FANNG's
 #    `share` table, in order, values in [0, p).
-# Test data only: the MAC key comes from the test set; no share or key is printed.
+# Test data only: the MAC key comes from the test set, or is new with --new-key; no share or key is printed.
 import argparse
+import functools
 import importlib.util
 import os
 import random
 import sys
+
+import mysql.connector
+import yaml
 
 sys.path.insert(0, os.path.join(os.getcwd(), 'scripts'))
 import conf  # noqa: E402  (copies the converter's 3p test config into config/)
@@ -35,6 +39,19 @@ MYSQL = conf.db_engine.mysql.value
 # The converter reads the dimensions from the name: w, h, s, kh, kw, s_, stride, padding for PRUNEDRESNET.
 NAMES = {777777: 'LENET11_25_2_9_4_9_2', 777778: 'PRUNEDRESNET_5_5_2_3_3_2_1_0',  # 104 values each
          777779: 'PRUNEDRESNET_6_4_2_2_3_3_1_0'}  # 120 values
+
+
+def use_password(password):
+    """The converter's scripts connect without a password, its programs read theirs from config.yaml."""
+    mysql.connector.connect = functools.partial(mysql.connector.connect, password=password)
+    with open('config/config.yaml') as f:
+        config = yaml.safe_load(f)
+    for entry in sum(config.values(), []):
+        for k in entry:
+            if k.endswith(('mysql_password', 'mysql_pwd')):
+                entry[k] = password
+    with open('config/config.yaml', 'w') as f:
+        yaml.dump(config, f)
 
 
 def signed(v):
@@ -115,13 +132,18 @@ def main():
     ap.add_argument('--out', required=True, help='SQL file for FANNG\'s share table')
     ap.add_argument('--count', type=int, default=6, help='triples per type (Programs/test_converter_triples)')
     ap.add_argument('--corrupt', action='store_true', help='one wrong C per type (negative test)')
+    ap.add_argument('--new-key', metavar='FOLDER', help='the dealers use a fresh random MAC key; the two shares of it that the '
+                                                        'converter gives out go there, for Scripts/install-mac-key.py')
     args = ap.parse_args()
+    if os.environ.get('MYSQL_ROOT_PASSWORD'):
+        use_password(os.environ['MYSQL_ROOT_PASSWORD'])
 
     here = os.path.dirname(os.path.abspath(__file__))
     mock = load_mock(os.path.join(here, 'mock-converter.py'))
     assert mock.read_int(os.path.join(args.set, 'SharingData.txt')) == P, 'set and converter primes differ'
-    alpha = sum(mock.read_int(os.path.join(args.set, 'MKey-%d.key' % i)) for i in (0, 1)) % P
     rng = random.SystemRandom()
+    alpha = rng.randrange(P) if args.new_key else sum(
+        mock.read_int(os.path.join(args.set, 'MKey-%d.key' % i)) for i in (0, 1)) % P
 
     # Only the convolution types, for the model the client asks for (model 1).
     conf.types_per_model[:] = [{'model_id': 1, 'num_materials': args.count, 'material_type_id': t,
@@ -147,7 +169,11 @@ def main():
     mo, cl = conf.actor.model_owner.value, conf.actor.client.value
     batch_id, mo_key = query(mo, 'SELECT batch_id, mac_key_share FROM batch')[0][:2]
     cl_key = query(cl, 'SELECT mac_key_share FROM batch')[0][0]
-    assert (int(mo_key) + int(cl_key)) % P == alpha, 'MAC key shares do not add up to the set\'s key'
+    assert (int(mo_key) + int(cl_key)) % P == alpha, 'MAC key shares do not add up to the dealers\' key'
+    if args.new_key:
+        for i, k in enumerate((cl_key, mo_key)):
+            with open(os.path.join(args.new_key, 'MKey-%d.key' % i), 'w') as f:
+                f.write('%d\n' % int(k))  # as the converter gives it, in (-p/2, p/2]
     mo_rows = query(mo, 'SELECT share, mac_share FROM share ORDER BY share_id')
     cl_rows = query(cl, 'SELECT share, mac_share FROM share ORDER BY share_id')
     want = per_batch[str(batch_id)]

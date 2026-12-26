@@ -58,11 +58,16 @@ public:
   // Returns the row count the split was made from, or -1 when nothing was split now
   virtual long use_thread_window(unsigned int channel, unsigned int group, unsigned int player_number)= 0;
 
+  // Online run: also split, and so count, for one thread. Throws when the storage can bring erased rows back
+  virtual void use_online()= 0;
+
   virtual ~Converter_Storage()= default;
 
 protected:
   unsigned int thread_number= 0;
   unsigned int number_of_threads= 1;
+  bool count_always= false;
+
 };
 
 class MySQL_Converter_Storage : public Converter_Storage
@@ -72,11 +77,16 @@ class MySQL_Converter_Storage : public Converter_Storage
   map<unsigned int, pair<int, int>> my_windows; // channel -> (id before the part, last id of the part)
   pair<int, int> window_for(unsigned int channel) const;
   vector<Share_DTO> select_shares(unsigned int number_of_elements, unsigned int channel, unsigned int element_id,
-                                  unsigned int player_number);
+                                  unsigned int player_number,
+                                  bool lock= false);
   void delete_shares(unsigned int number_of_elements, unsigned int channel, unsigned int element_id,
                      unsigned int player_number);
+  // Both in one transaction, so no other connection can read the same rows
+  vector<Share_DTO> take_shares(unsigned int number_of_elements, unsigned int channel, unsigned int element_id,
+                                unsigned int player_number);
 
 public:
+  void use_online() override;
   long use_thread_window(unsigned int channel, unsigned int group, unsigned int player_number) override;
   explicit MySQL_Converter_Storage(shared_ptr<MySQL_Controller> controller, int insert_batch_size) : controller(
                                                                                                          controller),
