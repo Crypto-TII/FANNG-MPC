@@ -40,6 +40,7 @@ using namespace std;
 #include "LSSS/Open_Protocol2.h"
 #include "Networking.h"
 #include "Player.h"
+#include "Tools/Fault.h"
 
 SSL_CTX *InitCTX(void)
 {
@@ -56,6 +57,10 @@ SSL_CTX *InitCTX(void)
     }
 
   SSL_CTX_set_mode(ctx, SSL_MODE_AUTO_RETRY);
+  if (SSL_CTX_set_min_proto_version(ctx, TLS1_3_VERSION) != 1)
+    {
+      throw SSL_error("TLS 1.3 is not available");
+    }
 
   return ctx;
 }
@@ -86,37 +91,36 @@ void ShowCerts(SSL *ssl, const string CommonName, int verbose)
   X509 *cert;
   char *line;
 
-  cert= SSL_get_peer_certificate(ssl); /* Get certificates (if available) */
-  if (cert != NULL)
+  cert= SSL_get_peer_certificate(ssl);
+  if (cert == NULL)
     {
-      if (verbose > 0)
-        {
-          printf("Server certificates:\n");
-          line= X509_NAME_oneline(X509_get_subject_name(cert), 0, 0);
-          printf("Subject: %s\n", line);
-          free(line);
-          line= X509_NAME_oneline(X509_get_issuer_name(cert), 0, 0);
-          printf("Issuer: %s\n", line);
-          free(line);
-        }
-
-      char buffer[256];
-      X509_NAME_get_text_by_NID(X509_get_subject_name(cert), NID_commonName,
-                                buffer, 256);
-      string name(buffer);
-      if (verbose > 0)
-        {
-          printf("Subject Comman Name:  %s\n", buffer);
-        }
-      if (name.compare(CommonName) != 0)
-        {
-          throw SSL_error("Common name does not match what I was expecting");
-        }
-
-      X509_free(cert);
+      throw SSL_error("The other player has no certificate");
     }
-  else
-    printf("No certificates.\n");
+  if (verbose > 0)
+    {
+      printf("Server certificates:\n");
+      line= X509_NAME_oneline(X509_get_subject_name(cert), 0, 0);
+      printf("Subject: %s\n", line);
+      free(line);
+      line= X509_NAME_oneline(X509_get_issuer_name(cert), 0, 0);
+      printf("Issuer: %s\n", line);
+      free(line);
+    }
+
+  // The length is -1 if there is no common name; with it a zero byte in the name does not end the comparison
+  char buffer[256];
+  int length= X509_NAME_get_text_by_NID(X509_get_subject_name(cert), NID_commonName,
+                                        buffer, 256);
+  X509_free(cert);
+  string name(buffer, max(length, 0));
+  if (verbose > 0)
+    {
+      printf("Subject Comman Name:  %s\n", name.c_str());
+    }
+  if (name.compare(CommonName) != 0)
+    {
+      throw SSL_error("Common name does not match what I was expecting");
+    }
 }
 
 void Init_SSL_CTX(SSL_CTX *&ctx, unsigned int me, const SystemData &SD, const string &rootDirectory)
@@ -125,6 +129,11 @@ void Init_SSL_CTX(SSL_CTX *&ctx, unsigned int me, const SystemData &SD, const st
   OPENSSL_init_ssl(
       OPENSSL_INIT_LOAD_SSL_STRINGS | OPENSSL_INIT_LOAD_CRYPTO_STRINGS, NULL);
   ctx= InitCTX();
+  if (fault("old_tls", me))
+    {
+      SSL_CTX_set_min_proto_version(ctx, TLS1_2_VERSION);
+      SSL_CTX_set_max_proto_version(ctx, TLS1_2_VERSION);
+    }
 
   // Load in my certificates
   string str_crt= rootDirectory + "Cert-Store/" + SD.PlayerCRT[me];
@@ -137,8 +146,13 @@ void Init_SSL_CTX(SSL_CTX *&ctx, unsigned int me, const SystemData &SD, const st
 
   // Load in root CA
   string str= rootDirectory + "Cert-Store/" + SD.RootCRT;
-  SSL_CTX_set_client_CA_list(ctx, SSL_load_client_CA_file(str.c_str()));
-  SSL_CTX_load_verify_locations(ctx, str.c_str(), NULL);
+  STACK_OF(X509_NAME) *names= SSL_load_client_CA_file(str.c_str());
+  if (names == NULL || SSL_CTX_load_verify_locations(ctx, str.c_str(), NULL) != 1)
+    {
+      ERR_print_errors_fp(stdout);
+      throw SSL_error("Cannot read the root certificate " + str);
+    }
+  SSL_CTX_set_client_CA_list(ctx, names);
 }
 
 Player::Player(int mynumber, const SystemData &SD, int thread, SSL_CTX *ctx,
@@ -363,10 +377,15 @@ const uint8_t *Player::receive_from_player(int i, unsigned int &length,
   receive(ssl[i][connection], szbuff, len_buff);
   length= decode_length(szbuff);
 
-  // If not enough memory make it
-  //   Assign double the amount to avoid minor tweaks later
-  buff.resize(length);
-  receive(ssl[i][connection], buff.get_buffer(), length);
+  // The peer chooses the length, so take memory only as its data arrives
+  unsigned int here= 0;
+  while (here < length)
+    {
+      unsigned int next= min(length - here, max(here, 1U << 20));
+      buff.grow((unsigned long) here + next, here);
+      receive(ssl[i][connection], buff.get_buffer() + here, next);
+      here+= next;
+    }
 #ifdef BENCH_NETDATA
   data_received+= len_buff + length;
 #endif
@@ -389,6 +408,10 @@ void Player::Broadcast_Receive(vector<string> &o, bool check, int connection)
           receive_from_player(i, o[i], connection);
         }
     }
+  if (me > 0 && fault("equal_commitments", me))
+    {
+      o[me]= o[0]; // the commitment and later the opening of player 0, sent as my own
+    }
   for (unsigned int i= 0; i < ssl.size(); i++)
     {
       if (i < me)
@@ -405,6 +428,9 @@ void Player::Broadcast_Receive(vector<string> &o, bool check, int connection)
     {
       for (unsigned int i= 0; i < ssl.size(); i++)
         {
+          // The number and the length keep two players from cutting the same bytes differently
+          uint64_t head[2]= {i, o[i].size()};
+          SHA256_Update(&sha256[connection], head, sizeof(head));
           SHA256_Update(&sha256[connection], o[i].c_str(), o[i].size());
         }
     }

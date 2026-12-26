@@ -73,14 +73,14 @@ static void garble_and_evaluate(vector<vector<aBit>> &output, const vector<vecto
 {
   Base_Garbled_Circuit GC;
   GC.Garble_Or_Take(T, P, online_thread_no);
-  GC.Evaluate(output, input, Global_Circuit_Store.Circuits[T], P);
+  GC.Evaluate(output, input, Global_Circuit_Store.get(T), P);
 }
 
 void aBitVector::eval_circuit(Circ_Type T,
                               const aBitVector &a, const aBitVector &b,
                               Player &P, unsigned int online_thread_no)
 {
-  vector<vector<aBit>> output(1, vector<aBit>(Global_Circuit_Store.Circuits[T].num_oWires(0)));
+  vector<vector<aBit>> output(1, vector<aBit>(Global_Circuit_Store.get(T).num_oWires(0)));
   garble_and_evaluate(output, {a.x, b.x}, T, P, online_thread_no);
   x= output[0];
 }
@@ -90,7 +90,7 @@ void eval_circuit_2(Circ_Type T,
                     const aBitVector &a, const aBitVector &b,
                     Player &P, unsigned int online_thread_no)
 {
-  vector<vector<aBit>> output(2, vector<aBit>(Global_Circuit_Store.Circuits[T].num_oWires(0)));
+  vector<vector<aBit>> output(2, vector<aBit>(Global_Circuit_Store.get(T).num_oWires(0)));
   garble_and_evaluate(output, {a.x, b.x}, T, P, online_thread_no);
   x.x= output[0];
   y.x= output[1];
@@ -100,7 +100,7 @@ void aBitVector::eval_circuit(Circ_Type T,
                               const aBitVector &a,
                               Player &P, unsigned int online_thread_no)
 {
-  vector<vector<aBit>> output(1, vector<aBit>(Global_Circuit_Store.Circuits[T].num_oWires(0)));
+  vector<vector<aBit>> output(1, vector<aBit>(Global_Circuit_Store.get(T).num_oWires(0)));
   garble_and_evaluate(output, vector<vector<aBit>>(1, a.x), T, P, online_thread_no);
   x= output[0];
 }

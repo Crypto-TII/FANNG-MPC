@@ -7,6 +7,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 */
 
 #include "offline_FHE.h"
+#include "Tools/Fault.h"
 #include "config.h"
 #include <unistd.h>
 
@@ -25,6 +26,7 @@ void DistDecrypt(Plaintext &mess, const Ciphertext &ctx, const FHE_SK &sk, Playe
     }
 
   // Broadcast and Receive the values
+  tamper(vs[P.whoami()], "decryption_share", P.whoami());
   P.Broadcast_Receive(vs, false, 0);
 
   // Reconstruct the value mod p0 from all shares
@@ -38,6 +40,7 @@ void DistDecrypt(Plaintext &mess, const Ciphertext &ctx, const FHE_SK &sk, Playe
             {
               inputBigint(vs[i], pos, vv1[j]);
             }
+          check_length(vs[i].size(), 0); // inputBigint removes what it reads
           sk.dist_decrypt_2(vv, vv1);
         }
     }
@@ -120,6 +123,7 @@ void Reshare(Plaintext &m, const Ciphertext &cm, const Player &P,
         }
 
       // Broadcast and Receive the values
+      tamper(os, "reshare_share", P.whoami());
       P.send_to_player(0, os, 0);
     }
   else
@@ -135,6 +139,7 @@ void Reshare(Plaintext &m, const Ciphertext &cm, const Player &P,
             {
               inputBigint(ss, pos, vv1[j]);
             }
+          check_length(ss.size(), 0);
           sk.dist_decrypt_2(vv, vv1);
         }
       for (unsigned int i= 0; i < params.phi_m(); i++)

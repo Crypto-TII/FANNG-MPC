@@ -49,7 +49,7 @@ class Not_Enough_Garbled_Circuits : public exception
   }
 
 public:
-  explicit Not_Enough_Garbled_Circuits(unsigned long available, unsigned int requested) : message("Requested " + to_string(requested) + " but " + to_string(available) + "available circuits for your choicebits") {}
+  explicit Not_Enough_Garbled_Circuits(unsigned long available, unsigned int requested) : message("Requested " + to_string(requested) + " but " + to_string(available) + " available circuits for your choicebits in this thread's part of the store") {}
 };
 
 class Not_Enough_Dabits : public exception
@@ -62,7 +62,7 @@ class Not_Enough_Dabits : public exception
   }
 
 public:
-  explicit Not_Enough_Dabits(unsigned long available, unsigned int requested) : message("Requested " + to_string(requested) + " but " + to_string(available) + "available Dabits for your choicebits") {}
+  explicit Not_Enough_Dabits(unsigned long available, unsigned int requested) : message("Requested " + to_string(requested) + " but " + to_string(available) + " available Dabits for your choicebits in this thread's part of the store") {}
 };
 
 class No_available_circuits_to_evaluate_exception : public exception

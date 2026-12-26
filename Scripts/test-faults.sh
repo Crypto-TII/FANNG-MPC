@@ -1,35 +1,65 @@
 #!/bin/bash
-# Negative tests for the checks on data from peers: player 0 sends wrong data, and another player must stop with
+# Negative tests for the checks on data from peers: one player sends wrong data, and another player must stop with
 # the error of the check. Build the runtime with -DFANNG_FAULT_INJECTION in FLAGS (see src/Tools/Fault.h) and load
-# test set 18: opened bits carry one MAC per player only with full threshold. From the repository root:
-#   Scripts/test-faults.sh [fault ...]     default: the three faults below
-# The first two also run on set 1 (Shamir), and there much faster.
-program=Programs/test_sbit
+# a test set. From the repository root:
+#   Scripts/test-faults.sh [fault ...]     default: all faults that fit the loaded set, see below
+# Set 1 (Shamir) and set 3 (Replicated, Reduced offline phase) take seconds for each fault, set 18 (full threshold)
+# up to some minutes. All faults are covered by these three sets together.
+program=Programs/test_messages
 players=$(sed -n 2p Data/NetworkData.txt)
+type=$(sed -n 2p Data/SharingData.txt)     # 0 is full threshold
+offline=$(sed -n 3p Data/SharingData.txt)  # 1 is Maurer, 2 is Reduced
+
+faults="old_tls equal_commitments short_committed_data short_message value_out_of_range
+  bad_finish_proposal bad_input_proposal short_private_input large_private_input"
+if [ "$type" = 0 ]; then
+  faults+=" wrong_mac_check bit_not_0_or_1 short_opened_bit short_opened_bits
+    bad_abit_batch short_abit_queues short_aand_queues short_abit_check_share short_abit_check_sum
+    short_haand_bits bad_haand_bits short_laand_bits bad_laand_bits short_laand_keys long_laand_keys
+    short_garbling long_garbling short_input_labels long_input_labels
+    bad_factory_number old_factory_batch bad_factory_entry long_decryption_share long_reshare_share"
+else
+  faults+=" short_share_of_bit short_share_of_words short_private_words
+    short_mod2_shares long_mod2_shares bad_mod2_shares bad_mod2_batch short_mod2_queues
+    short_dabit_values long_dabit_values short_dabit_bits bad_dabit_bits"
+  if [ "$offline" = 2 ]; then
+    faults+=" short_reduced_product long_reduced_product"
+  else
+    faults+=" short_triple_shares long_triple_shares bad_triple_shares"
+  fi
+fi
+
 logs=$(mktemp -d)
 ./compile-new.sh $program > "$logs/compile" 2>&1 || { tail "$logs/compile"; exit 1; }
 all_run() { for p in "${pids[@]}"; do kill -0 $p 2> /dev/null || return 1; done; }
 failed=0
-for fault in ${@:-short_message value_out_of_range bit_not_0_or_1}; do
+for fault in ${@:-$faults}; do
+  cheater=0
   case $fault in
-    short_message) error="Invalid length" ;;
-    value_out_of_range) error="Some value is wrong somewhere" ;;
-    bit_not_0_or_1) error="Problem in OT generation" ;;
+    old_tls) error="SSL_error" ;;  # several threads stop at once, so often only the name is printed
+    equal_commitments) error="Invalid Commitment"; cheater=1 ;;  # sends what player 0 sent
+    short_committed_data) error="Invalid Commitment" ;;
+    wrong_mac_check) error="Mac Fail" ;;
+    bit_not_0_or_1 | bad_haand_bits | bad_laand_bits) error="Problem in OT generation" ;;
+    long_reshare_share) error="Invalid length"; cheater=1 ;;     # player 0 only receives these
+    short_* | long_*) error="Invalid length" ;;
+    value_out_of_range | bad_* | large_* | old_*) error="Some value is wrong somewhere" ;;
     *) echo "unknown fault: $fault"; exit 2 ;;
   esac
   pids=()
   for ((i = 0; i < players; i++)); do
-    FANNG_FAULT=$fault timeout -s KILL 900 ./Player.x $i $program > "$logs/$fault.$i" 2>&1 &
+    FANNG_FAULT=$fault FANNG_FAULT_PLAYER=$cheater timeout -s KILL 900 ./Player.x $i $program \
+      <<< 7 > "$logs/$fault.$i" 2>&1 &
     pids+=($!)
   done
   while all_run; do sleep 1; done
   sleep 5; kill "${pids[@]}" 2> /dev/null; wait  # the other players may wait for the stopped one for ever
-  if ! grep -aq "FAULT $fault injected" "$logs/$fault.0"; then
-    echo "FAIL $fault: player 0 never sent it"; failed=1
-  elif cat "$logs/$fault".[1-9]* | grep -aq "what():  $error"; then
+  if ! grep -aq "FAULT $fault injected" "$logs/$fault.$cheater"; then
+    echo "FAIL $fault: player $cheater never sent it"; failed=1
+  elif cat $(ls "$logs/$fault".* | grep -v "\.$cheater$") | grep -aqF "$error"; then
     echo "PASS $fault: stopped with \"$error\""
   else
-    echo "FAIL $fault: no player stopped with \"$error\""; failed=1
+    echo "FAIL $fault: no other player stopped with \"$error\""; failed=1
   fi
 done
 echo "logs in $logs"

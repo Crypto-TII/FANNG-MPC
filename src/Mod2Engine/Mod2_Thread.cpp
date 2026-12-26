@@ -13,6 +13,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 #include "LSSS/Open_Protocol2.h"
 #include "Mod2Maurer.h"
+#include "Tools/Fault.h"
 #include "Tools/Timer.h"
 
 #include <fstream>
@@ -111,9 +112,9 @@ void Mod2_Thread_Data::Tune(Player &P, PRSS2 &prss, int verbose)
   // Player 0 makes the choice as to which L
   if (P.whoami() == 0)
     {
-      stringstream ss;
-      ss << best_L;
-      P.send_all(ss.str(), 2);
+      string ss= to_string(best_L);
+      tamper(ss, "mod2_batch", 0, '9');
+      P.send_all(ss, 2);
       L= best_L;
     }
   else
@@ -122,6 +123,11 @@ void Mod2_Thread_Data::Tune(Player &P, PRSS2 &prss, int verbose)
       P.receive_from_player(0, ss, 2);
       istringstream iss(ss);
       iss >> L;
+      // Player 0 can only have chosen one of the sizes tried above
+      if (L < 64 || L > 2048 || (L & (L - 1)) != 0)
+        {
+          throw bad_value();
+        }
     }
   X= N / L + C;
 
@@ -171,11 +177,13 @@ int make_Mod2_Thread_decision(Player &P)
             }
         }
       MTD.MD2_mutex.unlock();
+      tamper(ss, "mod2_queues", 0);
       P.send_all(ss, 0);
     }
   else
     {
       P.receive_from_player(0, ss, 0);
+      check_length(ss.size(), MTD.triples.size());
       for (unsigned int j= 0; j < MTD.triples.size(); j++)
         {
           if (ss.c_str()[j] == 'A')

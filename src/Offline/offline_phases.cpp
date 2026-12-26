@@ -19,8 +19,10 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 #include "LSSS/PRSS.h"
 #include "LSSS/PRZS.h"
+#include "Tools/Fault.h"
 #include "Tools/Timer.h"
 
+#include <functional>
 #include <mutex>
 #include <unistd.h>
 using namespace std;
@@ -330,10 +332,10 @@ bool propose_what_to_do(int num_online, Player &P, int &finish,
 
   // Propose to other players what I have
   stringstream ss;
-  ss << finish << " ";
+  ss << (fault("bad_finish_proposal", P.whoami()) ? -2 : finish) << " ";
   for (unsigned int i= 0; i < P.nplayers(); i++)
     {
-      ss << make_inputs[i] << " ";
+      ss << (fault("bad_input_proposal", P.whoami()) ? 2 : make_inputs[i]) << " ";
     }
   if (verbose > 1)
     {
@@ -353,10 +355,18 @@ bool propose_what_to_do(int num_online, Player &P, int &finish,
           istringstream is(other);
           int fint, ni;
           is >> fint;
+          if (is.fail() || fint < -1 || fint > 0)
+            {
+              throw bad_value();
+            }
           finish= min(finish, fint);
           for (unsigned int j= 0; j < P.nplayers(); j++)
             {
               is >> ni;
+              if (is.fail() || ni < 0 || ni > 1)
+                {
+                  throw bad_value();
+                }
               make_inputs[j]= max(make_inputs[j], ni);
               if (make_inputs[j] == 1)
                 {
@@ -424,27 +434,31 @@ void inputs_phase(int num_online, Player &P, int fake_sacrifice,
             }
         }
       if (verbose > 0)
-        { // Only reading for printing purposes so we dont lock mutex's for reading
+        { // Other threads change the queues and the totals meanwhile: read each under its lock
+          auto locked= [](mutex &m, const function<double()> &read) {
+            lock_guard<mutex> guard(m);
+            return read();
+          };
 
           // Print this data it is useful for debugging stuff
-          printf("Sacrifice Queues : thread = %d : %lu %lu %lu : ", num_online,
-                 SacrificeD[num_online].TD.ta.size(),
-                 SacrificeD[num_online].SD.sa.size(),
-                 SacrificeD[num_online].BD.bb.size());
+          const auto &S= SacrificeD[num_online];
+          printf("Sacrifice Queues : thread = %d : %.0f %.0f %.0f : ", num_online,
+                 locked(OCD.mul_mutex[num_online], [&]() { return S.TD.ta.size(); }),
+                 locked(OCD.sqr_mutex[num_online], [&]() { return S.SD.sa.size(); }),
+                 locked(OCD.bit_mutex[num_online], [&]() { return S.BD.bb.size(); }));
           for (unsigned int i= 0; i < P.nplayers(); i++)
             {
-              printf("%lu ", SacrificeD[num_online].ID.ios[i].size());
+              printf("%.0f ", locked(OCD.OCD_mutex[num_online], [&]() { return S.ID.ios[i].size(); }));
             }
           printf("\n");
           fflush(stdout);
 
-          // Printing timing information (good for timing offline phase). Note
-          // this is not properly thread locked, but we are only reading
+          // Printing timing information (good for timing offline phase)
           double total= 0, btotal= 0, avg;
           double time= global_time.elapsed();
           for (unsigned int i= 0; i < SacrificeD.size(); i++)
             {
-              total+= OCD.totm[i];
+              total+= locked(OCD.mul_mutex[i], [&]() { return OCD.totm[i]; });
             }
           btotal= total;
           avg= time / total;
@@ -453,7 +467,7 @@ void inputs_phase(int num_online, Player &P, int fake_sacrifice,
           total= 0;
           for (unsigned int i= 0; i < SacrificeD.size(); i++)
             {
-              total+= OCD.tots[i];
+              total+= locked(OCD.sqr_mutex[i], [&]() { return OCD.tots[i]; });
             }
           btotal+= total;
           avg= time / total;
@@ -462,7 +476,7 @@ void inputs_phase(int num_online, Player &P, int fake_sacrifice,
           total= 0;
           for (unsigned int i= 0; i < SacrificeD.size(); i++)
             {
-              total+= OCD.totb[i];
+              total+= locked(OCD.bit_mutex[i], [&]() { return OCD.totb[i]; });
             }
           btotal+= total;
           avg= time / total;

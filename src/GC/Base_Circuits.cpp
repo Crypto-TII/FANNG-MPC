@@ -172,5 +172,17 @@ bool Base_Circuits::exists(int num)
     {
       check(num);
     }
+  lock_guard<mutex> guard(mutex_GC_load);
   return Circuits.count(num) != 0;
+}
+
+const Circuit &Base_Circuits::get(int num) const
+{
+  lock_guard<mutex> guard(mutex_GC_load);
+  auto c= Circuits.find(num);
+  if (c == Circuits.end())
+    {
+      throw invalid_circuit();
+    }
+  return c->second;
 }

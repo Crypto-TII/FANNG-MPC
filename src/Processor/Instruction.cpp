@@ -3349,12 +3349,12 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
             case LOADSRAND:
                 material_run.refuse_online("LOADSRAND");
                 Proc.require_converter_storage();
-                Proc.load_bounded_randomness(n, m, P);
+                Proc.load_bounded_randomness(n, m, P, OCD);
                 break;
             case LOADTRIPLE:
                 material_run.refuse_online("LOADTRIPLE");
                 Proc.require_converter_storage();
-                Proc.load_beaver_triples(n, P);
+                Proc.load_beaver_triples(n, P, OCD);
                 break;
             case LOADDABIT:
                 material_run.refuse_online("LOADDABIT");
@@ -3365,7 +3365,7 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
                 break;
             case LOADCT:
                 Proc.require_converter_storage();
-                Proc.load_matrix_triples(n, m, P);
+                Proc.load_matrix_triples(n, m, P, OCD);
                 break;
             case CTRIPLE: {
                 vector<Share> values = Proc.obtain_next_matrix_triple(c_start.size(), P);
