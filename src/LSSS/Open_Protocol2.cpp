@@ -6,6 +6,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 */
 
+#include "Tools/Fault.h"
 #include <iomanip>
 #include <iostream>
 using namespace std;
@@ -50,6 +51,11 @@ void Open_Protocol2::Open_Bit(word &dv, const aBit &v, Player &P)
       if (i != P.whoami())
         {
           buff.get_buffer()[0]= (uint8_t) v.get_value();
+          // The MAC of 0 also fits 2, so only the range check can stop this
+          if (v.get_value() == 0 && fault("bit_not_0_or_1", P.whoami()))
+            {
+              buff.get_buffer()[0]= 2;
+            }
           v.get_MAC(i).output(buff.get_buffer() + 1);
           o[i]= string((char *) buff.get_buffer(), 1 + gf2n::size());
         }
@@ -67,6 +73,11 @@ void Open_Protocol2::Open_Bit(word &dv, const aBit &v, Player &P)
           char c= o[i].c_str()[0];
           M.input(o[i], 1);
           dv= dv ^ ((unsigned int) c);
+          // An opened bit is 0 or 1; any other byte would pass the MAC check
+          if ((unsigned char) c > 1)
+            {
+              throw OT_error();
+            }
           if (c == 1)
             {
               M.add(aBit::get_Delta());
@@ -418,6 +429,11 @@ void Open_Protocol2::Open_Bits_To(vector<word> &values, unsigned int j, const ve
               string ss;
               unsigned int len;
               const uint8_t *P_buff= P.receive_from_player(i, len, 2);
+              // Length from a peer: one byte and one gf2n per bit
+              if (len != v.size() * (1 + gf2n::size()))
+                {
+                  throw OT_error();
+                }
               unsigned int pos= 0;
               for (unsigned int t= 0; t < v.size(); t++)
                 {
@@ -425,6 +441,11 @@ void Open_Protocol2::Open_Bits_To(vector<word> &values, unsigned int j, const ve
                   pos++;
                   pos+= M.input(P_buff + pos);
                   values[t]= values[t] ^ ((unsigned int) c);
+                  // An opened bit is 0 or 1; any other byte would pass the MAC check
+                  if ((unsigned char) c > 1)
+                    {
+                      throw OT_error();
+                    }
                   if (c == 1)
                     {
                       M.add(aBit::get_Delta());
@@ -558,6 +579,11 @@ void Open_Protocol2::Open_Bits(vector<word> &dv, const vector<aBit> &v, Player &
               pos++;
               pos+= M.input(o[i], pos);
               dv[t]= dv[t] ^ ((word) c);
+              // An opened bit is 0 or 1; any other byte would pass the MAC check
+              if ((unsigned char) c > 1)
+                {
+                  throw OT_error();
+                }
               if (c == 1)
                 {
                   M.add(aBit::get_Delta());

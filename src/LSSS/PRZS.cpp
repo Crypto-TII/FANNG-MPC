@@ -38,6 +38,10 @@ PRZS::PRZS(Player &P)
 
           // Receive their commitment
           P.receive_from_player(i, their_Comm, 0);
+          if (their_Comm == my_Comm)
+            {
+              throw invalid_commitment();
+            }
 
           // Send my opening
           P.send_to_player(i, my_Open, 0);
