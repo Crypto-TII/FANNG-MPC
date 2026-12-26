@@ -132,7 +132,7 @@ The two players then run `Programs/test_converter_triples`, as in C4. Build the 
 
 `docker/run-case.sh C9` keeps each player's `Data/` on a volume and runs `Programs/test_converter_convolution`:
 
-1. Test dealers make triples under a fresh random MAC key. The players do not install it: the online run must stop with `Mac Fail`.
+1. Test dealers make triples under a fresh random MAC key. The players do not install it: the online run must stop with `... shares made with another MAC key ...`.
 2. New triples and a new key. `Scripts/install-mac-key.py` installs each player's share, and an offline run makes the other material under it.
 3. The online run must give the right values and delete the one triple it used. Then `test_converter_triples_threads` takes the other six on two threads, and no triples of that type may be left.
 4. Another online run of the convolution must stop, as the triples are gone.

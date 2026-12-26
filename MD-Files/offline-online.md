@@ -106,7 +106,7 @@ python2 Scripts/install-mac-key.py <player> < share.txt
 What to know:
 - Used triples are deleted, and the deletion is on disk, before the program uses them. This needs the `share` table in InnoDB (`database/upgrade-material.sql` changes an old database) and `innodb_flush_log_at_trx_commit=1`; otherwise the run refuses to load them.
 - All players must have the same number of triples left. After a run that stopped half way, empty the table and load new triples.
-- Triples under another key stop the run with `Mac Fail`, and then the batch and the keys cannot be used again.
+- Triples under another key stop the run (`... shares made with another MAC key ...`), and then the batch and the keys cannot be used again.
 - New MAC keys make the triples that are left useless: delete them.
 - After a failed run the dealers must choose a new MAC key. New shares of the same key are not enough, and the players cannot see the difference.
 

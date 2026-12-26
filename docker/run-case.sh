@@ -193,7 +193,7 @@ converter_online() {
   PROGRAM=test_converter_convolution # takes 1 of the 7 triples
   if [ -z "$corrupt" ]; then
     dealer_triples; offline "$small" # without the dealers' key: the shares do not fit
-    must_fail "Mac Fail" "$LOG" "$(player -mode online -batch $batch)"
+    must_fail "shares made with another MAC key" "$LOG" "$(player -mode online -batch $batch)"
   fi
   dealer_triples; install_keys; offline "$small"
   rows=$(share_rows)
