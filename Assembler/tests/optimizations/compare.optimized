@@ -1,0 +1,31 @@
+ldmint r0, 5
+jmpne r0, 5, 1
+print_char 65
+ldmint r0, 6
+ldint r1, 5
+eqint r1, r0, r1
+ldint r0, 1
+subint r0, r0, r1
+jmpne r0, 0, 1
+print_char 66
+ldmint r0, 7
+ldint r1, 5
+eqint r1, r0, r1
+ldint r2, 1
+subint r0, r2, r1
+jmpne r0, 0, 1
+print_char 67
+ldmint r0, 8
+ldint r1, 5
+eqint r0, r0, r1
+ldint r1, 1
+subint r0, r1, r0
+jmpne r0, 0, 1
+print_char 68
+ldmint r0, 9
+ldint r1, 5
+eqint r0, r0, r1
+ldint r0, 1
+subint r0, r0, r0
+jmpne r0, 0, 1
+print_char 69

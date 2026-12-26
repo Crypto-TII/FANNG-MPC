@@ -174,7 +174,9 @@ fn main(args: Args) -> Result<(), Error> {
     };
 
     if let Some(file) = args.output {
-        write_output(std::fs::File::create(file)?, &cx, parsed, output_format)?;
+        let mut f = std::io::BufWriter::new(std::fs::File::create(file)?);
+        write_output(&mut f, &cx, parsed, output_format)?;
+        f.flush()?;
     } else {
         write_output(std::io::stdout(), &cx, parsed, output_format)?;
     }

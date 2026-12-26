@@ -20,7 +20,6 @@ ldtn r1
 ldarg r4
 reqbl 10
 starg r4
-run_tape 1, 1, 2
 join_tape 3
 jmpne r1, 0, 1
 crash
@@ -29,16 +28,18 @@ restart
 clear_memory
 clear_registers
 output_clear c1, 1
+input_clear c6, 1
 private_input s5, 1, 10
 private_output s5, 2, 10
 output_int r5, 10
+input_int r6, 10
 startopen 4, s1, s2, s3, s4
 stopopen 4, c1, c2, c3, c4
 opensint r1, sr1
 opensbit r1, sb1
-triple s1, s2, s3
-bit s1
-square s1, s2
+triple 3, s1, s2, s3
+bit 1, s1
+square 2, s1, s2
 dabit s1, sb1
 ldmsint sr1, 10
 ldmsinti sr1, r1
@@ -113,23 +114,23 @@ jmp 2
 return
 call -1
 pushint r0 # 3
-getspint r6 # 5
-peekint r4, r6 # 8
-pokeint r6, r2 # 9
+getspint r7 # 5
+peekint r4, r7 # 8
+pokeint r7, r2 # 9
 pushsint sr0 # 3
-getspsint r6 # 5
-pokesint r6, sr2 # 9
+getspsint r7 # 5
+pokesint r7, sr2 # 9
 popsint sr4 # 10
 pushs s0 # 3
-getsps r6 # 5
-pokes r6, s2 # 9
+getsps r7 # 5
+pokes r7, s2 # 9
 pops s4 # 10
 pushc c0 # 3
-getspc r6 # 5
-peekc c5, r6 # 8
-pokec r6, c2 # 9
+getspc r7 # 5
+peekc c5, r7 # 8
+pokec r7, c2 # 9
 popc c4 # 10
 pushsbit sb0 # 3
-getspsbit r6 # 5
-pokesbit r6, sb2 # 9
+getspsbit r7 # 5
+pokesbit r7, sb2 # 9
 ldi c0, 3

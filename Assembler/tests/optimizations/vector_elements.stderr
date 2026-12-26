@@ -1,0 +1,12 @@
+warning: Write to register is never read
+ --> tests/optimizations/vector_elements.asm:3:1
+  |
+3 | vldms 3, s0, 5
+  | -------------- register 0 written to but will never be read from again
+  |
+warning: Write to register is never read
+ --> tests/optimizations/vector_elements.asm:7:1
+  |
+7 | vmovs 3, s20, s10
+  | ----------------- register 20 written to but will never be read from again
+  |

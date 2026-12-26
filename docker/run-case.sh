@@ -222,8 +222,8 @@ down
 
 case "$CASE" in
   C1) # Every program of Scripts/test.sh, or those named in the second argument, one fresh container each, 10 minutes at most.
-      # Skipped until the Rust assembler is faster on very large programs (issue #25):
-      skip=" test_float test_sigmoid test_folding_lib test_math "
+      # Skipped: it has 16 million instructions and takes more than 10 minutes (23 in our test, issue #25).
+      skip=" test_math "
       only=" $MOCK_ARGS "
       fails=0
       # Each loop of Scripts/test.sh with its own options (the library loop needs -O3 -l).

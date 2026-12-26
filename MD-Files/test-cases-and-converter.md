@@ -39,7 +39,7 @@ What a PASS shows:
 
 | Case | A PASS means | It does not show |
 |---|---|---|
-| C1 | Every program compiled and ran, and every value it checks equals the expected one | The four skipped programs ([#25](https://github.com/Crypto-TII/FANNG-MPC/issues/25)) |
+| C1 | Every program compiled and ran, and every value it checks equals the expected one | The skipped program `test_math` ([#25](https://github.com/Crypto-TII/FANNG-MPC/issues/25)) |
 | C2, C4, C5 | Every triple of the three types was opened, its MACs were right, C is the convolution of A and B, and the `share` table is empty afterwards | A run of a whole network |
 | C3 | Two containers ran `test_array` together, and player 0's values equal the expected ones | Matrix triples |
 | C6 | Every program compiled and ran to its end; no player stopped with an error | Values that a program only prints: read the output |
@@ -54,7 +54,7 @@ The GitHub Actions workflow ([tests.yml](../.github/workflows/tests.yml)) runs C
 
 C1 also runs a whole small network: `test_lenet_reduced` is the LeNet of `Programs/obliv_nn_lenet` with small layers, from the image to the class. It compares every layer with the same network computed in plain Python, and takes about 1 minute.
 
-C1 skips `test_float`, `test_sigmoid`, `test_folding_lib` and `test_math`: the assembler takes too long on them ([#25](https://github.com/Crypto-TII/FANNG-MPC/issues/25)). C6 took about 10 minutes in our test, 6 of them for `test_bounded_randomness_lib`.
+C1 skips `test_math`: it has 16 million instructions and takes longer than the 10 minutes that C1 gives a program (23 minutes in our test, on a busy server) ([#25](https://github.com/Crypto-TII/FANNG-MPC/issues/25)). To run it: `docker run --rm -e FANNG_SET=1 fanng-mpc:testmode Scripts/test.sh test_math -O1`. C6 took about 10 minutes in our test, 6 of them for `test_bounded_randomness_lib`.
 
 All cases compile through `compile.sh` and `compile-new.sh`, which use the Rust assembler `scasm`. Only the assembler check uses the Python compiler alone.
 

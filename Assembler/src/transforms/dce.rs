@@ -4,11 +4,12 @@
 
 //! Remove instructions that write to a register which is never read.
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 
 use documentation::name2instr;
 
 use crate::asm::{Body, Instruction, Jump, JumpCondition, JumpMode, Terminator};
+use crate::lexer::Register;
 use crate::Compiler;
 
 #[derive(Default)]
@@ -16,41 +17,47 @@ pub struct Pass;
 
 impl super::Pass for Pass {
     fn apply<'a>(&mut self, cx: &'a Compiler, body: &mut Body<'a>) {
+        // How often each register is read. A register that is not in the map is never read.
+        let mut reads: HashMap<Register, usize> = HashMap::new();
+        for block in body.blocks.iter() {
+            for stmt in block.stmts.iter() {
+                for reg in stmt.read_registers(cx) {
+                    *reads.entry(reg).or_default() += 1;
+                }
+            }
+            match &block.terminator.elem {
+                Terminator::Jump(Jump {
+                    target_block: _,
+                    mode,
+                    comment: _,
+                }) => match mode {
+                    JumpMode::Goto => {}
+                    JumpMode::Conditional(JumpCondition {
+                        fallthrough_block: _,
+                        jump_if_equal: _,
+                        constant: _,
+                        register,
+                    }) => {
+                        *reads.entry(register.elem.into()).or_default() += 1;
+                    }
+                    JumpMode::Call { .. } => {}
+                },
+                Terminator::Restart { .. } => {}
+                Terminator::Crash { .. } => {}
+                Terminator::Return { .. } => {}
+                Terminator::Done => {}
+            }
+        }
         let mut i = 0;
         loop {
             let span = debug_span!("dce", i);
             let _guard = span.enter();
             i += 1;
-            let mut reads: HashSet<_> = HashSet::default();
-            for block in body.blocks.iter() {
-                for stmt in block.stmts.iter() {
-                    reads.extend(stmt.read_registers(cx));
-                }
-                match &block.terminator.elem {
-                    Terminator::Jump(Jump {
-                        target_block: _,
-                        mode,
-                        comment: _,
-                    }) => match mode {
-                        JumpMode::Goto => {}
-                        JumpMode::Conditional(JumpCondition {
-                            fallthrough_block: _,
-                            jump_if_equal: _,
-                            constant: _,
-                            register,
-                        }) => {
-                            reads.insert(register.elem.into());
-                        }
-                        JumpMode::Call { .. } => {}
-                    },
-                    Terminator::Restart { .. } => {}
-                    Terminator::Crash { .. } => {}
-                    Terminator::Return { .. } => {}
-                    Terminator::Done => {}
-                }
-            }
             let mut changed = false;
-            for block in body.blocks.iter_mut() {
+            for block in body.blocks.iter_mut().rev() {
+                // From the last instruction to the first: a value is written before it is read, so one
+                // round removes a whole chain of instructions that only feed each other.
+                block.stmts.reverse();
                 block.stmts.retain(|stmt| {
                     match &stmt.instr {
                         Instruction::General { instruction, .. } => match name2instr(instruction) {
@@ -72,17 +79,23 @@ impl super::Pass for Pass {
                     let writes = stmt.write_registers(cx);
                     // If there are no write registers, this instruction exists just for its side effects.
                     // Otherwise we check wether any of the write registers are read again.
-                    let retain =
-                        writes.is_empty() || writes.into_iter().any(|r| reads.contains(&r));
+                    let retain = writes.is_empty()
+                        || writes
+                            .into_iter()
+                            .any(|r| reads.get(&r).map_or(false, |&n| n > 0));
                     if !retain && !cx.check_fuel_left() {
                         return true;
                     }
                     changed |= !retain;
                     if !retain {
                         trace!(instr = %stmt.relex(cx).0.display(cx), "dropping");
+                        for reg in stmt.read_registers(cx) {
+                            *reads.get_mut(&reg).unwrap() -= 1;
+                        }
                     }
                     retain
                 });
+                block.stmts.reverse();
             }
             if !changed {
                 break;

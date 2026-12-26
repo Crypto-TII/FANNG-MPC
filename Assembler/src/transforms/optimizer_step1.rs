@@ -6,6 +6,7 @@ use crate::asm::AugmentedBlock;
 use crate::asm::AugmentedStatement;
 use crate::asm::Block;
 use crate::asm::Body;
+use crate::asm::Effects;
 use crate::asm::Instruction;
 use crate::asm::Statement;
 use crate::errors::ExpectedGot;
@@ -13,14 +14,11 @@ use crate::lexer::Register;
 use crate::span::Span;
 use crate::Compiler;
 
-use std::cmp;
-use std::collections::HashSet;
-use std::collections::{BTreeMap, BTreeSet};
+use std::cmp::{self, Reverse};
+use std::collections::{BTreeSet, BinaryHeap, HashMap, HashSet};
 
 #[derive(Default)]
 pub struct Pass;
-
-use std::time::Instant;
 
 #[allow(clippy::cognitive_complexity)]
 pub fn augment_block<'a>(
@@ -53,151 +51,127 @@ pub fn augment_block<'a>(
     for (cnt, stmt) in block.stmts.iter().enumerate() {
         new_stmts[cnt].stmt = stmt.clone();
     }
-    let mut register_instr_depth = BTreeMap::new();
-    let mut register_round_depth = BTreeMap::new();
+    let effects: Vec<Effects> = block.stmts.iter().map(|stmt| stmt.effects(cx)).collect();
+    // The instruction depth and the round depth of every register that is known so far
+    let mut depths: HashMap<Register, (i32, i32)> = HashMap::new();
     // Load in the registers we know should be assigned -1 now, if none
     // we assume all unmet read registers have -1 depth
     let do_loop = !init_run && !check;
     for &x in init_instr_depth {
-        register_instr_depth.insert(x, -1);
-        register_round_depth.insert(x, -1);
+        depths.insert(x, (-1, -1));
     }
-    let mut looping = true;
-    let mut loop_count = 0;
 
-    // Variable here from timing the main loop due tune things
-    let now = Instant::now();
-    let mut ncont = 0;
-    while looping {
-        loop_count += 1;
+    // The number of the block that each statement is in
+    let mut blcks = Vec::with_capacity(block.stmts.len());
+    let mut blck = 0;
+    let mut startopen_vect_level = 1;
+    for (stmt, effect) in block.stmts.iter().zip(&effects) {
+        if effect.barrier {
+            blck += 1;
+        }
+        // Divide also into blocks when we meet a different vectorized startopen from the
+        // previous one
+        if stmt.is_startopen() && stmt.vectorized.elem.get() != startopen_vect_level {
+            blck += 1;
+            startopen_vect_level = stmt.vectorized.elem.get();
+        }
+        blcks.push(blck);
+    }
+
+    // The first loop visits every statement. If a statement reads a register that is not written yet, it
+    // waits for that register, and is visited again when an instruction writes it: in the same loop if the
+    // statement comes later than that instruction, in the next loop otherwise.
+    let mut this_loop: BinaryHeap<Reverse<usize>> = (0..block.stmts.len()).map(Reverse).collect();
+    let mut next_loop: Vec<Reverse<usize>> = Vec::new();
+    let mut waiting: HashMap<Register, Vec<usize>> = HashMap::new();
+    // Memory instructions stay behind the first memory write that is not processed
+    let mut memory_writes = (0..block.stmts.len())
+        .filter(|&i| effects[i].memory_write)
+        .peekable();
+    let mut waiting_for_memory: BinaryHeap<Reverse<usize>> = BinaryHeap::new();
+    let mut stopopens: BTreeSet<usize> = (0..block.stmts.len())
+        .filter(|&i| block.stmts[i].is_stopopen())
+        .collect();
+    while !this_loop.is_empty() {
         let mut mem_i_depth = -1;
         let mut mem_r_depth = 0;
         let mut open_i_depth = -1;
         let mut open_r_depth = -1;
-        let mut blck = 0;
-        let mut startopen_vect_level = 1;
-        looping = false;
-        debug!(
-            "\tStarting another loop : {} {} : {} {} {} : Time {}",
-            loop_count,
-            ncont,
-            block.stmts.len(),
-            register_instr_depth.len(),
-            register_round_depth.len(),
-            now.elapsed().as_secs()
-        );
-        for (cnt, stmt) in block.stmts.iter().enumerate() {
+        'stmts: while let Some(Reverse(cnt)) = this_loop.pop() {
+            let stmt = &block.stmts[cnt];
+            let effect = &effects[cnt];
+            let is_memory = effect.memory_write || effect.memory_read;
             let instruction_depth;
             let round_depth;
-            let mut cont = true;
 
-            if stmt.is_barrier(cx) {
-                blck += 1;
-            }
-            // Divide also into blocks when we meet a different vectorized startopen from the
-            // previous one
-            if stmt.is_startopen() && stmt.vectorized.elem.get() != startopen_vect_level {
-                blck += 1;
-                startopen_vect_level = stmt.vectorized.elem.get();
-            }
-
-            if stmt.is_stopopen() && open_i_depth == -1 {
+            // A stopopen can be in the queue twice
+            if new_stmts[cnt].processed || stmt.is_stopopen() && open_i_depth == -1 {
                 continue;
             }
-            if mem_i_depth == -10 && (stmt.memory_read(cx) || stmt.memory_write(cx)) {
+            if do_loop && is_memory && memory_writes.peek().map_or(false, |&first| first < cnt) {
+                waiting_for_memory.push(Reverse(cnt));
                 continue;
             }
 
             // Test for non SSA format
-            let write_regs = stmt.write_registers(cx);
-            if !new_stmts[cnt].processed {
-                for x in write_regs.clone() {
-                    if register_instr_depth.contains_key(&x) {
-                        if do_loop {
-                            // We should not really ever get here, as to get
-                            // here we should have processed the instruction already
-                            cx.report(ExpectedGot {
-                                expected: "do_loop",
-                                got: stmt.span.with("How did we get here?"),
-                            });
-                            trace!("    # {}", &x.to_string());
-                            return Err(());
-                        } else {
-                            info!(%x, ?register_instr_depth, "skipping start/stop open optimization since code is not in ssa form");
-                            return Err(());
-                        }
+            for x in &effect.writes {
+                if depths.contains_key(&x) {
+                    if do_loop {
+                        // We should not really ever get here, as to get
+                        // here we should have processed the instruction already
+                        cx.report(ExpectedGot {
+                            expected: "do_loop",
+                            got: stmt.span.with("How did we get here?"),
+                        });
+                        trace!("    # {}", &x.to_string());
+                    } else {
+                        info!(%x, ?depths, "skipping start/stop open optimization since code is not in ssa form");
                     }
+                    return Err(());
                 }
             }
 
             // Now the actual operations
             // First compute the max depths of the read instructions
             //   - Test for read before write here
-            //   - We need to run this for memory store instructions to get
-            //     the mem_i_depth correct. Otherwise if the instruction is
-            //     already processed we can skip this step
             let mut max_instr_depth = -1;
             let mut max_rnd_depth = 0;
-            let read_regs = stmt.read_registers(cx);
-            if stmt.memory_write(cx) || !new_stmts[cnt].processed {
-                for x in read_regs.clone() {
-                    match register_instr_depth.get(&x) {
-                        Some(depth) => {
-                            max_instr_depth = cmp::max(max_instr_depth, *depth);
-                        }
-                        None => {
-                            if do_loop {
-                                looping = true;
-                                if stmt.memory_write(cx) {
-                                    mem_i_depth = -10; // Signal dont use memory instructions on this loop
-                                }
-                                cont = false;
-                                continue;
-                            } else {
-                                register_instr_depth.insert(x, -1);
-                            }
-                        }
+            for x in &effect.reads {
+                match depths.get(&x) {
+                    Some(&(instr_depth, rnd_depth)) => {
+                        max_instr_depth = cmp::max(max_instr_depth, instr_depth);
+                        max_rnd_depth = cmp::max(max_rnd_depth, rnd_depth);
                     }
-                    match register_round_depth.get(&x) {
-                        Some(depth) => max_rnd_depth = cmp::max(max_rnd_depth, *depth),
-                        None => {
-                            if !do_loop {
-                                register_round_depth.insert(x, -1);
-                            }
-                        }
+                    None if do_loop => {
+                        waiting.entry(x).or_default().push(cnt);
+                        continue 'stmts;
+                    }
+                    None => {
+                        depths.insert(x, (-1, -1));
                     }
                 }
-            }
-
-            if !cont || new_stmts[cnt].processed {
-                continue;
             }
 
             // If we get here we can deal with this instruction now
             //   - So we do so.
 
             // Instructions which both load or store
-            if stmt.memory_write(cx) || stmt.memory_read(cx) {
+            let mut write_depth = None;
+            if is_memory {
                 mem_i_depth = cmp::max(mem_i_depth, max_instr_depth) + 1;
                 mem_r_depth = cmp::max(mem_r_depth, max_rnd_depth);
-                for x in write_regs {
-                    register_instr_depth.insert(x, mem_i_depth);
-                    register_round_depth.insert(x, mem_r_depth);
-                }
+                write_depth = Some((mem_i_depth, mem_r_depth));
                 instruction_depth = mem_i_depth;
                 round_depth = mem_r_depth;
             }
             // Read only instruction
-            else if write_regs.is_empty() && !read_regs.is_empty() && !stmt.is_startopen() {
+            else if effect.writes.is_empty() && !effect.reads.is_empty() && !stmt.is_startopen() {
                 instruction_depth = max_instr_depth + 1;
                 round_depth = max_rnd_depth;
             }
             // Write to register instruction
-            else if !write_regs.is_empty() && !stmt.is_stopopen() {
-                for x in write_regs {
-                    register_instr_depth.insert(x, max_instr_depth + 1);
-                    register_round_depth.insert(x, max_rnd_depth);
-                }
+            else if !effect.writes.is_empty() && !stmt.is_stopopen() {
+                write_depth = Some((max_instr_depth + 1, max_rnd_depth));
                 instruction_depth = max_instr_depth + 1;
                 round_depth = max_rnd_depth;
             }
@@ -207,27 +181,57 @@ pub fn augment_block<'a>(
                 open_r_depth = max_rnd_depth;
                 instruction_depth = max_instr_depth + 1;
                 round_depth = max_rnd_depth;
+                // The stopopen that belongs to it was passed over if this is not the first loop
+                if let Some(&stopopen) = stopopens.range(cnt..).next() {
+                    this_loop.push(Reverse(stopopen));
+                }
             }
             // StopOpen
             else if stmt.is_stopopen() {
-                for x in write_regs {
-                    register_instr_depth.insert(x, open_i_depth + 1);
-                    register_round_depth.insert(x, open_r_depth + 1);
-                }
+                write_depth = Some((open_i_depth + 1, open_r_depth + 1));
                 instruction_depth = open_i_depth + 1;
                 round_depth = open_r_depth + 1;
                 open_i_depth = -1;
                 open_r_depth = -1;
+                stopopens.remove(&cnt);
             } else {
                 instruction_depth = 0;
                 round_depth = 0;
             }
             new_stmts[cnt].instruction_depth = instruction_depth;
             new_stmts[cnt].round_depth = round_depth;
-            new_stmts[cnt].blck = blck;
+            new_stmts[cnt].blck = blcks[cnt];
             new_stmts[cnt].processed = true;
-            ncont += 1;
+
+            // Now visit what waited for this statement
+            if let Some(depth) = write_depth {
+                for x in &effect.writes {
+                    depths.insert(x, depth);
+                    for i in waiting.remove(&x).unwrap_or_default() {
+                        if i > cnt {
+                            this_loop.push(Reverse(i));
+                        } else {
+                            next_loop.push(Reverse(i));
+                        }
+                    }
+                }
+            }
+            if memory_writes.peek() == Some(&cnt) {
+                memory_writes.next();
+                let first = memory_writes.peek().copied().unwrap_or(block.stmts.len());
+                while waiting_for_memory.peek().map_or(false, |i| i.0 <= first) {
+                    this_loop.extend(waiting_for_memory.pop());
+                }
+            }
         }
+        this_loop = std::mem::take(&mut next_loop).into();
+    }
+    if let Some(&i) = waiting.values().flatten().next() {
+        cx.report(ExpectedGot {
+            expected: "an order of the instructions that writes every register before it is read",
+            got: block.stmts[i].span.with("a loop"),
+        });
+        return Err(());
     }
     debug!("\tFinished looping");
 
@@ -246,17 +250,15 @@ pub fn augment_block<'a>(
             trace!("    #  block: {:?}", new_block.stmts[i].blck);
         }
     }
-    for (reg, depth) in &register_instr_depth {
-        if !trace_span!("").is_disabled() {
-            trace!("{} has {} instruction depth", reg, depth);
-        }
-        if *depth == -1 {
+    for (reg, (instr_depth, round_depth)) in &depths {
+        trace!(
+            "{} has {} instruction depth, {} round depth",
+            reg,
+            instr_depth,
+            round_depth
+        );
+        if *instr_depth == -1 {
             new_init.push(*reg);
-        }
-    }
-    if !trace_span!("").is_disabled() {
-        for (reg, depth) in &register_round_depth {
-            trace!("{} has {} round depth", reg, depth);
         }
     }
     Ok((new_block, new_init))
@@ -291,57 +293,43 @@ impl super::Pass for Pass {
             // which have the same round depth and are not seperated by a barrier
             // instruction.
             debug!("\tMerging stop/start open");
-            for i in 0..augmented_block.stmts.len() {
-                if let Some((a_stmt, trailing)) = augmented_block.stmts[i..].split_first_mut() {
-                    // Merge startopens
-                    if let Instruction::StartOpen { registers: i_regs } = &mut a_stmt.stmt.instr {
-                        if !trailing[0].stmt.is_stopopen() {
-                            println!(
-                                "XXXX For input assembler a stopopen should follow a startopen"
-                            )
-                        }
-                        // Go through rest of instructions in this block looking for a match
-                        for j in 0..trailing.len() {
-                            if let Instruction::StartOpen { registers: j_regs } =
-                                &trailing[j].stmt.instr
-                            {
-                                if trailing[j].round_depth == a_stmt.round_depth
-                                    && trailing[j].stmt.vectorized.elem.get()
-                                        == a_stmt.stmt.vectorized.elem.get()
-                                    && trailing[j].blck == a_stmt.blck
-                                {
-                                    if let Instruction::StopOpen { .. } =
-                                        &trailing[j + 1].stmt.instr
-                                    {
-                                        // Need to merge instructions (i,i+1) with (j,j+1)
-                                        i_regs.extend(j_regs);
-                                        trailing[j].stmt.instr = Instruction::Nop;
-                                    } else {
-                                        println!("XXXX For input assembler a stopopen should follow a startopen")
-                                    }
-                                }
-                            }
-                        }
+            let mut first_startopen = HashMap::new();
+            let mut first_stopopen = HashMap::new();
+            for j in 0..augmented_block.stmts.len() {
+                let j_stmt = &augmented_block.stmts[j];
+                let key = (
+                    j_stmt.blck,
+                    j_stmt.round_depth,
+                    j_stmt.stmt.vectorized.elem,
+                );
+                let i = if j_stmt.stmt.is_startopen() {
+                    let i = *first_startopen.entry(key).or_insert(j);
+                    if !augmented_block.stmts[j + 1].stmt.is_stopopen() {
+                        println!("XXXX For input assembler a stopopen should follow a startopen");
+                        continue;
                     }
-                    // Merge stopopens
-                    if let Instruction::StopOpen { registers: i_regs } = &mut a_stmt.stmt.instr {
-                        // Go through rest of instructions in this block looking for a match
-                        for j in 0..trailing.len() {
-                            if let Instruction::StopOpen { registers: j_regs } =
-                                &trailing[j].stmt.instr
-                            {
-                                if trailing[j].round_depth == a_stmt.round_depth
-                                    && trailing[j].stmt.vectorized.elem.get()
-                                        == a_stmt.stmt.vectorized.elem.get()
-                                    && trailing[j].blck == a_stmt.blck
-                                {
-                                    // Need to merge instructions (i,i+1) with (j,j+1)
-                                    i_regs.extend(j_regs);
-                                    trailing[j].stmt.instr = Instruction::Nop;
-                                }
-                            }
-                        }
-                    }
+                    i
+                } else if j_stmt.stmt.is_stopopen() {
+                    *first_stopopen.entry(key).or_insert(j)
+                } else {
+                    continue;
+                };
+                if i == j {
+                    continue;
+                }
+                // Need to merge instruction j into i, the first one of its kind
+                let j_instr =
+                    std::mem::replace(&mut augmented_block.stmts[j].stmt.instr, Instruction::Nop);
+                match (&mut augmented_block.stmts[i].stmt.instr, j_instr) {
+                    (
+                        Instruction::StartOpen { registers: i_regs },
+                        Instruction::StartOpen { registers: j_regs },
+                    ) => i_regs.extend(j_regs),
+                    (
+                        Instruction::StopOpen { registers: i_regs },
+                        Instruction::StopOpen { registers: j_regs },
+                    ) => i_regs.extend(j_regs),
+                    _ => unreachable!(),
                 }
             }
             debug!("\tDone merging stop/start open");
@@ -360,8 +348,7 @@ impl super::Pass for Pass {
             debug!("\tDone new augmentation: Now sorting");
 
             // We go now do the sort mentioned in the Documentation
-            for blck in 0..=augmented_block1.max_blck_number() {
-                let (mut startb, stopb) = augmented_block1.start_stop_blck(blck);
+            for (mut startb, stopb) in augmented_block1.blck_ranges() {
                 // The first instruction could be a barrier so we skip it in the sort
                 if augmented_block1.stmts[startb].stmt.is_barrier(cx) {
                     startb += 1;
@@ -396,143 +383,82 @@ impl super::Pass for Pass {
 
             // Now attempt to move instructions between a startopen and stopopen
             debug!("\tMoving statements");
-            trace!("Max Round Depth {}", augmented_block2.max_round_depth());
-            trace!("Max Blck Number {}", augmented_block2.max_blck_number());
-            let mut cnt = 0;
-            for blck in 0..=augmented_block2.max_blck_number() {
-                trace!("blck {}", blck);
-                for rnd_depth in 0..=augmented_block2.max_round_depth() {
-                    cnt += 1;
-                    //if (cnt==8) { return; }
-                    let (start, stop) = augmented_block2.start_stop(rnd_depth, blck);
-                    trace!(
-                        "BLCK {}, RND {} : START {}, STOP {}, CNT {}",
-                        blck,
-                        rnd_depth,
-                        start,
-                        stop,
-                        cnt,
-                    );
-                    // Check not two startopens with the same round depth and block
-                    // and if one find all registers in the startopen.
-                    // Keep the instructions which come before this startopen
-                    let mut nstart = 0;
-                    let mut startopen_pos = 0;
-                    let mut active_registers = HashSet::new();
-                    let mut instructions_keep = BTreeSet::new();
-                    for i in start..=stop {
-                        if augmented_block2.stmts[i].round_depth == rnd_depth
-                            && augmented_block2.stmts[i].blck == blck
-                        {
-                            trace!(
-                                "  {} # {} : {} {}",
-                                i,
-                                block.stmts[i].relex(cx).0.display(cx),
-                                augmented_block2.stmts[i].round_depth,
-                                augmented_block2.stmts[i].instruction_depth
-                            );
-                            if block.stmts[i].is_startopen() {
-                                nstart += 1;
-                                startopen_pos = i;
-                                for x in block.stmts[i].read_registers(cx) {
-                                    active_registers.insert(x.to_string());
-                                }
-                            }
-                            if nstart == 0 {
-                                instructions_keep.insert(i);
-                            }
-                        }
-                    }
-                    if nstart > 1 {
-                        println!("Something wrongXXXXX");
-                        continue 'blocks;
-                    };
-                    if nstart == 0 {
-                        continue;
-                    }
-                    trace!("\trecursively find all instructions which touch the set");
-                    trace!("\t{:?} ", active_registers);
-                    // Now recursively find all instructions which touch these instructions
-                    // and remove them from those under consideration, also remove any barrier
-                    // instructions and stopopens
-                    let mut repeat = true;
-                    let mut mem_write = false;
-                    while repeat {
-                        trace!("\trepeat");
-                        repeat = false;
-                        let mut new_instructions_keep = instructions_keep.clone();
-                        for i in instructions_keep.iter() {
-                            let read_regs = block.stmts[*i].read_registers(cx);
-                            let write_regs = block.stmts[*i].write_registers(cx);
-                            let mut rr = HashSet::new();
-                            let mut wr = HashSet::new();
-                            for x in read_regs {
-                                rr.insert(x.to_string());
-                            }
-                            for x in write_regs {
-                                wr.insert(x.to_string());
-                            }
-                            // Deal with various instructions
-                            if block.stmts[*i].memory_write(cx) {
-                                mem_write = true;
-                                repeat = true;
-                                new_instructions_keep.remove(i);
-                                active_registers.extend(rr.iter().cloned());
-                            } else if block.stmts[*i].memory_read(cx) && mem_write {
-                                repeat = true;
-                                new_instructions_keep.remove(i);
-                                active_registers.extend(wr.iter().cloned());
-                                active_registers.extend(rr.iter().cloned());
-                            } else if !active_registers.is_disjoint(&wr) {
-                                repeat = true;
-                                new_instructions_keep.remove(i);
-                                active_registers.extend(rr.iter().cloned());
-                            }
-                            if block.stmts[*i].is_barrier(cx) {
-                                repeat = true;
-                                new_instructions_keep.remove(i);
-                            }
-                            if block.stmts[*i].is_stopopen() {
-                                repeat = true;
-                                new_instructions_keep.remove(i);
-                            }
-                        }
-                        instructions_keep = new_instructions_keep;
-                    }
-
-                    trace!("\trepeat done");
-                    trace!("\t{:?}", instructions_keep);
-                    // Now move the kept instructions to after the startopen
-                    let mut cache = Vec::with_capacity(instructions_keep.len());
-                    let mut start_free = None;
-                    for i in start..=startopen_pos {
-                        if instructions_keep.contains(&i) {
-                            trace!("\t\treserving {}", block.stmts[i].relex(cx).0.display(cx));
-                            cache.push(std::mem::replace(&mut block.stmts[i], dummy.clone()));
-                            if start_free.is_none() {
-                                start_free = Some(i);
-                            }
-                        } else if let Some(start_free) = &mut start_free {
-                            trace!("\t\tmoving {} -> {}", i, start_free);
-                            block.stmts.swap(*start_free, i);
-                            *start_free += 1;
-                        }
-                    }
-                    if let Some(start_free) = start_free {
-                        // put the `instructions_keep` elements back
-                        block.stmts[start_free..=startopen_pos].swap_with_slice(&mut cache);
-                    }
-                    if !trace_span!("").is_disabled() {
-                        for i in start..=startopen_pos {
-                            if augmented_block2.stmts[i].round_depth == rnd_depth
-                                && augmented_block2.stmts[i].blck == blck
-                            {
-                                let relexed = block.stmts[i].relex(cx);
-                                trace!("  {} # {}", i, relexed.0.display(cx));
-                            }
-                        }
+            for ((blck, rnd_depth), stmts) in augmented_block2.rounds() {
+                trace!("BLCK {}, RND {} : {:?}", blck, rnd_depth, stmts);
+                // Check not two startopens with the same round depth and block
+                // and if one find all registers in the startopen.
+                // Keep the instructions which come before this startopen
+                let mut nstart = 0;
+                let mut startopen_pos = 0;
+                let mut active_registers: HashSet<Register> = HashSet::new();
+                for &i in &stmts {
+                    if block.stmts[i].is_startopen() {
+                        nstart += 1;
+                        startopen_pos = i;
+                        active_registers.extend(block.stmts[i].read_registers(cx));
                     }
                 }
+                if nstart > 1 {
+                    println!("Something wrongXXXXX");
+                    continue 'blocks;
+                };
+                if nstart == 0 {
+                    continue;
+                }
+                // From the last one to the first
+                let mut candidates: Vec<(usize, Effects)> = stmts
+                    .iter()
+                    .rev()
+                    .filter(|&&i| i < startopen_pos)
+                    .map(|&i| (i, block.stmts[i].effects(cx)))
+                    .collect();
+                trace!("\trecursively find all instructions which touch the set");
+                trace!("\t{:?} ", active_registers);
+                // Now recursively find all instructions which touch these instructions
+                // and remove them from those under consideration, also remove any barrier
+                // instructions and stopopens
+                let mem_write = candidates.iter().any(|(_, effect)| effect.memory_write);
+                let mut repeat = true;
+                while repeat {
+                    trace!("\trepeat");
+                    let before = candidates.len();
+                    candidates.retain(|(i, effect)| {
+                        let needed = effect.memory_write
+                            || effect.memory_read && mem_write
+                            || (&effect.writes)
+                                .into_iter()
+                                .any(|x| active_registers.contains(&x));
+                        if needed {
+                            active_registers.extend(&effect.reads);
+                        }
+                        !needed && !effect.barrier && !block.stmts[*i].is_stopopen()
+                    });
+                    repeat = candidates.len() != before;
+                }
+                let instructions_keep: BTreeSet<usize> =
+                    candidates.iter().map(|&(i, _)| i).collect();
+                let start = match instructions_keep.iter().next() {
+                    Some(&start) => start,
+                    None => continue,
+                };
+
+                trace!("\trepeat done");
+                trace!("\t{:?}", instructions_keep);
+                // Now move the kept instructions to after the startopen
+                let mut cache = Vec::with_capacity(instructions_keep.len());
+                let mut start_free = start;
+                for i in start..=startopen_pos {
+                    if instructions_keep.contains(&i) {
+                        trace!("\t\treserving {}", block.stmts[i].relex(cx).0.display(cx));
+                        cache.push(std::mem::replace(&mut block.stmts[i], dummy.clone()));
+                    } else {
+                        trace!("\t\tmoving {} -> {}", i, start_free);
+                        block.stmts.swap(start_free, i);
+                        start_free += 1;
+                    }
+                }
+                // put the `instructions_keep` elements back
+                block.stmts[start_free..=startopen_pos].swap_with_slice(&mut cache);
             }
             debug!("\t\tFinished optimizing block");
         }

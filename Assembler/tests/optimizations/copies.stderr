@@ -1,0 +1,6 @@
+warning: Write to register is never read
+ --> tests/optimizations/copies.asm:9:1
+  |
+9 | ldmint r2, 6
+  | ------------ register 2 written to but will never be read from again
+  |

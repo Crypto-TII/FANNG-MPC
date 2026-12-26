@@ -5,14 +5,16 @@
 #![allow(clippy::cognitive_complexity)]
 
 use std::fs::File;
-use std::io::Write;
 
 #[macro_use]
 extern crate tracing;
 
+/// Compares the output with the files next to each `.asm`. If they differ, the test writes the new output
+/// into them and fails: look at the change with `git diff`, and commit it if it is right.
 #[test]
 fn optimizations() -> std::io::Result<()> {
     scasm::init_logger().unwrap();
+    let mut changed = Vec::new();
     for file in std::fs::read_dir("tests/optimizations")? {
         let file = file?.path();
         let file_path = file.display();
@@ -34,9 +36,13 @@ fn optimizations() -> std::io::Result<()> {
                 let lexed = parsed.relex(&cx);
 
                 let optimized = file.with_extension("optimized");
-                let mut optimized = File::create(optimized)?;
-                for lex in &lexed {
-                    writeln!(optimized, "{}", lex.display(&cx))?;
+                let output: String = lexed
+                    .iter()
+                    .map(|lex| format!("{}\n", lex.display(&cx)))
+                    .collect();
+                if std::fs::read_to_string(&optimized).unwrap_or_default() != output {
+                    std::fs::write(&optimized, output)?;
+                    changed.push(optimized);
                 }
 
                 if cx.check_for_errors().is_ok() {
@@ -54,14 +60,28 @@ fn optimizations() -> std::io::Result<()> {
                 let stderr = file.with_extension("stderr");
                 let expected = std::fs::read_to_string(&stderr).unwrap_or_default();
                 let output = helper.into_inner();
-                if output.trim().is_empty() {
-                    warn!("removing stderr file");
-                    let _ = std::fs::remove_file(stderr);
-                } else if expected.trim() != output.trim() {
-                    std::fs::write(stderr, output.trim()).unwrap();
+                if expected.trim() != output.trim() {
+                    std::fs::write(&stderr, output.trim())?;
+                    changed.push(stderr);
                 }
             }
         }
     }
+    assert!(changed.is_empty(), "the output changed: {:?}", changed);
     Ok(())
+}
+
+/// `nop` has no bytecode, so it must also go at level 0
+#[test]
+fn nop_at_level_0() {
+    let helper = scasm::Helper::default();
+    let mut cx = scasm::Compiler::new(Box::new(helper), false);
+    cx.optimization_level = 0;
+    let mut parsed = cx.parse_asm_buf("nop.asm", "ldint r0, 5\njmp 0\nprint_int r0\n".into());
+    scasm::transforms::apply_default_optimization_pipeline(&cx, &mut parsed, None);
+    let mut bytecode = Vec::new();
+    scasm::binary::generate_bytecode(&cx, &parsed.relex(&cx), &mut bytecode).unwrap();
+    cx.check_for_errors().unwrap();
+    // two instructions: opcode, register, value and opcode, register
+    assert_eq!(bytecode.len(), 5 * 4);
 }

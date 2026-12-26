@@ -1,0 +1,17 @@
+ldint r0, 1
+vldms 3, s0, 5
+stms s1, 100
+vldms 3, s10, 8
+vmovs 3, s3, s10
+stms s10, 101
+stms s4, 102
+vldms 4, s6, 11
+jmpne r0, 0, 1
+print_int r0
+ldms s10, 20
+vstms 4, s6, 110
+stms s10, 21
+jmpne r0, 0, 1
+print_int r0
+stms s6, 120
+stms s7, 121

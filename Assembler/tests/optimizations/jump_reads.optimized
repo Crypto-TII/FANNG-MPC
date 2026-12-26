@@ -1,0 +1,14 @@
+ldmint r0, 5
+stmint r0, 6
+jmpne r0, 0, 1
+print_int r0
+ldmint r1, 7
+stmint r1, 8
+jmpeq r0, 3, 2
+print_int r1
+jmpeq r1, 0, 1
+print_int r0
+ldmint r2, 9
+stmint r2, 10
+jmpne r2, 0, 1
+print_int r2

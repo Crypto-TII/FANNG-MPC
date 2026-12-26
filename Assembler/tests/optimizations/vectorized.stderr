@@ -1,24 +1,12 @@
-warning: Write to register is never read
- --> tests/optimizations/vectorized.asm:2:1
+error: expected Register of type Secret as argument 1 to vaddm 100, s42, c42, c142, got `c42`
+ --> tests/optimizations/vectorized.asm:1:16
+  |
+1 | vaddm 100, s42,c42,c142
+  |                ^^^ for operand here
+  |
+error: expected Register of type Clear as argument 0 to addci s0, s43, 9, got `s0`
+ --> tests/optimizations/vectorized.asm:2:7
   |
 2 | addci s0, s43, 9
-  | ---------------- register 0 written to but will never be read from again
-  |
-warning: Write to register is never read
- --> tests/optimizations/vectorized.asm:1:1
-  |
-1 | vaddm 100, s42,c42,c142
-  | ----------------------- register 42 written to but will never be read from again
-  |
-error: read from uninitialized register
- --> tests/optimizations/vectorized.asm:1:1
-  |
-1 | vaddm 100, s42,c42,c142
-  | ^^^^^^^^^^^^^^^^^^^^^^^ register 42 was never written to
-  |
-error: read from uninitialized register
- --> tests/optimizations/vectorized.asm:1:1
-  |
-1 | vaddm 100, s42,c42,c142
-  | ^^^^^^^^^^^^^^^^^^^^^^^ register 142 was never written to
+  |       ^^ for operand here
   |

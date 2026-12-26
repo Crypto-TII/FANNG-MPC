@@ -1,5 +1,5 @@
 # simple-0--0
-vtriple 10, s20, s10, s30 # 0
+vtriple 10, 3, s20, s10, s30 # 0
 ldsi s0, 27 # 1
 stms s0, 8211 # 2
 ldsi s0, 18 # 3

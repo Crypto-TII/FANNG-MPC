@@ -14,7 +14,7 @@ mulm s1, s0, c1 # 10
 startopen 1, s1 # 11
 stopopen 1, c2 # 12
 print_reg c2 # 13
-triple s3, s4, s5 # 14
+triple 3, s3, s4, s5 # 14
 subs s6, s1, s3 # 15
 subs s7, s1, s4 # 16
 startopen 2, s6, s7 # 17
@@ -50,7 +50,7 @@ mulm s13, s12, c7 # 43
 ldsi s14, 1 # 44
 convint c8, r10 # 45
 mulm s15, s14, c8 # 46
-triple s17, s18, s19 # 47
+triple 3, s17, s18, s19 # 47
 subs s20, s13, s17 # 48
 subs s21, s15, s18 # 49
 startopen 2, s20, s21 # 50

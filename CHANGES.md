@@ -52,6 +52,7 @@ Docker, tests and documentation
 
 - Memory grows with use: `test_array` needs 0.14 GB per player instead of 3.7 GB. Secret-integer registers are made only when used, and large openings copy no shares (#50, #51).
 - The Python compiler takes about half the time and gives the same assembler (#51).
+- `scasm` takes time in proportion to the size of the program; the speed-up itself does not change the bytecode. `test_sigmoid`, `test_folding_lib` and `test_float` took over 35 minutes each on a busy server and now take less than two (#25).
 - `compile.sh` rebuilds only the runtime files whose source, headers or flags changed; no `make clean` needed (#51).
 - Players that wait for mod-2 triples or MAC keys continue as soon as they arrive (#51).
 - Connecting waits 10 ms between attempts instead of keeping a core busy (#52).
@@ -78,6 +79,13 @@ Docker, tests and documentation
 - Messages over 2 GB stop with an error instead of being cut (#52).
 - One-limb modular addition is right when the result overwrites an operand (#51).
 - The `-DDEBUG` build compiles (#52).
+- `scasm -O0` writes bytecode again; nearly every program stopped with `unimplemented instruction: nop` (#27).
+- `invint` compiles; the compiler gave it registers of the wrong kind (#27).
+- `cargo test -p scasm` passes, and fails when the output of the assembler changes (#27).
+- `sums` and `sumc` add up all their inputs, also when each was written on its own. Before, the compiler and `scasm` knew only the first input and could drop or overwrite the others, and a sum of one value or none added two registers: results were wrong without an error. A size beyond the end of the vector is now a compile error (#27).
+- `scasm` keeps vectors whole: a move of one element (`movs` from `x[1]`), or a vector used after a jump, could give a wrong result or an error. A conversion whose result is not used no longer removes the first instruction of the program (#27).
+- `scasm` keeps a result in its register if a conditional jump reads it there; it could move the result, and the jump then read a register that nothing had written (#27).
+- `scasm` no longer replaces a copy by its source if the source is written again: in a loop, `old.load_other(x)` before `x.load_other(x + 1)` gave the new `x`. A comparison before a jump had the same fault (#27).
 
 ### Security
 
