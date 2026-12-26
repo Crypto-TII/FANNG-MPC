@@ -19,7 +19,7 @@ Run them from the repository root. Each prints `CASE <name> PASSED` and exits wi
 | C9 | Two containers, test set 18: an offline run, then an online run of a convolution and ReLU, with matrix triples from the real converter under a fresh dealer key | `docker/run-case.sh C9` |
 | C10 | One container with everything, test set 18: test dealers, the real converter, MySQL and both players; the triple check, then a convolution and ReLU | `docker/run-case.sh C10` |
 
-A program fails when any player stops with an error. In C1, a program of `Scripts/test.sh` also fails when `Scripts/test-result.py` finds a wrong value or when a library test prints `FAILURE`; C1 prints the last 30 lines of each failed program. C6 fails only on exit codes. C2, C4 and C5 fail when the triple check finds a wrong value.
+A program fails when any player stops with an error. In C1, a program of `Scripts/test.sh` also fails when `Scripts/test-result.py` finds a wrong value or when a library test prints `FAILURE`; C1 prints the last 30 lines of each failed program. C6 fails only on exit codes. C2, C4, C5 and C10 fail when the triple check finds a wrong value.
 
 `Scripts/test.sh` with no argument runs the unit tests and the assembler check first, then every program. `Scripts/test.sh unit` runs only the unit tests; `Scripts/test.sh asm` runs only the assembler check.
 
@@ -66,7 +66,7 @@ The default image returns zero shares and never deletes what it reads from the d
 docker build --build-arg EXTRA_FLAGS="-Dreturn_share_zero=0 -Dignore_share_db_count=0" -t fanng-mpc:check .
 ```
 
-`run-case.sh` uses `fanng-mpc:testmode`, `fanng-mpc:check` and, for C7 to C9, `fanng-mpc:strict`; set `FANNG_IMAGE`, `FANNG_CHECK_IMAGE` and `FANNG_STRICT_IMAGE` to use other tags.
+`run-case.sh` uses `fanng-mpc:testmode`, `fanng-mpc:check`, for C7 to C9 `fanng-mpc:strict` and for C10 `fanng-mpc:standalone`; set `FANNG_IMAGE`, `FANNG_CHECK_IMAGE`, `FANNG_STRICT_IMAGE` and `FANNG_STANDALONE_IMAGE` to use other tags.
 
 ### What goes into the images
 
@@ -164,7 +164,7 @@ docker compose run --rm demo-converter
 3. Both players run `Programs/test_converter_triples`: they load 12 triples and check each one.
 4. Both players run `Programs/test_converter_convolution`: a convolution with one more triple, then ReLU. Every value is compared with the same layer in clear. Only the one triple that is not used may be left in the table.
 
-With `--corrupt` the first triple of each type is wrong. The run must stop at the triple check, with exit code 3; any other failure gives 1:
+With `--corrupt` the first triple of each type is wrong. The run must stop at the triple check, with exit code 3; any other failure of the run gives 1:
 
 ```bash
 docker compose run --rm demo-converter --corrupt   # must fail
