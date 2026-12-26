@@ -40,7 +40,7 @@ void DistDecrypt(Plaintext &mess, const Ciphertext &ctx, const FHE_SK &sk, Playe
             {
               inputBigint(vs[i], pos, vv1[j]);
             }
-          check_length(vs[i].size(), 0); // inputBigint removes what it reads
+          check_length(vs[i].size(), pos);
           sk.dist_decrypt_2(vv, vv1);
         }
     }
@@ -139,7 +139,7 @@ void Reshare(Plaintext &m, const Ciphertext &cm, const Player &P,
             {
               inputBigint(ss, pos, vv1[j]);
             }
-          check_length(ss.size(), 0);
+          check_length(ss.size(), pos);
           sk.dist_decrypt_2(vv, vv1);
         }
       for (unsigned int i= 0; i < params.phi_m(); i++)
