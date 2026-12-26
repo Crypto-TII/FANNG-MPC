@@ -51,6 +51,8 @@ class Program(object):
         sshare = open('Data/SharingData.txt')
         self.P = int(sshare.readline())
         print 'p = %d' % self.P
+        if self.param == -1:
+            self.param = self.P.bit_length()
         prime_size = int(math.ceil(self.P.bit_length()/8))*8
         self.bit_length=64
         self.security = 40

@@ -444,7 +444,7 @@ def multmat_sfix2sfix(X_sfix, Y_sfix, triple_type, mode=Trunc_Mode.ON):
 # X, imput sfix matrix to be truncated
 # value, sfix with precission config
 def truncate_sfix_matrix(X, value, number_of_truncs = 1):
-    from types import sfix, sint, cint, Matrix, Array, program
+    from types import sfix, sint, cint, Matrix, Array
 
     rows_X = len(X)
     cols_X = len(X[0])
@@ -460,7 +460,6 @@ def truncate_sfix_matrix(X, value, number_of_truncs = 1):
     k = value.k * (number_of_truncs + 1)
     m = value.f * number_of_truncs
     kappa = value.kappa
-    program.curr_tape.require_bit_length(k + kappa + 1)
 
     c_p = TruncPr_parallel(x, k, m, kappa)
 

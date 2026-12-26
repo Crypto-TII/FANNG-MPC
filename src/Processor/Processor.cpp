@@ -32,6 +32,8 @@ Processor<SRegint, SBit>::Processor(int thread_num, unsigned int nplayers, Machi
     stack_srint.reserve(16384);
     stack_sbit.reserve(16384);
     gc_storage = Garbled_Circuit_Storage::create_from_config_file(P.whoami());
+    if (gc_storage)
+        gc_storage->set_thread(online_thread_num, machine.max_n_threads());
     converter_storage = Converter_Storage::create_from_config_file(P.whoami());
     if (converter_storage) // null when no share store is configured
         converter_storage->set_thread(online_thread_num, machine.max_n_threads());
@@ -777,11 +779,60 @@ void Processor<SRegint, SBit>::convert_sint_to_sbit(int i0, int i1, Player &P, o
     write_sbit(i1, a2r);
 }
 
+/* Opens the sum of i * row i, hidden by the first value of a fresh triple. Shares of different rows, or
+ * of the same rows in another order, do not add up to a valid sharing: the MAC check (for Full access
+ * structures) or the check of the redundant shares then fails.
+ */
+template <class SRegint, class SBit>
+void Processor<SRegint, SBit>::check_same_rows(const vector<Share_DTO> &rows, Player &P, offline_control_data &OCD)
+{
+    list<Share> la, lb, lc;
+    Wait_For_Preproc(DATA_TRIPLE, 1, online_thread_num, OCD);
+    OCD.mul_mutex[online_thread_num].lock();
+    Split_Lists(la, SacrificeD[online_thread_num].TD.ta, 1);
+    Split_Lists(lb, SacrificeD[online_thread_num].TD.tb, 1);
+    Split_Lists(lc, SacrificeD[online_thread_num].TD.tc, 1);
+    OCD.mul_mutex[online_thread_num].unlock();
+
+    vector<Share> sum(1, la.front());
+    Share term;
+    gfp factor;
+    for (unsigned int i = 0; i < rows.size(); i++)
+    {
+        stringstream data(DTO_Format_Utils::format_database_output_to_share(rows[i]));
+        term.input(data, true);
+        factor.assign((long)i + 1);
+        term.mul(term, factor);
+        sum[0].add(term);
+    }
+
+    // First whatever was opened before, so that an error below is about these rows
+    P.OP->RunOpenCheck(P, "", 2);
+    vector<gfp> opened(1);
+    P.OP->Open_To_All_Begin(opened, sum, P, 2);
+    P.OP->Open_To_All_End(opened, sum, P, 2);
+    const string message = "the players loaded different rows of stored shares, or shares made with another MAC key: "
+                           "every player needs the same batch in the same order";
+    try
+    {
+        P.OP->RunOpenCheck(P, "", 2);
+    }
+    catch (const mac_fail &)
+    {
+        throw runtime_error(message);
+    }
+    catch (const hash_fail &)
+    {
+        throw runtime_error(message);
+    }
+}
+
 template <class SRegint, class SBit> void Processor<SRegint, SBit>::load_daBits(unsigned int number_of_times, const Player &P)
 {
     unsigned int material_type = Dabit<SBit>::get_ID();
     Choicebits choicebits = *Choicebits::get_choicebits(P.whoami());
     std::shared_ptr<MySQL_Garbled_Circuit_Storage> db_storage = std::dynamic_pointer_cast<MySQL_Garbled_Circuit_Storage>(gc_storage);
+    check_same_row_count(db_storage->use_dabit_window(choicebits, material_type, P.whoami()), P);
     vector<Dabit<SBit>> read_dabits = db_storage->read_dabits<SBit>(number_of_times, choicebits, material_type, P.whoami());
     dabits.insert(dabits.end(), read_dabits.begin(), read_dabits.end());
 }
@@ -814,6 +865,7 @@ void Processor<aBitVector, aBit>::load_garbled_circuits(unsigned int circuit_num
                                                         Player &P)
 {
     Choicebits choicebits = *Choicebits::get_choicebits(P.whoami());
+    check_same_row_count(gc_storage->use_thread_window(choicebits, circuit_number, P.whoami()), P);
     vector<Base_Garbled_Circuit> read_circuits =
         gc_storage->read(number_of_times, choicebits, circuit_number, P.whoami());
     circuits[circuit_number].insert(circuits[circuit_number].end(), read_circuits.begin(), read_circuits.end());
