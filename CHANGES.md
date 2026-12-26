@@ -75,6 +75,8 @@ Affects 0.1.0 and 0.2.0 ([#54](https://github.com/Crypto-TII/FANNG-MPC/issues/54
 - The base OT takes its seed from the operating system, and the mod-2 triple check and opened bits are verified (#56).
 - CBC-MAC absorbs whole blocks, and choice bits advance the generator (#55).
 - Lengths, sizes and ranges of data from other players are checked, proof messages included (#57).
+- Commitments are bound to the player who makes them, the broadcast check covers the sender and the length, and connections need TLS 1.3 (#57).
+- After a failed MAC check the error says to make new MAC keys and to throw away the material made with the old key (#57).
 
 ## 0.2.0 (May 31, 2024)
 
