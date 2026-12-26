@@ -561,7 +561,7 @@ void Base_Garbled_Circuit::input(const string &s, const Circuit &C, unsigned int
 void Base_Garbled_Circuit::Garble_Or_Take(unsigned int circuit_number, Player &P, unsigned int online_thread_no)
 {
   material_use.count(MATERIAL_CIRCUIT, circuit_number, 1);
-  const Circuit &C= Global_Circuit_Store.Circuits[circuit_number];
+  const Circuit &C= Global_Circuit_Store.get(circuit_number);
   if (material_run.mode == Run_Mode::online)
     {
       input(material_run.take_circuit(online_thread_no, circuit_number, size(C, P.nplayers())), C, P.nplayers());

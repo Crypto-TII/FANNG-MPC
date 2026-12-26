@@ -613,7 +613,7 @@ static void make_and_store_OT(int thread, Player &P)
     }
   for (const auto &c : material_run.circuits)
     {
-      const Circuit &C= Global_Circuit_Store.Circuits[c.first];
+      const Circuit &C= Global_Circuit_Store.get(c.first);
       const size_t size= Base_Garbled_Circuit::size(C, P.nplayers());
       Material_Block block= {0, ""};
       for (unsigned int i= 0; i < c.second; i++)

@@ -335,7 +335,7 @@ void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsign
         {
           throw runtime_error("-circuits: there is no circuit " + to_string(c.first));
         }
-      if (max(Base_Garbled_Circuit::size(Global_Circuit_Store.Circuits[c.first], SD.n), circuits_block_size) > store->max_block_size())
+      if (max(Base_Garbled_Circuit::size(Global_Circuit_Store.get(c.first), SD.n), circuits_block_size) > store->max_block_size())
         {
           throw runtime_error("circuit " + to_string(c.first) + " does not fit in one MySQL packet (max_allowed_packet, at most 64 MB is used): store in files");
         }

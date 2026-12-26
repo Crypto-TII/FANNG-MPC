@@ -208,6 +208,10 @@ void SmallPrimeDABitGenerator<SBit>::provide_random_inputs(vector<vector<Share>>
               // gf2n case
               char wire_bit= (char) P_buff[pos];
               pos++;
+              if ((uint8_t) wire_bit > 1)
+                {
+                  throw bad_value();
+                }
               Sh2[player][i].add(wire_bit);
 
               // gfp case
