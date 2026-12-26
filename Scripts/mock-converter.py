@@ -17,7 +17,7 @@ import os
 import random
 
 # Triple types of Compiler/offline_triple_lib.py: id -> (h, w, s, kh, kw, s_). Stride 1, no padding.
-TYPES = {777777: (5, 5, 2, 3, 3, 2), 777778: (5, 5, 2, 3, 3, 2)}
+TYPES = {777777: (5, 5, 2, 3, 3, 2), 777778: (5, 5, 2, 3, 3, 2), 777779: (4, 6, 2, 2, 3, 3)}
 
 
 def conv(a, b, h, w, s, kh, kw, s_):
@@ -53,7 +53,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--set', default='Auto-Test-Data/18', help='test set folder (SharingData.txt, MKey-*.key)')
     ap.add_argument('--count', type=int, default=6, help='triples per type')
-    ap.add_argument('--types', default='777777,777778')
+    ap.add_argument('--types', default='777777,777778,777779')
     ap.add_argument('--corrupt', action='store_true', help='add 1 to the first C of each type (negative test)')
     args = ap.parse_args()
 

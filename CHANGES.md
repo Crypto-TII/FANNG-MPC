@@ -12,6 +12,7 @@ This file lists what each release brings to users. From 0.2.1 on, each release i
 - GitHub Actions: on pull requests a short set plus C3 and C4; on `develop`, weekly and on demand also C1 and C2.
 - Local keys, certificates, passwords and triple files stay out of the images; a docs change reuses the compiled layers.
 - One install script for a native Ubuntu 20.04 set-up, with the same pinned versions and checksums as the image.
+- OpenSSL 3.5, the long-term release supported until April 2030, in place of 1.1.1. On a native set-up, run `installation/setup-project.sh` again. Certificates with RSA keys below 2048 bits or SHA-1 signatures are now refused; the test certificates are fine.
 - Datasets are downloaded by a script with checksums instead of being kept in the repository.
 - Architecture page: system design, compile-and-run pipeline, ReLU with batched truncation, how to run, known limits and how we develop.
 
