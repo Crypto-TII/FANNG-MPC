@@ -72,7 +72,7 @@ If garbling process wants to be executed in a separated program from its evaluat
 We know how painful and time consuming can be to produce Garbled Circuits for testing. Just take a look at the experimentation in [Trhough the Looking Glass](https://eprint.iacr.org/2022/202). For that reason, we have incorporated a series of system parameters in [config.h](../src/config.h) that allow us to keep reusing (a) Circuit(s). Note that if you change the system parameters, you will need to recompile `FANNG-MPC`. The parameters are the following:
 
 #### `ignore_share_db_count:`
-When activated `(set to 1)`, it does not transition the status of the circuits extracted from the DB to `used`. This basically means that you will be reusing the circuits every time you invoke `LOADGC`. We remind the reader that the entries are updated via a parallel thread that is spawned via the `read` method from [Garbled_Circuit_Storage.cpp](../src/GC/Garbled_Circuit_Storage.cpp). You can edit the pramater by directly changing it in the [config.h](../src/config.h) as follows:
+When activated `(set to 1)`, it does not transition the status of the circuits extracted from the DB to `used`. This basically means that you will be reusing the circuits every time you invoke `LOADGC`. With the parameter at 0, the `read` method of [Garbled_Circuit_Storage.cpp](../src/GC/Garbled_Circuit_Storage.cpp) locks the `garbled_circuit` table (`LOCK TABLES ... WRITE`), selects the circuits, marks them `used`, then unlocks. You can edit the pramater by directly changing it in the [config.h](../src/config.h) as follows:
 
 ```cpp
     #define ignore_share_db_count 1  //change this to 0 to deactivate

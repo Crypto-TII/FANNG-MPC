@@ -21,11 +21,10 @@ using namespace std;
 template<class T>
 void Memory<T>::initialize(int verbose)
 {
-  // Lock to ensure only one thread actually creates the new memory
-  memory_mutex.lock();
+  // Lock to ensure only one thread actually creates the new memory; lock_guard also unlocks on throw
+  lock_guard<mutex> guard(memory_mutex);
   if (initialized)
     {
-      memory_mutex.unlock();
       return;
     }
   unsigned long MEMSIZE;
@@ -84,7 +83,6 @@ void Memory<T>::initialize(int verbose)
   // Initially whole block of specified size is available
   free_list[MEMSIZE].push_back(make_pair(0, sz - 1));
   initialized= true;
-  memory_mutex.unlock();
 }
 
 template<class T>
@@ -93,7 +91,7 @@ unsigned int Memory<T>::New(unsigned int sz)
   // Calculate index in free list to search for block if available
   int n= ceil(log(sz) / log(2));
 
-  memory_mutex.lock();
+  lock_guard<mutex> guard(memory_mutex); // also unlocks when an error is thrown
 
   // Block available
   if (free_list[n].size() > 0)
@@ -110,8 +108,6 @@ unsigned int Memory<T>::New(unsigned int sz)
       printf("\n New %s memory of size %d at position %d\n", T::type_string().c_str(), sz, temp.first);
       fflush(stdout);
 #endif
-
-      memory_mutex.unlock();
 
       // Memory from temp.first to temp.second is allocated
       return temp.first;
@@ -162,8 +158,6 @@ unsigned int Memory<T>::New(unsigned int sz)
   fflush(stdout);
 #endif
 
-  memory_mutex.unlock();
-
   // Memory from temp.first to temp.second is allocated
   return temp.first;
 }
@@ -171,7 +165,7 @@ unsigned int Memory<T>::New(unsigned int sz)
 template<class T>
 void Memory<T>::Delete(unsigned int pos)
 {
-  memory_mutex.lock();
+  lock_guard<mutex> guard(memory_mutex); // also unlocks when an error is thrown
 
 #ifdef DEBUGMEM
   printf("\n Delete %s memory at position %d\n", T::type_string().c_str(), pos);
@@ -218,20 +212,25 @@ void Memory<T>::Delete(unsigned int pos)
                             { // Merge the buddies to make them one large free memory block
                               // Coalescing of blocks starting at start and buddyAddress
                               free_list[i + 1].push_back(make_pair(start, start + 2 * pow(2, i) - 1));
-                              free_list[i].erase(free_list[i].begin() + j);
-                              free_list[i].erase(free_list[i].begin() + k);
+                              // erase the later index first, so the earlier one still names its block
+                              free_list[i].erase(free_list[i].begin() + max(j, k));
+                              free_list[i].erase(free_list[i].begin() + min(j, k));
                               done= false;
+                              break;
                             }
                         }
                     }
+                  if (!done) // the indices changed: scan again
+                    break;
                 }
             }
+          if (!done)
+            break;
         }
     }
 
   // Remove the key existence from map
   mp.erase(pos);
-  memory_mutex.unlock();
 }
 
 template<class T>

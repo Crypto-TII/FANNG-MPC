@@ -172,7 +172,7 @@ def load_float_to_secret(value, sec=40):
         exp += (sfloat.vlen - nbits)
 
     if _bit_length(exp) > sfloat.plen:
-        raise CompilerException('Cannot load floating point to secret: overflow')
+        raise CompilerError('Cannot load floating point to secret: overflow')
     if num < 0:
         s = load_int_to_secret(1)
         z = load_int_to_secret(0)
@@ -881,7 +881,7 @@ def for_range_parallel(n_parallel, n_loops):
 
 def map_reduce_single(n_parallel, n_loops, initializer, reducer, mem_state=None):
     if not isinstance(n_parallel, int):
-        raise CompilerException('Number of parallel executions' \
+        raise CompilerError('Number of parallel executions' \
                                 'must be constant')
     n_parallel = n_parallel or 1
     if mem_state is None:

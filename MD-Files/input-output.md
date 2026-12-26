@@ -17,6 +17,8 @@ The channels are unidirectional, so a channel can only be used as either input o
 
 Whether a channel is going to be used for input or output is defined when the channel is opened, as well as the name of the file that will be associated to it. The input and output files are stored in `Data` folder by default.
 
+A file that cannot be opened, or a read or write on a channel that is not open, stops the program with an error. Output channels the program never closes are written and closed when it ends.
+
 The default channel, channel 0, won't use filesystem input/output because it is used for **debugging** purposes. This
 channel will still be bidirectional and use the standard input/output system.
 
@@ -58,6 +60,8 @@ Read further on this in [Storage Config File](./storage-config-file.md) and [Dat
 
 The Input/Output database system can be used non-interactively just like the Input/Output filesystem. 
 Please note that, when using databases, the program will not ask for channel filepath, so update your player answers strings accordingly.
+
+Public input read from the database (`gfp` and `int`) goes into the input consistency check, so players that read different public values stop at the check. Reading a channel that is not open is an error. All channels share one connection, closed with the last channel.
 
 ### Why is the party number a required argument for I/O database functions?
 In order to allow reading a set of shares when using the input-output database system, player number is required for running the tests. This allows filtering the information that should be read by each player:

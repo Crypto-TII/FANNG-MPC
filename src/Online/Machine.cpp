@@ -161,7 +161,7 @@ template<class SRegint, class SBit>
 void Machine<SRegint, SBit>::Lock_Until_Ready(unsigned int num)
 {
   pthread_mutex_lock(&online_mutex[num]);
-  if (!OTI[num].ready)
+  while (!OTI[num].ready) // a wait can wake without a signal, or on another signal of this condition
     {
       if (pthread_cond_wait(&machine_ready[num], &online_mutex[num]) != 0)
         {
@@ -175,7 +175,7 @@ template<class SRegint, class SBit>
 int Machine<SRegint, SBit>::Pause_While_Nothing_To_Do(unsigned int num)
 {
   pthread_mutex_lock(&online_mutex[num]);
-  if (OTI[num].prognum == -2)
+  while (OTI[num].prognum == -2)
     {
       if (pthread_cond_wait(&machine_ready[num], &online_mutex[num]) != 0)
         {
@@ -204,7 +204,7 @@ template<class SRegint, class SBit>
 void Machine<SRegint, SBit>::Lock_Until_Finished_Tape(unsigned int num)
 {
   pthread_mutex_lock(&online_mutex[num]);
-  if (!OTI[num].finished)
+  while (!OTI[num].finished) // online_thread_ready is also signalled by Signal_Ready
     {
       if (pthread_cond_wait(&online_thread_ready[num], &online_mutex[num]) != 0)
         {
@@ -308,7 +308,19 @@ void Machine<SRegint, SBit>::run()
           throw thread_error("cond_signal: machine_ready");
         }
       pthread_mutex_unlock(&online_mutex[i]);
+    }
+  threads_released= true;
+  // The online threads still wake on these and take the mutex: they are destroyed in ~Machine,
+  // after Run_Scale has joined the threads.
+}
 
+template<class SRegint, class SBit>
+Machine<SRegint, SBit>::~Machine()
+{
+  if (!threads_released) // an error stopped run(): threads may still wait, and destroying would block
+    return;
+  for (unsigned int i= 0; i < online_mutex.size(); i++)
+    {
       pthread_mutex_destroy(&online_mutex[i]);
       pthread_cond_destroy(&online_thread_ready[i]);
       pthread_cond_destroy(&machine_ready[i]);

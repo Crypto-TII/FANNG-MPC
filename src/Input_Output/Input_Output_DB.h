@@ -35,6 +35,9 @@ class Input_Output_DB : public Input_Output_Base {
     void create_custom_channel(unsigned int channel);
     void open_database_connection();
 
+    // the last row read on an open channel; a channel that is not open is an error
+    int last_index(unsigned int channel) const;
+
 public:
     Input_Output_DB()
             : Input_Output_Base() {

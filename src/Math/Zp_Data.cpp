@@ -15,7 +15,7 @@ void Zp_Data::init(const bigint &p, bool mont)
 
   montgomery= mont;
   t= mpz_size(pr.get_mpz_t());
-  if (t > MAX_MOD_SZ)
+  if (t >= MAX_MOD_SZ) // the same limit as when reading Zp_Data, see operator>>
     throw max_mod_sz_too_small(t + 1);
   if (montgomery)
     {

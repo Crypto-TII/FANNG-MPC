@@ -49,7 +49,7 @@ void aBitVector2::eval_circuit(Circ_Type T,
   vector<vector<Share2>> input(1, vector<Share2>(64)), output(1, vector<Share2>(64));
   expand(input[0], a);
 
-  Evaluate(output, input, Global_Circuit_Store.Circuits[T], P, online_thread_no);
+  Evaluate(output, input, Global_Circuit_Store.get(T), P, online_thread_no);
 
   collapse(*this, output[0]);
 }
@@ -62,7 +62,7 @@ void aBitVector2::eval_circuit(Circ_Type T,
   expand(input[0], a);
   expand(input[1], b);
 
-  Evaluate(output, input, Global_Circuit_Store.Circuits[T], P, online_thread_no);
+  Evaluate(output, input, Global_Circuit_Store.get(T), P, online_thread_no);
 
   collapse(*this, output[0]);
 }
@@ -74,7 +74,7 @@ Share2 eval_circuit_bit(Circ_Type T,
   vector<vector<Share2>> input(1, vector<Share2>(64)), output(1, vector<Share2>(64));
   expand(input[0], a);
 
-  Evaluate(output, input, Global_Circuit_Store.Circuits[T], P, online_thread_no);
+  Evaluate(output, input, Global_Circuit_Store.get(T), P, online_thread_no);
 
   return output[0][0];
 }
@@ -87,7 +87,7 @@ Share2 eval_circuit_bit(Circ_Type T,
   expand(input[0], a);
   expand(input[1], b);
 
-  Evaluate(output, input, Global_Circuit_Store.Circuits[T], P, online_thread_no);
+  Evaluate(output, input, Global_Circuit_Store.get(T), P, online_thread_no);
 
   return output[0][0];
 }
@@ -101,7 +101,7 @@ void eval_circuit_2(Circ_Type T,
   expand(input[0], a);
   expand(input[1], b);
 
-  Evaluate(output, input, Global_Circuit_Store.Circuits[T], P, online_thread_no);
+  Evaluate(output, input, Global_Circuit_Store.get(T), P, online_thread_no);
 
   collapse(x, output[0]);
   collapse(y, output[1]);

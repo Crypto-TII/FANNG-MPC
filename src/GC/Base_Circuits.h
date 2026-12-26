@@ -60,6 +60,7 @@ enum Circ_Type {
 class Base_Circuits
 {
 public:
+  // Filled by initialize and check. Once threads run, read it only through get: check may insert at any time
   map<int, Circuit> Circuits;
 
   /* These are only used for the non-directly called
@@ -75,6 +76,10 @@ public:
 
   // Checks if the indirect circuit is loaded, it not it loads it */
   void check(int num);
+
+  // A loaded circuit. The reference stays valid: circuits are never removed, and a map does not move
+  // its elements when others are inserted
+  const Circuit &get(int num) const;
 };
 
 #endif

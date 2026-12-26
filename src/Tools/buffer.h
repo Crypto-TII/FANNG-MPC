@@ -54,6 +54,7 @@ public:
   {
     if (this != &B)
       {
+        delete[] buff;
         buff= new uint8_t[B.sz];
         sz= B.sz;
       }
