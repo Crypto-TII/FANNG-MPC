@@ -96,6 +96,8 @@ Fixes only. Everyone on 0.2.0 should upgrade: some outputs were wrong without an
 - Then each player empties its `Data/choicebits-P<i>` and deletes garbled circuits stored with an older version. Old material does not work with this version (#55).
 - `a[0] = sint(3)` on an `sfix` array or matrix now stores 3.0. Before, it stored the raw value, 3 / 2^20 (#37).
 - Opening more than 600000 values at once stops with an error. Before, the results were wrong (#36).
+- Truncations, comparisons and equality tests ask for a prime one bit larger. A program that only just fitted its prime stops with `Tape requires prime of bit length ...` (#37).
+- All players must hold the same rows of stored shares, in the same order. If not, the run stops (#40).
 
 ### Changed
 
@@ -116,6 +118,7 @@ Results that were wrong without an error ([#35](https://github.com/Crypto-TII/FA
 - Field shifts, the equality gate on Q2 sets, `RANDFLOAT` per thread, the `CTRIPLE` opcode, and `EGC`, which now takes the circuit it is asked for (#38).
 - FHE: plaintext addition reduces `p` to 0, the infinity norm counts negative coefficients, and parameter generation uses its NewHope argument (#39).
 - Each online thread takes its own slice of the shares made in advance (#40).
+- The same now holds for stored garbled circuits and daBits. The players check that they loaded the same rows before they use them (#40).
 - Dividing a vector of `sfix` or `cfix` by public numbers gives the right values; single values were right before. A number divided by an `sregint` (`40 / t`) no longer computes `t / 40` (#86).
 
 Crashes, lost output and undefined behaviour ([#41](https://github.com/Crypto-TII/FANNG-MPC/issues/41))
