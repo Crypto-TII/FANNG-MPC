@@ -127,6 +127,8 @@ fx_error = 1e-3
 # 2 ** (- t.vlen + fl_error)
 fl_error = 3
 
+failures = [0]  # any failed value makes the script exit 1 at the end
+
 def test_value(value, mem_value, lineno, index, lower=None, upper=None):
     fail = False
     if upper:
@@ -146,6 +148,8 @@ def test_value(value, mem_value, lineno, index, lower=None, upper=None):
         if fail:
             print "Failure in line %d, index %d: read %s, expected %s, %s" % \
                 (lineno, index, mem_value, lower, type(value))
+    if fail:
+        failures[0] += 1
     if fail and options.stop_on_fail:
         exit(1)
 
@@ -246,3 +250,6 @@ test1 = test
 
 sys.path.insert(0, 'Test')
 execfile('Programs/%s/%s.mpc' % (args[0],args[0]))
+if failures[0]:
+    print '%d values wrong' % failures[0]
+    exit(1)
