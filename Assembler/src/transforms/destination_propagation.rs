@@ -15,9 +15,11 @@
 //! addint r4, r2, r3
 //! ```
 
+use std::num::NonZeroU32;
+
 use crate::span::*;
 use crate::{
-    asm::{Body, Run, Statement},
+    asm::{Block, Body, Jump, JumpMode, Run, Statement, Terminator},
     lexer::{Operand, Register},
 };
 use crate::{asm::Instruction, Compiler};
@@ -52,6 +54,19 @@ fn only_use<'a>(
         }
     }
     found
+}
+
+/// The only place in the program that reads registers of `run`, as `only_use` finds it. `None` also if a
+/// conditional jump reads one of them: the jump needs the value in that register.
+fn only_read<'a>(cx: &'a Compiler, body: &Body<'a>, run: Run) -> Option<(usize, usize)> {
+    let jump_reads = |block: &Block<'a>| match &block.terminator.elem {
+        Terminator::Jump(Jump {
+            mode: JumpMode::Conditional(cnd),
+            ..
+        }) => overlap((cnd.register.elem.into(), NonZeroU32::new(1).unwrap()), run),
+        _ => false,
+    };
+    only_use(cx, body, run, Statement::read_runs).filter(|_| !body.blocks.iter().any(jump_reads))
 }
 
 impl super::Pass for Pass {
@@ -96,14 +111,13 @@ impl super::Pass for Pass {
                             let v = body.blocks[b].stmts[i].vectorized.elem;
                             // The conversion should have a desination register that is read only once
                             // and that should be by the back_instr
-                            let read = only_use(cx, body, (destination, v), Statement::read_runs)
-                                .filter(|&(bj, ij)| {
-                                    matches!(
-                                        body.blocks[bj].stmts[ij].instr,
-                                        Instruction::General { instruction, .. }
-                                            if instruction == back_instr
-                                    )
-                                });
+                            let read = only_read(cx, body, (destination, v)).filter(|&(bj, ij)| {
+                                matches!(
+                                    body.blocks[bj].stmts[ij].instr,
+                                    Instruction::General { instruction, .. }
+                                        if instruction == back_instr
+                                )
+                            });
                             if let Some((bj, ij)) = read {
                                 // This will be the new destination reg
                                 let (destination2, _) = body.blocks[bj].stmts[ij].write_runs(cx)[0];
@@ -138,7 +152,7 @@ impl super::Pass for Pass {
                         //     But for some reason we are not
                         let v = body.blocks[b].stmts[i].vectorized.elem;
                         let source = (value, v);
-                        let flag = only_use(cx, body, source, Statement::read_runs).is_some()
+                        let flag = only_read(cx, body, source).is_some()
                             && only_use(cx, body, (destination.elem, v), Statement::write_runs)
                                 .is_some()
                             && {
