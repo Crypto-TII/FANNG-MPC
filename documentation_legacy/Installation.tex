@@ -8,7 +8,7 @@ libraries:
 \item MPIR library, compiled with C++ support (use flag --enable-cxx when running configure) : Tested with version 3.0.0
 \item Python: Tested with Python 2.7.17
 \item CPU supporting AES-NI and PCLMUL
-\item OpenSSL: Tested with version 1.1.0.b
+\item OpenSSL: Tested with version 3.5.10
 \item Crypto++: Tested with version 7.0
 \item yasm (for MPIR)
 \item m4 (for MPIR)
@@ -87,12 +87,12 @@ the main repository in your \verb+$HOME+ directory.
     ./configure --enable-cxx --prefix="${mylocal}/mpir"
     make && make check && make install
 
-    # install OpenSSL 1.1.0
+    # install OpenSSL 3.5.10
     cd $mylocal
-    curl -O https://www.openssl.org/source/openssl-1.1.0j.tar.gz
-    tar -xf openssl-1.1.0j.tar.gz
-    cd openssl-1.1.0j
-    ./config --prefix="${mylocal}/openssl"
+    curl -LO https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz
+    tar -xf openssl-3.5.10.tar.gz
+    cd openssl-3.5.10
+    ./config --prefix="${mylocal}/openssl" --libdir=lib
     make && make install
 
     # install crypto++
