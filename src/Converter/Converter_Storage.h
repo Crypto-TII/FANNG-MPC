@@ -5,6 +5,7 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
 #ifndef C_STORAGE_H
 #define C_STORAGE_H
 
+#include <map>
 #include "DatabaseControllers/MySQL_Controller.h"
 #include <cppconn/prepared_statement.h>
 
@@ -51,15 +52,32 @@ public:
   virtual vector<Share_DTO> read_then_delete(unsigned int number_of_elements,
                                              const Triple_Type_DTO &triple_type_dto, unsigned int element_id, unsigned int player_number)= 0;
 
+  // This thread (of number_of_threads) reads only its own part of every channel, see Thread_Windows.h
+  void set_thread(unsigned int thread, unsigned int threads)
+  {
+    thread_number= thread;
+    number_of_threads= threads;
+  }
+  // Call before the first read of a channel; group = shares per element.
+  // Returns the row count the split was made from, or -1 when nothing was split now
+  virtual long use_thread_window(unsigned int channel, unsigned int group, unsigned int player_number)= 0;
+
   virtual ~Converter_Storage()= default;
+
+protected:
+  unsigned int thread_number= 0;
+  unsigned int number_of_threads= 1;
 };
 
 class MySQL_Converter_Storage : public Converter_Storage
 {
   shared_ptr<MySQL_Controller> controller;
   int insert_batch_size;
+  map<unsigned int, pair<int, int>> my_windows; // channel -> (id before the part, last id of the part)
+  pair<int, int> window_for(unsigned int channel) const;
 
 public:
+  long use_thread_window(unsigned int channel, unsigned int group, unsigned int player_number) override;
   explicit MySQL_Converter_Storage(shared_ptr<MySQL_Controller> controller, int insert_batch_size) : controller(
                                                                                                          controller),
                                                                                                      insert_batch_size(insert_batch_size) {}

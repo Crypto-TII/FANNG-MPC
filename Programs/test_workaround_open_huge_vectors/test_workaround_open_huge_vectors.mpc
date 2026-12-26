@@ -57,5 +57,38 @@ def test_workaround_open_huge_vectors_should_open_a_small_vector_without_use_wor
     random_index = random.randrange(0, vector_size - 1)
     test(clear_vector[random_index], secret_vector[random_index].reveal())
 
+def test_workaround_open_huge_vectors_should_open_two_registers_in_one_call(vector_size):
+    print_ln("\n Testing: workaround open huge vectors should open two registers of %s in one call, every element", vector_size)
+
+    first_input = sint.Array(vector_size)
+    second_input = sint.Array(vector_size)
+    @for_range(vector_size)
+    def f(i):
+        first_input[i] = sint(0) + cint(i)
+        second_input[i] = sint(7) + cint(i)
+    first_secret = sint(size=vector_size)
+    second_secret = sint(size=vector_size)
+    vldms(vector_size, first_secret, first_input.address)
+    vldms(vector_size, second_secret, second_input.address)
+    first_clear = cint(size=vector_size)
+    second_clear = cint(size=vector_size)
+
+    vstartopen(vector_size, first_secret, second_secret)
+    vstopopen(vector_size, first_clear, second_clear)
+
+    first_array = cint.Array(vector_size)
+    vstmc(vector_size, first_clear, first_array.address)
+    second_array = cint.Array(vector_size)
+    vstmc(vector_size, second_clear, second_array.address)
+    errors = MemValue(regint(0))
+    @for_range(vector_size)
+    def g(i):
+        errors.write(errors.read() + regint(first_array[i] != cint(i)) + regint(second_array[i] != cint(i) + 7))
+    test(errors.read(), 0)
+
 test_workaround_open_huge_vectors_should_open_a_huge_vector()
+# 100000: batch borders on register borders; 150000: a batch spans both registers;
+# 60000: each register is small, the total is batched, the last batch is partial
+for n in (100000, 150000, 60000):
+    test_workaround_open_huge_vectors_should_open_two_registers_in_one_call(n)
 test_workaround_open_huge_vectors_should_open_a_small_vector_without_use_workaround()
