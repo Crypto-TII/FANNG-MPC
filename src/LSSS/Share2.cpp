@@ -210,7 +210,11 @@ void Share2::input(istream &s, bool human)
     {
       char ch;
       s.read(&ch, 1);
-      t= (int) ch;
+      t= (int) (uint8_t) ch;
+    }
+  if (t < 0 || (unsigned int) t >= SD.M.nplayers())
+    {
+      throw bad_value();
     }
   if (t != p)
     {

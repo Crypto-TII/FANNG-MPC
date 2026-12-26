@@ -13,11 +13,13 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "COT.h"
 #include "LSSS/PRSS.h"
 #include "Tools/Crypto.h"
+#include "Tools/Fault.h"
 #include "Tools/Timer.h"
 #include "Tools/parse.h"
 #include "config.h"
 
 
+#define min_l 16384
 #define max_l 131072
 
 void aBitFactory::Initialize(Player &P)
@@ -164,11 +166,13 @@ unsigned int aBitFactory::make_aBits(unsigned int l, Player &P)
           CC[i].output(o[i], 0);
         }
     }
+  tamper(o, "abit_check_share", P.whoami());
   P.Send_Distinct_And_Receive(o, 2);
   for (unsigned int i= 0; i < n; i++)
     {
       if (i != P.whoami())
         {
+          check_length(o[i].size(), gf2n::size());
           CC[i].input(o[i], 0);
           CC[P.whoami()].add(CC[i]);
         }
@@ -177,11 +181,13 @@ unsigned int aBitFactory::make_aBits(unsigned int l, Player &P)
 
   /* Step 4e */
   CC[P.whoami()].output(o[P.whoami()], 0);
+  tamper(o[P.whoami()], "abit_check_sum", P.whoami());
   P.Broadcast_Receive(o, true, 2);
   for (unsigned int i= 0; i < n; i++)
     {
       if (i != P.whoami())
         {
+          check_length(o[i].size(), gf2n::size());
           CC[i].input(o[i], 0);
           CC[P.whoami()].add(CC[i]);
         }
@@ -252,7 +258,7 @@ unsigned int aBitFactory::make_aBits(unsigned int l, Player &P)
 
 void aBitFactory::tune(Player &P, list<aBit> &aBl, int verbose)
 {
-  unsigned int l= 16384; // Pick a large value here as sometimes have noisy results
+  unsigned int l= min_l; // Pick a large value here as sometimes have noisy results
   Timer T;
   if (verbose > 0)
     {
@@ -287,9 +293,9 @@ void aBitFactory::tune(Player &P, list<aBit> &aBl, int verbose)
   /* Player 0 now needs to tell the other players what number to take */
   if (P.whoami() == 0)
     {
-      stringstream ss;
-      ss << default_l;
-      P.send_all(ss.str(), 2);
+      string ss= to_string(default_l);
+      tamper(ss, "abit_batch", 0, '9');
+      P.send_all(ss, 2);
     }
   else
     {
@@ -297,6 +303,11 @@ void aBitFactory::tune(Player &P, list<aBit> &aBl, int verbose)
       P.receive_from_player(0, ss, 2);
       istringstream is(ss);
       is >> default_l;
+      // Player 0 can only have chosen one of the sizes tried above; aBits has room for max_l
+      if (default_l < min_l || default_l > max_l || (default_l & (default_l - 1)) != 0)
+        {
+          throw bad_value();
+        }
     }
   if (verbose > 0)
     {

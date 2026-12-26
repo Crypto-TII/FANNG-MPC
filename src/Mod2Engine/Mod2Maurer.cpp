@@ -102,6 +102,7 @@ void mult_inner_subroutine_two(vector<vector<Share2>> &cc,
             {
               pos+= cc[j][k].input(ss[k], pos);
             }
+          check_length(ss[k].size(), pos);
         }
     }
 }
@@ -124,6 +125,7 @@ void offline_Maurer_triples(Player &P, PRSS2 &prss,
       mult_inner_subroutine_one(triples[j][0], triples[j][1], cc[j], ss, P);
     }
 
+  tamper(ss, "mod2_shares", P.whoami(), 99);
   P.Send_Distinct_And_Receive(ss, 0);
 
   mult_inner_subroutine_two(cc, ss, P);

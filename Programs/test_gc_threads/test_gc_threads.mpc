@@ -1,0 +1,43 @@
+# Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
+#
+# Two online threads load garbled circuits of the same number, and daBits, at the same time (#40).
+# Each thread must get its own rows, the same rows on every player. Prints GC-THREADS-OK twice
+# (once per thread), or crashes on the first wrong value. Afterwards 8 circuits and 128 daBits per
+# player are marked used in the database, and 1 circuit and 9 daBits are left.
+# Full threshold only (making the daBits takes minutes), and with the test switches of src/config.h at 0: with them on, the runtime
+# hands out zeros and the first circuit again and again, and this program shows nothing.
+from Compiler.dabit_lib import store_dabits_to_db, load_dabits_from_db, get_next_dabit
+
+LESS_THAN_EQ, LOADS, DABITS = 66001, 4, 16
+
+OGC(LESS_THAN_EQ, 2 * LOADS + 1)
+store_dabits_to_db(2 * LOADS * DABITS + 9)
+
+
+def fail_if(wrong, what):
+    if_then(wrong != 0)
+    print_ln('GC-THREADS-WRONG ' + what)
+    crash()
+    end_if()
+
+
+def load_and_use():
+    for _ in range(LOADS):
+        LOADGC(LESS_THAN_EQ, 1)
+        load_dabits_from_db(DABITS)
+        for _ in range(DABITS):
+            bp, b2 = get_next_dabit()
+            fail_if(bp.reveal() != cint(b2.reveal()), 'daBit')
+        sregint.push(sregint(2))
+        sregint.push(sregint(3))
+        EGC(LESS_THAN_EQ)
+        less = sbit()
+        bitsint(less, sregint.pop(), 0)
+        fail_if(less.reveal() != 1, 'circuit')
+    print_ln('GC-THREADS-OK')
+
+
+t = MPCThread(load_and_use, 'load_and_use')
+t.start()
+load_and_use()
+t.join()
