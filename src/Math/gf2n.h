@@ -457,7 +457,7 @@ public:
   }
 
   /* Input/Output to a string at position pos.
-   * String is already of enough size in both cases.
+   * For output the string is already of enough size, input checks it.
    * The number of chars read/written is returned
    */
   unsigned int output(string &s, unsigned long pos) const
@@ -466,6 +466,10 @@ public:
   }
   unsigned int input(const string &s, unsigned long pos)
   {
+    if (pos + size() > s.size())
+      {
+        throw invalid_length();
+      }
     return input((uint8_t *) s.c_str() + pos);
   }
 };

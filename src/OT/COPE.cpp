@@ -164,7 +164,7 @@ void Receiver_COPE::extend_vec(Player &P, vector<gfp> &out, bool resize)
     {
       string ss;
       P.receive_from_player(nbSender, ss, connection);
-      istringstream is(ss);
+      unsigned long pos= 0;
 
       for (unsigned int k= 0; k < batch_size; k++)
         {
@@ -174,7 +174,7 @@ void Receiver_COPE::extend_vec(Player &P, vector<gfp> &out, bool resize)
             }
           for (unsigned int i= 0; i < bit_size_field; i++)
             {
-              u[i].input(is, false);
+              pos+= u[i].input(ss, pos);
               if (choicebits[i] == 1)
                 {
                   q[l * batch_size + k][i]= u[i] + t[l * batch_size + k][i];
@@ -185,6 +185,7 @@ void Receiver_COPE::extend_vec(Player &P, vector<gfp> &out, bool resize)
                 }
             }
         }
+      check_length(ss.size(), pos);
     }
 
   for (unsigned int k= 0; k < out.size(); k++)
@@ -254,12 +255,13 @@ void Receiver_COPE::extend(Player &P, gfp &out)
   //Get u[i] from other
   string ss;
   P.receive_from_player(nbSender, ss, connection);
-  istringstream is(ss);
+  check_length(ss.size(), bit_size_field * gfp::size());
+  unsigned long pos= 0;
 
   for (unsigned int i= 0; i < bit_size_field; i++)
     {
       ROT_R[i].get_random_bits(t[i]);
-      u[i].input(is, false);
+      pos+= u[i].input(ss, pos);
       if (choicebits[i] == 1)
         {
           q[i]= u[i] + t[i];

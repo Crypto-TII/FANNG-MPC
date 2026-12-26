@@ -230,8 +230,18 @@ public:
   // Input directly from a string of chars
   unsigned int input(const uint8_t *buff)
   {
-    p= (int) buff[0];
+    int t= (int) buff[0];
     unsigned int pos= 1;
+    // The player number can come from a peer: it selects the share layout
+    if ((unsigned int) t >= SD.M.nplayers())
+      {
+        throw bad_value();
+      }
+    if (t != p)
+      {
+        p= t;
+        a.resize(SD.M.shares_per_player(p));
+      }
     for (unsigned int i= 0; i < SD.M.shares_per_player(p); i++)
       {
         memcpy(&a[i], buff + pos, sizeof(word));
@@ -241,7 +251,7 @@ public:
   }
 
   /* Input/Output to a string at position pos.
-   * String is already of enough size in both cases.
+   * For output the string is already of enough size, input checks it.
    * The number of chars read/written is returned
    */
   unsigned int output(string &s, unsigned long pos) const
@@ -250,6 +260,20 @@ public:
   }
   unsigned int input(const string &s, unsigned long pos)
   {
+    // The first byte says how many values follow
+    if (pos >= s.size())
+      {
+        throw invalid_length();
+      }
+    unsigned int player= (uint8_t) s[pos];
+    if (player >= SD.M.nplayers())
+      {
+        throw bad_value();
+      }
+    if (pos + 1 + SD.M.shares_per_player(player) * sizeof(word) > s.size())
+      {
+        throw invalid_length();
+      }
     return input((uint8_t *) s.c_str() + pos);
   }
 

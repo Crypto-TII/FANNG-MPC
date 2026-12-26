@@ -271,6 +271,10 @@ void Open_Protocol::RunOpenCheck(Player &P, const string &aux, int connection, b
           macs[connection][j].erase(macs[connection][j].begin(), macs[connection][j].begin() + open_cnt[connection]);
           temp.mul(a[j], P.get_mac_key(j));
           tau[j][P.whoami()].sub(gami[j], temp);
+          if (fault("wrong_mac_check", P.whoami()))
+            {
+              tau[j][P.whoami()].add(gfp(1));
+            }
         }
       vals[connection].erase(vals[connection].begin(), vals[connection].begin() + open_cnt[connection]);
 

@@ -10,7 +10,7 @@ CFLAGS = -Wall -std=c++14 -pedantic -Wextra  -pthread -I$(ROOT)/src $(ARCH) $(FL
 CPPFLAGS = $(CFLAGS)
 LDLIBS = -L/$(OSSL)/lib -lm -lssl -lcrypto -lmpirxx -lmpir -lcryptopp -lmysqlcppconn $(LDFLAGS)
 
-all: Test.x Test-FHE.x Test-Adv-FHE.x Test-Circuit.x FHE-P.x Test-Simplify.x Test-Convert.x  Test-FP.x Test-gfp.x Test-Mod2-CAS.x Test-Merge.x Test-Serialization.x Test-Choicebits.x Test-GC_Storage.x
+all: Test.x Test-FHE.x Test-Adv-FHE.x Test-Circuit.x FHE-P.x Test-Simplify.x Test-Convert.x  Test-FP.x Test-gfp.x Test-Mod2-CAS.x Test-Merge.x Test-Serialization.x Test-Choicebits.x Test-GC_Storage.x Test-Broadcast.x
 
 LIB = ../src/libMPC.a
 

@@ -9,6 +9,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "Garbled.h"
 #include "LSSS/PRSS.h"
 #include "OT/OT_Thread_Data.h"
+#include "Tools/Fault.h"
 
 extern OT_Thread_Data OTD;
 
@@ -297,6 +298,7 @@ void Base_Garbled_Circuit::Open_Garbling(Player &P)
   oo[P.whoami()]= string((char *) buff, pos);
   delete[] buff;
 
+  tamper(oo[P.whoami()], "garbling", P.whoami());
   P.Broadcast_Receive(oo, true, 2);
 
   gf2n temp;
@@ -320,6 +322,7 @@ void Base_Garbled_Circuit::Open_Garbling(Player &P)
                 }
             }
           pos+= temp.input(oo[k], pos);
+          check_length(oo[k].size(), pos);
           one_label[k]= temp;
         }
     }
@@ -351,6 +354,7 @@ void Base_Garbled_Circuit::Evaluate_Core(vector<int> &Gamma,
   o[P.whoami()]= string((char *) buff, pos);
   delete[] buff;
 
+  tamper(o[P.whoami()], "input_labels", P.whoami());
   P.Broadcast_Receive(o, true, 2);
 
   for (unsigned int i= 0; i < P.nplayers(); i++)
@@ -362,6 +366,7 @@ void Base_Garbled_Circuit::Evaluate_Core(vector<int> &Gamma,
             {
               pos+= ok[j][i].input(o[i], pos);
             }
+          check_length(o[i].size(), pos);
         }
     }
 
@@ -557,12 +562,17 @@ void Garbled_Circuit::Evaluate(vector<vector<int>> &output,
                 {
                   for (unsigned int k= 0; k < C.num_iWires(j); k++)
                     {
+                      if (pos >= o[i].size() || (uint8_t) o[i][pos] > 1)
+                        {
+                          throw bad_value();
+                        }
                       Gamma[k + cnt]= o[i].c_str()[pos];
                       pos++;
                     }
                 }
               cnt+= C.num_iWires(j);
             }
+          check_length(o[i].size(), pos);
         }
     }
 

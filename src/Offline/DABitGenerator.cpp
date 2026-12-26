@@ -11,6 +11,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "OT/BitVector.h"
 #include "OT/OT_Thread_Data.h"
 #include "Processor/Processor_IO.h"
+#include "Tools/Fault.h"
 #include "Tools/util_containers.h"
 
 #include "unistd.h"
@@ -504,6 +505,7 @@ void LargePrimeDABitGenerator<SBit>::run(daBitVector<SBit> &dabs, Player &P)
         }
     }
   bcast_string[P.whoami()]= string((char *) (*this).buff.get_buffer(), pos);
+  tamper(bcast_string[P.whoami()], "dabit_values", P.whoami());
   P.Broadcast_Receive(bcast_string, false, 2);
 
   for (unsigned int j= 0; j < P.nplayers(); j++)
@@ -517,6 +519,7 @@ void LargePrimeDABitGenerator<SBit>::run(daBitVector<SBit> &dabs, Player &P)
               pos+= tmp_gfp.input(bcast_string[j], pos);
               vec_random_masks_p[j][i].add(vec_random_masks_p[j][i], tmp_gfp, P.get_mac_keys());
             }
+          check_length(bcast_string[j].size(), pos);
         }
       bcast_string[j].clear();
     }
@@ -593,15 +596,21 @@ void LargePrimeDABitGenerator<SBit>::run(daBitVector<SBit> &dabs, Player &P)
         }
     }
   bcast_string[P.whoami()]= string((char *) (*this).buff.get_buffer(), (*this).num_dabits);
+  tamper(bcast_string[P.whoami()], "dabit_bits", P.whoami());
   P.Broadcast_Receive(bcast_string, false, 2);
 
   for (unsigned int j= 0; j < P.nplayers(); j++)
     {
       if (shouldRcv[j])
         {
+          check_length(bcast_string[j].size(), (*this).num_dabits);
           for (unsigned int i= 0; i < (*this).num_dabits; i++)
             {
               char open_bit= bcast_string[j].c_str()[i];
+              if ((uint8_t) open_bit > 1)
+                {
+                  throw bad_value();
+                }
               vec_random_masks_2[j][i].add(open_bit);
             }
         }
