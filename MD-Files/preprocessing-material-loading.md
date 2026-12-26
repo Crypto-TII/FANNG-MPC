@@ -11,11 +11,11 @@ Our feature currently supports preprocessing the following materials:
 
 Moreover, we continuously expand our collection of functions, seamlessly aligning with the preprocessing paradigm to offload resource-intensive tasks. 
 
-**Several online threads.** Beaver triples, matrix triples and bounded randomness are split between the online threads: with `T` threads, each thread gets a fixed `1/T` of the rows of each channel (the `CHANNEL` column of the `share` table), in whole elements, so thread `t` uses the same rows on every player. Rows left over after the split into whole elements are not used. Keep in mind:
+**Several online threads.** Beaver triples, matrix triples and bounded randomness in the `share` table are split between the online threads. With `T` threads, each thread owns a fixed part of the rows of each `CHANNEL`, so no two threads use the same row, and thread `t` uses the same rows on every player. The parts are consecutive, in the order of the row ids, and differ by at most one element: if `T` does not divide the number of elements, the first threads get one more. Keep in mind:
 
-* All players must hold the same rows in the same order. The players compare their row counts and the run stops if they differ.
-* A thread can use at most its own part. A program that loads everything from one thread while other threads exist gets only `1/T` of the material.
-* The split is made when a process first loads from a channel. Rows added later are not used in that run.
+* All players must hold the same rows in the same order. The players compare their row counts before the split, and the run stops if they differ.
+* A thread can use at most its own part. A program that loads everything from one thread while other threads exist gets only `1/T` of the material, and a thread that asks for more stops with `Requested ... but ... available ... in this thread's part`, even if other threads have rows left. Store at least `T` times what the thread with the largest need loads.
+* The split is made when a process first loads rows of a kind. Rows added later are not used in that run.
 * DABIT tuples and garbled circuits are not split yet; load them from one thread only.
 
 ## __Beaver Triples__
