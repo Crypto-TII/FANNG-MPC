@@ -36,7 +36,7 @@ failed=0
 for fault in ${@:-$faults}; do
   cheater=0
   case $fault in
-    old_tls) error="SSL_error" ;;  # several threads stop at once, so often only the name is printed
+    old_tls) error="SSL_error\|unsupported protocol" ;;  # several threads stop at once and print over each other
     equal_commitments) error="Invalid Commitment"; cheater=1 ;;  # sends what player 0 sent
     short_committed_data) error="Invalid Commitment" ;;
     wrong_mac_check) error="Mac Fail" ;;
@@ -56,7 +56,7 @@ for fault in ${@:-$faults}; do
   sleep 5; kill "${pids[@]}" 2> /dev/null; wait  # the other players may wait for the stopped one for ever
   if ! grep -aq "FAULT $fault injected" "$logs/$fault.$cheater"; then
     echo "FAIL $fault: player $cheater never sent it"; failed=1
-  elif cat $(ls "$logs/$fault".* | grep -v "\.$cheater$") | grep -aqF "$error"; then
+  elif cat $(ls "$logs/$fault".* | grep -v "\.$cheater$") | grep -aq "$error"; then
     echo "PASS $fault: stopped with \"$error\""
   else
     echo "FAIL $fault: no other player stopped with \"$error\""; failed=1
