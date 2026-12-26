@@ -68,6 +68,8 @@ A file that is not empty must hold exactly 128 bits, each 0 or 1. Otherwise the 
 ### Why?
 The choicebits generated in [aBitFactory](../src/OT/aBitFactory.cpp)'s initialization method need to be the same for both the garbling and the evaluation process.
 If garbling process wants to be executed in a separated program from its evaluation, the choicebits used for garbling the circuit have to be persisted.
+
+The choicebits are secret. They are also stored next to each circuit and daBit, to find the ones that fit. So protect the storage (database or files) of a player like its `/Data` directory.
 * **
 ### Testing Mode
 We know how painful and time consuming can be to produce Garbled Circuits for testing. Just take a look at the experimentation in [Trhough the Looking Glass](https://eprint.iacr.org/2022/202). For that reason, we have incorporated a series of system parameters in [config.h](../src/config.h) that allow us to keep reusing (a) Circuit(s). Note that if you change the system parameters, you will need to recompile `FANNG-MPC`. The parameters are the following:

@@ -4,60 +4,23 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
 
 #include "Converter_Storage.h"
 #include "Converter_Exceptions.h"
+#include "DatabaseControllers/Thread_Windows.h"
 #include "Utils/DTO_Format_Utils.h"
 #include <algorithm>
 #include <limits>
-#include <map>
-#include <mutex>
 
 using namespace std;
-
-namespace
-{
-// Thread windows per (player, channel), computed once from one count so the
-// threads of a process never overlap and thread t gets the same rows on every player.
-mutex window_mutex;
-map<pair<unsigned int, unsigned int>, vector<pair<int, int>>> windows;
-map<pair<unsigned int, unsigned int>, long> counts; // the row count each split was made from
-} // namespace
 
 long MySQL_Converter_Storage::use_thread_window(unsigned int channel, unsigned int group, unsigned int player_number)
 {
   if ((number_of_threads <= 1 && !count_always) || my_windows.count(channel))
     return -1;
-  lock_guard<mutex> guard(window_mutex);
-  auto key= make_pair(player_number, channel);
-  if (windows.count(key) == 0)
-    {
-      unique_ptr<sql::PreparedStatement> count_statement{controller->connection->prepareStatement(
-          "SELECT COUNT(*) FROM share WHERE PLAYER = ? AND CHANNEL = ?;")};
-      count_statement->setInt(1, (int) player_number);
-      count_statement->setInt(2, (int) channel);
-      unique_ptr<sql::ResultSet> count_result{count_statement->executeQuery()};
-      long total= count_result->next() ? count_result->getInt64(1) : 0;
-      long slice= total / (number_of_threads * group) * group; // whole groups only
-      vector<pair<int, int>> all(number_of_threads, make_pair(0, 0)); // empty: id > 0 and id <= 0
-      for (unsigned int t= 0; t < number_of_threads && slice > 0; t++)
-        {
-          unique_ptr<sql::PreparedStatement> id_statement{controller->connection->prepareStatement(
-              "SELECT ID FROM share WHERE PLAYER = ? AND CHANNEL = ? ORDER BY ID ASC LIMIT 1 OFFSET ?;")};
-          id_statement->setInt(1, (int) player_number);
-          id_statement->setInt(2, (int) channel);
-          id_statement->setInt64(3, t * slice);
-          unique_ptr<sql::ResultSet> first{id_statement->executeQuery()};
-          if (!first->next())
-            continue;
-          int first_id= first->getInt(1); // read before the statement runs again
-          id_statement->setInt64(3, (t + 1) * slice - 1);
-          unique_ptr<sql::ResultSet> last{id_statement->executeQuery()};
-          if (last->next())
-            all[t]= make_pair(first_id - 1, last->getInt(1));
-        }
-      windows[key]= all;
-      counts[key]= total;
-    }
-  my_windows[channel]= windows[key][thread_number];
-  return counts[key];
+  pair<int, int> window;
+  long rows= thread_window(*controller->connection,
+                           " FROM share WHERE PLAYER = " + to_string(player_number) + " AND CHANNEL = " + to_string(channel),
+                           group, thread_number, number_of_threads, window);
+  my_windows[channel]= window;
+  return rows;
 }
 
 pair<int, int> MySQL_Converter_Storage::window_for(unsigned int channel) const

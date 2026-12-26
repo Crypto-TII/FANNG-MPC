@@ -13,8 +13,10 @@
 #                           (or the mock one: FANNG_MOCK_CONVERTER=1), all under a fresh dealer key
 #   docker/run-case.sh C10  one container with everything (docker/standalone.Dockerfile), set 18: triples from the real converter,
 #                           the triple check, then a convolution with ReLU (Scripts/demo-converter.sh)
+# C1 runs only the programs you name: docker/run-case.sh C1 "test_array test_sfix"
 # Add --corrupt to C2, C4, C5, C9 or C10 to make the first triple of each type wrong, to C7 or C8 to change stored material:
 # the case must then fail: it exits with 3 if the right check stopped the run, and with 1 for any other reason.
+# The log of a case, and of each program of C1 that fails, stays in ${TMPDIR:-/tmp}/fanng-<case>*.
 # Images: FANNG_IMAGE (default fanng-mpc:testmode) and, for C2, C4 and C5, FANNG_CHECK_IMAGE
 # (default fanng-mpc:check, built with EXTRA_FLAGS="-Dreturn_share_zero=0 -Dignore_share_db_count=0");
 # for C7 to C9 FANNG_STRICT_IMAGE (default fanng-mpc:strict, every test switch at 0: see MD-Files/offline-online.md);
@@ -22,7 +24,7 @@
 # for C10 only FANNG_STANDALONE_IMAGE (default fanng-mpc:standalone, from docker compose build demo-converter).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-CASE=${1:?usage: docker/run-case.sh C1|C2|C3|C4|C5|C6|C7|C8|C9|C10 [--corrupt]}
+CASE=${1:?usage: docker/run-case.sh C1|C2|C3|C4|C5|C6|C7|C8|C9|C10 [--corrupt | "programs of C1"]}
 MOCK_ARGS=${2:-}
 export FANNG_IMAGE=${FANNG_IMAGE:-fanng-mpc:testmode}
 CHECK_IMAGE=${FANNG_CHECK_IMAGE:-fanng-mpc:check}
@@ -59,6 +61,7 @@ run_converter() {
   rm -rf "$CONV_OUT"
 }
 LOG=${TMPDIR:-/tmp}/fanng-$CASE.log
+rm -f "$LOG"
 # A failed run. With --corrupt: exit with 3 if the triple check found wrong values.
 failed_run() {
   if [ "$MOCK_ARGS" = --corrupt ] && grep -Eq 'triple type [0-9]+: [1-9][0-9]* wrong values' "$LOG"; then
@@ -218,22 +221,31 @@ trap down EXIT
 down
 
 case "$CASE" in
-  C1) # Every program of Scripts/test.sh, one fresh container each, 10 minutes at most.
+  C1) # Every program of Scripts/test.sh, or those named in the second argument, one fresh container each, 10 minutes at most.
       # Skipped: it has 16 million instructions and takes more than 10 minutes (23 in our test, issue #25).
       skip=" test_math "
+      only=" $MOCK_ARGS "
       fails=0
       # Each loop of Scripts/test.sh with its own options (the library loop needs -O3 -l).
-      c1list=$(mktemp); c1log=$(mktemp); trap 'rm -f "$c1list" "$c1log"; down' EXIT
+      c1list=$(mktemp); trap 'rm -f "$c1list"; down' EXIT
       awk '/for test in/ {l=$0; sub(/.*for test in /,"",l); sub(/;.*/,"",l); next}
            l && /run_test \$test/ {o=$0; sub(/.*run_test \$test */,"",o); print o "|" l; l=""}
            /^[ \t]*run_test test_/ {print $3 "|" $2}' Scripts/test.sh > "$c1list"
+      for p in $only; do grep -Eq "[| ]$p( |\$)" "$c1list" || { echo "Scripts/test.sh does not run $p"; exit 1; }; done
       while IFS='|' read -r opts list; do for p in $list; do
+        case "$only" in "  " | *" $p "*) ;; *) continue ;; esac
         case "$skip" in *" $p "*) echo "SKIP $p (#25)"; continue ;; esac
-        n=fanng-case-c1-$p
-        if timeout -k 30 600 docker run --rm --name "$n" -e FANNG_SET=1 "$FANNG_IMAGE" Scripts/test.sh "$p" $opts > "$c1log" 2>&1; then echo "PASS $p"; else echo "FAIL $p"; tail -30 "$c1log"; fails=$((fails + 1)); fi
+        n=${FANNG_COMPOSE_PROJECT:-fanng-case}-c1-$p; c1log=${LOG%.log}-$p.log
+        if timeout -k 30 600 docker run --name "$n" -e FANNG_SET=1 "$FANNG_IMAGE" Scripts/test.sh "$p" $opts > "$c1log" 2>&1; then echo "PASS $p"; rm "$c1log"
+        else
+          echo "FAIL $p, all of it in $c1log:"; tail -30 "$c1log"; fails=$((fails + 1))
+          docker cp "$n:/opt/fanng/Scripts/logs/." "${c1log%.log}-players" > /dev/null 2>&1 || true  # the output of each player
+        fi
         docker rm -f "$n" > /dev/null 2>&1 || true
       done; done < "$c1list"
       for t in unit asm; do
+        case "$only" in "  ") ;; *) continue ;; esac
+        c1log=${LOG%.log}-$t.log
         if docker run --rm -e FANNG_SET=1 "$FANNG_IMAGE" Scripts/test.sh $t > "$c1log" 2>&1; then echo "PASS $t"; else echo "FAIL $t"; tail -30 "$c1log"; fails=$((fails + 1)); fi
       done
       [ "$fails" = 0 ] ;;
@@ -245,11 +257,11 @@ case "$CASE" in
       MOCK_ARGS="--count 16" load_mock
       FANNG_IMAGE=$CHECK_IMAGE dc --profile db run --rm -e FANNG_SET=18 fanng bash -c \
         "./compile-new.sh Programs/test_matrix_triple_lib && Scripts/run-online.sh Programs/test_matrix_triple_lib \
-         && grep -aq 'TESTS:' Scripts/logs/0 && ! grep -a FAILURE Scripts/logs/0" ;;
-  C3) dc --profile two-party up --abort-on-container-exit --exit-code-from p0 p0 p1 ;;
+         && grep -aq 'TESTS:' Scripts/logs/0 && ! grep -a FAILURE Scripts/logs/0" 2>&1 | tee -a "$LOG" ;;
+  C3) dc --profile two-party up --abort-on-container-exit --exit-code-from p0 p0 p1 2>&1 | tee "$LOG" ;;
   C4) load_mock; two_party_check ;;
   C5) run_converter; two_party_check ;;
-  C6) dc --profile db run --rm fanng ./Scripts/test_DB.sh ;;
+  C6) dc --profile db run --rm fanng ./Scripts/test_DB.sh 2>&1 | tee "$LOG" ;;
   C7) stored_material mock_online ;;
   C8) KEYS=$(mktemp -d); trap 'rm -rf "$KEYS"; down' EXIT; stored_material offline_then_online
       echo "--- the keys in the normal mode"; docker run --rm -e FANNG_SET=18 "$STRICT" Scripts/test-mac-keys.sh ;;

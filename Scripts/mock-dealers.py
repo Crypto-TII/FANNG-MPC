@@ -10,7 +10,7 @@
 # (docker/run-case.sh C5 mounts Scripts/ at /fanng/Scripts and Auto-Test-Data/18 at /fanng/set.)
 #
 # 1. Makes valid convolution triples (C = conv(A, B), as Scripts/mock-converter.py) for types
-#    777777 and 777778 and splits each value, and its MAC under the set's key, over the converter's
+#    777777 to 777779 and splits each value, and its MAC under the set's key, over the converter's
 #    three test dealers. The dealers' MAC key shares add up to the set's key (MKey-0 + MKey-1).
 # 2. Runs the converter's super dealer, dealers, model owner and client, as its end2end_test.py.
 # 3. Checks that client + model owner shares give back the dealers' values, their MACs and the key.
@@ -36,7 +36,9 @@ from utils import get_connection, set_search_path, modify_config_per_test  # noq
 
 P = conf.P
 MYSQL = conf.db_engine.mysql.value
-NAMES = {777777: 'LENET11_25_2_9_4_9_2', 777778: 'PRUNEDRESNET_5_5_2_3_3_2_1_0'}  # 104 values each
+# The converter reads the dimensions from the name: w, h, s, kh, kw, s_, stride, padding for PRUNEDRESNET.
+NAMES = {777777: 'LENET11_25_2_9_4_9_2', 777778: 'PRUNEDRESNET_5_5_2_3_3_2_1_0',  # 104 values each
+         777779: 'PRUNEDRESNET_6_4_2_2_3_3_1_0'}  # 120 values
 
 
 def use_password(password):
@@ -143,7 +145,7 @@ def main():
     alpha = rng.randrange(P) if args.new_key else sum(
         mock.read_int(os.path.join(args.set, 'MKey-%d.key' % i)) for i in (0, 1)) % P
 
-    # Only the two convolution types, for the model the client asks for (model 1).
+    # Only the convolution types, for the model the client asks for (model 1).
     conf.types_per_model[:] = [{'model_id': 1, 'num_materials': args.count, 'material_type_id': t,
                                 'material_type': NAMES[t]} for t in sorted(NAMES)]
     per_batch = plain_values(mock, args.count, args.corrupt, rng)

@@ -99,3 +99,5 @@ class TRIPLE_TYPES:
     # MATRIX TRIPLES
     LENET_1_1 = TripleType(777777, 25, 2, 9, 4, 9, 2)
     PRUNED_RESNET_TRIPLE = NNTripleType(777778, 5, 5, 2, 3, 3, 2, 1, 0)
+    # Width 6, height 4, kernel 2 high and 3 wide, 2 inputs, 3 outputs: a swap of any two of them shows in the tests
+    NON_SQUARE_TRIPLE = NNTripleType(777779, 6, 4, 2, 2, 3, 3, 1, 0)
