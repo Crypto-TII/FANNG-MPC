@@ -4,7 +4,7 @@ FANNG-MPC is tested in Docker. This page lists the test cases, how to run each o
 
 ## The test cases
 
-Run them from the repository root. Each prints `CASE <name> PASSED` and exits with 0 when it passes.
+Run them from the repository root. Each prints `CASE <name> PASSED` and exits with 0 when it passes. The log of a case is `${TMPDIR:-/tmp}/fanng-<name>.log`. C1 keeps one log for each program that fails, `fanng-C1-<program>.log`, and the output of its players in `fanng-C1-<program>-players/`. To run only some programs of C1, name them: `docker/run-case.sh C1 "test_array test_sfix"`.
 
 | Case | What it runs | Command |
 |---|---|---|
@@ -36,7 +36,7 @@ What a PASS shows:
 | Case | A PASS means | It does not show |
 |---|---|---|
 | C1 | Every program compiled and ran, and every value it checks equals the expected one | The four skipped programs ([#25](https://github.com/Crypto-TII/FANNG-MPC/issues/25)) |
-| C2, C4, C5 | Every triple was opened, its MACs were right, C is the convolution of A and B, and the `share` table is empty afterwards | A run of a whole network |
+| C2, C4, C5 | Every triple of the three types was opened, its MACs were right, C is the convolution of A and B, and the `share` table is empty afterwards | A run of a whole network |
 | C3 | Two containers ran `test_array` together, and player 0's values equal the expected ones | Matrix triples |
 | C6 | Every program compiled and ran to its end; no player stopped with an error | Values that a program only prints: read the output |
 
@@ -66,6 +66,8 @@ A change outside `src/`, `Test/`, `CONFIG`, `Makefile` and the Rust crates (`Ass
 
 The base image and the GitHub Actions are pinned by digest or commit, the downloaded archives and installers by checksum. The Python packages and the Rust toolchain are pinned by version only. The Ubuntu packages are not pinned.
 
+The players' connections use OpenSSL 3.5, built in the image. The MySQL client library comes from Ubuntu 20.04 and uses Ubuntu's own OpenSSL 1.1.1.
+
 ## Matrix triples and the converter
 
 Convolutions use matrix triples (A, B, C), where C is the convolution of A and B, as defined in [matrix_lib.py](../Compiler/matrix_lib.py). The runtime reads them from the `share` table of its MySQL database, one row per value and player, with its MAC share (see [matrix-triple-loading.md](matrix-triple-loading.md)).
@@ -91,7 +93,7 @@ docker rm -f converter-db
 
 ### The mock converter
 
-`Scripts/mock-converter.py` stands in for the converter in tests. It writes valid matrix triples for the two triple types of [offline_triple_lib.py](../Compiler/offline_triple_lib.py) (777777 and 777778) into the `share` table, with MAC shares under the MAC key of the test set. It prints SQL:
+`Scripts/mock-converter.py` stands in for the converter in tests. It writes valid matrix triples for the three triple types of [offline_triple_lib.py](../Compiler/offline_triple_lib.py) (777777 to 777779) into the `share` table, with MAC shares under the MAC key of the test set. The first two types have a 5 x 5 input and a 3 x 3 kernel; the third has a 4 x 6 input and a 2 x 3 kernel, so that a swap of height and width shows. It prints SQL:
 
 ```bash
 python3 Scripts/mock-converter.py --set Auto-Test-Data/18 --count 6 > triples.sql

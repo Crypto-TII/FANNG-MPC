@@ -176,7 +176,7 @@ sudo apt install libcereal-dev
 
 #### Install mpir, openssl, crypto++ and Catch2
 It is highly recommended to installed these dependencies inside your `/opt` directory, even though you could use the directory you prefer. 
-Please note that the OpenSSL version differs from the one specified in the official Scale/Mamba documentation (`1.1.1g` instead of `1.1.0j`). 
+OpenSSL is version `3.5.10`: 3.5 is the long-term release, supported until 8 April 2030. The 1.1.0 of the official Scale/Mamba documentation is out of support. `--libdir=lib` puts its libraries where the paths of Stage 2 expect them.
 
 ```
 $ mylocal="/opt"
@@ -191,12 +191,12 @@ $ sudo ./configure --enable-cxx --prefix="${mylocal}/mpir"
 $ sudo make && sudo make check && sudo make install
 $ sudo rm $mylocal/mpir-3.0.0.tar.bz2
 $ 
-$ #install OpenSSL 1.1.1g
+$ #install OpenSSL 3.5.10
 $ cd $mylocal
-$ sudo wget 'https://www.openssl.org/source/openssl-1.1.1g.tar.gz'
-$ sudo tar -xf openssl-1.1.1g.tar.gz
-$ cd openssl-1.1.1g
-$ sudo ./config --prefix="${mylocal}/openssl"
+$ sudo wget 'https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz'
+$ sudo tar -xf openssl-3.5.10.tar.gz
+$ cd openssl-3.5.10
+$ sudo ./config --prefix="${mylocal}/openssl" --libdir=lib
 $ sudo make && sudo make install
 $ 
 $ # install crypto++
@@ -258,7 +258,7 @@ would automatically pick up). This is done by executing the following commands f
 ```
 cp CONFIG CONFIG.mine
 sed -i "s|ROOT = /users/<user>/<repo>|ROOT = <directory-where-you-cloned-the-project>|" "CONFIG.mine"
-sed -i "s|OSSL = /opt|OSSL = /opt/ossl|" "CONFIG.mine"
+sed -i "s|OSSL = /opt|OSSL = /opt/openssl|" "CONFIG.mine"
 ```
 
 ### Stage 4: Final compilation
