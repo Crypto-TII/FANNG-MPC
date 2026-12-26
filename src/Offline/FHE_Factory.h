@@ -19,6 +19,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "FHE/ZKPoK.h"
 #include "System/Player.h"
 #include "offline_data.h"
+#include <atomic>
 #include <mutex>
 using namespace std;
 
@@ -35,8 +36,8 @@ class FHE_Industry
 
   // The encryptions of the macs
   vector<Ciphertext> ctx_macs;
-  // bool to say if they are ready yet
-  bool ready;
+  // bool to say if they are ready yet; atomic, as other threads read ctx_macs once they see it set
+  atomic<bool> ready;
 
   // Assume Current_Factory_Lock[num] is locked!!!
   void Update_If_Empty(unsigned int num);
