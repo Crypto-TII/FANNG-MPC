@@ -472,7 +472,7 @@ transform_input_features_adjusted_padding
 
 ## new byte codes in SCALE compiler
 
-The following bytecodes have been added to the compiler to extend its functionality. These byte codes perform a summation of an array of SINT or CINT values.
+The following bytecodes have been added to the compiler to extend its functionality. These byte codes add up the elements of a vector of SINT or CINT values.
 
 Both bytecodes have the following syntax:
 
@@ -481,7 +481,7 @@ sums(output, input_vector, size)
 sumc(output, input_vector, size)
 ```
 
-`input_vector` is a vector made with `sint(size=n)` or `cint(size=n)`, or one of its elements: the sum has the `size` elements from there on. An `Array` is in memory, so load it into a vector first.
+`input_vector` is a vector made with `sint(size=n)` or `cint(size=n)`, or one of its elements: the sum has the `size` elements from there on. The compiler stops with an error if the vector has fewer elements from there on. An `Array` is in memory, so load it into a vector first.
 
 for example:
 

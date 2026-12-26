@@ -6,7 +6,7 @@
 * Technology Innovation Institute Abu Dhabi*                  : TII 
 * Framework for Artificial Neural Networks and General - MPC* : FANNG-MPC.  
 
-We focus on the usability/deployability aspects of legacy **SCALE-MAMBA**. The new additions target Mamba rather than the rust compiler: `compile.sh` runs the Mamba compiler, then the `scasm` assembler from **SCALE-MAMBA**, which we do not develop further. We dedicate time to implement missing functionality and new libraries to manage ML related operations.
+We focus on the usability/deployability aspects of legacy **SCALE-MAMBA**. The new additions target Mamba rather than the rust compiler: `compile.sh` runs the Mamba compiler, then the `scasm` assembler from **SCALE-MAMBA**, which we fix but do not extend. We dedicate time to implement missing functionality and new libraries to manage ML related operations.
 
 Remember, **this is a completely independent** fork from version 1.13, If you want to revise the original documentation of ```SCALE-MAMBA```, you can do so [here](https://nigelsmart.github.io/SCALE/Documentation.pdf).
 
