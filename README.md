@@ -129,6 +129,12 @@ Two parties, one container each (test set 18, full threshold, the paper's settin
 docker compose --profile two-party up --abort-on-container-exit --exit-code-from p0
 ```
 
+**A player refuses to start after a run that failed or was stopped?** With full threshold keys (test sets 18 to 21), such a run leaves the file `Data/MaterialKey-<player>.in-use`, and the old keys are refused. For a clean new run with test keys, delete the file if it exists, for every player, while no run is going on:
+```bash
+rm -f Data/MaterialKey-*.in-use
+```
+Never do this with real data: [make new keys](MD-Files/offline-online.md#new-keys-after-a-failed-run) instead. New containers start without this file.
+
 With MySQL (copy `.env.sample` to `.env` and set `MYSQL_ROOT_PASSWORD` first). No port is published: the database is reachable only from the containers:
 ```bash
 docker compose --profile db run --rm fanng ./Scripts/test_DB.sh
