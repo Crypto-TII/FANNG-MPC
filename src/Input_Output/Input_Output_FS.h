@@ -28,6 +28,8 @@ public:
         ;
     }
 
+    ~Input_Output_FS() override;
+
     void init(bool human_type) {
         human = human_type;
     }
@@ -62,6 +64,11 @@ private:
     void create_debug_channel();
 
     void create_custom_channel(unsigned int channel);
+
+    // the stream of an open channel; a channel that is not open is an error
+    istream &input_stream(unsigned int channel);
+
+    ostream &output_stream(unsigned int channel);
 
     enum class Channel_Type {
         Input, Output

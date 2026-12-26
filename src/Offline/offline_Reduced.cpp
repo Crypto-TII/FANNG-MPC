@@ -6,11 +6,12 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 */
 #include "offline_Reduced.h"
+#include <mutex>
 #include "config.h"
 #include "offline_subroutines.h"
 
 /* Configures data to speed things up */
-bool init= false;
+once_flag configured; // the offline threads share these values: set them once
 bool maurer= true;
 bool need_prss= false;
 unsigned int pos;
@@ -19,7 +20,6 @@ void clear_vector_string(vector<string> &ss);
 
 void Init_Configure(unsigned int whoami)
 {
-  init= true;
   // Check whether this player does Maurer or specific send,
   // if not Maurer find which share value am I going to be sending
   // to the other players
@@ -205,10 +205,7 @@ void offline_Reduced_triples(Player &P, PRSS &prss, PRZS &przs, list<Share> &a,
 {
   Share aa, bb;
   vector<Share> cc(amortize), cc_m(amortize);
-  if (!init)
-    {
-      Init_Configure(P.whoami());
-    }
+  call_once(configured, Init_Configure, P.whoami());
 
   string ss_r;
   vector<string> ss_m(P.nplayers());
@@ -246,10 +243,7 @@ void offline_Reduced_squares(Player &P, PRSS &prss, PRZS &przs,
 {
   Share aa;
   vector<Share> cc(amortize), cc_m(amortize);
-  if (!init)
-    {
-      Init_Configure(P.whoami());
-    }
+  call_once(configured, Init_Configure, P.whoami());
 
   string ss_r;
   vector<string> ss_m(P.nplayers());
@@ -287,10 +281,7 @@ void offline_Reduced_bits(Player &P, PRSS &prss, PRZS &przs, list<Share> &b)
   vector<gfp> a2(amortize), macs(0);
   twoi.invert();
 
-  if (!init)
-    {
-      Init_Configure(P.whoami());
-    }
+  call_once(configured, Init_Configure, P.whoami());
 
   string ss_r;
   vector<string> ss_m(P.nplayers());

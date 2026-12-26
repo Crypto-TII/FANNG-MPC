@@ -60,6 +60,10 @@ class Machine
 
   vector<online_thread_info> OTI;
 
+  // set when run() has stopped and released every online thread; only then are the
+  // thread mutexes and conditions destroyed (an error path may leave threads waiting on them)
+  bool threads_released= false;
+
   // Initialize Online Thread Info
   void Init_OTI(unsigned int nthreads);
 
@@ -127,6 +131,9 @@ public:
   {
     verbose= 0;
   }
+
+  // destroys the thread mutexes and conditions; the online threads must have been joined
+  ~Machine();
 
   // Set up/store data
   //   Msr memory is not dumped or loaded

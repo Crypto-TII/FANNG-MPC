@@ -72,6 +72,12 @@ template <class SRegint, class SBit> class Processor
 
     map<unsigned int, int> last_retrieved_index_per_channel_randomness;
     shared_ptr<Converter_Storage> converter_storage;
+    // With Storage_type=FileSystem there is no converter storage: stop with a clear error, not a null dereference
+    void require_converter_storage() const
+    {
+        if (!converter_storage)
+            throw runtime_error("storing or loading preprocessed material needs Storage_type=MySQLDatabase in the storage config");
+    }
     // Optional argument to the tape
     int arg;
 
@@ -771,6 +777,8 @@ template <class SRegint, class SBit> class Processor
         }
         std::shared_ptr<MySQL_Garbled_Circuit_Storage> db_storage =
             std::dynamic_pointer_cast<MySQL_Garbled_Circuit_Storage>(gc_storage);
+        if (!db_storage)
+            throw runtime_error("storing daBits needs Storage_type=MySQLDatabase in the storage config");
         db_storage->save_dabits(dabits_l, *choicebits, Dabit<SBit>::get_ID(), P.whoami());
     }
 

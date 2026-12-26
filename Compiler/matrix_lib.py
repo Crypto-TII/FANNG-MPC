@@ -2,6 +2,7 @@
 
 # from Compiler import AdvInteger
 from AdvInteger import TruncPr, TruncPr_parallel
+from Compiler.exceptions import CompilerError
 from instructions import vldms, vstms, vldmc, vstmc, vsubs, vadds, vaddm, vaddc, vmulm, vmulc, vstartopen, vstopopen, \
     addsi, addci, sums, sumc
 from matrix_triple_lib import get_specific_matrix_triple_as_matrix
@@ -1154,7 +1155,7 @@ def compare_with_matrix_from_file(matrix, file_path, tolerance):
     file = open(file_path, "r")
     values = file.read().split(" ")
     if len(values) != len(matrix.to_vector()):
-        return false
+        raise CompilerError('%s has %d values, the matrix has %d' % (file_path, len(values), len(matrix.to_vector())))
 
     current_value_position = 0
     matrix_from_file = Matrix(matrix.rows, matrix.columns, sfix)

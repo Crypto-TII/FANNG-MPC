@@ -2612,7 +2612,7 @@ class sfloat(_number):
         if isinstance(other, (cfloat, sfloat)):
             return floatingpoint.FLLT(self, other)
         else:
-            return self < other_parse
+            return self < parse_float(other)  # a value read from memory
 
     ##
     # realizes the greater than  protocol for several different types.
@@ -2657,7 +2657,7 @@ class sfloat(_number):
                     (1 - self.s - other.s + 2 * self.s * other.s) * \
                     (1 - both_zero) + both_zero) * t
         else:
-            return self == other_parse
+            return self == parse_float(other)  # a value read from memory
 
     ##
     # realizes the  not equal  protocol for several different types.

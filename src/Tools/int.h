@@ -58,7 +58,8 @@ inline void INT_TO_BYTES(uint8_t *buff, int x)
 
 inline int BYTES_TO_INT(uint8_t *buff)
 {
-  return buff[0] + 256 * buff[1] + 65536 * buff[2] + 16777216 * buff[3];
+  // unsigned, so a top byte of 128 or more does not overflow a signed int
+  return (int) ((uint32_t) buff[0] | (uint32_t) buff[1] << 8 | (uint32_t) buff[2] << 16 | (uint32_t) buff[3] << 24);
 }
 
 inline int positive_modulo(int i, int n) { return (i % n + n) % n; }

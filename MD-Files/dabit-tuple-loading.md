@@ -121,7 +121,7 @@ If you have your DB Configured via the [storage-config file](./storage-config-fi
 ### Testing Mode
 We understand the challenges and time constraints involved in generating DABIT Tuples for testing purposes. To alleviate this, we have introduced a system parameter `ignore_dabit_db_count` in [config.h](../src/config.h) that enables you to reuse the tuples stored in the DB.
 
-When activated (set to 1), this parameter retrieves tuples starting from `id = 1` each time you invoke `LOADDABIT`, and ensures that the corresponding entries are not marked as `used` in the DB. Once again, we follow the style of the [Garbled_Circtuit_Storage.h](../src/GC/Garbled_Circuit_Storage.h), meaning we directly include the flag on the implementation of the `save_dabits()` method itself. To activate this functionality, please do the following:
+When activated (set to 1), this parameter retrieves tuples starting from `id = 1` each time you invoke `LOADDABIT`, and ensures that the corresponding entries are not marked as `used` in the DB. Once again, we follow the style of the [Garbled_Circtuit_Storage.h](../src/GC/Garbled_Circuit_Storage.h), meaning the flag is read in `read_dabits()` itself. With the flag at 0, `read_dabits()` locks the table from the select to the update that marks the tuples `used`. To activate this functionality, please do the following:
 
 ```cpp
 #define ignore_dabit_db_count 1 //change this to 0 to deactivate testing mode
