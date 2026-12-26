@@ -71,6 +71,12 @@ RUN cd /tmp && curl -fsSLO "https://static.rust-lang.org/rustup/archive/${RUSTUP
 WORKDIR /opt/fanng
 COPY --chown=fanng . .
 
+# Extra compiler flags for the runtime, kept for later rebuilds by compile.sh. The check image of the
+# converter test cases turns two test switches off:
+#   docker build --build-arg EXTRA_FLAGS="-Dreturn_share_zero=0 -Dignore_share_db_count=0" -t fanng-mpc:check .
+ARG EXTRA_FLAGS=""
+ENV EXTRA_FLAGS=${EXTRA_FLAGS}
+
 # ./scasm rebuilds the assembler at run time from the workspace root, which needs every
 # workspace crate: fetch them all and build it the same way, so runs work with no network.
 RUN cp CONFIG CONFIG.mine \

@@ -122,8 +122,8 @@ As before, we offer overloads of this method that supports different return type
    # ########### Custom Matrix Triple Types Below this Line ###########
     #             Types need to match Base_Matrix_Triple.cpp
 
-    LENET_1_3 = TripleType(777779, 25, 2, 9, 4, 9, 2)
-    LENET_1_4 = ConvolutionTripleType(777780, 5, 5, 2, 3, 3, 2, 1, 0)
+    LENET_1_3 = TripleType(777780, 25, 2, 9, 4, 9, 2)
+    LENET_1_4 = ConvolutionTripleType(777781, 5, 5, 2, 3, 3, 2, 1, 0)
 ``` 
 **NOTE:** We follow the formatting of the instructions from Offline Garbling and the mod 2 functionality from `SCALE-MAMBA`. That is names are capitalized in MAMBA.
 * **
