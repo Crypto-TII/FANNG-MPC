@@ -812,7 +812,8 @@ void Processor<SRegint, SBit>::check_same_rows(const vector<Share_DTO> &rows, Pl
     P.OP->Open_To_All_Begin(opened, sum, P, 2);
     P.OP->Open_To_All_End(opened, sum, P, 2);
     const string message = "the players loaded different rows of stored shares, or shares made with another MAC key: "
-                           "every player needs the same batch in the same order";
+                           "every player needs the same batch in the same order. Part of the MAC key may be known now: "
+                           "make new MAC keys, and throw away all stored material that was made with the old key.";
     try
     {
         P.OP->RunOpenCheck(P, "", 2);
