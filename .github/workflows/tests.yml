@@ -8,10 +8,10 @@ name: tests
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths: ['**', '!**.md', '!architecture/**', '!papers/**']
+    paths: ['**', '!**.md', '!MD-Files/**', '!architecture/**', '!papers/**']
   push:
     branches: [develop]
-    paths: ['**', '!**.md', '!architecture/**', '!papers/**']
+    paths: ['**', '!**.md', '!MD-Files/**', '!architecture/**', '!papers/**']
   schedule:
     - cron: '17 3 * * 1'  # Mondays 03:17 UTC
   workflow_dispatch:
@@ -27,7 +27,7 @@ jobs:
   tests:
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 300
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 120 || 300 }}
     env:
       FANNG_IMAGE: fanng-mpc:testmode
       FANNG_CHECK_IMAGE: fanng-mpc:check
