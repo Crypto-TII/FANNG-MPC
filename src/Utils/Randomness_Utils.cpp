@@ -8,19 +8,6 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
 
 Randomness_Utils::Randomness_Utils()= default;
 
-list<Share> Randomness_Utils::get_sublist(const list<Share> &original_list, const unsigned int &start_index, const unsigned int &end_index)
-{
-  if (start_index >= end_index || end_index > original_list.size())
-    {
-      throw randomness_not_available();
-    }
-  std::list<Share> sub_list;
-  auto it= original_list.begin();
-  std::advance(it, start_index);
-  sub_list.insert(sub_list.end(), it, std::next(it, end_index - start_index));
-  return sub_list;
-}
-
 Share Randomness_Utils::combine_share(const list<Share> &bits)
 {
   Share bounded_rand= *(bits.begin());
@@ -36,10 +23,16 @@ Share Randomness_Utils::combine_share(const list<Share> &bits)
 
 void Randomness_Utils::combine_shares(vector<Share> &target, const list<Share> &bits, const unsigned int &bound, const unsigned int &times)
 {
-
+  auto it= bits.begin();
   for (unsigned int i= 0; i < times; i++)
     {
-      target.push_back(Randomness_Utils::combine_share(Randomness_Utils::get_sublist(bits, bound * i, bound * i + bound)));
+      if (bound == 0 || bound * i + bound > bits.size())
+        {
+          throw randomness_not_available();
+        }
+      auto end= std::next(it, bound);
+      target.push_back(Randomness_Utils::combine_share(list<Share>(it, end)));
+      it= end;
     }
 }
 

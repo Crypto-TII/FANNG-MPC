@@ -21,11 +21,10 @@ using namespace std;
 template<class T>
 void Memory<T>::initialize(int verbose)
 {
-  // Lock to ensure only one thread actually creates the new memory
-  memory_mutex.lock();
+  // Lock to ensure only one thread actually creates the new memory; lock_guard also unlocks on throw
+  lock_guard<mutex> guard(memory_mutex);
   if (initialized)
     {
-      memory_mutex.unlock();
       return;
     }
   unsigned long MEMSIZE;
@@ -56,25 +55,13 @@ void Memory<T>::initialize(int verbose)
     }
   free_list.resize(MEMSIZE + 1);
   unsigned int sz= 1 << MEMSIZE;
-  if (sz > M.size())
+  if (verbose > 0)
     {
-      if (verbose > 0)
-        {
-          fprintf(stderr, "Initializing SCALE memory %s to size %d\n",
-                  T::type_string().c_str(), sz);
-        }
-      try
-        {
-          M.resize(sz, def_value);
-        }
-      catch (std::bad_alloc &e)
-        {
-          fprintf(stderr, "Initializing SCALE memory %s to size %d failed\n",
-                  T::type_string().c_str(), sz);
-          fflush(stderr);
-          throw e;
-        }
+      fprintf(stderr, "Initializing SCALE memory %s to size %d\n",
+              T::type_string().c_str(), sz);
     }
+  blocks= vector<atomic<T *>>(sz >> block_bits);
+  total_size= sz;
 
   for (unsigned int i= 0; i <= MEMSIZE; i++)
     {
@@ -84,7 +71,20 @@ void Memory<T>::initialize(int verbose)
   // Initially whole block of specified size is available
   free_list[MEMSIZE].push_back(make_pair(0, sz - 1));
   initialized= true;
-  memory_mutex.unlock();
+}
+
+template<class T>
+T *Memory<T>::allocate_block(unsigned int b)
+{
+  lock_guard<mutex> guard(memory_mutex);
+  T *ans= blocks[b].load(memory_order_relaxed);
+  if (ans == nullptr)
+    {
+      owned.push_back(vector<T>(block_size, def_value));
+      ans= owned.back().data(); // stays valid when owned grows, as the inner vectors are moved
+      blocks[b].store(ans, memory_order_release);
+    }
+  return ans;
 }
 
 template<class T>
@@ -93,7 +93,7 @@ unsigned int Memory<T>::New(unsigned int sz)
   // Calculate index in free list to search for block if available
   int n= ceil(log(sz) / log(2));
 
-  memory_mutex.lock();
+  lock_guard<mutex> guard(memory_mutex); // also unlocks when an error is thrown
 
   // Block available
   if (free_list[n].size() > 0)
@@ -110,8 +110,6 @@ unsigned int Memory<T>::New(unsigned int sz)
       printf("\n New %s memory of size %d at position %d\n", T::type_string().c_str(), sz, temp.first);
       fflush(stdout);
 #endif
-
-      memory_mutex.unlock();
 
       // Memory from temp.first to temp.second is allocated
       return temp.first;
@@ -162,8 +160,6 @@ unsigned int Memory<T>::New(unsigned int sz)
   fflush(stdout);
 #endif
 
-  memory_mutex.unlock();
-
   // Memory from temp.first to temp.second is allocated
   return temp.first;
 }
@@ -171,7 +167,7 @@ unsigned int Memory<T>::New(unsigned int sz)
 template<class T>
 void Memory<T>::Delete(unsigned int pos)
 {
-  memory_mutex.lock();
+  lock_guard<mutex> guard(memory_mutex); // also unlocks when an error is thrown
 
 #ifdef DEBUGMEM
   printf("\n Delete %s memory at position %d\n", T::type_string().c_str(), pos);
@@ -218,20 +214,25 @@ void Memory<T>::Delete(unsigned int pos)
                             { // Merge the buddies to make them one large free memory block
                               // Coalescing of blocks starting at start and buddyAddress
                               free_list[i + 1].push_back(make_pair(start, start + 2 * pow(2, i) - 1));
-                              free_list[i].erase(free_list[i].begin() + j);
-                              free_list[i].erase(free_list[i].begin() + k);
+                              // erase the later index first, so the earlier one still names its block
+                              free_list[i].erase(free_list[i].begin() + max(j, k));
+                              free_list[i].erase(free_list[i].begin() + min(j, k));
                               done= false;
+                              break;
                             }
                         }
                     }
+                  if (!done) // the indices changed: scan again
+                    break;
                 }
             }
+          if (!done)
+            break;
         }
     }
 
   // Remove the key existence from map
   mp.erase(pos);
-  memory_mutex.unlock();
 }
 
 template<class T>
@@ -254,17 +255,15 @@ ostream &operator<<(ostream &s, const Memory<T> &M)
 {
   unsigned int psz= 1 << 20;
   s << psz << endl;
-  if (M.M.size() < psz)
+  if (M.total_size < psz)
     {
       throw memory_invalid_size();
     }
 
-    // printf("Memory %s : size = %d\n",T::type_string().c_str(),M.M.size());
-
 #ifdef DEBUG
   for (unsigned int i= 0; i < psz; i++)
     {
-      M.M[i].output(s, true);
+      M.get(i).output(s, true);
       s << endl;
     }
   s << endl;
@@ -272,8 +271,8 @@ ostream &operator<<(ostream &s, const Memory<T> &M)
 #else
   for (unsigned int i= 0; i < psz; i++)
     {
-      M.M[i].output(s, false);
-      //cout << i << " : " << T::type_string() << " : "; M.M[i].output(cout,true); cout << endl;
+      M.get(i).output(s, false);
+      //cout << i << " : " << T::type_string() << " : "; M.get(i).output(cout,true); cout << endl;
     }
 
 #endif
@@ -297,7 +296,7 @@ istream &operator>>(istream &s, Memory<T> &M)
 
   for (unsigned int i= 0; i < psz; i++)
     {
-      M.M[i].input(s, false);
+      M.get_for_write(i).input(s, false);
     }
 
   return s;
@@ -306,9 +305,14 @@ istream &operator>>(istream &s, Memory<T> &M)
 template<class T>
 void Memory<T>::clear_memory()
 {
-  for (unsigned int i= 0; i < M.size(); i++)
+  lock_guard<mutex> guard(memory_mutex);
+  def_value.assign_zero(); // for the blocks which are not allocated
+  for (auto &b : owned)
     {
-      M[i].assign_zero();
+      for (auto &x : b)
+        {
+          x.assign_zero();
+        }
     }
 }
 

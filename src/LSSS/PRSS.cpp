@@ -45,6 +45,15 @@ void AgreeRandom(Player &P, vector<unsigned int> &A, uint8_t *seed, int len,
           P.receive_from_player(i, Comm_e[i], connection);
         }
     }
+  vector<string> members;
+  for (unsigned int i= 0; i < A.size(); i++)
+    {
+      if (A[i] == 1 || i == P.whoami())
+        {
+          members.push_back(Comm_e[i]);
+        }
+    }
+  check_commitments_distinct(members);
   // Send my opening
   for (unsigned int i= 0; i < A.size(); i++)
     {
@@ -92,6 +101,7 @@ void AgreeRandom(Player &P, uint8_t *seed, int len,
 
   // Send my commitment to eveyone and get others back
   P.Broadcast_Receive(Comm_e, false, connection);
+  check_commitments_distinct(Comm_e);
 
   // Send my opening and get others back
   P.Broadcast_Receive(Open_e, false, connection);
@@ -292,7 +302,6 @@ Share PRSS::next_share(Player &P)
       if (Asets.size() != 0)
         {
           gfp te;
-          Share temp;
           S.assign_zero();
           for (unsigned int i= 0; i < Asets.size(); i++)
             {
@@ -323,7 +332,6 @@ void PRSS::batch_production(Player &P)
   batch_pos= 0;
 
   gfp te;
-  Share temp;
   vector<Share> Sh(P.nplayers());
   // Still use stringstream's here as this is rarely used
   // and its too complex to unpick in some sense
@@ -352,12 +360,21 @@ void PRSS::batch_production(Player &P)
     {
       if (j != whoami)
         {
-          string ss;
           unsigned int len;
           const uint8_t *P_sbuff= P.receive_from_player(j, len, 0);
+          // Each share is our player number (one byte) and our share values
+          if (len != batch.size() * (1 + Share::SD.M.shares_per_player(whoami) * gfp::size()))
+            {
+              throw invalid_length();
+            }
           unsigned int pos= 0;
           for (unsigned int i= 0; i < batch.size(); i++)
             {
+              // Another player's number would change how many values are read
+              if (P_sbuff[pos] != whoami)
+                {
+                  throw bad_value();
+                }
               pos+= temp.input(P_sbuff + pos);
               batch[i].add(temp);
             }

@@ -168,38 +168,3 @@ void FFT_Iter2(vector<modp> &ioput, int n, const modp &root,
         }
     }
 }
-
-/* This does FFT for X^N+1,
-   Input and output is an array of size N (shared)
-   alpha is assumed to be a generator of the N'th roots of unity mod p
-   Starts at w=alpha and updates by alpha^2
-*/
-void FFT2(vector<modp> &a, int N, const modp &alpha, const Zp_Data &PrD)
-{
-  int i;
-  if (N == 1)
-    {
-      return;
-    }
-
-  vector<modp> a0(N / 2), a1(N / 2);
-  for (i= 0; i < N / 2; i++)
-    {
-      a0[i]= a[2 * i];
-      a1[i]= a[2 * i + 1];
-    }
-
-  modp w, alpha2, temp;
-  Sqr(alpha2, alpha, PrD);
-  FFT2(a0, N / 2, alpha2, PrD);
-  FFT2(a1, N / 2, alpha2, PrD);
-
-  w= alpha;
-  for (i= 0; i < N / 2; i++)
-    {
-      Mul(temp, w, a1[i], PrD);
-      Add(a[i], a0[i], temp, PrD);
-      Sub(a[i + N / 2], a0[i], temp, PrD);
-      Mul(w, w, alpha2, PrD);
-    }
-}

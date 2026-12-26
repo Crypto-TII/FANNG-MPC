@@ -31,7 +31,7 @@ Pruned Resnet implementation and to ensure we obtain the same results in both im
 2. After installing Python and pip on your OS you can install the necessary packages running the next commands:
 
       ```bash
-      cd pytorch-implementations/PrunedResnet
+      cd pytorch-implementations/Pruned-Resnet
       pip install -r requirements.txt
       ```
    
@@ -43,9 +43,9 @@ Pruned Resnet implementation and to ensure we obtain the same results in both im
    ```
 
    3 different files Jupyter Notebook files,
-   [Pruned_Resnet_CNN.ipynb](../pytorch-implementations/Pruned-Resnet/Pruned_Resnet_CNN.ipynb),
-   [extraction_of_parameters.ipynb](../pytorch-implementations/Pruned-Resnet/inference/extraction_of_parameters.ipynb),
-   [input_output_layer_extraction.ipynb](../pytorch-implementations/Pruned-Resnet/inference/input_output_layer_extraction.ipynb) and their python
+   [Pruned_Resnet_CNN.ipynb](../pytorch-implementations/Pruned-Resnet/Pruned_Resnet_CNN/Pruned_Resnet_CNN.ipynb),
+   [extraction_of_parameters.ipynb](../pytorch-implementations/Pruned-Resnet/Pruned_Resnet_CNN/inference/extraction_of_parameters.ipynb),
+   [input_output_layer_extraction.ipynb](../pytorch-implementations/Pruned-Resnet/Pruned_Resnet_CNN/inference/input_output_layer_extraction.ipynb) and their python
    corresponding ones that are responsible for doing the training, the extraction of parameters and the extraction of input and output
    of each layer for 1 inference execution.
 

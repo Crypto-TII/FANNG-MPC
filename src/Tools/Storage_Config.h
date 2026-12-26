@@ -29,9 +29,9 @@ private:
     string file_system_storage_directory;
     int mysql_insert_batch_size = 750;
 
-    void set_parameter(const string &config_parameter_name, const string &value);
+    void set_parameter(const string &config_parameter_name, const string &value, const string &where);
 
-    void set_general_storage_type(const string &storage_type);
+    void set_general_storage_type(const string &storage_type, const string &where);
 
 public:
     explicit Storage_Config(unsigned int player_number);

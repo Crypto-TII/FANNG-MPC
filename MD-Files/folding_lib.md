@@ -25,7 +25,7 @@ OUTPUT:  Performs pooling layer. It only implements ‘max_pool’ or ‘avg_poo
 
 NOTE 1:  It accepts two input formats, 2d matrix or 3d tensor. If h = w = -1 (default values) then the input features must be of dimension (channels, h, w) . If the input is in 2D matrix format with dimension (h$\cdot$w, channels), then the values ‘h’ and ‘w’ must be passed as arguments.
 
-NOTE 2: TruncMode class can be imported from matrix_lib or folding_lib. If TruncMode.OFF is set, then no truncation will be perfomed after pooling.
+NOTE 2: TruncMode class can be imported from matrix_lib or folding_lib. If TruncMode.OFF is set, then no truncation will be perfomed after pooling. Only 'avg_pool' takes TruncMode.OFF: 'max_pool' has nothing to truncate, so there it is a compiler error.
 
 
 ```http

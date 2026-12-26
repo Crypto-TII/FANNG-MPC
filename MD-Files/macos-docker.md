@@ -7,7 +7,7 @@ There is no native macOS build. On a Mac, FANNG-MPC runs in the same Linux image
 ## 1. Docker Desktop settings
 
 - **Apple silicon:** Settings → General → turn on **"Use Rosetta for x86_64/amd64 emulation on Apple Silicon"**. Without it, Docker Desktop emulates amd64 with QEMU, which is much slower.
-- Settings → Resources: give the VM at least **16 GB of memory**. The three players of `test_array` used 11 GB.
+- Settings → Resources: give the VM at least **8 GB of memory**. The build runs one compiler per CPU.
 - **Intel Mac:** nothing to change; the image runs natively.
 
 `docker-compose.yml` already asks for `linux/amd64`. With plain `docker`, add `--platform linux/amd64` to `build` and `run`.
@@ -35,8 +35,8 @@ docker run --rm --platform linux/amd64 -e FANNG_SET=1 fanng-mpc:testmode Scripts
 
 1. With Rosetta on, turn it off and run the check again: QEMU emulates more instructions than Rosetta, more slowly.
 2. If a flag is still missing, this Mac cannot run the image as built.
-   - Only `bmi2` missing: a build without `-mbmi2` (set `ARCH` in `CONFIG.mine`) is possible, because the code has a plain fallback for it (`src/Math/mpn_routines.h`). The entry check then has to skip `bmi2` too.
-   - `aes`, `pclmulqdq` or `avx` missing: no way round it. The code calls these instructions with no fallback (for example `src/Tools/avx_memcpy.h:20`).
+   - Only `bmi2` missing: the image cannot run either. The entry script, `Player.x` and `Setup.x` stop when one of the five flags is missing.
+   - `aes`, `pclmulqdq`, `sse4_1` or `avx` missing: no way round it. The code calls these instructions with no fallback (for example `src/Tools/aes.h:35`).
 
 ## Tested on
 

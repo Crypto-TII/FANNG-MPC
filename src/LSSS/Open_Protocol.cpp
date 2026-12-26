@@ -7,12 +7,14 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 */
 
 #include <iomanip>
+#include <algorithm>
 #include <iostream>
 using namespace std;
 
 #include "Math/Matrix.h"
 #include "Open_Protocol.h"
 #include "Tools/Crypto.h"
+#include "Tools/Fault.h"
 
 Open_Protocol::Open_Protocol()
 {
@@ -58,6 +60,19 @@ void Open_Protocol::AddToValues(const vector<gfp> &values, int connection)
   vals[connection].insert(vals[connection].end(), values.begin(), values.end());
 }
 
+// Negative tests (Tools/Fault.h): a last byte that is missing, and a field value that is not below p
+static void inject_faults(uint8_t *message, size_t &length, unsigned int whoami)
+{
+  if (length > 0 && fault("short_message", whoami))
+    {
+      length--;
+    }
+  if (length > 0 && fault("value_out_of_range", whoami))
+    {
+      memset(message, 0xFF, gfp::size());
+    }
+}
+
 void Open_Protocol::Open_To_All_Begin(vector<gfp> &values,
                                       const vector<Share> &S, Player &P,
                                       int connection,
@@ -74,12 +89,13 @@ void Open_Protocol::Open_To_All_Begin(vector<gfp> &values,
     }
   if (Share::SD.type == Full)
     {
-      unsigned int length= 0;
+      size_t length= 0;
       for (unsigned int i= 0; i < S.size(); i++)
         {
           values[i]= S[i].a[0];
           length+= values[i].output(buff.get_buffer() + length);
         }
+      inject_faults(buff.get_buffer(), length, P.whoami());
       P.send_all(buff.get_buffer(), length, connection);
     }
   else
@@ -88,7 +104,7 @@ void Open_Protocol::Open_To_All_Begin(vector<gfp> &values,
         {
           if (Share::SD.OpenC[P.whoami()][p] == 1 && p != P.whoami())
             {
-              unsigned int length= 0;
+              size_t length= 0;
               for (unsigned int k= 0; k < S[0].a.size(); k++)
                 {
                   for (unsigned int i= 0; i < S.size(); i++)
@@ -99,6 +115,7 @@ void Open_Protocol::Open_To_All_Begin(vector<gfp> &values,
                         }
                     }
                 }
+              inject_faults(buff.get_buffer(), length, P.whoami());
               P.send_to_player(p, buff.get_buffer(), length, connection);
             }
         }
@@ -130,6 +147,11 @@ void Open_Protocol::Open_To_All_End(vector<gfp> &values, const vector<Share> &S,
           if (j != p)
             {
               P_sbuff= P.receive_from_player(j, length, connection);
+              // The length comes from a peer: check it before parsing
+              if (length != S.size() * gfp::size())
+                {
+                  throw invalid_length();
+                }
               length= 0;
               for (unsigned int i= 0; i < S.size(); i++)
                 {
@@ -150,6 +172,16 @@ void Open_Protocol::Open_To_All_End(vector<gfp> &values, const vector<Share> &S,
           if (Share::SD.OpenC[j][p] == 1 && j != p)
             {
               P_sbuff= P.receive_from_player(j, length, connection);
+              unsigned int n_sent= 0;
+              for (unsigned int k= 0; k < Share::SD.M.shares_per_player(j); k++)
+                {
+                  n_sent+= Share::SD.RCt[j][p][k];
+                }
+              // The length comes from a peer: check it before parsing
+              if (length != n_sent * S.size() * gfp::size())
+                {
+                  throw invalid_length();
+                }
             }
 
           length= 0;
@@ -179,16 +211,16 @@ void Open_Protocol::Open_To_All_End(vector<gfp> &values, const vector<Share> &S,
       Mul(ssv, Share::SD.ReconSS[p], vs);
 
       // Prepare to hash into the state
-      length= 0;
+      size_t hash_len= 0;
       for (unsigned int i= 0; i < S.size(); i++)
         {
           for (unsigned int j= 0; j < ssv.size(); j++)
             {
-              length+= ssv[j][i].output(buff.get_buffer() + length);
+              hash_len+= ssv[j][i].output(buff.get_buffer() + hash_len);
             }
         }
       // Hash into the state
-      SHA256_Update(&sha256[connection], buff.get_buffer(), length);
+      SHA256_Update(&sha256[connection], buff.get_buffer(), hash_len);
     }
 
   counter[connection]-= S.size();
@@ -281,26 +313,26 @@ void Open_Protocol::RunOpenCheck(Player &P, const string &aux, int connection, b
       if (verbose)
         {
           printf("Open Check: Sending  : %d : ", P.whoami());
-          for (unsigned int i= 0; i < SHA256_DIGEST_LENGTH; i++)
+          for (unsigned int k= 0; k < SHA256_DIGEST_LENGTH; k++)
             {
-              printf("%02x", (uint8_t) ss.c_str()[i]);
+              printf("%02x", (uint8_t) ss.c_str()[k]);
             }
           printf("\n");
           printf("%lu %d\n", ss.size(), SHA256_DIGEST_LENGTH);
         }
-      P.send_all(ss, connection, verbose);
+      P.send_all(ss, connection);
       for (unsigned int i= 0; i < P.nplayers(); i++)
         {
           if (i != P.whoami())
             {
               string is;
-              P.receive_from_player(i, is, connection, verbose);
+              P.receive_from_player(i, is, connection);
               if (verbose)
                 {
                   printf("Open Check: Received : %d : ", i);
-                  for (unsigned int i= 0; i < SHA256_DIGEST_LENGTH; i++)
+                  for (unsigned int k= 0; k < SHA256_DIGEST_LENGTH; k++)
                     {
-                      printf("%02x", (uint8_t) is.c_str()[i]);
+                      printf("%02x", (uint8_t) is.c_str()[k]);
                     }
                   printf("\n");
                   printf("%lu %d\n", is.size(), SHA256_DIGEST_LENGTH);
@@ -320,25 +352,25 @@ void Open_Protocol::RunOpenCheck(Player &P, const string &aux, int connection, b
       if (verbose)
         {
           printf("Auxillary Check: Sending  : %d : ", P.whoami());
-          for (unsigned int i= 0; i < aux.size(); i++)
+          for (unsigned int k= 0; k < aux.size(); k++)
             {
-              printf("%02x", (uint8_t) aux.c_str()[i]);
+              printf("%02x", (uint8_t) aux.c_str()[k]);
             }
           printf("\n");
         }
-      P.send_all(aux, connection, verbose);
+      P.send_all(aux, connection);
       for (unsigned int i= 0; i < P.nplayers(); i++)
         {
           if (i != P.whoami())
             {
               string is;
-              P.receive_from_player(i, is, connection, verbose);
+              P.receive_from_player(i, is, connection);
               if (verbose)
                 {
                   printf("Auxillary Check: Received : %d : ", i);
-                  for (unsigned int i= 0; i < is.size(); i++)
+                  for (unsigned int k= 0; k < is.size(); k++)
                     {
-                      printf("%02x", (uint8_t) is.c_str()[i]);
+                      printf("%02x", (uint8_t) is.c_str()[k]);
                     }
                   printf("\n");
                 }
@@ -364,7 +396,7 @@ void Open_Protocol::Open_To_One_Begin(unsigned int player_num,
 
   buff.resize(max_len);
 
-  unsigned int length= 0;
+  size_t length= 0;
   for (unsigned int k= 0; k < Share::SD.M.shares_per_player(P.whoami()); k++)
     {
       for (unsigned int i= 0; i < S.size(); i++)
@@ -378,82 +410,67 @@ void Open_Protocol::Open_To_One_Begin(unsigned int player_num,
 void Open_Protocol::Open_To_One_End(vector<gfp> &values, const vector<Share> &S,
                                     Player &P)
 {
-  const uint8_t *P_sbuff= 0;
-  unsigned int length, p= P.whoami();
+  // Full threshold has no parity check matrix; its inputs use offline_FHE_IO
   if (Share::SD.type == Full)
     {
-      // Assign own shares
-      for (unsigned int i= 0; i < S.size(); i++)
+      throw not_implemented();
+    }
+  const uint8_t *P_sbuff= 0;
+  unsigned int length, p= P.whoami();
+  vector<vector<gfp>> vs(Share::SD.Parity[0].size(), vector<gfp>(S.size()));
+  int c= 0;
+  for (unsigned int j= 0; j < P.nplayers(); j++)
+    {
+      if (j != p)
         {
-          values[i]= S[i].a[0];
-        }
-      // Do the rest
-      gfp temp;
-      for (unsigned int j= 0; j < P.nplayers(); j++)
-        {
-          if (j != p)
+          P_sbuff= P.receive_from_player(j, length, 0);
+          // The length comes from a peer: check it before parsing
+          if (length != Share::SD.M.shares_per_player(j) * S.size() * gfp::size())
             {
-              P_sbuff= P.receive_from_player(j, length, 0);
-              length= 0;
+              throw invalid_length();
+            }
+        }
+      length= 0;
+      for (unsigned int k= 0; k < Share::SD.M.shares_per_player(j); k++)
+        {
+          if (j == p)
+            {
               for (unsigned int i= 0; i < S.size(); i++)
                 {
-                  length+= temp.input(P_sbuff + length);
-                  values[i].add(temp);
+                  vs[c][i]= S[i].a[k];
                 }
             }
+          else
+            {
+              for (unsigned int i= 0; i < S.size(); i++)
+                {
+                  length+= vs[c][i].input(P_sbuff + length);
+                }
+            }
+          c++;
         }
     }
-  else
+  // We now have the matrix of shares. So check parity and reconstruct the secret
+  vector<vector<gfp>> check(Share::SD.Parity.size(), vector<gfp>(vs[0].size()));
+  Mul(check, Share::SD.Parity, vs);
+  for (unsigned int i= 0; i < S.size(); i++)
     {
-      vector<vector<gfp>> vs(Share::SD.Parity[0].size(), vector<gfp>(S.size()));
-      int c= 0;
-      for (unsigned int j= 0; j < P.nplayers(); j++)
+      for (unsigned int j= Share::SD.M.col_dim(); j < check.size(); j++)
         {
-          if (j != p)
+          if (!check[j][i].is_zero())
             {
-              P_sbuff= P.receive_from_player(j, length, 0);
-            }
-          length= 0;
-          for (unsigned int k= 0; k < Share::SD.M.shares_per_player(j); k++)
-            {
-              if (j == p)
-                {
-                  for (unsigned int i= 0; i < S.size(); i++)
-                    {
-                      vs[c][i]= S[i].a[k];
-                    }
-                }
-              else
-                {
-                  for (unsigned int i= 0; i < S.size(); i++)
-                    {
-                      length+= vs[c][i].input(P_sbuff + length);
-                    }
-                }
-              c++;
+              throw receiving_error();
             }
         }
-      // We now have the matrix of shares. So check parity and reconstruct the secret
-      vector<vector<gfp>> check(Share::SD.Parity.size(), vector<gfp>(vs[0].size()));
-      Mul(check, Share::SD.Parity, vs);
-      for (unsigned int i= 0; i < S.size(); i++)
+      values[i].assign_zero();
+      for (unsigned int j= 0; j < Share::SD.M.col_dim(); j++)
         {
-          for (unsigned int j= Share::SD.M.col_dim(); j < check.size(); j++)
-            {
-              if (!check[j][i].is_zero())
-                {
-                  throw receiving_error();
-                }
-            }
-          values[i].assign_zero();
-          for (unsigned int j= 0; j < Share::SD.M.col_dim(); j++)
-            {
-              values[i].add(check[j][i]);
-            }
+          values[i].add(check[j][i]);
         }
     }
 }
 
 void Open_Protocol::Increase_Number_Of_Used_Connections(unsigned int connections){
-  number_of_used_connections += connections;
+  // batches reuse connections 3..3+connections-1: track the highest one used, not a running sum
+  number_of_used_connections= max(number_of_used_connections, min(3 + connections, (unsigned int) maximum_number_of_ssl_connections));
 }

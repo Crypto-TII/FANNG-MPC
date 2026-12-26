@@ -1,0 +1,26 @@
+# Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
+#
+# Paths that used to stop the compiler with a NameError (#46).
+
+# probabilistic truncation of a clear value is an exact shift
+test(AdvInteger.TruncPr(cint(1000), 64, 3, 40), 125)
+
+# an sfloat compared with a secret integer read from memory
+m = MemValue(sint(3))
+test(sfloat(2) < m, 1)
+test(sfloat(4) < m, 0)
+test(sfloat(3) == m, 1)
+test(sfloat(2) == m, 0)
+
+# comparisons of single values and of vectors of different sizes in one block
+test(sint(3) < 5, 1)
+test(sint(3, size=4) < 5, 1)
+test(sint(7, size=2) < 5, 0)
+test(sint(7) < 5, 0)
+
+# a Python loop over a matrix ends after its last row (#52)
+M = Matrix(2, 3, sint)
+for i in range(2):
+    for j in range(3):
+        M[i][j] = 10 * i + j
+test(sum(x for row in M for x in row), 36)

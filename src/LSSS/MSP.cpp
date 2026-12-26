@@ -263,9 +263,9 @@ bool MSP<T>::check_qualified(const vector<int> &players) const
       cc= cc + ns[i];
       i++;
     }
-  for (unsigned int i= 0; i < Gen[0].size(); i++)
+  for (unsigned int k= 0; k < Gen[0].size(); k++)
     {
-      A[i][nc]= 1;
+      A[k][nc]= 1;
     }
 
   return Solvable(A);
@@ -397,9 +397,9 @@ vector<T> MSP<T>::get_full_reconstruct(const vector<int> &qual) const
           ans[c].assign_zero();
           if (qual[i] == 1)
             {
-              for (unsigned int j= 0; j < nr; j++)
+              for (unsigned int k= 0; k < nr; k++)
                 {
-                  ans[c].add(A[j][c + nc]);
+                  ans[c].add(A[k][c + nc]);
                 }
             }
           c++;

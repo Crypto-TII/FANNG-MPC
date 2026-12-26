@@ -36,10 +36,10 @@ void Sender_COPE::init(Player &P, int i, unsigned int fsize, CryptoPP::RandomPoo
 
   u.resize(bit_size_field);
   g.resize(bit_size_field);
-  for (unsigned int i= 0; i < bit_size_field; i++)
+  for (unsigned int j= 0; j < bit_size_field; j++)
     {
-      g[i].assign(2);
-      g[i].power(i);
+      g[j].assign(2);
+      g[j].power(j);
     }
 }
 
@@ -74,10 +74,10 @@ void Receiver_COPE::init(Player &P, int i, unsigned int fsize, gfp &delta, Crypt
 
   u.resize(bit_size_field);
   g.resize(bit_size_field);
-  for (unsigned int i= 0; i < bit_size_field; i++)
+  for (unsigned int j= 0; j < bit_size_field; j++)
     {
-      g[i].assign(2);
-      g[i].power(i);
+      g[j].assign(2);
+      g[j].power(j);
     }
 }
 
@@ -97,7 +97,7 @@ void Sender_COPE::extend_vec(Player &P, vector<gfp> &x, vector<gfp> &out, bool r
     }
   unsigned int batch_size= 100000;
 
-  unsigned int nb_batches= ceil((float) out.size() / batch_size);
+  unsigned int nb_batches= (out.size() + batch_size - 1) / batch_size;
   for (unsigned int l= 0; l < nb_batches; l++)
     {
 
@@ -159,7 +159,7 @@ void Receiver_COPE::extend_vec(Player &P, vector<gfp> &out, bool resize)
           ROT_R[i].get_random_bits(t[k][i]);
         }
     }
-  unsigned int nb_batches= ceil((float) out.size() / batch_size);
+  unsigned int nb_batches= (out.size() + batch_size - 1) / batch_size;
   for (unsigned int l= 0; l < nb_batches; l++)
     {
       string ss;
@@ -200,88 +200,5 @@ void Receiver_COPE::extend_vec(Player &P, vector<gfp> &out, bool resize)
     {
       q.resize(batch_size);
       t.resize(batch_size);
-    }
-}
-
-void Sender_COPE::extend(Player &P, gfp &x, gfp &out)
-{
-  vector<vector<gfp>> t;
-  vector<gfp> u;
-
-  t.resize(bit_size_field);
-  u.resize(bit_size_field);
-
-  ostringstream os;
-  for (unsigned int i= 0; i < bit_size_field; i++)
-    {
-      t[i].resize(2);
-      ROT_S[i].get_random_bits(0, t[i][0]);
-      ROT_S[i].get_random_bits(1, t[i][1]);
-      u[i]= t[i][0] - t[i][1] + x;
-
-      //Send u[i] to other
-      u[i].output(os, false);
-    }
-
-  P.send_to_player(nbReceiver, os.str(), connection);
-
-  //Compute out
-  vector<gfp> g;
-  g.resize(bit_size_field);
-  for (unsigned int i= 0; i < bit_size_field; i++)
-    {
-      g[i].assign(2);
-      g[i].power(i);
-    }
-
-  out.assign(0);
-  for (unsigned int i= 0; i < bit_size_field; i++)
-    {
-      out+= g[i] * t[i][0];
-    }
-  out.negate();
-}
-
-void Receiver_COPE::extend(Player &P, gfp &out)
-{
-  vector<gfp> t;
-  vector<gfp> u;
-  vector<gfp> q;
-
-  t.resize(bit_size_field);
-  u.resize(bit_size_field);
-  q.resize(bit_size_field);
-  //Get u[i] from other
-  string ss;
-  P.receive_from_player(nbSender, ss, connection);
-  istringstream is(ss);
-
-  for (unsigned int i= 0; i < bit_size_field; i++)
-    {
-      ROT_R[i].get_random_bits(t[i]);
-      u[i].input(is, false);
-      if (choicebits[i] == 1)
-        {
-          q[i]= u[i] + t[i];
-        }
-      else
-        {
-          q[i]= t[i];
-        }
-    }
-
-  //Compute out
-  vector<gfp> g;
-  g.resize(bit_size_field);
-  for (unsigned int i= 0; i < bit_size_field; i++)
-    {
-      g[i].assign(2);
-      g[i].power(i);
-    }
-
-  out.assign(0);
-  for (unsigned int i= 0; i < bit_size_field; i++)
-    {
-      out+= g[i] * q[i];
     }
 }

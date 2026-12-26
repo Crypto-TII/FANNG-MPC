@@ -2011,6 +2011,7 @@ void Instruction<SRegint, SBit>::execute_using_sacrifice_data([[maybe_unused]] P
     {
     // ============== Persisted Beaver Triples Instructions
     case OTRIPLE: {
+        Proc.require_converter_storage();
         int left_over = n;
         int current_batch_size = beaver_triples_batch_size;
         while (left_over > 0)
@@ -2108,6 +2109,7 @@ void Instruction<SRegint, SBit>::execute_using_sacrifice_data([[maybe_unused]] P
     break;
     // ============== Persisted Randomness Instructions
     case OSRAND: {
+        Proc.require_converter_storage();
         int left_over = m;
         int current_batch_size = bounded_randomness_batch_size;
         while (left_over > 0)
@@ -2187,9 +2189,9 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
                                          offline_control_data &OCD) const
 {
     Timer instr_timer;
-    stringstream ss;
     if (machine.verbose > 0)
     {
+        stringstream ss;
         ss << *this;
         printf("Thread %d : %s", Proc.get_thread_num(), ss.str().c_str());
         if (machine.verbose > 1)
@@ -2278,9 +2280,10 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
         }
         else if (opcode == STARTOPEN || opcode == STOPOPEN)
         {
-            if (opcode == STARTOPEN && size < open_values_workaround_batch_size)
+            // batch on the total number of values over all registers
+            if (opcode == STARTOPEN && size * start.size() < open_values_workaround_batch_size)
                 Proc.POpen_Start(start, size, P);
-            else if (opcode == STOPOPEN && size < open_values_workaround_batch_size)
+            else if (opcode == STOPOPEN && size * start.size() < open_values_workaround_batch_size)
                 Proc.POpen_Stop(start, size, P);
             // bug workaround to solve problem opening huge vectors (CEP-786)
             else if (opcode == STARTOPEN)
@@ -2873,14 +2876,15 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
             case LDINT:
                 Proc.write_Ri(r[0], n);
                 break;
+            // regints wrap modulo 2^64: computed unsigned, as signed overflow is undefined in C++
             case ADDINT:
-                Proc.get_Ri_ref(r[0]) = Proc.read_Ri(r[1]) + Proc.read_Ri(r[2]);
+                Proc.get_Ri_ref(r[0]) = (word) Proc.read_Ri(r[1]) + (word) Proc.read_Ri(r[2]);
                 break;
             case SUBINT:
-                Proc.get_Ri_ref(r[0]) = Proc.read_Ri(r[1]) - Proc.read_Ri(r[2]);
+                Proc.get_Ri_ref(r[0]) = (word) Proc.read_Ri(r[1]) - (word) Proc.read_Ri(r[2]);
                 break;
             case MULINT:
-                Proc.get_Ri_ref(r[0]) = Proc.read_Ri(r[1]) * Proc.read_Ri(r[2]);
+                Proc.get_Ri_ref(r[0]) = (word) Proc.read_Ri(r[1]) * (word) Proc.read_Ri(r[2]);
                 break;
             case DIVINT:
                 Proc.get_Ri_ref(r[0]) = Proc.read_Ri(r[1]) / Proc.read_Ri(r[2]);
@@ -3338,9 +3342,11 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
                 break;
             // ============== DB Instructions
             case LOADSRAND:
+                Proc.require_converter_storage();
                 Proc.load_bounded_randomness(n, m, P);
                 break;
             case LOADTRIPLE:
+                Proc.require_converter_storage();
                 Proc.load_beaver_triples(n, P);
                 break;
             case LOADDABIT:
@@ -3350,6 +3356,7 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
                 std::cout << "Successfully Load DABITs to Memory" << std::endl;
                 break;
             case LOADCT:
+                Proc.require_converter_storage();
                 Proc.load_matrix_triples(n, m, P);
                 break;
             case CTRIPLE: {

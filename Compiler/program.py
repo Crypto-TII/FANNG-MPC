@@ -13,6 +13,7 @@ import Compiler.instructions
 import Compiler.instructions_base
 import compilerLib
 import allocator as al
+import gc
 import random
 import time
 import sys, os, errno
@@ -223,9 +224,7 @@ class Program(object):
         raise CompilerError('Invalid memory type')
     
     def reset_values(self):
-        """ Reset register and memory values. """
-        for tape in self.tapes:
-            tape.reset_registers()
+        """ Reset memory values. """
         self.mem_c = range(USER_MEM + TMP_MEM)
         self.mem_s = range(USER_MEM + TMP_MEM)
         random.seed(0)
@@ -327,7 +326,10 @@ class Program(object):
     @property
     def curr_block(self):
         """ The basic block that is currently being created. """
-        return self.curr_tape.active_basicblock
+        tape = self._curr_tape
+        if tape is None:
+            tape = self.curr_tape
+        return tape.active_basicblock
     
     def malloc(self, size, mem_type, reg_type=None):
         """ Allocate memory from the top """
@@ -413,7 +415,7 @@ class Tape:
                 self.alloc_pool = defaultdict(set)
 
         def new_reg(self, reg_type, size=None):
-            return self.parent.new_reg(reg_type, size=size)
+            return Tape.Register(reg_type, self.parent, size=size)
 
         def set_return(self, previous_block, sub_block):
             self.previous_block = previous_block
@@ -467,7 +469,6 @@ class Tape:
         print 'Compiling basic block', sub.name
 
     def init_registers(self):
-        self.reset_registers()
         self.reg_counter = RegType.create_dict(lambda: 0)
    
     def init_names(self, name):
@@ -482,10 +483,10 @@ class Tape:
 
     def purge(self):
         self._is_empty = (len(self.basicblocks) == 0)
-        del self.reg_values
         del self.basicblocks
         del self.active_basicblock
         self.purged = True
+        gc.collect()
 
     def unpurged(function):
         def wrapper(self, *args, **kwargs):
@@ -592,17 +593,13 @@ class Tape:
         print 'Compile offline data requirements...'
         self.req_num = self.req_tree.aggregate()
         print 'Tape requires', self.req_num
-        for req,num in self.req_num.items():
-            if num == float('inf'):
-                num = -1
 
         if not self.is_empty():
             # bit length requirement
-            for x in ('p', '2'):
-                if self.req_bit_length['p']:
-                    self.basicblocks[-1].instructions.append(
-                        Compiler.instructions.reqbl(self.req_bit_length['p'],
-                                                    add_to_prog=False))
+            if self.req_bit_length['p']:
+                self.basicblocks[-1].instructions.append(
+                    Compiler.instructions.reqbl(self.req_bit_length['p'],
+                                                add_to_prog=False))
             print 'Tape requires prime bit length', self.req_bit_length['p']
 
     @unpurged
@@ -668,13 +665,6 @@ class Tape:
             return self.reg_counter
         else:
             return self.reg_counter[reg_type]
-    
-    def reset_registers(self):
-        """ Reset register values to zero. """
-        self.reg_values = RegType.create_dict(lambda: [0] * INIT_REG_MAX)
-    
-    def get_value(self, reg_type, i):
-        return self.reg_values[reg_type][i]
     
     def __str__(self):
         return self.name
@@ -775,17 +765,17 @@ class Tape:
         """
         Class for creating new registers. The register's index is automatically assigned
         based on the block's  reg_counter dictionary.
-        
-        The 'value' property is for emulation.
         """
-        __slots__ = ["reg_type", "program", "i", "value", "_is_active", \
+        __slots__ = ["reg_type", "program", "i", "_is_active", \
                          "size", "vector", "vectorbase", "caller", \
                          "can_eliminate"]
 
-        def __init__(self, reg_type, program, value=None, size=None, i=None):
+        def __init__(self, reg_type, program, size=None, i=None):
             """ Creates a new register.
                 reg_type must be one of those defined in RegType. """
-            self.reg_type = reg_type
+            # cint, sint, ... have reg_type as a class attribute, which hides the slot
+            if type(self) is Tape.Register:
+                self.reg_type = reg_type
             self.program = program
             if size is None:
                 size = Compiler.instructions_base.get_global_vector_size()
@@ -795,10 +785,8 @@ class Tape:
             else:
                 self.i = program.reg_counter[reg_type]
                 program.reg_counter[reg_type] += size
-            self.vector = []
+            self.vector = ()
             self.vectorbase = self
-            if value is not None:
-                self.value = value
             self._is_active = False
             self.can_eliminate = True
             if Program.prog.DEBUG:
@@ -859,16 +847,6 @@ class Tape:
             Inactive registers are reserved for temporaries for CISC instructions. """
             if not self._is_active:
                 self._is_active = True
-        
-        @property
-        def value(self):
-            return self.program.reg_values[self.reg_type][self.i]
-        
-        @value.setter
-        def value(self, val):
-            while (len(self.program.reg_values[self.reg_type]) <= self.i):
-                self.program.reg_values[self.reg_type] += [0] * INIT_REG_MAX
-            self.program.reg_values[self.reg_type][self.i] = val
         
         @property
         def is_active(self):

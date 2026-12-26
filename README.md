@@ -53,7 +53,7 @@ We appreciate your inputs. If you have find some issues and wish to report them,
 * Add a description of the issue, including inputs and outputs and configuration (prime size, protocols, players and parameters if modified).  
 * Include a code example of your issue. Be sure is reproducible. 
   
-If you want to have a chat or have questions, you can also find us on this [Slack Channel](https://fanng-mpc.slack.com). If you are ol'school and would like to mail us, you can do so at [fanngs-mpc@tii.ae](fanng-mpc@tii.ae). 
+If you want to have a chat or have questions, you can also find us on this [Slack Channel](https://fanng-mpc.slack.com). If you are ol'school and would like to mail us, you can do so at [fanngs-mpc@tii.ae](mailto:fanng-mpc@tii.ae). 
 
 ## How to Cite it?
 Please cite us as follows:
@@ -127,6 +127,9 @@ With MySQL (copy `.env.sample` to `.env` and set `MYSQL_ROOT_PASSWORD` first). N
 docker compose --profile db run --rm fanng ./Scripts/test_DB.sh
 docker compose --profile db down -v
 ```
+
+### Constants and the size of the prime
+The compiler works out the prime size your constants need and writes it into the program. A constant `c` needs a prime larger than `2|c|`; constants built from the prime itself (for example in `rabbit_lib`) need the size of the prime in `Data/SharingData.txt` at compile time. If the prime in use is too small, `Player.x` stops with `Tape requires prime of bit length ...`. Then use smaller constants or a larger prime.
 
 ### Setting up your own MySQL
 We use `MySql` as the default DB Engine. Our architecture is flexible enough to allow you incorporate different engines. They are used by the Input/Output database system and the Offline Garbling feature. At the moment however we only support `MySql`. 

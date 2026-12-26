@@ -29,9 +29,6 @@ class MMO
   template<int N>
   static void encrypt_and_xor(void *output, const void *input,
                               const uint8_t *key);
-  template<int N>
-  static void encrypt_and_xor(void *output, const void *input,
-                              const uint8_t *key, const int *indices);
 
 public:
   MMO()
@@ -56,8 +53,6 @@ public:
   template<class T, int N>
   void hashBlockWise(uint8_t *output, const uint8_t *input);
 
-  template<class T>
-  void outputOneBlock(uint8_t *output);
 };
 
 #endif /* TOOLS_MMO_H_ */

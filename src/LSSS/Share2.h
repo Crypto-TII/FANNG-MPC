@@ -45,9 +45,9 @@ public:
     a= sv;
   }
 
-  void assign(unsigned int i, vector<gf2> &sv)
+  void assign(unsigned int pl, vector<gf2> &sv)
   {
-    p= (int) i;
+    p= (int) pl;
     a.resize(sv.size());
     for (unsigned int i= 0; i < sv.size(); i++)
       {
@@ -258,12 +258,6 @@ public:
    */
   void multi_add(const Share2 &x1, const Share2 &y1,
                  const Share2 &x0, const Share2 &y0);
-
-  /* Takes a vector of shares, one from each player and
-     * determines the shared value
-     *   - i.e. Partially open the shares
-     */
-  friend word combine(const vector<Share2> &S);
 
   friend class Open_Protocol2;
 

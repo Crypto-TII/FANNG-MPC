@@ -6,6 +6,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 */
 
+#include "Tools/Fault.h"
 #include <iomanip>
 #include <iostream>
 using namespace std;
@@ -50,6 +51,11 @@ void Open_Protocol2::Open_Bit(word &dv, const aBit &v, Player &P)
       if (i != P.whoami())
         {
           buff.get_buffer()[0]= (uint8_t) v.get_value();
+          // The MAC of 0 also fits 2, so only the range check can stop this
+          if (v.get_value() == 0 && fault("bit_not_0_or_1", P.whoami()))
+            {
+              buff.get_buffer()[0]= 2;
+            }
           v.get_MAC(i).output(buff.get_buffer() + 1);
           o[i]= string((char *) buff.get_buffer(), 1 + gf2n::size());
         }
@@ -67,6 +73,11 @@ void Open_Protocol2::Open_Bit(word &dv, const aBit &v, Player &P)
           char c= o[i].c_str()[0];
           M.input(o[i], 1);
           dv= dv ^ ((unsigned int) c);
+          // An opened bit is 0 or 1; any other byte would pass the MAC check
+          if ((unsigned char) c > 1)
+            {
+              throw OT_error();
+            }
           if (c == 1)
             {
               M.add(aBit::get_Delta());
@@ -94,7 +105,7 @@ void Open_Protocol2::Open_Bit(word &dv, const Share2 &v, Player &P, int connecti
     {
       if (Share2::SD.OpenC[P.whoami()][p] == 1 && p != P.whoami())
         {
-          unsigned int length= 0;
+          size_t length= 0;
           for (unsigned int k= 0; k < v.a.size(); k++)
             {
               if (Share2::SD.RCt[P.whoami()][p][k] == 1)
@@ -124,10 +135,10 @@ void Open_Protocol2::Open_Bit(word &dv, const Share2 &v, Player &P, int connecti
     {
       if (Share2::SD.OpenC[j][p] == 1 && j != p)
         {
-          P_sbuff= P.receive_from_player(j, len, connection, false);
+          P_sbuff= P.receive_from_player(j, len, connection);
         }
 
-      unsigned int length= 0;
+      size_t length= 0;
       for (unsigned int k= 0; k < Share2::SD.M.shares_per_player(j); k++)
         {
           if (j == p)
@@ -157,7 +168,7 @@ void Open_Protocol2::Open_Bit(word &dv, const Share2 &v, Player &P, int connecti
   Mul(ssv, Share2::SD.ReconSS[p], vs);
 
   // Prepare to hash into the state
-  unsigned int length= 0;
+  size_t length= 0;
   if (num == 8)
     {
       for (unsigned int j= 0; j < ssv.size(); j++)
@@ -216,7 +227,7 @@ void Open_Protocol2::Open_To_All(vector<word> &values,
     {
       if (Share2::SD.OpenC[P.whoami()][p] == 1 && p != P.whoami())
         {
-          unsigned int length= 0;
+          size_t length= 0;
           for (unsigned int k= 0; k < S[0].a.size(); k++)
             {
               for (unsigned int i= 0; i < S.size(); i++)
@@ -243,7 +254,7 @@ void Open_Protocol2::Open_To_All(vector<word> &values,
           P_sbuff= P.receive_from_player(j, len, connection);
         }
 
-      unsigned int length= 0;
+      size_t length= 0;
       for (unsigned int k= 0; k < Share2::SD.M.shares_per_player(j); k++)
         {
           if (j == p)
@@ -271,7 +282,7 @@ void Open_Protocol2::Open_To_All(vector<word> &values,
   Mul(ssv, Share2::SD.ReconSS[p], vs);
 
   // Prepare to hash into the state
-  unsigned int length= 0;
+  size_t length= 0;
   for (unsigned int i= 0; i < S.size(); i++)
     {
       for (unsigned int j= 0; j < ssv.size(); j++)
@@ -314,26 +325,26 @@ void Open_Protocol2::RunOpenCheck(Player &P, const string &aux, int connection, 
   if (verbose)
     {
       printf("Open Check: Sending  : %d : ", P.whoami());
-      for (unsigned int i= 0; i < SHA256_DIGEST_LENGTH; i++)
+      for (unsigned int k= 0; k < SHA256_DIGEST_LENGTH; k++)
         {
-          printf("%02x", (uint8_t) ss.c_str()[i]);
+          printf("%02x", (uint8_t) ss.c_str()[k]);
         }
       printf("\n");
       printf("%lu %d\n", ss.size(), SHA256_DIGEST_LENGTH);
     }
-  P.send_all(ss, connection, verbose);
+  P.send_all(ss, connection);
   for (unsigned int i= 0; i < P.nplayers(); i++)
     {
       if (i != P.whoami())
         {
           string is;
-          P.receive_from_player(i, is, connection, verbose);
+          P.receive_from_player(i, is, connection);
           if (verbose)
             {
               printf("Open Check: Received : %d : ", i);
-              for (unsigned int i= 0; i < SHA256_DIGEST_LENGTH; i++)
+              for (unsigned int k= 0; k < SHA256_DIGEST_LENGTH; k++)
                 {
-                  printf("%02x", (uint8_t) is.c_str()[i]);
+                  printf("%02x", (uint8_t) is.c_str()[k]);
                 }
               printf("\n");
               printf("%lu %d\n", is.size(), SHA256_DIGEST_LENGTH);
@@ -352,25 +363,25 @@ void Open_Protocol2::RunOpenCheck(Player &P, const string &aux, int connection, 
       if (verbose)
         {
           printf("Auxillary Check: Sending  : %d : ", P.whoami());
-          for (unsigned int i= 0; i < aux.size(); i++)
+          for (unsigned int k= 0; k < aux.size(); k++)
             {
-              printf("%02x", (uint8_t) aux.c_str()[i]);
+              printf("%02x", (uint8_t) aux.c_str()[k]);
             }
           printf("\n");
         }
-      P.send_all(aux, connection, verbose);
+      P.send_all(aux, connection);
       for (unsigned int i= 0; i < P.nplayers(); i++)
         {
           if (i != P.whoami())
             {
               string is;
-              P.receive_from_player(i, is, connection, verbose);
+              P.receive_from_player(i, is, connection);
               if (verbose)
                 {
                   printf("Auxillary Check: Received : %d : ", i);
-                  for (unsigned int i= 0; i < is.size(); i++)
+                  for (unsigned int k= 0; k < is.size(); k++)
                     {
-                      printf("%02x", (uint8_t) is.c_str()[i]);
+                      printf("%02x", (uint8_t) is.c_str()[k]);
                     }
                   printf("\n");
                 }
@@ -393,7 +404,7 @@ void Open_Protocol2::Open_Bits_To(vector<word> &values, unsigned int j, const ve
 
   if (j != P.whoami())
     {
-      unsigned int pos= 0;
+      size_t pos= 0;
       for (unsigned int t= 0; t < v.size(); t++)
         {
           buff.get_buffer()[pos]= (uint8_t) v[t].get_value();
@@ -418,6 +429,11 @@ void Open_Protocol2::Open_Bits_To(vector<word> &values, unsigned int j, const ve
               string ss;
               unsigned int len;
               const uint8_t *P_buff= P.receive_from_player(i, len, 2);
+              // Length from a peer: one byte and one gf2n per bit
+              if (len != v.size() * (1 + gf2n::size()))
+                {
+                  throw OT_error();
+                }
               unsigned int pos= 0;
               for (unsigned int t= 0; t < v.size(); t++)
                 {
@@ -425,6 +441,11 @@ void Open_Protocol2::Open_Bits_To(vector<word> &values, unsigned int j, const ve
                   pos++;
                   pos+= M.input(P_buff + pos);
                   values[t]= values[t] ^ ((unsigned int) c);
+                  // An opened bit is 0 or 1; any other byte would pass the MAC check
+                  if ((unsigned char) c > 1)
+                    {
+                      throw OT_error();
+                    }
                   if (c == 1)
                     {
                       M.add(aBit::get_Delta());
@@ -449,7 +470,7 @@ void Open_Protocol2::Open_Bits_To(vector<word> &values, unsigned int j, const ve
   unsigned int p= P.whoami();
   if (j != p)
     {
-      unsigned int length= 0;
+      size_t length= 0;
       for (unsigned int k= 0; k < Share2::SD.M.shares_per_player(P.whoami()); k++)
         {
           for (unsigned int i= 0; i < v.size(); i++)
@@ -466,16 +487,16 @@ void Open_Protocol2::Open_Bits_To(vector<word> &values, unsigned int j, const ve
       unsigned int length;
       vector<vector<word>> shares(Share2::SD.Parity[0].size(), vector<word>(v.size()));
       int c= 0;
-      for (unsigned int j= 0; j < P.nplayers(); j++)
+      for (unsigned int pl= 0; pl < P.nplayers(); pl++)
         {
-          if (j != p)
+          if (pl != p)
             {
-              P_sbuff= P.receive_from_player(j, length, 2);
+              P_sbuff= P.receive_from_player(pl, length, 2);
             }
           length= 0;
-          for (unsigned int k= 0; k < Share2::SD.M.shares_per_player(j); k++)
+          for (unsigned int k= 0; k < Share2::SD.M.shares_per_player(pl); k++)
             {
-              if (j == p)
+              if (pl == p)
                 {
                   for (unsigned int i= 0; i < v.size(); i++)
                     {
@@ -528,7 +549,7 @@ void Open_Protocol2::Open_Bits(vector<word> &dv, const vector<aBit> &v, Player &
     {
       if (i != P.whoami())
         {
-          unsigned int pos= 0;
+          size_t pos= 0;
           for (unsigned int t= 0; t < v.size(); t++)
             {
               buff.get_buffer()[pos]= (uint8_t) v[t].get_value();
@@ -558,6 +579,11 @@ void Open_Protocol2::Open_Bits(vector<word> &dv, const vector<aBit> &v, Player &
               pos++;
               pos+= M.input(o[i], pos);
               dv[t]= dv[t] ^ ((word) c);
+              // An opened bit is 0 or 1; any other byte would pass the MAC check
+              if ((unsigned char) c > 1)
+                {
+                  throw OT_error();
+                }
               if (c == 1)
                 {
                   M.add(aBit::get_Delta());

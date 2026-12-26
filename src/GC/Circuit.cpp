@@ -9,7 +9,9 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "Circuit.h"
 
 #include <algorithm>
+#include <functional>
 #include <iostream>
+#include <queue>
 using namespace std;
 
 unsigned int cnt_numI(const GateType &T)
@@ -323,17 +325,14 @@ void Circuit::evaluate(const vector<vector<int>> &inputs,
     }
 }
 
+unsigned int Circuit::num_wires_in(unsigned int j) const
+{
+  return GateT[j] == MAND ? GateI[j].size() : cnt_numI(GateT[j]);
+}
+
 bool Circuit::gate_is_ok(unsigned int j, const vector<bool> &used) const
 {
-  unsigned int num;
-  if (GateT[j] == MAND)
-    {
-      num= GateI[j].size();
-    }
-  else
-    {
-      num= cnt_numI(GateT[j]);
-    }
+  unsigned int num= num_wires_in(j);
   for (unsigned int i= 0; i < num; i++)
     {
       if (used[GateI[j][i]] == false)
@@ -353,11 +352,8 @@ void Circuit::swap_gate(unsigned int i, unsigned int j)
 
 void Circuit::sort(bool test)
 {
+  unsigned int nG= GateT.size();
   vector<bool> used(nWires);
-  for (unsigned int i= 0; i < nWires; i++)
-    {
-      used[i]= false;
-    }
 
   // Define inputs
   unsigned int cnt= 0;
@@ -370,38 +366,88 @@ void Circuit::sort(bool test)
         }
     }
 
-  // Now go through each gate and work out if defined inputs or not
-  for (unsigned int i= 0; i < GateT.size(); i++)
-    { // Find next ok gate
-      unsigned int j= i;
-      if (test && gate_is_ok(i, used) == false)
+  if (test)
+    {
+      for (unsigned int i= 0; i < nG; i++)
         {
-          cout << "Problem in topological sort" << endl;
+          if (gate_is_ok(i, used) == false)
+            {
+              cout << "Problem in topological sort" << endl;
+              abort();
+            }
+          for (unsigned int j= 0; j < GateO[i].size(); j++)
+            {
+              used[GateO[i][j]]= true;
+            }
+        }
+      recompute_map();
+      return;
+    }
+
+  // For each gate the number of input wires not yet defined, for each wire
+  // the gates which read it, and the positions of the gates which can go next
+  vector<unsigned int> missing(nG);
+  vector<vector<unsigned int>> readers(nWires);
+  priority_queue<unsigned int, vector<unsigned int>, greater<unsigned int>> ready;
+  for (unsigned int i= 0; i < nG; i++)
+    {
+      unsigned int num= num_wires_in(i);
+      for (unsigned int j= 0; j < num; j++)
+        {
+          if (used[GateI[i][j]] == false)
+            {
+              missing[i]++;
+              readers[GateI[i][j]].push_back(i);
+            }
+        }
+      if (missing[i] == 0)
+        {
+          ready.push(i);
+        }
+    }
+
+  // Position of each gate, and the gate at each position
+  vector<unsigned int> pos(nG), gate(nG);
+  for (unsigned int i= 0; i < nG; i++)
+    {
+      pos[i]= gate[i]= i;
+    }
+
+  for (unsigned int i= 0; i < nG; i++)
+    { // The next gate is the first ready one
+      if (ready.empty())
+        {
+          cout << "Problem in conversion with (current) gate " << i << endl;
+          output_gate(cout, i);
+          cout << endl;
           abort();
         }
-      else
+      unsigned int j= ready.top();
+      ready.pop();
+      // Swap gate i and gate j if i<>j. The gate moved to j is not ready, so
+      // the positions in the queue stay right
+      if (i != j)
         {
-          while (gate_is_ok(j, used) == false)
-            {
-              j++;
-              if (j == GateT.size())
-                {
-                  cout << "Problem in conversion with (current) gate " << i << endl;
-                  output_gate(cout, i);
-                  cout << endl;
-                  abort();
-                }
-            }
-          // Swap gate i and gate j if i<>j
-          if (i != j)
-            {
-              swap_gate(i, j);
-            }
+          swap_gate(i, j);
+          swap(gate[i], gate[j]);
+          pos[gate[i]]= i;
+          pos[gate[j]]= j;
         }
       // Set output wires to be OK
-      for (unsigned int j= 0; j < GateO[i].size(); j++)
+      for (unsigned int k= 0; k < GateO[i].size(); k++)
         {
-          used[GateO[i][j]]= true;
+          unsigned int w= GateO[i][k];
+          if (used[w] == false)
+            {
+              used[w]= true;
+              for (unsigned int g : readers[w])
+                {
+                  if (--missing[g] == 0)
+                    {
+                      ready.push(pos[g]);
+                    }
+                }
+            }
         }
     }
   recompute_map();

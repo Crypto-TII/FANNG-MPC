@@ -23,6 +23,7 @@ using namespace std;
 #include "OT/aBitVector.h"
 #include "System/Networking.h"
 #include "System/RunTime.h"
+#include "Tools/cpu-support.h"
 #include "config.h"
 
 #include "Tools/ezOptionParser.h"
@@ -81,6 +82,12 @@ extern "C" int run_scale_from_rust(unsigned int portnumbase, char *memtype, int 
 #ifndef USE_RUST
 int main(int argc, const char *argv[])
 {
+    if (!cpu_is_supported())
+    {
+        cerr << "This program needs a CPU with AES-NI, PCLMUL, SSE4.1, AVX and BMI2" << endl;
+        return 1;
+    }
+
     ezOptionParser opt;
 
     opt.overview = "Usage of the main Player.x program features.";
@@ -224,6 +231,11 @@ int main(int argc, const char *argv[])
         return 1;
     }
 
+#if return_share_zero || return_triple_zero || return_dabit_zero || reuse_circuit_zero
+    cerr << "WARNING: TEST MODE: this build uses zeros and repeated circuits instead of secret random material "
+            "(src/config.h). It is for testing speed and correctness: nothing is private." << endl;
+#endif
+
     vector<int> pns, minimums, maximums;
     int te;
     opt.get("-portnumbase")->getInt(te);
@@ -271,6 +283,10 @@ void main_logic(vector<int> pns, vector<int> minimums, vector<int> maximums, uns
      *   constructor                          *
      ******************************************/
     offline_control_data OCD;
+    if (minimums.size() < 3 || maximums.size() < 3)
+    {
+        throw runtime_error("-min and -max need three values each");
+    }
     OCD.minm = (unsigned int)minimums[0];
     OCD.mins = (unsigned int)minimums[1];
     OCD.minb = (unsigned int)minimums[2];
@@ -372,7 +388,7 @@ void main_logic(vector<int> pns, vector<int> minimums, vector<int> maximums, uns
     ShareData2 ShD2;
     if (ShD.Etype != HSS)
     {
-        ifstream inp("Data/SharingData2.txt");
+        inp.open("Data/SharingData2.txt");
         if (inp.fail())
         {
             throw file_error("Data/SharingData2.txt");
@@ -425,12 +441,11 @@ void main_logic(vector<int> pns, vector<int> minimums, vector<int> maximums, uns
     Ring Rg;
     if (Share::SD.type == Full)
     {
-        stringstream ss;
-        ss << "Data/FHE-Key-" << my_number << ".key";
-        inp.open(ss.str().c_str());
+        string key_file = "Data/FHE-Key-" + to_string(my_number) + ".key";
+        inp.open(key_file);
         if (inp.fail())
         {
-            throw file_error(ss.str());
+            throw file_error(key_file);
         }
         bigint p0, p1, pr;
         unsigned int hwt, N;

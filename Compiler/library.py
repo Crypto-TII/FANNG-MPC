@@ -4,10 +4,10 @@
 # Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 Leuven-Heverlee, Belgium.
 # Copyright (c) 2023, Technology Innovation Institue, Yas Island, Abu Dhabi, United Arab Emirates.
 
-from Compiler.types import cint, sint, cfix, sfix, sfloat, cfloat, sbit, MPCThread, Array, MemValue, _number, _mem, \
-    _register, regint, Matrix, _types, sregint
+from Compiler.types import cint, sint, cfix, sfix, sfloat, cfloat, sbit, MPCThread, Array, MemValue, _mem, \
+    regint, Matrix, _types, sregint
 from Compiler.instructions import *
-from Compiler.util import tuplify, untuplify
+from Compiler.util import as_vector, tuplify, untuplify
 from Compiler import instructions, instructions_base, program
 import inspect, math
 import random
@@ -172,7 +172,7 @@ def load_float_to_secret(value, sec=40):
         exp += (sfloat.vlen - nbits)
 
     if _bit_length(exp) > sfloat.plen:
-        raise CompilerException('Cannot load floating point to secret: overflow')
+        raise CompilerError('Cannot load floating point to secret: overflow')
     if num < 0:
         s = load_int_to_secret(1)
         z = load_int_to_secret(0)
@@ -881,7 +881,7 @@ def for_range_parallel(n_parallel, n_loops):
 
 def map_reduce_single(n_parallel, n_loops, initializer, reducer, mem_state=None):
     if not isinstance(n_parallel, int):
-        raise CompilerException('Number of parallel executions' \
+        raise CompilerError('Number of parallel executions' \
                                 'must be constant')
     n_parallel = n_parallel or 1
     if mem_state is None:
@@ -1506,27 +1506,6 @@ def get_random_p_from_dabit(_p, k):
     return r_p, R_p, r_2, R_2
 
 
-# k is the bitsize
-# returns an integer base p, bit expansion and mod 2, to obtain dabits randomness.
-# Do Not use vectors
-# TODO: make it vectorized
-def get_random_from_single_dabits(k):
-    r_p = sint(0)
-    r_2 = sregint(0)
-    R_p = Array(k, sint)
-    R_2 = Array(k, sregint)
-    for i in range(k):
-        bit_p = sint()
-        bit_2 = sbit()
-        dabit(bit_p, bit_2)
-        _bit_2 = sregint(bit_2)
-        R_p[i] = bit_p
-        R_2[i] = _bit_2
-        r_p = 2 ** i * (bit_p) + r_p
-        r_2 = 2 ** i * (_bit_2) + r_2
-    return r_p, R_p, r_2, R_2
-
-
 # Returns a custom dabits list suited for parallel truncation with ReLU
 def get_random_from_dabits_trunc_mixed(m_c, m_t, total):
 
@@ -1555,9 +1534,6 @@ def get_random_from_dabits_trunc_mixed(m_c, m_t, total):
             r_2_l = temp
         r_2.append(r_2_l)
 
-    r_p[0].size = total
-    r_prime_p[0].size = total
-
-    return r_p[0], r_2, R_2, r_prime_p[0]
+    return as_vector(r_p), r_2, R_2, as_vector(r_prime_p)
 
 

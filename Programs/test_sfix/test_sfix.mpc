@@ -362,3 +362,37 @@ test(ca != a, int(a!=a))
 test(a != ca, int(a!=a))
 test(sa != a, int(a!=a))
 test(a != sa, int(a!=a))
+
+#########################################
+# vectors divided by clear numbers
+
+test(sfix(aa, size=4) / bb)
+test(cfix(aa, size=4) / bb)
+test(sfix(-aa, size=4) / cfix(bb, size=4))
+test(cfix(-aa, size=4) / cfix(bb, size=4))
+
+# every element with a divisor of another size and sign
+xs = [3.0, -532.0, 7.5, 100.25]
+ys = [2.0, 342.0, -0.75, 1000.0]
+secret_x = Array(4, sfix)
+clear_x = Array(4, cfix)
+clear_y = Array(4, cfix)
+secret_q = Array(4, sfix)
+clear_q = Array(4, cfix)
+for i in range(4):
+    secret_x[i] = sfix(xs[i])
+    clear_x[i] = cfix(xs[i])
+    clear_y[i] = cfix(ys[i])
+
+divisors = cfix.load_mem(clear_y.address, size=4)
+(sfix.load_mem(secret_x.address, size=4) / divisors).store_in_mem(secret_q.address)
+(cfix.load_mem(clear_x.address, size=4) / divisors).store_in_mem(clear_q.address)
+
+test(secret_q[0], xs[0] / ys[0])
+test(secret_q[1], xs[1] / ys[1])
+test(secret_q[2], xs[2] / ys[2])
+test(secret_q[3], xs[3] / ys[3])
+test(clear_q[0], xs[0] / ys[0])
+test(clear_q[1], xs[1] / ys[1])
+test(clear_q[2], xs[2] / ys[2])
+test(clear_q[3], xs[3] / ys[3])

@@ -17,6 +17,6 @@ void sacrifice_phase_triples(Player &P, int fake_sacrifice,
 void sacrifice_phase_squares(Player &P, int fake_sacrifice, list<Share> &a, list<Share> &b);
 
 void sacrifice_phase_bits(Player &P, int fake_sacrifice, list<Share> &bit,
-                          list<Share> a, list<Share> &sa);
+                          list<Share> &a, list<Share> &sa);
 
 #endif

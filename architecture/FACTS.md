@@ -28,7 +28,7 @@ Every claim on `architecture/index.html` comes from this list. Each fact has its
 ## Pipeline (code)
 
 - **F10.** Program (Python, MAMBA) → `compile-mamba.py` (Python 2, `compile-mamba.py:1`) → assembly → `scasm` (Rust, `Assembler/`, toolchain `nightly-2021-01-15`) → bytecode `.bc` / schedule `.sch` → `Player.x` (C++ SCALE runtime, `src/`). Driven by `compile.sh` → `compile-new.sh`.
-- **F11.** `compile.sh:22–23` rebuilds the C++ runtime (`make clean; make progs`) after each program compile.
+- **F11.** `compile.sh` runs `make progs` after each program compile: it rebuilds only the runtime files whose source, headers (`src/config.h` included) or compiler flags changed.
 - **F12.** Runtime folders: `src/Processor` (bytecode VM), `src/LSSS` (secret sharing), `src/Offline` (triples, sacrifice), `src/OT`, `src/GC` (garbled circuits), `src/FHE` (BGV for SPDZ offline), `src/Mod2Engine`, `src/System` (networking, TLS), `src/Input_Output`, `src/DatabaseControllers`, `src/Converter`.
 
 ## New instructions for preprocessed material [P §3.3.1, §3.6, §3.7]
@@ -64,8 +64,8 @@ Opcode from `Compiler/instructions_base.py`, runtime case in `src/Processor/Inst
 
 ## ML and other libraries
 
-- **F19.** `matrix_lib.py` (fully connected, convolution), `folding_lib.py` (pooling), `relu_lib.py`, `relu_parallel_lib.py`, `af_lib.py`; graph library `dijkstra.py`, `mpc_graph_lib.py`. [P §3.5.3, §3.7]
-- **F20.** Configurable number of TLS connections to open more than about 100 thousand elements per round: `maximum_number_of_ssl_connections 10` (`src/config.h:174`). [P §3.7]
+- **F19.** `matrix_lib.py` (fully connected, convolution), `folding_lib.py` (pooling), `relu_lib.py`, `relu_parallel_lib.py`, `af_lib.py`; graph library `mpc_graph_lib.py`. [P §3.5.3, §3.7]
+- **F20.** Configurable number of TLS connections to open more than about 100 thousand elements per round: `maximum_number_of_ssl_connections 10` (`src/config.h:169`). [P §3.7]
 
 ## Results (summary, cited; tables not copied) [P §4, Tab. 6]
 
@@ -80,12 +80,12 @@ Opcode from `Compiler/instructions_base.py`, runtime case in `src/Processor/Inst
 
 ## Paper vs code as committed (verified 2026-12-11)
 
-- **F23.** `src/config.h:181–208` has every test switch set to 1:
+- **F23.** `src/config.h:176–216` has every test switch set to 1:
   - `reuse_circuit_zero`;
   - `ignore_share_db_count`, `ignore_dabit_db_count`, `ignore_triple_db_count`;
   - `return_share_zero`, `return_triple_zero`, `return_dabit_zero`.
 
-  Builds from master return zero triples, daBits and shares, and reuse garbled circuit 0 (`src/Processor/Processor.cpp:871–882`). They are test builds, not secure ones.
+  Builds from master return zero triples, daBits and shares, and reuse garbled circuit 0 (`src/Processor/Processor.cpp:814–832`). They are test builds, not secure ones.
 - **F24.** Dealers make matrix triples only; the other material is made by the MPC servers. [P §5]
 - **F25.** x86-64 only:
   - flags `-maes -mpclmul -msse4.1 -mavx -mbmi2` (`src/Makefile:5`, `Test/Makefile:8`);

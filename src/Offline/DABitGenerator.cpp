@@ -186,7 +186,7 @@ void SmallPrimeDABitGenerator<SBit>::provide_random_inputs(vector<vector<Share>>
       if (player == P.whoami())
         {
           (*this).timers["Sending input bits"].start();
-          P.send_all((*this).buff.get_buffer(), (*this).num_dabits * (1 + gfp::size()), 2, false);
+          P.send_all((*this).buff.get_buffer(), (*this).num_dabits * (1 + gfp::size()), 2);
           (*this).timers["Sending input bits"].stop();
         }
       else
@@ -194,7 +194,11 @@ void SmallPrimeDABitGenerator<SBit>::provide_random_inputs(vector<vector<Share>>
           (*this).timers["Receiving input bits"].start();
           // Receive via Channel 2
           unsigned int len;
-          const uint8_t *P_buff= P.receive_from_player(player, len, 2, false);
+          const uint8_t *P_buff= P.receive_from_player(player, len, 2);
+          if (len != (*this).num_dabits * (1 + gfp::size()))
+            {
+              throw invalid_length();
+            }
           unsigned int pos= 0;
           for (size_t i= 0; i < (*this).num_dabits; i++)
             {
@@ -407,6 +411,10 @@ void LargePrimeDABitGenerator<SBit>::run(daBitVector<SBit> &dabs, Player &P)
             {
               unsigned int len;
               const uint8_t *P_buff= P.receive_from_player(j, len, 2);
+              if (len != (*this).num_dabits * gfp::size())
+                {
+                  throw invalid_length();
+                }
               pos= 0;
               for (unsigned int i= 0; i < (*this).num_dabits; i++)
                 {
@@ -638,9 +646,11 @@ void LargePrimeDABitGenerator<SBit>::run(daBitVector<SBit> &dabs, Player &P)
       //Take the linear combination in GF(p)
       S_p[k]= final_sharing_p[0];
       S_p[k]*= r_p[0];
+      Share term(P.whoami());
       for (unsigned int i= 1; i < (*this).num_dabits; i++)
         {
-          S_p[k]+= (final_sharing_p[i] * r_p[i]);
+          term.mul(final_sharing_p[i], r_p[i]);
+          S_p[k].add(term);
         }
 
       S_2[k].assign_zero(P.whoami());
@@ -658,6 +668,8 @@ void LargePrimeDABitGenerator<SBit>::run(daBitVector<SBit> &dabs, Player &P)
   vector<gfp> result_p;
   P.OP->Open_To_All_Begin(result_p, S_p, P, 2);
   P.OP->Open_To_All_End(result_p, S_p, P, 2);
+  // Check the MACs of the opened values before trusting the comparison below
+  P.OP->RunOpenCheck(P, "", 2);
 
   P.OP2->Open_Bits(result_2, S_2, P);
   //Check equality

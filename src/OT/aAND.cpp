@@ -86,15 +86,15 @@ void Mult_aBits(vector<aBit> &z, const vector<aBit> &x, const vector<aBit> &y,
 
   unsigned int sz= x.size();
   vector<aBit> a(sz), b(sz), ed(2 * sz);
-  unsigned int i= 0;
+  unsigned int cnt= 0;
   for (list<aTriple>::const_iterator aT= T.begin(); aT != T.end(); ++aT)
     {
-      a[i]= aT->x;
-      b[i]= aT->y;
-      ed[i].add(a[i], x[i]);
-      ed[sz + i].add(b[i], y[i]);
-      z[i]= aT->z;
-      i++;
+      a[cnt]= aT->x;
+      b[cnt]= aT->y;
+      ed[cnt].add(a[cnt], x[cnt]);
+      ed[sz + cnt].add(b[cnt], y[cnt]);
+      z[cnt]= aT->z;
+      cnt++;
     }
 
   vector<word> eedd(2 * sz);

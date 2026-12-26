@@ -6,6 +6,8 @@ MD-Files
 RustDocumentation
 target
 **/*.o
+**/*.d
+src/.build-flags
 **/*.x
 **/*.a
 Scripts/logs

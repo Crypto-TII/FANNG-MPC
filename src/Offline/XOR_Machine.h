@@ -60,9 +60,6 @@ public:
   void consistency_check(const vector<vector<Share>> &Shp,
                          const vector<vector<SBit>> &Sh2, const vector<int> &perm, int left_out);
 
-  /* A routine for testing all dabits */
-  void check_debug(const vector<vector<Share>> &combinedp,
-                   const vector<vector<SBit>> &combined2);
 };
 
 #endif /* SRC_OFFLINE_XOR_MACHINE_H_ */

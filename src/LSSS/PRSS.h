@@ -47,6 +47,9 @@ class PRSS : public PRSS_Base<Share, gfp>
   vector<Share> batch;
   unsigned int batch_pos;
 
+  // Work space of next_share, kept so that a share does not allocate it again
+  Share temp;
+
   // Protocol to produce a batch
   void batch_production(Player &P);
 

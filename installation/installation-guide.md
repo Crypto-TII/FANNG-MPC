@@ -5,31 +5,14 @@ This guide provides instructions for setting up the [FANNG-MPC](https://github.c
 ## Prerequisites
 <a id="cpu-support"></a>
 ### CPU Requirements
-The FANNG-MPC framework requires a CPU with **AES-NI** and **PCLMULQDQ** instruction support. If your CPU does not support these instructions, the framework will not function as expected.
+FANNG-MPC needs a CPU with **AES-NI**, **PCLMULQDQ**, **SSE4.1**, **AVX** and **BMI2**. `Player.x` and `Setup.x` check this at start and stop if one is missing.
 
-To check your CPU's compatibility, follow these steps:
+To check your CPU:
+```bash
+for f in aes pclmulqdq sse4_1 avx bmi2; do grep -qw $f /proc/cpuinfo && echo "$f yes" || echo "$f MISSING"; done
+```
 
-1. **Install the `lscpu` tool:**  
-   This utility provides detailed information about your CPU, including supported instructions. If necessary, update your package list before proceeding:
-   ```bash
-   sudo apt update
-   sudo apt install -y lscpu
-   ```
-
-2. **Verify AES-NI support:**  
-   Run the following command to check if the AES instruction is supported:
-   ```bash
-   lscpu | grep -i aes 
-   ```
-
-3. **Verify PCLMULQDQ support:**  
-   Run the following command to check if the PCLMULQDQ instruction is supported:
-   ```bash
-   lscpu | grep -i pclmulqdq
-
-   ```
-
-If both instructions are supported, you can proceed with the installation. Please note you can do the same with  `cpuid` if you prefer.
+If all five say `yes`, you can proceed with the installation.
 
 __NOTE:__ Please take into consideration that those instructions are only present on x86 architectures. At the moment we do not offer support for ARM chipsets.
 

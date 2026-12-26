@@ -20,8 +20,8 @@ extern Timer global_time;
 
 FHE_Industry::FHE_Industry(unsigned int maxnumber)
 {
-  Factory_List_Lock= new mutex[maxnumber];
-  Current_Factory_Lock= new mutex[maxnumber];
+  Factory_List_Lock.reset(new mutex[maxnumber]);
+  Current_Factory_Lock.reset(new mutex[maxnumber]);
   Factory.resize(maxnumber);
   batch_number.resize(maxnumber);
   Current_Factory.resize(maxnumber);
@@ -38,12 +38,6 @@ FHE_Industry::FHE_Industry(unsigned int maxnumber)
         }
     }
   ready= false;
-}
-
-FHE_Industry::~FHE_Industry()
-{
-  delete[] Factory_List_Lock;
-  delete[] Current_Factory_Lock;
 }
 
 // Assume Current_Factory_Lock[num] is locked!!!
@@ -299,6 +293,11 @@ void Do_Step0_Step(ZKPoK &ZK, Player &P, const FHE_PK &pk,
     {
       if (i != whoami)
         {
+          // Ciphertexts have a fixed size: a peer's message must match ours
+          if (vsE[i].size() != vsE[whoami].size())
+            {
+              throw invalid_length();
+            }
           ZK.Step0_Step((uint8_t *) vsE[i].c_str(), pk);
         }
     }
@@ -348,7 +347,12 @@ bool Do_ZKPoK(ZKPoK &ZK, Player &P,
       {
         if (i != whoami)
           {
-            ZK.Step1_Step((uint8_t *) vsA[i].c_str(), pk);
+            // Ciphertexts have a fixed size: a peer's message must match ours
+          if (vsA[i].size() != vsA[whoami].size())
+            {
+              throw invalid_length();
+            }
+          ZK.Step1_Step((uint8_t *) vsA[i].c_str(), pk);
           }
       }
   }
@@ -407,6 +411,11 @@ bool Do_ZKPoK(ZKPoK &ZK, Player &P,
       {
         if (i != whoami)
           {
+            // The values have a fixed size: a peer's message must match ours
+            if (vsTZ[i].size() != vsTZ[whoami].size())
+              {
+                throw invalid_length();
+              }
             ZK.Step2_Step((uint8_t *) vsTZ[i].c_str(), pk);
           }
       }
@@ -528,6 +537,7 @@ void FHE_Industry::FHE_Factory(Player &P, const offline_control_data &OCD, const
 
           if (!finished)
             {
+              ZK.clear_coins();
               Factory_List_Lock[mynumber].lock();
               Factory[mynumber].push_back(move(ZK));
               if (verbose > 0)

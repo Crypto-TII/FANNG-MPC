@@ -79,11 +79,7 @@ void exROT_Sender::next_iteration(Player &P, unsigned int size, vector<vector<gf
 
   vector<aBit> aB(size);
   vector<vector<gf2n>> aBLifted(size, vector<gf2n>(2));
-  uint8_t *array0;
-  uint8_t *array1;
-
-  array0= (uint8_t *) malloc(16 * size * sizeof(uint8_t));
-  array1= (uint8_t *) malloc(16 * size * sizeof(uint8_t));
+  vector<uint8_t> array0(16 * size), array1(16 * size);
 
   COTR.next_iteration(P, size, aB);
 
@@ -102,8 +98,8 @@ void exROT_Sender::next_iteration(Player &P, unsigned int size, vector<vector<gf
   unsigned int nbBlocks= ceil(static_cast<float>(size) / OT_comp_sec);
   for (unsigned int i= 0; i < nbBlocks; i++)
     {
-      mmo.hashBlockWise<gf2n, OT_comp_sec>(array0 + i * 16 * OT_comp_sec, array0 + i * 16 * OT_comp_sec);
-      mmo.hashBlockWise<gf2n, OT_comp_sec>(array1 + i * 16 * OT_comp_sec, array1 + i * 16 * OT_comp_sec);
+      mmo.hashBlockWise<gf2n, OT_comp_sec>(array0.data() + i * 16 * OT_comp_sec, array0.data() + i * 16 * OT_comp_sec);
+      mmo.hashBlockWise<gf2n, OT_comp_sec>(array1.data() + i * 16 * OT_comp_sec, array1.data() + i * 16 * OT_comp_sec);
     }
 
   for (unsigned int i= 0; i < size; i++)
@@ -111,9 +107,6 @@ void exROT_Sender::next_iteration(Player &P, unsigned int size, vector<vector<gf
       out_vec[i][0].load_from_buffer(&array0[16 * i]);
       out_vec[i][1].load_from_buffer(&array1[16 * i]);
     }
-
-  free(array0);
-  free(array1);
 }
 
 void exROT_Receiver::next_iteration(Player &P, unsigned int size, BitVector &choice_vec, vector<gf2n> &out_vec)
@@ -132,8 +125,7 @@ void exROT_Receiver::next_iteration(Player &P, unsigned int size, BitVector &cho
 
   vector<aBit> aB(size);
   vector<gf2n> aBLifted(size);
-  uint8_t *array;
-  array= (uint8_t *) malloc(16 * size * sizeof(uint8_t));
+  vector<uint8_t> array(16 * size);
 
   for (unsigned int i= 0; i < size; i++)
     {
@@ -151,12 +143,11 @@ void exROT_Receiver::next_iteration(Player &P, unsigned int size, BitVector &cho
   unsigned int nbBlocks= ceil(static_cast<float>(size) / OT_comp_sec);
   for (unsigned int i= 0; i < nbBlocks; i++)
     {
-      mmo.hashBlockWise<gf2n, OT_comp_sec>(array + i * 16 * OT_comp_sec, array + i * 16 * OT_comp_sec);
+      mmo.hashBlockWise<gf2n, OT_comp_sec>(array.data() + i * 16 * OT_comp_sec, array.data() + i * 16 * OT_comp_sec);
     }
 
   for (unsigned int i= 0; i < size; i++)
     {
       out_vec[i].load_from_buffer(&array[16 * i]);
     }
-  free(array);
 }

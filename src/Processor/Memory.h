@@ -27,6 +27,7 @@ https://www.geeksforgeeks.org/buddy-memory-allocation-program-set-2-deallocation
  *
  */
 
+#include <atomic>
 #include <iostream>
 #include <map>
 #include <mutex>
@@ -52,8 +53,34 @@ class Memory
 
   T def_value; // A default value of type T for copying
 
-  // This is the actual memory
-  vector<T> M;
+  // This is the actual memory, in blocks which are allocated on the first write.
+  //   - blocks[b] is null until then: reads give def_value
+  //   - A block never moves or shrinks once it is published, so reads take no lock
+  //   - owned holds the storage, only touched under memory_mutex
+  static const unsigned int block_bits= 12;
+  static const unsigned int block_size= 1 << block_bits;
+  unsigned int total_size= 0; // Fixed by initialize
+  vector<atomic<T *>> blocks;
+  vector<vector<T>> owned;
+
+  // Neither of these checks the bounds
+  const T &get(unsigned int i) const
+  {
+    const T *b= blocks[i >> block_bits].load(memory_order_acquire);
+    return b == nullptr ? def_value : b[i & (block_size - 1)];
+  }
+  T &get_for_write(unsigned int i)
+  {
+    T *b= blocks[i >> block_bits].load(memory_order_acquire);
+    if (b == nullptr)
+      {
+        b= allocate_block(i >> block_bits);
+      }
+    return b[i & (block_size - 1)];
+  }
+
+  // Allocates the block, unless another thread was faster
+  T *allocate_block(unsigned int b);
 
   // Next is the data for having New/Delete working via
   // the Buddy system
@@ -86,6 +113,7 @@ public:
 
   /* Initializes the memory
    *   - Size is defined by the variable *MEMSIZE in config.h
+   *   - This only fixes the size, the blocks are allocated when written to
    */
   void initialize(int verbose);
 
@@ -102,7 +130,7 @@ public:
 
   int size()
   {
-    return M.size();
+    return total_size;
   }
 
   const T &read(unsigned int i, int verbose)
@@ -113,18 +141,18 @@ public:
         throw memory_access_error();
       }
 #endif
-    if (i >= M.size())
+    if (i >= total_size)
       {
         fprintf(stderr, "Accessing memory position %d \n", i);
         throw memory_out_of_bounds();
       }
 #ifdef DEBUGMEM
     stringstream ss;
-    M[i].output(ss, true);
+    get(i).output(ss, true);
     printf("\t Reading data %s in memory %s position %lu \n", ss.str().c_str(), T::type_string().c_str(), i);
     fflush(stdout);
 #endif
-    return M[i];
+    return get(i);
   }
 
   void write(unsigned int i, const T &x, int verbose, int PC= -1)
@@ -139,12 +167,12 @@ public:
     printf("\t Storing data %s in memory %s position %lu \n", ss.str().c_str(), T::type_string().c_str(), i);
     fflush(stdout);
 #endif
-    if (i >= M.size())
+    if (i >= total_size)
       {
         fprintf(stderr, "Accessing memory position %d \n", i);
         throw memory_out_of_bounds();
       }
-    M[i]= x;
+    get_for_write(i)= x;
     (void) PC; // To avoid a compiler warning. We pass in PC for gdb debugging purposes
   }
 

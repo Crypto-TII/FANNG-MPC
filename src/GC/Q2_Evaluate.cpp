@@ -149,8 +149,8 @@ void Evaluate(vector<vector<Share2>> &output,
               W[out].add(W[in0], W[in1]);
             }
           else if (GT == EQ)
-            {
-              W[out]= in0;
+            { // constant wire: in0 is the constant 0 or 1, not a player number
+              W[out]= Share2((word) in0, P.whoami());
             }
           else if (GT == EQW)
             {

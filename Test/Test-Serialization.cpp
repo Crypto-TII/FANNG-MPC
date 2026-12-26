@@ -19,9 +19,9 @@ using namespace std;
 TEST_CASE("gf2n should be able to be rebuilt from text")
 {
   gf2n value= create_gf2n();
-  string value_as_text= Garbled_Circuit_Serializer::gf2n_as_text(value);
+  string value_as_text= Garbled_Circuit_Serializer<aBit>::gf2n_as_text(value);
 
-  gf2n result= Garbled_Circuit_Serializer::text_to_gf2n(value_as_text);
+  gf2n result= Garbled_Circuit_Serializer<aBit>::text_to_gf2n(value_as_text);
 
   REQUIRE(value.equal(result));
 }
@@ -51,14 +51,14 @@ TEST_CASE("Base_Garbled_Circuit_DTO should be able to be converted to an equival
 TEST_CASE("should not be able to deserialize a circuit when no file found")
 {
     string file_name = "not_existing_garbled_circuit.json";
-    CHECK_THROWS_AS(Garbled_Circuit_Serializer::deserialize_garbled_circuit_from_json_file(file_name), Garbled_circuit_file_not_found);
+    CHECK_THROWS_AS(Garbled_Circuit_Serializer<aBit>::deserialize_garbled_circuit_from_json_file(file_name), Garbled_circuit_file_not_found);
 }
 
 TEST_CASE("should serialize a Garbled Circuit as string"){
     Base_Garbled_Circuit garbled_circuit = create_garbled_circuit();
 
-    string serialized_circuit = Garbled_Circuit_Serializer::serialize_to_base64(garbled_circuit);
+    string serialized_circuit = Garbled_Circuit_Serializer<aBit>::serialize_garbled_circuit_to_base64(garbled_circuit);
 
-    Base_Garbled_Circuit rebuilt_garbled_circuit = Garbled_Circuit_Serializer::deserialize_from_base64(serialized_circuit);
+    Base_Garbled_Circuit rebuilt_garbled_circuit = Garbled_Circuit_Serializer<aBit>::deserialize_garbled_circuit_from_base64(serialized_circuit);
     REQUIRE(rebuilt_garbled_circuit == garbled_circuit);
 }

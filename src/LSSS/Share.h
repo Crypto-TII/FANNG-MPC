@@ -223,6 +223,11 @@ public:
   {
     int t= (int) buff[0];
     unsigned int pos= 1;
+    // The player number can come from a peer: it selects the share layout
+    if ((unsigned int) t >= SD.M.nplayers())
+      {
+        throw bad_value();
+      }
     if (t != p)
       {
         p= t;
@@ -254,18 +259,6 @@ public:
   {
     return input((uint8_t *) s.c_str() + pos);
   }
-
-  /* Takes a vector of shares, one from each player and
-     * determines the shared value
-     *   - i.e. Partially open the shares
-     */
-  friend gfp combine(const vector<Share> &S);
-
-  /* Given a set of shares, one from each player and
-    * the global key, determines if the sharing is valid
-    *   - Mainly for test purposes
-    */
-  friend bool check_macs(const vector<Share> &S, const vector<gfp> &key);
 
   friend class Open_Protocol;
 };

@@ -90,11 +90,21 @@ case "$CASE" in
         fi
         docker rm -f "$n" > /dev/null 2>&1 || true
       done; done < "$c1list"
+      for t in unit asm; do
+        case "$only" in "  ") ;; *) continue ;; esac
+        c1log=${LOG%.log}-$t.log
+        if docker run --rm -e FANNG_SET=1 "$FANNG_IMAGE" Scripts/test.sh $t > "$c1log" 2>&1; then echo "PASS $t"; else echo "FAIL $t"; tail -30 "$c1log"; fails=$((fails + 1)); fi
+      done
       [ "$fails" = 0 ] ;;
   C2) load_mock
       FANNG_IMAGE=$CHECK_IMAGE dc --profile db run --rm -e FANNG_SET=18 fanng bash -c \
         "./compile-new.sh Programs/$PROGRAM && Scripts/run-online.sh Programs/$PROGRAM && grep -q CONVERTER-TRIPLES-OK Scripts/logs/0" 2>&1 | tee "$LOG" || failed_run
-      share_table_empty ;;
+      share_table_empty
+      # the program takes 16 triples of the first type and 8 of the second
+      MOCK_ARGS="--count 16" load_mock
+      FANNG_IMAGE=$CHECK_IMAGE dc --profile db run --rm -e FANNG_SET=18 fanng bash -c \
+        "./compile-new.sh Programs/test_matrix_triple_lib && Scripts/run-online.sh Programs/test_matrix_triple_lib \
+         && grep -aq 'TESTS:' Scripts/logs/0 && ! grep -a FAILURE Scripts/logs/0" 2>&1 | tee -a "$LOG" ;;
   C3) dc --profile two-party up --abort-on-container-exit --exit-code-from p0 p0 p1 2>&1 | tee "$LOG" ;;
   C4) load_mock; two_party_check ;;
   C5) run_converter; two_party_check ;;

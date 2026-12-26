@@ -6,20 +6,20 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 */
 #include "offline_Reduced.h"
+#include <mutex>
 #include "config.h"
 #include "offline_subroutines.h"
 
 /* Configures data to speed things up */
-bool init= false;
+once_flag configured; // the offline threads share these values: set them once
 bool maurer= true;
 bool need_prss= false;
-unsigned int pos;
+unsigned int own_share;
 
 void clear_vector_string(vector<string> &ss);
 
 void Init_Configure(unsigned int whoami)
 {
-  init= true;
   // Check whether this player does Maurer or specific send,
   // if not Maurer find which share value am I going to be sending
   // to the other players
@@ -28,14 +28,14 @@ void Init_Configure(unsigned int whoami)
     {
       maurer= false;
     }
-  pos= -1;
+  own_share= -1;
   if (!maurer)
     {
       for (unsigned int k= 0; k < Share::SD.M.shares_per_player(whoami); k++)
         {
           if (Share::SD.mult_proc[whoami][k] == 1)
             {
-              pos= k;
+              own_share= k;
             }
         }
     }
@@ -99,7 +99,7 @@ void mult_inner_subroutine_one(const Share &aa, const Share &bb, Share &cc,
   /* Assign prod to my share here */
   if (!maurer)
     {
-      cc.set_share(pos, prod);
+      cc.set_share(own_share, prod);
     }
 
   /* Now decide what to send */
@@ -147,10 +147,10 @@ void mult_inner_subroutine_two(vector<Share> &cc, vector<Share> &cc_m,
     }
   else
     {
-      for (unsigned int k= 0; k < Share::SD.mult_chans[whoami][pos].size();
+      for (unsigned int k= 0; k < Share::SD.mult_chans[whoami][own_share].size();
            k++)
         {
-          P.send_to_player(Share::SD.mult_chans[whoami][pos][k], ss_r, 0);
+          P.send_to_player(Share::SD.mult_chans[whoami][own_share][k], ss_r, 0);
         }
     }
 
@@ -205,10 +205,7 @@ void offline_Reduced_triples(Player &P, PRSS &prss, PRZS &przs, list<Share> &a,
 {
   Share aa, bb;
   vector<Share> cc(amortize), cc_m(amortize);
-  if (!init)
-    {
-      Init_Configure(P.whoami());
-    }
+  call_once(configured, Init_Configure, P.whoami());
 
   string ss_r;
   vector<string> ss_m(P.nplayers());
@@ -246,10 +243,7 @@ void offline_Reduced_squares(Player &P, PRSS &prss, PRZS &przs,
 {
   Share aa;
   vector<Share> cc(amortize), cc_m(amortize);
-  if (!init)
-    {
-      Init_Configure(P.whoami());
-    }
+  call_once(configured, Init_Configure, P.whoami());
 
   string ss_r;
   vector<string> ss_m(P.nplayers());
@@ -287,10 +281,7 @@ void offline_Reduced_bits(Player &P, PRSS &prss, PRZS &przs, list<Share> &b)
   vector<gfp> a2(amortize), macs(0);
   twoi.invert();
 
-  if (!init)
-    {
-      Init_Configure(P.whoami());
-    }
+  call_once(configured, Init_Configure, P.whoami());
 
   string ss_r;
   vector<string> ss_m(P.nplayers());

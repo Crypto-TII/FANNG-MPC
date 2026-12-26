@@ -4,7 +4,6 @@
 # Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 Leuven-Heverlee, Belgium.
 
 import itertools
-from random import randint
 import time
 import inspect
 import functools
@@ -354,7 +353,7 @@ def set_global_instruction_type(t):
     if t == 'modp' or t == 'mod2n':
         global_instruction_type_stack.append(t)
     else:
-        raise CompilerError('Invalid type %s for setting global instruction type')
+        raise CompilerError('Invalid type %s for setting global instruction type' % t)
 
 
 def reset_global_vector_size():
@@ -532,7 +531,7 @@ class String(ArgFormat):
         if not isinstance(arg, str):
             raise ArgumentError(arg, 'Argument is not string')
         if len(arg) > cls.length:
-            raise ArgumentError(arg, 'String longer than ' + cls.length)
+            raise ArgumentError(arg, 'String longer than %d' % cls.length)
         if '\0' in arg:
             raise ArgumentError(arg, 'String contains zero-byte')
 
@@ -560,12 +559,16 @@ ArgFormats = {
 }
 
 
+# format string -> register type, for the formats that are registers
+RegTypeOf = dict((f, c.reg_type) for f, c in ArgFormats.items() if issubclass(c, RegisterArgFormat))
+
+
 def format_str_is_reg(format_str):
-    return issubclass(ArgFormats[format_str], RegisterArgFormat)
+    return format_str in RegTypeOf
 
 
 def format_str_is_writeable(format_str):
-    return format_str_is_reg(format_str) and format_str[-1] == 'w'
+    return format_str in RegTypeOf and format_str[-1] == 'w'
 
 
 class Instruction(object):
@@ -581,7 +584,7 @@ class Instruction(object):
         self.args = list(args)
         self.check_args()
         if not program.FIRST_PASS:
-            if kwargs.get('add_to_prog', True):
+            if not kwargs or kwargs.get('add_to_prog', True):
                 program.curr_block.instructions.append(self)
             if program.DEBUG:
                 self.caller = [frame[1:] for frame in inspect.stack()[1:]]
@@ -610,12 +613,23 @@ class Instruction(object):
 
     def check_args(self):
         """ Check the args match up with that specified in arg_format """
-        for n, (arg, f) in enumerate(itertools.izip_longest(self.args, self.arg_format)):
+        tape = None
+        for arg, f in itertools.izip_longest(self.args, self.arg_format):
             if arg is None:
                 if not isinstance(self.arg_format, (list, tuple)):
                     break  # end of optional arguments
                 else:
                     raise CompilerError('Incorrect number of arguments for instruction %s' % (self))
+            # the common cases, a valid register or immediate; everything else gets the full check below
+            if f in RegTypeOf:
+                # only now: asking for the current tape can start a new one
+                if tape is None:
+                    tape = program.curr_tape
+                if isinstance(arg, tape.Register) and arg.program is tape and \
+                        RegTypeOf[f] == arg.reg_type and arg.i <= REG_MAX:
+                    continue
+            elif f == 'i' and type(arg) is int and -2 ** 31 <= arg < 2 ** 31:
+                continue
             try:
                 ArgFormats[f].check(arg)
             except ArgumentError as e:
@@ -657,7 +671,7 @@ class Instruction(object):
         else:
             varargCount = ''
 
-        return self.__class__.__name__ + ' ' + self.get_pre_arg() + varargCount + ', '.join(str(a) for a in self.args)
+        return self.__class__.__name__ + ' ' + self.get_pre_arg() + varargCount + ', '.join(map(str, self.args))
 
     def __repr__(self):
         return self.__class__.__name__ + '(' + self.get_pre_arg() + ','.join(str(a) for a in self.args) + ')'
@@ -778,7 +792,7 @@ class JumpInstruction(Instruction):
 
     def set_relative_jump(self, value):
         if value == -1:
-            raise CompilerException('Jump by -1 would cause infinite loop')
+            raise CompilerError('Jump by -1 would cause infinite loop')
         self.args[self.jump_arg] = value
 
     def get_relative_jump(self):

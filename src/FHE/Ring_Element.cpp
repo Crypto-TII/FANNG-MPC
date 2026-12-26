@@ -10,57 +10,6 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "Exceptions/Exceptions.h"
 #include "FHE/FFT.h"
 
-void reduce_step(vector<modp> &aa, int i, const FFT_Data &FFTD)
-{
-  modp temp= aa[i];
-  for (int j= 0; j < FFTD.phi_m(); j++)
-    {
-      switch (FFTD.Phi()[j])
-        {
-          case 0:
-            break;
-          case 1:
-            Sub(aa[i - FFTD.phi_m() + j], aa[i - FFTD.phi_m() + j], temp,
-                FFTD.get_prD());
-            break;
-          case -1:
-            Add(aa[i - FFTD.phi_m() + j], aa[i - FFTD.phi_m() + j], temp,
-                FFTD.get_prD());
-            break;
-          case 2:
-            Sub(aa[i - FFTD.phi_m() + j], aa[i - FFTD.phi_m() + j], temp,
-                FFTD.get_prD());
-            Sub(aa[i - FFTD.phi_m() + j], aa[i - FFTD.phi_m() + j], temp,
-                FFTD.get_prD());
-            break;
-          case -2:
-            Add(aa[i - FFTD.phi_m() + j], aa[i - FFTD.phi_m() + j], temp,
-                FFTD.get_prD());
-            Add(aa[i - FFTD.phi_m() + j], aa[i - FFTD.phi_m() + j], temp,
-                FFTD.get_prD());
-            break;
-          case 3:
-            Sub(aa[i - FFTD.phi_m() + j], aa[i - FFTD.phi_m() + j], temp,
-                FFTD.get_prD());
-            Sub(aa[i - FFTD.phi_m() + j], aa[i - FFTD.phi_m() + j], temp,
-                FFTD.get_prD());
-            Sub(aa[i - FFTD.phi_m() + j], aa[i - FFTD.phi_m() + j], temp,
-                FFTD.get_prD());
-            break;
-          case -3:
-            Add(aa[i - FFTD.phi_m() + j], aa[i - FFTD.phi_m() + j], temp,
-                FFTD.get_prD());
-            Add(aa[i - FFTD.phi_m() + j], aa[i - FFTD.phi_m() + j], temp,
-                FFTD.get_prD());
-            Add(aa[i - FFTD.phi_m() + j], aa[i - FFTD.phi_m() + j], temp,
-                FFTD.get_prD());
-            break;
-          default:
-            throw not_implemented();
-        }
-    }
-}
-
 Ring_Element::Ring_Element(const FFT_Data &fftd, RepType r)
 {
   FFTD= &fftd;
@@ -541,6 +490,11 @@ unsigned int Ring_Element::input(const uint8_t *buff)
   auto size= element.size();
   memcpy((char *) &size, buff + pos, sizeof(size));
   pos+= sizeof(size);
+  // size comes from a peer: an honest element has phi(m) coefficients
+  if (size != (decltype(size)) FFTD->phi_m())
+    {
+      throw bad_value();
+    }
   element.resize(size);
 
   for (auto &x : element)

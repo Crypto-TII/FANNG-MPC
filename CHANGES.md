@@ -8,13 +8,20 @@ This file lists what each release brings to users. From 0.2.1 on, each release i
 - Docker Compose profiles: MySQL 8.4 for the storage tests, and two parties in two containers.
 - Guide for macOS (Docker Desktop with Rosetta), with a one-minute CPU-flag check, in `MD-Files/macos-docker.md`.
 - Test cases C1–C6, each one command (`docker/run-case.sh`), with a mock converter that writes matrix triples and a program that checks them; C5 runs the real converter, fed by mock dealers.
-- Image for the FANNG-MPC-Converter, pinned by release tag and built only when asked.
-- GitHub Actions: on pull requests a short set plus C3 and C4; on `develop`, weekly and on demand also C1 and C2.
+- Image for the FANNG-MPC-Converter, pinned by release tag and commit, built only when asked.
 - Local keys, certificates, passwords and triple files stay out of the images; a docs change reuses the compiled layers.
+- GitHub Actions: on pull requests a short set plus C3 and C4; on `develop`, weekly and on demand also C1 and C2.
 - One install script for a native Ubuntu 20.04 set-up, with the same pinned versions and checksums as the image.
 - OpenSSL 3.5, the long-term release supported until April 2030, in place of 1.1.1. On a native set-up, run `installation/setup-project.sh` again. Certificates with RSA keys below 2048 bits or SHA-1 signatures are now refused; the test certificates are fine.
 - Datasets are downloaded by a script with checksums instead of being kept in the repository.
 - Architecture page: system design, compile-and-run pipeline, ReLU with batched truncation, how to run, known limits and how we develop.
+
+- Less memory and less work at run time: memory grows with use, secret-integer registers are made only when used, large openings copy no shares.
+- `compile.sh` rebuilds only the runtime files whose source, headers or flags changed; no `make clean` needed.
+- `Player.x` and `Setup.x` stop at start if the CPU lacks AES-NI, PCLMUL, SSE4.1, AVX or BMI2.
+- Test scripts fail when any player fails or a result is wrong. `test_32.sh`, `test-n-10.sh` and `run_unit_tests.sh` are now `Scripts/test.sh 32`, `Scripts/test.sh n-10` and `Scripts/test.sh unit`.
+- The test database keeps no binary log.
+- Compiler modules that could not be imported are gone (`oram`, `path_oram`, `circuit_oram`, `gs`, `dijkstra`, `machine`, `permutation`, `NotUsed`, `GC`).
 
 ## 0.2.1 (to be released)
 

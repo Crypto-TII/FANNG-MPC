@@ -7,7 +7,7 @@ ROOT=$HERE/..
 
 # Run test_matrix_lib in a non interactive way
 $ROOT/compile.sh -O3 Programs/test_matrix_lib || exit 1
-./Scripts/run-online-interactive-with-answers.sh "o out.txt i out.txt" Programs/test_matrix_lib
+./Scripts/run-online-interactive-with-answers.sh "o out.txt i out.txt" Programs/test_matrix_lib || exit 1
 $ROOT/compile.sh -O3 Programs/test_IO_floats_and_negatives || exit 1
-./Scripts/run-online-interactive-with-answers.sh "o out.txt i out.txt o out.txt i out.txt o out.txt i out.txt o out.txt i out.txt" Programs/test_IO_floats_and_negatives
+./Scripts/run-online-interactive-with-answers.sh "o out.txt i out.txt o out.txt i out.txt o out.txt i out.txt o out.txt i out.txt" Programs/test_IO_floats_and_negatives || exit 1
 printf "\n\n\n\n\n\n\n\n\n\n"

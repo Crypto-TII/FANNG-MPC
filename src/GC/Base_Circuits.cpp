@@ -150,18 +150,18 @@ mutex mutex_GC_load;
 
 void Base_Circuits::check(int num)
 {
-  /* Use mutex here just in case */
-  mutex_GC_load.lock();
-  if (loaded.count(num) == 0)
+  // lock_guard releases the mutex when an exception leaves; loaded is set only once the circuit is in
+  lock_guard<mutex> guard(mutex_GC_load);
+  auto l= loaded.find(num);
+  if (l == loaded.end())
     {
       throw invalid_circuit();
     }
-  if (loaded[num] == false)
+  if (!l->second)
     {
-      loaded[num]= true;
       Circuit C;
       load_circuit(C, location[num], true);
       Circuits.insert(make_pair(num, C));
+      l->second= true;
     }
-  mutex_GC_load.unlock();
 }

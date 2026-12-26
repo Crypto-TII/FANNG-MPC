@@ -232,7 +232,7 @@
   </g>
 </svg>
 </div>
-<p class="caption"><code>compile.sh</code> runs L1 to L3 and then rebuilds L4 (<code>make clean; make progs</code>) every time it compiles a program. The clean-up in #7 starts on this.</p>
+<p class="caption"><code>compile.sh</code> runs L1 to L3 and then rebuilds what changed in L4 (<code>make progs</code>).</p>
 
 <h2 id="material">Preprocessed material</h2>
 <p>FANNG splits each kind of material into three steps: make and store (offline), load into memory, then use. If nothing is loaded, the use instruction falls back to making the material online. Opcodes are from <code>Compiler/instructions_base.py</code>.</p>
@@ -317,10 +317,10 @@
 
 <h2 id="code">Paper vs code as committed</h2>
 <div class="cards">
-  <div class="card warn"><h3>Test mode is on</h3><p><code>src/config.h</code> sets every test switch to 1: zero triples, zero daBits, zero shares, and garbled circuit 0 reused (<code>Processor.cpp</code> 871–882). Builds from master are test builds, not secure ones.</p></div>
+  <div class="card warn"><h3>Test mode is on</h3><p><code>src/config.h</code> sets every test switch to 1: zero triples, zero daBits, zero shares, and garbled circuit 0 reused (<code>Processor.cpp</code> 814–832). Builds from master are test builds, not secure ones.</p></div>
   <div class="card"><h3>Dealers and converter</h3><p>Neither is in this repo. Dealers make matrix triples only; the MPC servers make the other material.</p></div>
   <div class="card"><h3>x86-64 only</h3><p>AES-NI, PCLMUL, AVX and BMI2 flags, plus x86 intrinsics and inline assembly in <code>src/Tools</code>, <code>Math</code>, <code>OT</code> and <code>GC</code>. A Mac runs it through Docker.</p></div>
-  <div class="card"><h3>Older toolchain</h3><p>The compiler is Python 2, and the assembler uses Rust <code>nightly-2021-01-15</code>. <code>compile.sh</code> rebuilds the C++ runtime on every compile.</p></div>
+  <div class="card"><h3>Older toolchain</h3><p>The compiler is Python 2, and the assembler uses Rust <code>nightly-2021-01-15</code>.</p></div>
 </div>
 
 <h2 id="run">How to run</h2>
@@ -341,9 +341,7 @@ docker compose --profile db down -v</code></pre>
 
 <h3 class="sub">Known limits, found while testing</h3>
 <ul class="plain">
-  <li>Of the 43 programs in <code>Scripts/test.sh</code>, 31 pass and 12 fail on master, from three compiler bugs: <code>or_op()</code> called with three arguments (<code>Compiler/AdvInteger.py:194</code>, 10 programs), <code>test_vector</code> and <code>test_count</code>.</li>
-  <li>Three unit tests do not compile: <code>Garbled_Circuit_Serializer</code> is used without its template argument (<code>Test/Test-Serialization.cpp</code>, <code>Test-GC_Storage.cpp:73</code>). <code>make test</code> hides it.</li>
-  <li><code>test_matrix_triple_lib</code> needs matrix triples in storage; without them it stops with <code>Not_Enough_Matrix_Triple_Elements</code>. Cases C2 and C4 check matrix triples from a mock converter, and C5 from the real converter, with <code>test_converter_triples</code> (<a href="../MD-Files/test-cases-and-converter.md">test cases</a>).</li>
+  <li><code>test_matrix_triple_lib</code> needs matrix triples in storage; without them it stops with <code>Not_Enough_Matrix_Triple_Elements</code>. Case C2 runs it with triples from a mock converter; C2 and C4 also check such triples, and C5 from the real converter, with <code>test_converter_triples</code> (<a href="../MD-Files/test-cases-and-converter.md">test cases</a>).</li>
   <li><code>test_float</code>, <code>test_sigmoid</code>, <code>test_folding_lib</code> and <code>test_math</code> take more than 10 minutes in the <code>scasm</code> assembler (issue #25).</li>
   <li><code>test_relu</code> and <code>test_relu_parallel</code> draw unseeded random numbers at compile time, so their bytecode differs on every compile.</li>
 </ul>
@@ -415,7 +413,7 @@ docker compose --profile db down -v</code></pre>
 </ol>
 
 <h2 id="map">Appendix: code map</h2>
-<p>Built with graphify from the 515 source files: C++, Python, Rust and shell, by syntax only, at no model-token cost.</p>
+<p>Built with graphify from the 515 source files: C++, Python, Rust and shell, by syntax only. Made before the clean-up of issue #47: some files on it no longer exist.</p>
 <ul class="plain">
   <li>9,498 symbols, 22,353 links, 327 clusters. Cohesion is low, so the clusters follow files more than modules.</li>
   <li>The most connected symbols: <code>Share</code>, <code>sint</code>, <code>Compiler</code>, <code>bigint</code>, <code>Processor</code>, <code>gfp</code>, <code>gf2n</code>, <code>cint</code>, <code>regint</code>.</li>

@@ -3,17 +3,13 @@
 # Copyright (c) 2017, The University of Bristol, Senate House, Tyndall Avenue, Bristol, BS8 1TH, United Kingdom.
 # Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 Leuven-Heverlee, Belgium.
 
-from math import log, floor, ceil
+from math import log, ceil
 from Compiler.instructions import *
 from Compiler.instructions_base import *
 from Compiler.config import *
 from Compiler import util
 from Compiler import AdvInteger
-import program
 import types
-import math
-import util
-import operator
 
 
 """
@@ -35,14 +31,6 @@ Most protocols come from [1]
 def abs_fx(x):
     s = x < 0
     return (1 - 2 * s) * x
-
-##
-# Floors the input and stores the value into a sflix register
-# @param x: coefficient to be floored.
-#
-# @return floored sint value of x
-def floor_fx(x):
-    return load_sint(AdvInteger.Trunc(x.v, x.k - x.f, x.f, x.kappa), type(x))
 
 
 def AppRcr(b, k, f, kappa, simplex_flag=False):
@@ -119,65 +107,32 @@ def Div(a, b, k, f, kappa, simplex_flag=False):
 ##
 # For other divisions needed by sfix we have the
 # following three routines
-from math import ceil, log
 
 def approximate_reciprocal(divisor, k, f, theta):
     """
         returns aproximation of 1/divisor
-        where type(divisor) = cint
+        where type(divisor) = cint, divisor >= 0
+
+        No branch, loop or memory here: each element of a vector has its own
+        number of leading zeros.
     """
-    from types import cint, Array, MemValue, regint
-    from library import for_range, if_ 
+    from types import cint
 
-    def twos_complement(x):
-        bits = x.bit_decompose(k)[::-1]
-        bit_array = Array(k, cint)
-        bit_array.assign(bits)
+    # scale = 2^(leading zeros), so that divisor * scale has exactly k bits
+    found = cint(0)
+    scale = cint(0)
+    for i, bit in enumerate(divisor.bit_decompose(k)[::-1]):
+        first = bit * (1 - found)
+        scale += first * AdvInteger.two_power(i)
+        found += first
 
-        twos_result = MemValue(cint(0))
-        @for_range(k)
-        def block(i):
-            val = twos_result.read()
-            val <<= 1
-            val += 1 - bit_array[i]
-            twos_result.write(val)
+    q = cint(AdvInteger.two_power(k))
+    e = AdvInteger.two_power(k) - divisor * scale
+    for i in range(theta):
+        q += (q * e) >> k
+        e = (e * e) >> k
 
-        return twos_result.read() + 1
-
-    bit_array = Array(k, cint)
-    bits = divisor.bit_decompose(k)[::-1]
-    bit_array.assign(bits)
-
-    cnt_leading_zeros = MemValue(regint(0))
-
-    flag = MemValue(regint(0))
-    cnt_leading_zeros = MemValue(regint(0))
-    normalized_divisor = MemValue(divisor)
-
-    @for_range(k)
-    def block(i):
-        flag.write(flag.read() | bit_array[i] == 1)
-        @if_(flag.read() == 0)
-        def block():
-            cnt_leading_zeros.write(cnt_leading_zeros.read() + 1)
-            normalized_divisor.write(normalized_divisor << 1)
-
-    q = MemValue(AdvInteger.two_power(k))
-    e = MemValue(twos_complement(normalized_divisor.read()))
-
-    @for_range(theta)
-    def block(i):
-        qread = q.read()
-        eread = e.read()
-        qread += (qread * eread) >> k
-        eread = (eread * eread) >> k
-
-        q.write(qread)
-        e.write(eread)
-
-    res = q >> cint(2*k - 2*f - cnt_leading_zeros)
-
-    return res
+    return (q * scale) >> (2 * k - 2 * f)
 
 
 def cint_cint_division(a, b, k, f):
@@ -186,8 +141,7 @@ def cint_cint_division(a, b, k, f):
         SE aproximation:
         http://stackoverflow.com/questions/2661541/picking-good-first-estimates-for-goldschmidt-division
     """
-    from types import cint, Array
-    from library import for_range
+    from types import cint
     # theta can be replaced with something smaller
     # for safety we assume that is the same theta from previous GS method
 
@@ -200,26 +154,18 @@ def cint_cint_division(a, b, k, f):
     absolute_a = a * sign_a
     w0 = approximate_reciprocal(absolute_b, k, f, theta)
 
-    A = Array(theta, cint)
-    B = Array(theta, cint)
-    W = Array(theta, cint)
-
-    A[0] = absolute_a
-    B[0] = absolute_b
-    W[0] = w0
-    @for_range(1, theta)
-    def block(i):
-        A[i] = (A[i - 1] * W[i - 1]) >> f
-        B[i] = (B[i - 1] * W[i - 1]) >> f
-        W[i] = two - B[i]
-    return (sign_a * sign_b) * A[theta - 1]
+    x, y, w = absolute_a, absolute_b, w0
+    for i in range(1, theta):
+        x = (x * w) >> f
+        y = (y * w) >> f
+        w = two - y
+    return (sign_a * sign_b) * x
 
 def sint_cint_division(a, b, k, f, kappa):
     """
         type(a) = sint, type(b) = cint
     """
-    from types import cint, sint, Array
-    from library import for_range
+    from types import cint, sint
 
     theta = int(ceil(log(k/3.5) / log(2)))
     two = cint(2) * AdvInteger.two_power(f)
@@ -229,22 +175,12 @@ def sint_cint_division(a, b, k, f, kappa):
     absolute_a = a * sign_a
     w0 = approximate_reciprocal(absolute_b, k, f, theta)
 
-    A = Array(theta, sint)
-    B = Array(theta, cint)
-    W = Array(theta, cint)
-
-    A[0] = absolute_a
-    B[0] = absolute_b
-    W[0] = w0
-
-    @for_range(1, theta)
-    def block(i):
-        A[i] = AdvInteger.TruncPr(A[i - 1] * W[i - 1], 2*k, f, kappa)
-        temp = (B[i - 1] * W[i - 1]) >> f
-        # no reading and writing to the same variable in a for loop.
-        W[i] = two - temp
-        B[i] = temp
-    return (sign_a * sign_b) * A[theta - 1]
+    x, y, w = absolute_a, absolute_b, w0
+    for i in range(1, theta):
+        x = AdvInteger.TruncPr(x * w, 2*k, f, kappa)
+        y = (y * w) >> f
+        w = two - y
+    return (sign_a * sign_b) * x
 
 
 ##

@@ -190,8 +190,6 @@ void MySQL_Garbled_Circuit_Storage::save(const vector<Base_Garbled_Circuit> &gar
         throw Batch_insert_size_too_big(insert_batch_size);
     }
 
-    vector<string> serialized_garbled_circuits(garbled_circuits.size());
-
     const string INSERT_BASE_QUERY =
         "INSERT INTO garbled_circuit (PLAYER, CIRCUIT_NUMBER, CIRCUIT_CONTENT, CHOICEBITS) VALUES ";
     string query = INSERT_BASE_QUERY;
@@ -210,7 +208,7 @@ void MySQL_Garbled_Circuit_Storage::save(const vector<Base_Garbled_Circuit> &gar
         if (batch_is_full || are_no_circuits_to_insert)
         {
             query[query.size() - 1] = ';';
-            controller->connection->createStatement()->execute(query);
+            unique_ptr<sql::Statement>{controller->connection->createStatement()}->execute(query);
             current_batch_size = 0;
             query = INSERT_BASE_QUERY;
         }
@@ -241,6 +239,9 @@ vector<Base_Garbled_Circuit> MySQL_Garbled_Circuit_Storage::read(unsigned int nu
 {
     string select_query = "SELECT id, circuit_content FROM garbled_circuit WHERE player = ? AND circuit_number = ? AND "
                           "choicebits = ? AND used = 0 ORDER BY id ASC LIMIT ?";
+    // the tables are MyISAM, without transactions: one lock covers the read and the mark, so no
+    // other process takes the same rows in between
+    Table_Lock lock(controller->connection, GARBLED_CIRCUIT_TABLE, ignore_share_db_count != 1);
     unique_ptr<sql::PreparedStatement> preparedStatement{controller->connection->prepareStatement(select_query)};
 
     preparedStatement->setInt(1, (int)player_number);
@@ -266,11 +267,30 @@ vector<Base_Garbled_Circuit> MySQL_Garbled_Circuit_Storage::read(unsigned int nu
     }
     if (ignore_share_db_count != 1)
     {
-        std::thread t(mark_materials_as_used, circuit_ids, MySQL_Garbled_Circuit_Storage::GARBLED_CIRCUIT_TABLE, controller->connection);
-
-        t.join();
+        mark_materials_as_used(circuit_ids, GARBLED_CIRCUIT_TABLE, controller->connection);
     }
     return circuits;
+}
+
+MySQL_Garbled_Circuit_Storage::Table_Lock::Table_Lock(shared_ptr<sql::Connection> connection, const string &table,
+                                                      bool active)
+    : connection(active ? connection : nullptr)
+{
+    if (this->connection)
+        unique_ptr<sql::Statement>{this->connection->createStatement()}->execute("LOCK TABLES " + table + " WRITE");
+}
+
+MySQL_Garbled_Circuit_Storage::Table_Lock::~Table_Lock()
+{
+    if (!connection)
+        return;
+    try
+    {
+        unique_ptr<sql::Statement>{connection->createStatement()}->execute("UNLOCK TABLES");
+    }
+    catch (...) // a destructor must not throw; the server drops the lock with the connection
+    {
+    }
 }
 
 void MySQL_Garbled_Circuit_Storage::mark_materials_as_used(const vector<string> &material_ids, const string &table,
@@ -278,11 +298,12 @@ void MySQL_Garbled_Circuit_Storage::mark_materials_as_used(const vector<string> 
 {
     try
     {
+        if (material_ids.empty())
+            return;
         string ids_as_string = boost::algorithm::join(material_ids, ", ");
-        string mark_as_read_query =
-            "LOCK TABLES " + table +" WRITE;UPDATE "+table+" SET used = 1 WHERE id in (" + ids_as_string +
-            ");UNLOCK TABLES;";
-        connection->createStatement()->executeUpdate(mark_as_read_query);
+        // the caller holds the table lock (Table_Lock)
+        unique_ptr<sql::Statement>{connection->createStatement()}->executeUpdate(
+            "UPDATE " + table + " SET used = 1 WHERE id in (" + ids_as_string + ");");
     }
     catch (const std::exception &e)
     {
@@ -299,8 +320,6 @@ void MySQL_Garbled_Circuit_Storage::save_dabits(const vector<Dabit<SBit>> &dabit
     {
         throw Batch_insert_size_too_big(insert_batch_size);
     }
-    vector<string> serialized_dabits(dabits.size());
-
     const string INSERT_BASE_QUERY =
         "INSERT INTO authenticated_material (PLAYER, MATERIAL_TYPE, MATERIAL, CHOICEBITS) VALUES ";
     string query = INSERT_BASE_QUERY;
@@ -308,8 +327,7 @@ void MySQL_Garbled_Circuit_Storage::save_dabits(const vector<Dabit<SBit>> &dabit
     auto dabits_iterator = dabits.begin();
     while (current_batch_size < insert_batch_size && (dabits_iterator != dabits.end()))
     {
-        query += format_dabit_insert_row(choicebits, material_type, player_number,
-                                         const_cast<Dabit<SBit> &>(*dabits_iterator));
+        query += format_dabit_insert_row(choicebits, material_type, player_number, *dabits_iterator);
         ++current_batch_size;
         ++dabits_iterator;
 
@@ -318,7 +336,7 @@ void MySQL_Garbled_Circuit_Storage::save_dabits(const vector<Dabit<SBit>> &dabit
         if (batch_is_full || are_no_dabits_to_insert)
         {
             query[query.size() - 1] = ';';
-            controller->connection->createStatement()->execute(query);
+            unique_ptr<sql::Statement>{controller->connection->createStatement()}->execute(query);
             current_batch_size = 0;
             query = INSERT_BASE_QUERY;
         }
@@ -331,6 +349,7 @@ vector<Dabit<SBit>> MySQL_Garbled_Circuit_Storage::read_dabits(unsigned int numb
 {
     string select_query = "SELECT id, material FROM authenticated_material WHERE player = ? AND material_type = ? AND "
                           "choicebits = ? AND used = 0 ORDER BY id ASC LIMIT ?";
+    Table_Lock lock(controller->connection, AUTHENTICATED_MATERIAL_TABLE, ignore_dabit_db_count != 1);
     unique_ptr<sql::PreparedStatement> preparedStatement{controller->connection->prepareStatement(select_query)};
 
     preparedStatement->setInt(1, (int)player_number);
@@ -356,9 +375,7 @@ vector<Dabit<SBit>> MySQL_Garbled_Circuit_Storage::read_dabits(unsigned int numb
     }
     if (ignore_dabit_db_count != 1)
     {
-        std::thread t(mark_materials_as_used, dabits_ids, MySQL_Garbled_Circuit_Storage::AUTHENTICATED_MATERIAL_TABLE, controller->connection);
-
-        t.join();
+        mark_materials_as_used(dabits_ids, AUTHENTICATED_MATERIAL_TABLE, controller->connection);
     }
     return dabits;
 }

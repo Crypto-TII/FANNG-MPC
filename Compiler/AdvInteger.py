@@ -10,9 +10,6 @@ from Compiler.config import *
 from Compiler import util
 import program
 import types
-import math
-import util
-import operator
 
 """
 The simple Advanced operations from the manual, related to integers.
@@ -36,11 +33,12 @@ overloading.
 ####################################
 
 
-def or_op(a, b):
+# or_op, mul_op and xor_op ignore void: PreOpL passes its operator a third argument (compute_p of carry)
+def or_op(a, b, void=None):
     return a + b - a * b
 
 
-def mul_op(a, b):
+def mul_op(a, b, void=None):
     return a * b
 
 
@@ -48,7 +46,7 @@ def addition_op(a, b):
     return a + b
 
 
-def xor_op(a, b):
+def xor_op(a, b, void=None):
     return a + b - 2 * a * b
 
 
@@ -104,10 +102,11 @@ def divide_by_two(res, x):
     """ Faster clear division by two using a cached value of 2^-1 mod p """
     from program import Program
     import types
-    block = Program.prog.curr_block
-    if len(inverse_of_two) == 0 or block not in inverse_of_two:
-        inverse_of_two[block] = types.cint(1) / 2
-    mulc(res, x, inverse_of_two[block])
+    # a register has one vector size, so each size needs its own
+    key = (Program.prog.curr_block, get_global_vector_size())
+    if key not in inverse_of_two:
+        inverse_of_two[key] = types.cint(1) / 2
+    mulc(res, x, inverse_of_two[key])
 
 
 def bits(a, m):
@@ -331,8 +330,8 @@ def TruncPr_exp_parallel(a, k, m, exp_r_dprime, exp_r_prime, kappa=40):
     # vectorized operations
     # all operations in this section are vectorized
 
-    r_prime[0].size = size
-    r_dprime[0].size = size
+    util.as_vector(r_prime)
+    util.as_vector(r_dprime)
 
     # cannot operate on registers
     # note r = r_dprime * two_to_m + r_prime
@@ -795,6 +794,7 @@ def TruncPr(a, k, m, kappa=None):
         return a
     
     if isinstance(a, types.cint):
+        from floatingpoint import shift_two  # floatingpoint imports this module
         return shift_two(a, m)
 
     if kappa is None:
@@ -846,7 +846,7 @@ def TruncRoundNearest(a, k, m, kappa):
     m: compile-time integer
     """
     from types import sint, cint
-    from library import reveal, load_int_to_secret
+    from library import reveal
     if m == 1:
         lsb = sint()
         Mod2(lsb, a, k, kappa, False)
