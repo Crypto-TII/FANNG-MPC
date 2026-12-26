@@ -159,8 +159,13 @@ def scale_all_values(X, scale, h, w, mode):
 
 # MAX POOLING (TYPE:: sfix)
 # this function is called by "FOLDING()"
-def max_pool(X, kh, kw, stride, h=-1, w=-1):
+# it only compares and selects, so the result has the scale of the input and there is nothing to truncate
+def max_pool(X, kh, kw, stride, h=-1, w=-1, mode=Trunc_Mode.ON):
     from types import sint, cint, Matrix, sfix
+    from Compiler.exceptions import CompilerError
+
+    if mode != Trunc_Mode.ON:
+        raise CompilerError('max_pool never truncates, its result has the scale of the input: use mode=Trunc_Mode.ON')
 
     if h == -1:
         rows_X = len(X)
