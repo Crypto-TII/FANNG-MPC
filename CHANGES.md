@@ -40,7 +40,7 @@ Docker, tests and documentation
 - A demo with one command: `docker compose run --rm --build demo` builds the image, runs the tutorial with three players and checks every result. After a native installation: `Scripts/demo.sh` (#80).
 - Docker Compose profiles: MySQL 8.4 for the storage tests, and two parties in two containers (#7, #8).
 - Test cases C1–C6, each one command (`docker/run-case.sh`), with a mock converter and a program that checks its triples; C5 runs the real converter, fed by mock dealers (#19, #24).
-- A demo of the whole chain in one container: test dealers, the FANNG-MPC-Converter, MySQL and two players run a convolution with ReLU, every value checked: `docker compose run --rm demo-converter`. It is also test case C10 (#17).
+- A demo of the whole chain in one container: test dealers and the FANNG-MPC-Converter make matrix triples, and two players use them in a convolution with ReLU, every value checked. Build its images first (`MD-Files/test-cases-and-converter.md`), then `docker compose run --rm demo-converter`. It is also test case C10 (#17).
 - Image for the FANNG-MPC-Converter, pinned by release tag and commit, built only when asked (#18).
 - GitHub Actions: on pull requests a short set plus C3 and C4; on `develop`, weekly and on demand also C1 and C2 (#21).
 - One install script for a native Ubuntu 20.04 set-up, with the same pinned versions and checksums as the image (#7).
