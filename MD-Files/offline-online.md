@@ -115,7 +115,7 @@ What to know:
 ## Rules that keep it safe
 - **Used once.** Items are taken in blocks. A block is erased in the storage before it is used. The rest of a block that a run does not need is lost.
 - **A batch must end cleanly.** It can be used by several runs, one after the other. After a run that crashed, ran out or failed a check, it is refused for ever, because a failed check can reveal the MAC key.
-- **On sets with MACs or OT, such a run also ends the keys.** These are the MAC keys (full threshold) and the choice bits in `Data/choicebits-P<i>` (all sets with OT), the key of the shared bits. A player cannot tell a crash from a failed check that reveals a key. While a run is going on, and after one that did not end cleanly, `Data/MaterialKey-<i>.in-use` exists, and no run starts with those keys. The next run with new keys adds a tag of the old ones to `Data/MaterialKey-<i>.burned`, so they are refused for ever, also when they are put back later. Do not delete either file: without them the old keys are accepted again. Make [new keys](#new-keys-after-a-failed-run); every batch made with the old ones is then refused too. On these sets a second run of the same player stops at once while one is going on (it holds `Data/MaterialKey-<i>.lock`). `-mode all` follows the same rules on sets with MACs. On sets with OT but without MACs (Q2, for example) it does not check these files: do not use it with those choice bits either.
+- **On sets with MACs or OT, such a run also ends the keys.** These are the MAC keys (full threshold) and the choice bits in `Data/choicebits-P<i>` (all sets with OT), the key of the shared bits. A player cannot tell a crash from a failed check that reveals a key. While a run is going on, and after one that did not end cleanly, `Data/MaterialKey-<i>.in-use` exists, and no run starts with those keys. The next run with new keys adds a tag of the old ones to `Data/MaterialKey-<i>.burned`, so they are refused for ever, also when they are put back later. With real keys, do not delete either file: without them the old keys are accepted again. For tests, see [below](#a-clean-new-run-with-the-same-test-keys). Make [new keys](#new-keys-after-a-failed-run); every batch made with the old ones is then refused too. On these sets a second run of the same player stops at once while one is going on (it holds `Data/MaterialKey-<i>.lock`). `-mode all` follows the same rules on sets with MACs. On sets with OT but without MACs (Q2, for example) it does not check these files: do not use it with those choice bits either.
 - **Tied to the keys.** A batch works only with the MAC keys and, on sets with OT, the choice bits it was made with. The proof uses a secret in `Data/MaterialKey-<i>.key`, made by the first run that needs it. Keep that file with the MAC key, and out of the storage.
 - **One storage per player. Never copy or restore it.** Whoever reads the shares of all players can compute the secrets; only tests keep them in one database. After a restore the old items come back and are used twice, which reveals private values. The program cannot detect this.
 - Whoever can read a storage can read that player's shares. Protect it like `Data/`. **Garbled circuits, and what `OGC` and `ODABIT` store, also reveal that player's choice bits**, and these stay the same for later batches and for `-mode all`. If someone may have read or copied a storage, delete its batches and, on sets with OT, make new choice bits. Erased data can remain on SSDs, in snapshots and in database logs.
@@ -137,6 +137,15 @@ It writes a new random share of the MAC key to `Data/MKey-0.key`, without printi
 - Runs that failed before this version left no mark. If you are not sure that every earlier run ended well, make new keys once.
 - On sets with choice bits but no MACs (Q2, for example), a failed normal run leaves no mark. Empty `Data/choicebits-P<i>` yourself.
 - Someone without a certificate who takes the place of a player's connection stops the run, and that also ends the keys. Open the ports only to the other players.
+
+### A clean new run with the same test keys
+In tests the keys are not secret, so new ones are not needed. Delete the file that a stopped or failed run left behind, if it exists, then start again. Do this for every player, and only while no run is going on:
+```bash
+rm -f Data/MaterialKey-*.in-use
+```
+- **Never do this with real data.** The failed run may have shown the MAC key to another player, and then wrong results can pass the MAC check. Make new keys instead, as above. With new keys you do not need to delete the file.
+- A batch of the failed run stays refused. Make a new one.
+- A new container starts without this file, unless its `Data/` is a folder of the host.
 
 To check this on test set 18, which takes about 3 minutes:
 ```bash
