@@ -501,8 +501,8 @@ void Processor<aBitVector, aBit>::convert_sint_to_sregint_sub(const vector<vecto
 
     // Evaluate the garbled circuit
     Base_Garbled_Circuit GC;
-    GC.Garble(Global_Circuit_Store.Circuits[LSSS_to_GC], P, online_thread_num);
-    GC.Evaluate(output, input, Global_Circuit_Store.Circuits[LSSS_to_GC], P);
+    GC.Garble(Global_Circuit_Store.get(LSSS_to_GC), P, online_thread_num);
+    GC.Evaluate(output, input, Global_Circuit_Store.get(LSSS_to_GC), P);
 
     // Write back into the processor
     write_srint(i1, output[0]);
@@ -514,7 +514,7 @@ void Processor<aBitVector2, Share2>::convert_sint_to_sregint_sub(const vector<ve
     vector<vector<Share2>> output(1, vector<Share2>(sreg_bitl));
 
     // Evaluate the garbled circuit
-    Evaluate(output, input, Global_Circuit_Store.Circuits[LSSS_to_GC], P, online_thread_num);
+    Evaluate(output, input, Global_Circuit_Store.get(LSSS_to_GC), P, online_thread_num);
 
     // Write back into the processor
     aBitVector2 temp;
@@ -848,7 +848,7 @@ void Processor<aBitVector, aBit>::garble_circuit(unsigned int circuit_number, un
     for (unsigned int i = 0; i < number_of_times; i++)
     {
         Base_Garbled_Circuit GC;
-        GC.Garble(Global_Circuit_Store.Circuits[circuit_number], P, online_thread_num);
+        GC.Garble(Global_Circuit_Store.get(circuit_number), P, online_thread_num);
         garbled_circuits.push_back(GC);
     }
     gc_storage->save(garbled_circuits, choicebits, circuit_number, P.whoami());
@@ -884,9 +884,10 @@ void Processor<aBitVector2, Share2>::load_garbled_circuits([[maybe_unused]] unsi
 template <> void Processor<aBitVector, aBit>::evaluate_garbled_circuit(unsigned int circuit_number, Player &P)
 {
     Global_Circuit_Store.check(circuit_number);
+    const Circuit &circuit = Global_Circuit_Store.get(circuit_number);
     // Set up arrays for the IO from the GC and load in the inputs
-    unsigned int numI = Global_Circuit_Store.Circuits[circuit_number].num_inputs();
-    unsigned int numO = Global_Circuit_Store.Circuits[circuit_number].num_outputs();
+    unsigned int numI = circuit.num_inputs();
+    unsigned int numO = circuit.num_outputs();
     vector<vector<aBit>> input(numI);
     vector<vector<aBit>> output(numO);
     aBitVector temp;
@@ -898,7 +899,7 @@ template <> void Processor<aBitVector, aBit>::evaluate_garbled_circuit(unsigned 
 
     for (int i = numI - 1; i >= 0; i--)
     {
-        input[i].resize(Global_Circuit_Store.Circuits[circuit_number].num_iWires(i));
+        input[i].resize(circuit.num_iWires(i));
         for (int j = input[i].size() - 1; j >= 0; j--)
         {
             if (empty)
@@ -918,7 +919,7 @@ template <> void Processor<aBitVector, aBit>::evaluate_garbled_circuit(unsigned 
 
     for (unsigned int i = 0; i < numO; i++)
     {
-        output[i].resize(Global_Circuit_Store.Circuits[circuit_number].num_oWires(i));
+        output[i].resize(circuit.num_oWires(i));
     }
 
     // Evaluate the garbled circuit
@@ -928,7 +929,7 @@ template <> void Processor<aBitVector, aBit>::evaluate_garbled_circuit(unsigned 
         if (reuse_circuit_zero == 1 && ready.empty())
         {
             Base_Garbled_Circuit GC_l;
-            GC_l.Garble(Global_Circuit_Store.Circuits[circuit_number], P, online_thread_num);
+            GC_l.Garble(circuit, P, online_thread_num);
             ready.push_back(GC_l);
         }
         if (ready.empty())
@@ -936,7 +937,7 @@ template <> void Processor<aBitVector, aBit>::evaluate_garbled_circuit(unsigned 
             throw No_available_circuits_to_evaluate_exception(circuit_number);
         }
 
-        ready[0].Evaluate(output, input, Global_Circuit_Store.Circuits[circuit_number], P);
+        ready[0].Evaluate(output, input, circuit, P);
 
         if (reuse_circuit_zero != 1)
         {
@@ -980,10 +981,11 @@ void Processor<aBitVector2, Share2>::evaluate_garbled_circuit([[maybe_unused]] u
 template <> void Processor<aBitVector, aBit>::apply_GC(unsigned int circuit_number, Player &P)
 {
     Global_Circuit_Store.check(circuit_number);
+    const Circuit &circuit = Global_Circuit_Store.get(circuit_number);
 
     // Set up arrays for the IO from the GC and load in the inputs
-    unsigned int numI = Global_Circuit_Store.Circuits[circuit_number].num_inputs();
-    unsigned int numO = Global_Circuit_Store.Circuits[circuit_number].num_outputs();
+    unsigned int numI = circuit.num_inputs();
+    unsigned int numO = circuit.num_outputs();
     vector<vector<aBit>> input(numI);
     vector<vector<aBit>> output(numO);
     aBitVector temp;
@@ -994,7 +996,7 @@ template <> void Processor<aBitVector, aBit>::apply_GC(unsigned int circuit_numb
     // last is on the top. So need to take this into account
     for (int i = numI - 1; i >= 0; i--)
     {
-        input[i].resize(Global_Circuit_Store.Circuits[circuit_number].num_iWires(i));
+        input[i].resize(circuit.num_iWires(i));
         for (int j = input[i].size() - 1; j >= 0; j--)
         {
             if (empty)
@@ -1014,13 +1016,13 @@ template <> void Processor<aBitVector, aBit>::apply_GC(unsigned int circuit_numb
 
     for (unsigned int i = 0; i < numO; i++)
     {
-        output[i].resize(Global_Circuit_Store.Circuits[circuit_number].num_oWires(i));
+        output[i].resize(circuit.num_oWires(i));
     }
 
     // Evaluate the garbled circuit
     Base_Garbled_Circuit GC;
-    GC.Garble(Global_Circuit_Store.Circuits[circuit_number], P, online_thread_num);
-    GC.Evaluate(output, input, Global_Circuit_Store.Circuits[circuit_number], P);
+    GC.Garble(circuit, P, online_thread_num);
+    GC.Evaluate(output, input, circuit, P);
 
     // Now process the outputs
     regib = 0;
@@ -1048,10 +1050,11 @@ template <> void Processor<aBitVector2, Share2>::apply_GC(unsigned int circuit_n
 {
     // Check circuit is loaded
     Global_Circuit_Store.check(circuit_number);
+    const Circuit &circuit = Global_Circuit_Store.get(circuit_number);
 
     // Set up arrays for the IO from the GC and load in the inputs
-    unsigned int numI = Global_Circuit_Store.Circuits[circuit_number].num_inputs();
-    unsigned int numO = Global_Circuit_Store.Circuits[circuit_number].num_outputs();
+    unsigned int numI = circuit.num_inputs();
+    unsigned int numO = circuit.num_outputs();
     vector<vector<Share2>> input(numI);
     vector<vector<Share2>> output(numO);
     aBitVector2 temp;
@@ -1063,7 +1066,7 @@ template <> void Processor<aBitVector2, Share2>::apply_GC(unsigned int circuit_n
     // last is on the top. So need to take this into account
     for (int i = numI - 1; i >= 0; i--)
     {
-        input[i].resize(Global_Circuit_Store.Circuits[circuit_number].num_iWires(i));
+        input[i].resize(circuit.num_iWires(i));
         for (int j = input[i].size() - 1; j >= 0; j--)
         {
             if (empty)
@@ -1084,11 +1087,11 @@ template <> void Processor<aBitVector2, Share2>::apply_GC(unsigned int circuit_n
 
     for (unsigned int i = 0; i < numO; i++)
     {
-        output[i].resize(Global_Circuit_Store.Circuits[circuit_number].num_oWires(i));
+        output[i].resize(circuit.num_oWires(i));
     }
 
     // Evaluate the garbled circuit
-    Evaluate(output, input, Global_Circuit_Store.Circuits[circuit_number], P, online_thread_num);
+    Evaluate(output, input, circuit, P, online_thread_num);
 
     // Now process the outputs
     regib = 0;

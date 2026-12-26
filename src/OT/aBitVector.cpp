@@ -72,13 +72,13 @@ void aBitVector::eval_circuit(Circ_Type T,
                               Player &P, unsigned int online_thread_no)
 {
   Base_Garbled_Circuit GC;
-  GC.Garble(Global_Circuit_Store.Circuits[T], P, online_thread_no);
+  GC.Garble(Global_Circuit_Store.get(T), P, online_thread_no);
 
   vector<vector<aBit>> input(2);
-  vector<vector<aBit>> output(1, vector<aBit>(Global_Circuit_Store.Circuits[T].num_oWires(0)));
+  vector<vector<aBit>> output(1, vector<aBit>(Global_Circuit_Store.get(T).num_oWires(0)));
   input[0]= a.x;
   input[1]= b.x;
-  GC.Evaluate(output, input, Global_Circuit_Store.Circuits[T], P);
+  GC.Evaluate(output, input, Global_Circuit_Store.get(T), P);
 
   x= output[0];
 }
@@ -89,13 +89,13 @@ void eval_circuit_2(Circ_Type T,
                     Player &P, unsigned int online_thread_no)
 {
   Base_Garbled_Circuit GC;
-  GC.Garble(Global_Circuit_Store.Circuits[T], P, online_thread_no);
+  GC.Garble(Global_Circuit_Store.get(T), P, online_thread_no);
 
   vector<vector<aBit>> input(2);
-  vector<vector<aBit>> output(2, vector<aBit>(Global_Circuit_Store.Circuits[T].num_oWires(0)));
+  vector<vector<aBit>> output(2, vector<aBit>(Global_Circuit_Store.get(T).num_oWires(0)));
   input[0]= a.x;
   input[1]= b.x;
-  GC.Evaluate(output, input, Global_Circuit_Store.Circuits[T], P);
+  GC.Evaluate(output, input, Global_Circuit_Store.get(T), P);
 
   x.x= output[0];
   y.x= output[1];
@@ -106,12 +106,12 @@ void aBitVector::eval_circuit(Circ_Type T,
                               Player &P, unsigned int online_thread_no)
 {
   Base_Garbled_Circuit GC;
-  GC.Garble(Global_Circuit_Store.Circuits[T], P, online_thread_no);
+  GC.Garble(Global_Circuit_Store.get(T), P, online_thread_no);
 
   vector<vector<aBit>> input(1);
-  vector<vector<aBit>> output(1, vector<aBit>(Global_Circuit_Store.Circuits[T].num_oWires(0)));
+  vector<vector<aBit>> output(1, vector<aBit>(Global_Circuit_Store.get(T).num_oWires(0)));
   input[0]= a.x;
-  GC.Evaluate(output, input, Global_Circuit_Store.Circuits[T], P);
+  GC.Evaluate(output, input, Global_Circuit_Store.get(T), P);
 
   x= output[0];
 }
@@ -121,12 +121,12 @@ aBit eval_circuit_bit(Circ_Type T,
                       Player &P, unsigned int online_thread_no)
 {
   Base_Garbled_Circuit GC;
-  GC.Garble(Global_Circuit_Store.Circuits[T], P, online_thread_no);
+  GC.Garble(Global_Circuit_Store.get(T), P, online_thread_no);
 
   vector<vector<aBit>> input(1);
   vector<vector<aBit>> output(1, vector<aBit>(1));
   input[0]= a.x;
-  GC.Evaluate(output, input, Global_Circuit_Store.Circuits[T], P);
+  GC.Evaluate(output, input, Global_Circuit_Store.get(T), P);
 
   return output[0][0];
 }
@@ -136,13 +136,13 @@ aBit eval_circuit_bit(Circ_Type T,
                       Player &P, unsigned int online_thread_no)
 {
   Base_Garbled_Circuit GC;
-  GC.Garble(Global_Circuit_Store.Circuits[T], P, online_thread_no);
+  GC.Garble(Global_Circuit_Store.get(T), P, online_thread_no);
 
   vector<vector<aBit>> input(2);
   vector<vector<aBit>> output(1, vector<aBit>(1));
   input[0]= a.x;
   input[1]= b.x;
-  GC.Evaluate(output, input, Global_Circuit_Store.Circuits[T], P);
+  GC.Evaluate(output, input, Global_Circuit_Store.get(T), P);
 
   return output[0][0];
 }
