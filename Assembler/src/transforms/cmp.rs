@@ -21,7 +21,7 @@ impl super::Pass for Pass {
             if let Terminator::Jump(jmp) = &mut block.terminator.elem {
                 if let JumpMode::Conditional(cnd) = &mut jmp.mode {
                     if cnd.constant.elem == 0 {
-                        if let Some((dest, reg, val)) = find_elements(&block.stmts) {
+                        if let Some((dest, reg, val)) = find_elements(cx, &block.stmts) {
                             if Register::from(cnd.register.elem) == dest {
                                 cnd.register = Span::DUMMY.with(reg).require(cx);
                                 cnd.constant.elem = val;
@@ -38,9 +38,15 @@ impl super::Pass for Pass {
     }
 }
 
-#[instrument(skip(stmts))]
-fn find_elements(stmts: &[Statement<'_>]) -> Option<(Register, Register, i32)> {
+#[instrument(skip(cx, stmts))]
+fn find_elements(cx: &Compiler, stmts: &[Statement<'_>]) -> Option<(Register, Register, i32)> {
     let mut iter = stmts.iter().rev();
+    // The jump comes after these instructions: they must leave the compared register alone
+    let written = |reg: Register| {
+        let last = stmts.iter().rev().take(3);
+        last.flat_map(|stmt| stmt.write_registers(cx))
+            .any(|r| r == reg)
+    };
     let neg = iter.next()?;
     let one = iter.next()?;
     let eq = iter.next()?;
@@ -57,13 +63,17 @@ fn find_elements(stmts: &[Statement<'_>]) -> Option<(Register, Register, i32)> {
         (false, false) => return None,
     };
 
+    if written(eq_reg) {
+        return None;
+    }
+
     let (one, val) = one.instr.as_assign()?;
     if val.try_as_int().ok()? != 1 {
         return None;
     }
 
     let (dest, a, b) = neg.instr.as_binop("subint")?;
-    if a != one || b != eq_result {
+    if a != one || b != eq_result || one == eq_result {
         return None;
     }
     Some((dest, eq_reg, eq_val))

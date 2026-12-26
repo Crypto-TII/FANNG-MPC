@@ -82,6 +82,7 @@ Docker, tests and documentation
 - `sums` and `sumc` add up all their inputs, also when each was written on its own. Before, the compiler and `scasm` knew only the first input and could drop or overwrite the others, and a sum of one value or none added two registers: results were wrong without an error (#27).
 - `scasm` keeps vectors whole: a move of one element (`movs` from `x[1]`), or a vector used after a jump, could give a wrong result or stop it. A conversion whose result is not used no longer removes the first instruction of the program (#27).
 - `scasm` keeps a result in its register if a conditional jump reads it there; it could move the result, and the jump then read a register that nothing had written (#27).
+- `scasm` no longer replaces a copy by its source if the source is written again: in a loop, `old.load_other(x)` before `x.load_other(x + 1)` gave the new `x`. A comparison before a jump had the same fault (#27).
 
 ### Security
 

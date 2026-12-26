@@ -17,6 +17,7 @@
 
 use std::num::NonZeroU32;
 
+use super::repeated_blocks;
 use crate::span::*;
 use crate::{
     asm::{Block, Body, Jump, JumpMode, Run, Statement, Terminator},
@@ -69,6 +70,31 @@ fn only_read<'a>(cx: &'a Compiler, body: &Body<'a>, run: Run) -> Option<(usize, 
     only_use(cx, body, run, Statement::read_runs).filter(|_| !body.blocks.iter().any(jump_reads))
 }
 
+/// Whether the instruction that writes `from` can write to `to` directly, instead of `copy`, the only place
+/// that reads `from`. Both must be written once. If the write can run again, `copy` must follow it in the same
+/// block, and nothing between them may read the old value of `to`.
+fn can_write_directly<'a>(
+    cx: &'a Compiler,
+    body: &Body<'a>,
+    repeated: &[bool],
+    from: Run,
+    to: Run,
+    copy: (usize, usize),
+) -> bool {
+    let write = match only_use(cx, body, from, Statement::write_runs) {
+        Some(write) => write,
+        None => return false,
+    };
+    only_use(cx, body, to, Statement::write_runs) == Some(copy)
+        && write < copy
+        && (!repeated[write.0]
+            || write.0 == copy.0
+                && !body.blocks[copy.0].stmts[write.1 + 1..copy.1]
+                    .iter()
+                    .flat_map(|stmt| stmt.read_runs(cx))
+                    .any(|x| overlap(x, to)))
+}
+
 impl super::Pass for Pass {
     fn apply<'a>(&mut self, cx: &'a Compiler, body: &mut Body<'a>) {
         let mut count = 0;
@@ -86,6 +112,8 @@ impl super::Pass for Pass {
             println!("\tIgnoring destination propagation optimization due to there being a total of  {} instructions",total);
             return;
         }
+
+        let repeated = repeated_blocks(body);
 
         // First remove unnessary conversions by converting them into mov instructions
         // Do this first, before we remove mov instructions
@@ -118,9 +146,16 @@ impl super::Pass for Pass {
                                         if instruction == back_instr
                                 )
                             });
-                            if let Some((bj, ij)) = read {
-                                // This will be the new destination reg
-                                let (destination2, _) = body.blocks[bj].stmts[ij].write_runs(cx)[0];
+                            // This will be the new destination reg
+                            let read = read
+                                .map(|(bj, ij)| {
+                                    (bj, ij, body.blocks[bj].stmts[ij].write_runs(cx)[0])
+                                })
+                                .filter(|&(bj, ij, to)| {
+                                    let from = (destination, v);
+                                    can_write_directly(cx, body, &repeated, from, to, (bj, ij))
+                                });
+                            if let Some((bj, ij, (destination2, _))) = read {
                                 // Convert first function to a MOV and second to a NOP
                                 let dest: Spanned<Register> = Spanned::from(destination2);
                                 let src: Spanned<Operand> = Spanned::from(source);
@@ -147,33 +182,17 @@ impl super::Pass for Pass {
                     if let Operand::Register(value) = value.elem {
                         // These instructions should be mov* instructions
                         // Find out if another instruction reads this source register
-                        // and if another one writes this destination register
+                        // and if another one writes the source or the destination register
                         //   - Should not need to do the latter as we should be in SSA form
                         //     But for some reason we are not
                         let v = body.blocks[b].stmts[i].vectorized.elem;
                         let source = (value, v);
-                        let flag = only_read(cx, body, source).is_some()
-                            && only_use(cx, body, (destination.elem, v), Statement::write_runs)
-                                .is_some()
-                            && {
-                                // What writes the source must write all of it and nothing else
-                                let mut writes = body
-                                    .blocks
-                                    .iter()
-                                    .flat_map(|block| &block.stmts)
-                                    .flat_map(|stmt| stmt.write_runs(cx))
-                                    .filter(|&x| overlap(x, source))
-                                    .peekable();
-                                writes.peek().is_some() && writes.all(|x| x == source)
-                            };
+                        let to = (destination.elem, v);
                         // If only one instruction reads this register then we can remove it
-                        if flag {
+                        if only_read(cx, body, source).is_some()
+                            && can_write_directly(cx, body, &repeated, source, to, (b, i))
+                        {
                             // Search through and replace the write to value with destination
-                            // This should never be more than 1, again due to SSA form
-                            // But sometimes it is (which is why we cannot early terminate this loop)
-                            // This is because we have some instructions which write to source,
-                            // whose value is never used (as we know source is only read once,
-                            // [by this mov]
                             for block1 in &mut body.blocks {
                                 for stmt in &mut block1.stmts {
                                     if stmt.write_runs(cx).contains(&source) {
