@@ -188,8 +188,8 @@ def PRandM(r_dprime, r_prime, b, k, m, kappa):
     t = [[program.curr_block.new_reg('s') for j in range(2)] for i in range(m)]
     t[0][1] = b[-1]
     PRandInt(r_dprime, k + kappa - m)
-    # r_dprime is always multiplied by 2^m
-    program.curr_tape.require_bit_length(k + kappa)
+    # r_dprime is always multiplied by 2^m; the masked value must not wrap around the prime
+    program.curr_tape.require_bit_length(k + kappa + 1)
     bit(b[-1])
     for i in range(1, m):
         adds(t[i][0], t[i - 1][1], t[i - 1][1])
