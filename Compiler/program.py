@@ -51,6 +51,8 @@ class Program(object):
         sshare = open('Data/SharingData.txt')
         self.P = int(sshare.readline())
         print 'p = %d' % self.P
+        if self.param == -1:
+            self.param = self.P.bit_length()
         prime_size = int(math.ceil(self.P.bit_length()/8))*8
         self.bit_length=64
         self.security = 40
@@ -592,17 +594,13 @@ class Tape:
         print 'Compile offline data requirements...'
         self.req_num = self.req_tree.aggregate()
         print 'Tape requires', self.req_num
-        for req,num in self.req_num.items():
-            if num == float('inf'):
-                num = -1
 
         if not self.is_empty():
             # bit length requirement
-            for x in ('p', '2'):
-                if self.req_bit_length['p']:
-                    self.basicblocks[-1].instructions.append(
-                        Compiler.instructions.reqbl(self.req_bit_length['p'],
-                                                    add_to_prog=False))
+            if self.req_bit_length['p']:
+                self.basicblocks[-1].instructions.append(
+                    Compiler.instructions.reqbl(self.req_bit_length['p'],
+                                                add_to_prog=False))
             print 'Tape requires prime bit length', self.req_bit_length['p']
 
     @unpurged

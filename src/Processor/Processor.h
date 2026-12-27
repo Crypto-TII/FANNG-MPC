@@ -10,6 +10,7 @@ Kasteelpark Arenberg 10, bus 2452, B-3001 Leuven-Heverlee, Belgium.
 #define _Processor
 
 #include <map>
+#include <stdexcept>
 #include <stack>
 
 #include "LSSS/Open_Protocol.h"
@@ -58,7 +59,7 @@ template <class SRegint, class SBit> class Processor
     vector<long> stack_int;
     vector<SRegint> stack_srint;
     vector<SBit> stack_sbit;
-    vector<Base_Garbled_Circuit> circuits;
+    map<unsigned int, vector<Base_Garbled_Circuit>> circuits; // garbled circuits ready to evaluate, per circuit number
     vector<Dabit<SBit>> dabits;
     bool is_dabits_mem_announced = false;
     shared_ptr<Garbled_Circuit_Storage> gc_storage;
@@ -664,7 +665,7 @@ template <class SRegint, class SBit> class Processor
         }
     }
 
-    void load_beaver_triples(const unsigned int &number_of_times, const Player &P)
+    void load_beaver_triples(const unsigned int &number_of_times, Player &P, offline_control_data &OCD)
     {
         if (base_triple_store.Beaver_Type.get_id() == 0)
         {
@@ -675,6 +676,7 @@ template <class SRegint, class SBit> class Processor
 
         vector<Share_DTO> read_beaver_triples;
 
+        check_same_row_count(converter_storage->use_thread_window(beaver_triples_id, 3, P.whoami()), P);
         if (ignore_triple_db_count == 0)
         {
             read_beaver_triples = converter_storage->read_then_delete(
@@ -687,6 +689,8 @@ template <class SRegint, class SBit> class Processor
                 converter_storage->read(number_of_times * 3, beaver_triples_id,
                                         last_retrieved_index_per_channel_randomness[beaver_triples_id], P.whoami());
         }
+
+        check_same_rows(read_beaver_triples, P, OCD);
 
         auto it = read_beaver_triples.begin();
         for (; it != read_beaver_triples.end(); ++it)
@@ -772,7 +776,7 @@ template <class SRegint, class SBit> class Processor
         db_storage->save_dabits(dabits_l, *choicebits, Dabit<SBit>::get_ID(), P.whoami());
     }
 
-    void load_matrix_triples(unsigned int triple_id, unsigned int number_of_times, const Player &P)
+    void load_matrix_triples(unsigned int triple_id, unsigned int number_of_times, Player &P, offline_control_data &OCD)
     {
 
         Triple_Type_DTO *TT = nullptr;
@@ -794,6 +798,7 @@ template <class SRegint, class SBit> class Processor
         int total_shares_per_triple = TT->get_shares_per_matrix_triple();
         int total_shares_per_query = total_shares_per_triple * number_of_times;
         vector<Share_DTO> read_matrices;
+        check_same_row_count(converter_storage->use_thread_window(TT->get_id(), total_shares_per_triple, P.whoami()), P);
         if (ignore_share_db_count == 0)
         {
             read_matrices = converter_storage->read_then_delete(
@@ -806,6 +811,7 @@ template <class SRegint, class SBit> class Processor
                 converter_storage->read(total_shares_per_query, *TT,
                                         base_triple_store.last_retrieved_index_per_channel[TT->get_id()], P.whoami());
         }
+        check_same_rows(read_matrices, P, OCD);
         vector<Share_DTO>::iterator itv = read_matrices.begin();
 
         for (unsigned int i = 0; i < number_of_times; i++)
@@ -934,7 +940,8 @@ template <class SRegint, class SBit> class Processor
         return values;
     }
 
-    void load_bounded_randomness(const unsigned int &bound_id, const unsigned int &number_of_times, const Player &P)
+    void load_bounded_randomness(const unsigned int &bound_id, const unsigned int &number_of_times, Player &P,
+                                 offline_control_data &OCD)
     {
         if (bounded_randomness.count(bound_id) == 0)
         {
@@ -942,6 +949,7 @@ template <class SRegint, class SBit> class Processor
         }
 
         vector<Share_DTO> read_bounded_randomness;
+        check_same_row_count(converter_storage->use_thread_window(bound_id, 1, P.whoami()), P);
 
         if (ignore_share_db_count == 0)
         {
@@ -953,6 +961,8 @@ template <class SRegint, class SBit> class Processor
             read_bounded_randomness = converter_storage->read(
                 number_of_times, bound_id, last_retrieved_index_per_channel_randomness[bound_id], P.whoami());
         }
+
+        check_same_rows(read_bounded_randomness, P, OCD);
 
         auto it = read_bounded_randomness.begin();
         for (; it != read_bounded_randomness.end(); ++it)
@@ -1021,11 +1031,36 @@ template <class SRegint, class SBit> class Processor
         return a;
     }
 
+    // Every player must split the same number of rows between the threads, or
+    // thread t would combine shares of different elements and the MAC check would not see it.
+    void check_same_row_count(long count, const Player &P)
+    {
+        if (count < 0)
+            return;
+        string mine = to_string(count);
+        P.send_all(mine, 0);
+        for (unsigned int i = 0; i < P.nplayers(); i++)
+        {
+            if (i == P.whoami())
+                continue;
+            string theirs;
+            P.receive_from_player(i, theirs, 0);
+            if (theirs != mine)
+                throw runtime_error("players hold different numbers of rows of stored material (" + mine + " here, " +
+                                    theirs + " at player " + to_string(i) + "); cannot split them between threads");
+        }
+    }
+
+    // Equal row counts do not show that the players hold the same rows, and nothing in the share table names a
+    // batch. So check the shares themselves, before any is used; the run stops if they do not fit together.
+    void check_same_rows(const vector<Share_DTO> &rows, Player &P, offline_control_data &OCD);
+
     long get_random_float()
     {
         unsigned int seed = prng.get_uint();
-        srand48(seed);
-        double f = drand48();
+        // same value as srand48(seed); drand48(), without the process-wide state other threads share
+        unsigned short state[3] = {0x330E, (unsigned short) (seed & 0xFFFF), (unsigned short) (seed >> 16)};
+        double f = erand48(state);
         return convert_to_long(f);
     }
 

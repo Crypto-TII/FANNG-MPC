@@ -40,12 +40,12 @@ This instruction is an intermediate operation between ```OGC``` and ```EGC```. I
 
 It will read the garbled circuits from the selected storage system and store then in memory, so they can later be consumed by the EGC instruction.
 
-A code example can be found [here](../Programs/test_EGC_float/test_OGC_LOADGC_EGC_float.mpc)
+A code example can be found [here](../Programs/test_OGC_LOADGC_EGC_float/test_OGC_LOADGC_EGC_float.mpc)
 
 ### EGC
 This instruction evaluates a garbled circuit. It receives one argument: the circuit number. It will only evaluate one circuit at a time. 
 
-As in a queue, the first garbled circuit that had been loaded in memory using ```LOADGC``` a will be the one to be evaluated.
+Each circuit number has its own queue: `EGC n` evaluates the first garbled circuit of number `n` that was loaded with ```LOADGC```. Circuits of other numbers stay loaded.
 
 **Make sure to load as many circuits as you need, otherwise an exception will be thrown.**
 
@@ -78,7 +78,7 @@ When activated `(set to 1)`, it does not transition the status of the circuits e
     #define ignore_share_db_count 1  //change this to 0 to deactivate
 ```
 #### `reuse_circuit_zero:`
-Similarly, We have added a system parameter called `reuse_circuit_zero` to the [config.h](../src/config.h) file for testing the `EGC` instruction. When this parameter is activated `(set to 1)`, the system only uses the first circuit on the circuit pile. In case the pile is empty, `FANNG-MPC` will generate and place 1 circuit on the pile to be reused. You can edit it as follows:
+Similarly, We have added a system parameter called `reuse_circuit_zero` to the [config.h](../src/config.h) file for testing the `EGC` instruction. When this parameter is activated `(set to 1)`, the system only uses the first loaded circuit of the asked number. In case none is loaded, `FANNG-MPC` will generate and place 1 circuit on the pile to be reused. You can edit it as follows:
 
 ```cpp
     #define reuse_circuit_zero 1 //change this to 0 to deactivate

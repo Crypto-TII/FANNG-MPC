@@ -98,3 +98,8 @@ b.assign_all(zero)
 b[::3] = a[:34]
 test(b[99], 33)
 test(b[1], 0)
+
+# a sint stored in an sfix array keeps its integer value
+c = sfix.Array(1)
+c[0] = sint(3)
+test(c[0], 3)

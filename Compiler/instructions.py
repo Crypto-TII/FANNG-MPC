@@ -581,16 +581,16 @@ class LOADCT(base.StackInstruction):
     arg_format = ['i', 'i']
     
 @base.vectorize
-class CTRIPLE(base.DataInstruction, base.VarArgsInstruction):
+class CTRIPLE(base.VarArgsInstruction):
     r""" CTRIPLE n, s1,...,sn
          Load start vectors in registers s_{3i+1}, s_{3i+2} and s_{3i+3} with the next 
          convolutional triple, for i=0,..,n/3-1 (a,b,c)
          This instruction is vectorizable
      """
-    __slots__ = ['data_type']
-    code = base.opcodes['TRIPLE']
+    __slots__ = []
+    # its own opcode: the runtime takes the next matrix triple loaded by LOADCT, not an offline triple
+    code = base.opcodes['CTRIPLE']
     arg_format = itertools.repeat('sw')
-    data_type = 'triple'
 
 @base.vectorize
 class CT_DYN(base.IOInstruction):

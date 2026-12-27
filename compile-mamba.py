@@ -60,11 +60,15 @@ def main():
 
     def modify_register_sizes(prog):
         config_file_path = 'src/config.h'
+        # the caps apply to every tape; regint and sregint share one size in the runtime
+        tapes = prog.tapes or [prog.curr_tape]
+        def most(*kinds):
+            return max(tape.reg_counter[kind] for tape in tapes for kind in kinds)
         reg_sizes = {
-            'REG_MAXB_SIZE': prog.curr_tape.reg_counter['sb'],
-            'REG_MAXC_SIZE': prog.curr_tape.reg_counter['c'],
-            'REG_MAXI_SIZE': prog.curr_tape.reg_counter['sr'],
-            'REG_MAXP_SIZE': prog.curr_tape.reg_counter['s']
+            'REG_MAXB_SIZE': most('sb'),
+            'REG_MAXC_SIZE': most('c'),
+            'REG_MAXI_SIZE': most('r', 'sr'),
+            'REG_MAXP_SIZE': most('s')
         }
 
         if os.path.exists(config_file_path):

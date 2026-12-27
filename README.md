@@ -89,6 +89,9 @@ We support DB's now. Hence, we have added a **new configuration file** to the Da
 
 Learn more about storage config files [here](MD-Files/storage-config-file.md). 
 
+### Constants and the size of the prime
+The compiler works out the prime size your constants need and writes it into the program. A constant `c` needs a prime larger than `2|c|`; constants built from the prime itself (for example in `rabbit_lib`) need the size of the prime in `Data/SharingData.txt` at compile time. Truncations, comparisons and equality tests of `k`-bit values hide them with `kappa` extra random bits and need a prime of `k + kappa + 2` bits (`2k + kappa + 2` for a product of two `sfix` values). If the prime in `Data/SharingData.txt` is too small, the compiler stops with `Inadequate bit length ... for prime`; `Player.x` checks again and stops with `Tape requires prime of bit length ...`. Then use smaller constants, smaller `k` or `kappa`, or a larger prime.
+
 ### Setting up your own MySQL
 We use `MySql` as the default DB Engine. Our architecture is flexible enough to allow you incorporate different engines. They are used by the Input/Output database system and the Offline Garbling feature. At the moment however we only support `MySql`. 
 

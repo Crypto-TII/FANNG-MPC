@@ -390,7 +390,8 @@ class _fixregister(float):
     __sub__ = lambda x,y: type(x)(float(x) - y)
     __rsub__ = lambda x,y: type(x)(y - float(x))
     __mul__ = lambda x,y: type(x)(float(x) * y)
-    __div__ = lambda x,y: type(x)(float(x) / y)
+    # memory reads as 0 here, so a divisor from memory is 0
+    __div__ = lambda x,y: type(x)(0) if isinstance(y, float) and y == 0 else type(x)(float(x) / y)
     __rdiv__ = lambda x,y: type(x)(y / float(x))
     __neg__ = lambda x: type(x)(-float(x))
     __pow__ = lambda x,y: type(x)(float(x) ** y)

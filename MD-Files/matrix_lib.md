@@ -315,7 +315,7 @@ sfix_matrix_equals
 
 OUTPUT: 1 if matrixes are equal, 0 otherwise.
 
-NOTE: Tests equality of two matrixes of type SFIX. Each value is compared individually and some difference (‘tolerance’) is allowed in the mantissa. This function is NOT PRIVATE. Used for testing only. 
+NOTE: Tests equality of two matrixes of type SFIX. Each value is compared individually and some difference (‘tolerance’) is allowed in the mantissa. This function is NOT PRIVATE: it opens A - B, so all players learn every difference. Used for testing only. 
 
 ## transformations for convolution
 

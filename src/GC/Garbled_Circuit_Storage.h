@@ -15,6 +15,7 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
 #include <boost/algorithm/string/join.hpp>
 #include <cppconn/prepared_statement.h>
 #include <fstream>
+#include <map>
 #include <string>
 #include <thread>
 #include <vector>
@@ -43,6 +44,11 @@ class Garbled_Circuit_Storage
         return Garbled_Circuit_Serializer<SBit>::deserialize_dabit_from_base64(serialized_dabit);
     }
 
+    unsigned int thread_number = 0;
+    unsigned int number_of_threads = 1;
+    map<string, pair<int, int>> my_windows; // rows of one kind -> (id before this thread's part, last id of the part)
+    pair<int, int> window_for(const string &rows) const;
+
   public:
     Garbled_Circuit_Storage() = default;
 
@@ -59,6 +65,17 @@ class Garbled_Circuit_Storage
     virtual vector<Base_Garbled_Circuit> read(unsigned int number_of_circuits, const Choicebits &choicebits,
                                               unsigned int circuit_number, unsigned int player_number) = 0;
 
+    // This thread (of number_of_threads) reads only its own part of the stored circuits and daBits, see Thread_Windows.h
+    void set_thread(unsigned int thread, unsigned int threads)
+    {
+        thread_number = thread;
+        number_of_threads = threads;
+    }
+    // Call before the first read of a circuit number.
+    // Returns the number of unused circuits the split was made from, or -1 when nothing was split now
+    virtual long use_thread_window(const Choicebits &choicebits, unsigned int circuit_number,
+                                   unsigned int player_number) = 0;
+
     virtual ~Garbled_Circuit_Storage() = default;
 };
 
@@ -69,6 +86,11 @@ class MySQL_Garbled_Circuit_Storage : public Garbled_Circuit_Storage
 
     static void mark_materials_as_used(const vector<string> &material_ids, const string &table,
                                        shared_ptr<sql::Connection> connection);
+
+    // The unused rows of one kind, as the text of a query from " FROM" on
+    static string unused_rows(const string &table, const string &type_column, unsigned int type,
+                              const Choicebits &choicebits, unsigned int player_number);
+    long use_window(const string &rows);
 
   public:
     const std::string GARBLED_CIRCUIT_TABLE = "garbled_circuit";
@@ -86,12 +108,18 @@ class MySQL_Garbled_Circuit_Storage : public Garbled_Circuit_Storage
     void save_dabits(const vector<Dabit<SBit>> &dabits, const Choicebits &choicebits, unsigned int material_type,
                      unsigned int player_number);
 
+    // As use_thread_window, for the daBits of one material type
+    long use_dabit_window(const Choicebits &choicebits, unsigned int material_type, unsigned int player_number);
+
     template <class SBit>
     vector<Dabit<SBit>> read_dabits(unsigned int number_of_dabits, const Choicebits &choicebits,
                                     unsigned int material_type, unsigned int player_number);
 
     vector<Base_Garbled_Circuit> read(unsigned int number_of_circuits, const Choicebits &choicebits,
                                       unsigned int circuit_number, unsigned int player_number) override;
+
+    long use_thread_window(const Choicebits &choicebits, unsigned int circuit_number,
+                           unsigned int player_number) override;
 
     string format_circuit_insert_row(const Choicebits &choicebits, unsigned int circuit_number,
                                      unsigned int player_number, const Base_Garbled_Circuit &garbled_circuit) const;
@@ -114,6 +142,14 @@ class File_System_Garbled_Circuit_Storage : public Garbled_Circuit_Storage
 
     void overwrite_file_with_lines(vector<string> lines, const string &path) const;
 
+    // One stored circuit, a line of the file
+    struct Row
+    {
+        string id, player_number, circuit_number, content, choicebits, used;
+        explicit Row(const string &line);
+        bool is_unused(const Choicebits &choicebits, unsigned int circuit_number, unsigned int player_number) const;
+    };
+
   public:
     explicit File_System_Garbled_Circuit_Storage(const string &directory_name) : directory_name(directory_name){};
 
@@ -122,6 +158,9 @@ class File_System_Garbled_Circuit_Storage : public Garbled_Circuit_Storage
 
     vector<Base_Garbled_Circuit> read(unsigned int number_of_circuits, const Choicebits &choicebits,
                                       unsigned int circuit_number, unsigned int player_number) override;
+
+    long use_thread_window(const Choicebits &choicebits, unsigned int circuit_number,
+                           unsigned int player_number) override;
 };
 
 #endif // GC_STORAGE_H

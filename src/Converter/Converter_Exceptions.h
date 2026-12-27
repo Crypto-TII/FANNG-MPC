@@ -13,7 +13,7 @@ class Not_Enough_Preprocessed_Elements : public exception
   string message;
 
 public:
-  explicit Not_Enough_Preprocessed_Elements(unsigned long available, unsigned int requested) : message("Requested " + to_string(requested) + " but " + to_string(available) + " available preprocessed elements") {}
+  explicit Not_Enough_Preprocessed_Elements(unsigned long available, unsigned int requested) : message("Requested " + to_string(requested) + " but " + to_string(available) + " available preprocessed elements in this thread's part of the share table") {}
   const char *what() const throw() override
   {
     return this->message.c_str();
@@ -25,7 +25,7 @@ class Not_Enough_Matrix_Triple_Elements : public exception
   string message;
 
 public:
-  explicit Not_Enough_Matrix_Triple_Elements(unsigned long available, unsigned int requested) : message("Requested " + to_string(requested) + " but " + to_string(available) + " available elements for your Triple") {}
+  explicit Not_Enough_Matrix_Triple_Elements(unsigned long available, unsigned int requested) : message("Requested " + to_string(requested) + " but " + to_string(available) + " available elements for your Triple in this thread's part of the share table") {}
   const char *what() const throw() override
   {
     return this->message.c_str();
