@@ -1,4 +1,4 @@
-<!-- FANNG-MPC pull request template, version 1.1 (2026-12-25). Change the version when you change this file.
+<!-- FANNG-MPC pull request template, version 1.2 (2026-12-27). Change the version when you change this file.
      Remove the sections and checklist lines that do not apply, for example for a small docs fix. A crypto or protocol change keeps them all. -->
 
 #### **Context / Problem Description**
@@ -58,7 +58,7 @@ Not checked, or known limits:
 - [ ] No keys, shares, MAC keys or passwords in logs, evidence or commits.
 - [ ] Crypto or protocol change: a second reviewer argued against it, and the answers are above.
 - [ ] The docs match the code (README, `MD-Files/`, `architecture/index.html`).
-- [ ] `CHANGES.md` has a line for release-level changes.
+- [ ] `CHANGES.md` has a line for every effect that a user can notice.
 - [ ] The CI run on this pull request passes, and I have read its log.
 
 **Required reviewers:** @ajithsureshtii, @abdelrahamanaly (the author cannot review their own pull request; ask the other one).

@@ -38,7 +38,7 @@ If you would like to contribute, which you are welcome to do so, please follow t
 * Be sure all tests available pass. They run in the same way they used to in ```SCALE-MAMBA```.
 * Submit a PR, stating a Description, and what tests are concerned.
 
-How we organise the work (drawn on the [architecture page](architecture/index.html#sdlc)):
+How we organise the work (drawn on the [architecture page](architecture/index.html#sdlc), explained in [how we build FANNG-MPC](architecture/software-factory/README.md)):
 
 * Work is planned as GitHub issues: a parent issue per goal, split into sub-issues, each labelled with a priority, `P1` to `P3`.
 * Each parent issue has one branch, named as in git flow: `feature/<issue>-<short-name>`, cut from `develop`. Each sub-issue is one commit holding the code, its test and its docs.

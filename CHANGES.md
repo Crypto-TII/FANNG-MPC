@@ -1,6 +1,6 @@
 # Changes
 
-This file lists what each release brings to users. From 0.2.1 on, each release is squashed into `master` and tagged there (the 0.1.0 and 0.2.0 tags sit on their own release commits); see the [releases](https://github.com/Crypto-TII/FANNG-MPC/releases). Small fixes between releases are not listed here.
+This file lists what each release brings to users. From 0.2.1 on, each release is squashed into `master` and tagged there (the 0.1.0 and 0.2.0 tags sit on their own release commits); see the [releases](https://github.com/Crypto-TII/FANNG-MPC/releases).
 
 ## Unreleased
 
@@ -15,6 +15,7 @@ This file lists what each release brings to users. From 0.2.1 on, each release i
 - OpenSSL 3.5, the long-term release supported until April 2030, in place of 1.1.1. On a native set-up, run `installation/setup-project.sh` again. Certificates with RSA keys below 2048 bits or SHA-1 signatures are now refused; the test certificates are fine.
 - Datasets are downloaded by a script with checksums instead of being kept in the repository.
 - Architecture page: system design, compile-and-run pipeline, ReLU with batched truncation, how to run, known limits and how we develop.
+- Guide to how the project is built, `architecture/software-factory/`: what `fix`, `feat` and the other keywords mean, branches, merges, version numbers and this changelog (#15).
 
 ## 0.2.1 (to be released)
 
