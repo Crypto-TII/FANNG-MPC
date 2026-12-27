@@ -139,14 +139,15 @@ void FakePrep::produce_triples(list<Share> &a, list<Share> &b, list<Share> &c)
         {
           string ss;
           P.receive_from_player(0, ss, 0);
-          istringstream is(ss);
+          unsigned int pos= 0;
           Share s(P.whoami());
-          s.input(is, false);
+          pos+= s.input(ss, pos);
           a.push_back(s);
-          s.input(is, false);
+          pos+= s.input(ss, pos);
           b.push_back(s);
-          s.input(is, false);
+          pos+= s.input(ss, pos);
           c.push_back(s);
+          check_length(ss.size(), pos);
         }
     }
   triples[0]= a;
@@ -209,12 +210,13 @@ void FakePrep::produce_squares(list<Share> &a, list<Share> &b, unsigned int rep)
         {
           string ss;
           P.receive_from_player(0, ss, 0);
-          istringstream is(ss);
+          unsigned int pos= 0;
           Share s(P.whoami());
-          s.input(is, false);
+          pos+= s.input(ss, pos);
           a.push_back(s);
-          s.input(is, false);
+          pos+= s.input(ss, pos);
           b.push_back(s);
+          check_length(ss.size(), pos);
         }
     }
   squares[0]= a;
@@ -282,9 +284,10 @@ void FakePrep::produce_bits(list<Share> &b)
             {
               string ss;
               P.receive_from_player(0, ss, 0);
-              istringstream is(ss);
+              unsigned int pos= 0;
               Share s(P.whoami());
-              s.input(is, false);
+              pos+= s.input(ss, pos);
+              check_length(ss.size(), pos);
               b.push_back(s);
             }
         }
@@ -342,15 +345,16 @@ void make_IO_data_fake(Player &P, unsigned int player_num, list<Share> &a,
         {
           string ss;
           P.receive_from_player(0, ss, 0);
-          istringstream is(ss);
+          unsigned int pos= 0;
           Share s(P.whoami());
-          s.input(is, false);
+          pos+= s.input(ss, pos);
           a.push_back(s);
           if (P.whoami() == player_num)
             {
-              aa.input(is, false);
+              pos+= aa.input(ss, pos);
               opened.push_back(aa);
             }
+          check_length(ss.size(), pos);
         }
     }
 }

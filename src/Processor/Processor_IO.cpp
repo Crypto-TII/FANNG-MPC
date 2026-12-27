@@ -8,6 +8,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 #include "Processor_IO.h"
 #include "Processor.h"
+#include "Tools/Fault.h"
 
 #include <unistd.h>
 
@@ -63,7 +64,13 @@ void Processor_IO<SRegint, SBit>::Common_Subroutine_I(unsigned int player, unsig
   if (player == P.whoami())
     {
       // Send via Channel 1 to ensure does not conflict with START/STOP OPENs
-      P.send_all(ss.str(), 1, false);
+      string message= ss.str();
+      tamper(message, "private_input", P.whoami());
+      if (fault("large_private_input", P.whoami()))
+        {
+          message.replace(0, gfp::size(), gfp::size(), '\xFF');
+        }
+      P.send_all(message, 1, false);
     }
 }
 
@@ -83,11 +90,12 @@ void Processor_IO<SRegint, SBit>::private_input(
       // Receive via Channel 1
       string ss;
       P.receive_from_player(player, ss, 1, false);
-      stringstream is(ss);
+      check_length(ss.size(), rshares.size() * gfp::size());
+      unsigned long pos= 0;
       gfp te;
       for (unsigned int i= 0; i < vectorize; i++)
         {
-          te.input(is, false);
+          pos+= te.input(ss, pos);
           Proc.get_Sp_ref(target + i).add(rshares[i], te, P.get_mac_keys());
         }
     }
@@ -118,7 +126,8 @@ void Processor_IO<SRegint, SBit>::mprivate_input(
       // Receive via Channel 1
       string ss;
       P.receive_from_player(player, ss, 1, false);
-      stringstream is(ss);
+      check_length(ss.size(), rshares.size() * gfp::size());
+      unsigned long pos= 0;
       gfp te;
       unsigned int cnt= 0;
       for (unsigned int i= 0; i < vectorize; i++)
@@ -126,7 +135,7 @@ void Processor_IO<SRegint, SBit>::mprivate_input(
           long reg= Proc.read_Ri(target + i);
           for (unsigned int j= 0; j < n; j++)
             {
-              te.input(is, false);
+              pos+= te.input(ss, pos);
               S.add(rshares[cnt], te, P.get_mac_keys());
               machine.Ms.write(reg + j, S, machine.verbose, Proc.get_PC());
               cnt++;

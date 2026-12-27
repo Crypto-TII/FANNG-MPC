@@ -14,6 +14,7 @@ using namespace std;
 #include <openssl/sha.h>
 
 #include "Math/gf2n.h"
+#include "Tools/Fault.h"
 
 string Hash(const string &data)
 {
@@ -26,22 +27,43 @@ string Hash(const string &data)
   return ss;
 }
 
-void Commit(string &comm, string &open, const string &data, PRNG &G)
+/* SHA-256 of a fixed label, the player number, the length of the data, the data and the randomness.
+ * The first three have a fixed size, so two different inputs never give the same bytes to hash.
+ *   open= data || randomness
+ */
+static string commitment(unsigned int player, const string &open)
+{
+  static const char label[]= "FANNG-MPC commitment";
+  uint64_t head[2]= {player, open.size() - SEED_SIZE};
+  unsigned char hash[SHA256_DIGEST_LENGTH];
+  SHA256_CTX sha256;
+  SHA256_Init(&sha256);
+  SHA256_Update(&sha256, label, sizeof(label));
+  SHA256_Update(&sha256, head, sizeof(head));
+  SHA256_Update(&sha256, open.c_str(), open.size());
+  SHA256_Final(hash, &sha256);
+  return string((char *) hash, SHA256_DIGEST_LENGTH);
+}
+
+void Commit(string &comm, string &open, const string &data, unsigned int player, PRNG &G)
 {
   uint8_t random[SEED_SIZE];
   G.get_random_bytes(random, SEED_SIZE);
   open= data + string((char *) random, SEED_SIZE);
-  comm= Hash(open);
+  if (data.size() > 0 && fault("short_committed_data", player))
+    {
+      open.erase(0, 1);
+    }
+  comm= commitment(player, open);
 }
 
-bool Open(string &data, const string &comm, const string &open)
+bool Open(string &data, const string &comm, const string &open, unsigned int player, unsigned long length)
 {
-  string h= Hash(open);
-  if (h != comm)
+  if (open.size() != length + SEED_SIZE || commitment(player, open) != comm)
     {
       return false;
     }
-  data= open.substr(0, open.size() - SEED_SIZE);
+  data= open.substr(0, length);
   return true;
 }
 
@@ -53,7 +75,7 @@ void Create_Random(gfp &ans, Player &P, int connection)
   ans.randomize(P.G);
   string ee(gfp::size(), ' ');
   ans.output(ee, 0);
-  Commit(Comm_e[P.whoami()], Open_e[P.whoami()], ee, P.G);
+  Commit(Comm_e[P.whoami()], Open_e[P.whoami()], ee, P.whoami(), P.G);
 
   P.Broadcast_Receive(Comm_e, false, connection);
   P.Broadcast_Receive(Open_e, false, connection);
@@ -63,7 +85,7 @@ void Create_Random(gfp &ans, Player &P, int connection)
     {
       if (i != P.whoami())
         {
-          if (!Open(ee, Comm_e[i], Open_e[i]))
+          if (!Open(ee, Comm_e[i], Open_e[i], i, gfp::size()))
             {
               throw invalid_commitment();
             }
@@ -81,7 +103,7 @@ void Create_Random_Seed(uint8_t *seed, int len, Player &P, int connection)
   P.G.get_random_bytes(seed, len);
 
   string ss((char *) seed, len);
-  Commit(Comm_e[P.whoami()], Open_e[P.whoami()], ss, P.G);
+  Commit(Comm_e[P.whoami()], Open_e[P.whoami()], ss, P.whoami(), P.G);
 
   P.Broadcast_Receive(Comm_e, false, connection);
   P.Broadcast_Receive(Open_e, false, connection);
@@ -91,7 +113,7 @@ void Create_Random_Seed(uint8_t *seed, int len, Player &P, int connection)
       if (i != P.whoami())
         {
           string ee;
-          if (!Open(ee, Comm_e[i], Open_e[i]))
+          if (!Open(ee, Comm_e[i], Open_e[i], i, len))
             {
               throw invalid_commitment();
             }
@@ -112,7 +134,7 @@ void Commit_And_Open(vector<T> &data, Player &P, bool check, int connection)
   string ee(T::size(), ' ');
   data[P.whoami()].output(ee, 0);
 
-  Commit(Comm_data[P.whoami()], Open_data[P.whoami()], ee, P.G);
+  Commit(Comm_data[P.whoami()], Open_data[P.whoami()], ee, P.whoami(), P.G);
 
   P.Broadcast_Receive(Comm_data, check, connection);
   P.Broadcast_Receive(Open_data, check, connection);
@@ -121,7 +143,7 @@ void Commit_And_Open(vector<T> &data, Player &P, bool check, int connection)
     {
       if (i != P.whoami())
         {
-          if (!Open(ee, Comm_data[i], Open_data[i]))
+          if (!Open(ee, Comm_data[i], Open_data[i], i, T::size()))
             {
               throw invalid_commitment();
             }
@@ -136,7 +158,7 @@ void Commit_And_Open(vector<string> &data, Player &P, bool check, int connection
   vector<string> Comm_data(P.nplayers());
   vector<string> Open_data(P.nplayers());
 
-  Commit(Comm_data[P.whoami()], Open_data[P.whoami()], data[P.whoami()], P.G);
+  Commit(Comm_data[P.whoami()], Open_data[P.whoami()], data[P.whoami()], P.whoami(), P.G);
 
   P.Broadcast_Receive(Comm_data, check, connection);
   P.Broadcast_Receive(Open_data, check, connection);
@@ -145,7 +167,7 @@ void Commit_And_Open(vector<string> &data, Player &P, bool check, int connection
     {
       if (i != P.whoami())
         {
-          if (!Open(data[i], Comm_data[i], Open_data[i]))
+          if (!Open(data[i], Comm_data[i], Open_data[i], i, data[P.whoami()].size()))
             {
               throw invalid_commitment();
             }
@@ -165,7 +187,7 @@ void Commit_And_Open(vector<vector<T>> &data, Player &P, bool check, int connect
     {
       pos+= data[j][P.whoami()].output(ee, pos);
     }
-  Commit(Comm_data[P.whoami()], Open_data[P.whoami()], ee, P.G);
+  Commit(Comm_data[P.whoami()], Open_data[P.whoami()], ee, P.whoami(), P.G);
 
   P.Broadcast_Receive(Comm_data, check, connection);
   P.Broadcast_Receive(Open_data, check, connection);
@@ -174,7 +196,7 @@ void Commit_And_Open(vector<vector<T>> &data, Player &P, bool check, int connect
     {
       if (i != P.whoami())
         {
-          if (!Open(ee, Comm_data[i], Open_data[i]))
+          if (!Open(ee, Comm_data[i], Open_data[i], i, T::size() * data.size()))
             {
               throw invalid_commitment();
             }

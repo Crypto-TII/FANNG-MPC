@@ -8,6 +8,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "offline_Reduced.h"
 #include "config.h"
 #include "offline_subroutines.h"
+#include "Tools/Fault.h"
 
 /* Configures data to speed things up */
 bool init= false;
@@ -128,11 +129,14 @@ void mult_inner_subroutine_one(const Share &aa, const Share &bb, Share &cc,
 }
 
 void mult_inner_subroutine_two(vector<Share> &cc, vector<Share> &cc_m,
-                               const vector<string> &ss_m,
-                               const string &ss_r, Player &P)
+                               vector<string> &ss_m,
+                               string &ss_r, Player &P)
 {
   unsigned int whoami= P.whoami();
   gfp tmp;
+
+  tamper(ss_r, "reduced_product", whoami);
+  tamper(ss_m, "reduced_shares", whoami, 99);
 
   /* Now do the sending of my share of the product */
   if (maurer)
@@ -170,6 +174,7 @@ void mult_inner_subroutine_two(vector<Share> &cc, vector<Share> &cc_m,
               pos+= tmp.input(ss, pos);
               cc[j].set_share(k, tmp);
             }
+          check_length(ss.size(), pos);
         }
     }
   /* Then the Maurer receives
@@ -189,6 +194,7 @@ void mult_inner_subroutine_two(vector<Share> &cc, vector<Share> &cc_m,
               pos+= dd.input(ss, pos);
               cc[j].add(dd);
             }
+          check_length(ss.size(), pos);
         }
       else
         {

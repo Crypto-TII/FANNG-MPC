@@ -13,6 +13,7 @@ export PYTHONPATH=$ROOT:$PYTHONPATH
 ./Test/Test-Serialization.x
 ./Test/Test-Choicebits.x
 ./Test/Test-GC_Storage.x
+./Test/Test-Broadcast.x
 
 #Run SM tests
 run_test() {

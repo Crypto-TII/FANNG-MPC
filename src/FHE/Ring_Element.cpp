@@ -541,6 +541,11 @@ unsigned int Ring_Element::input(const uint8_t *buff)
   auto size= element.size();
   memcpy((char *) &size, buff + pos, sizeof(size));
   pos+= sizeof(size);
+  // size comes from a peer: an honest element has phi(m) coefficients
+  if (size != (decltype(size)) FFTD->phi_m())
+    {
+      throw bad_value();
+    }
   element.resize(size);
 
   for (auto &x : element)

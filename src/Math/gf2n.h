@@ -232,13 +232,10 @@ public:
   }
   void set_bit(int i, unsigned int b)
   {
-    if (b == 1)
+    // 128-bit shift: 1UL << i is undefined for i >= 64
+    if (get_bit(i) != (int) (b & 1))
       {
-        a|= (1UL << i);
-      }
-    else
-      {
-        a&= ~(1UL << i);
+        a^= (int128(word(1)) << i);
       }
   }
 
@@ -460,7 +457,7 @@ public:
   }
 
   /* Input/Output to a string at position pos.
-   * String is already of enough size in both cases.
+   * For output the string is already of enough size, input checks it.
    * The number of chars read/written is returned
    */
   unsigned int output(string &s, unsigned long pos) const
@@ -469,6 +466,10 @@ public:
   }
   unsigned int input(const string &s, unsigned long pos)
   {
+    if (pos + size() > s.size())
+      {
+        throw invalid_length();
+      }
     return input((uint8_t *) s.c_str() + pos);
   }
 };

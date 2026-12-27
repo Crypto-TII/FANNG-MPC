@@ -40,6 +40,19 @@ std::shared_ptr<Choicebits> Choicebits::read_from_file(const string &file_name)
     istream_iterator<int> start(input_file);
     istream_iterator<int> end;
     vector<int> rebuilt_choicebits_from_file(start, end);
+    // A non-empty file must hold exactly OT_comp_sec bits, each 0 or 1
+    if (!rebuilt_choicebits_from_file.empty())
+    {
+        bool ok = rebuilt_choicebits_from_file.size() == OT_comp_sec;
+        for (int b : rebuilt_choicebits_from_file)
+        {
+            ok = ok && (b == 0 || b == 1);
+        }
+        if (!ok)
+        {
+            throw file_error(file_name + " (expected " + std::to_string(OT_comp_sec) + " bits, each 0 or 1)");
+        }
+    }
     return std::make_shared<Choicebits>(rebuilt_choicebits_from_file);
 }
 
@@ -53,7 +66,7 @@ std::shared_ptr<Choicebits> Choicebits::read_from_config_file(unsigned int playe
     return choicebits_l;
 }
 
-std::shared_ptr<Choicebits> Choicebits::create(const string &file_name, const PRNG &pseudo_random_number_generator)
+std::shared_ptr<Choicebits> Choicebits::create(const string &file_name, PRNG &pseudo_random_number_generator)
 {
     if (file_does_not_exist(file_name))
     {
@@ -70,12 +83,12 @@ std::shared_ptr<Choicebits> Choicebits::create(const string &file_name, const PR
     return choicebits_l;
 }
 
-std::shared_ptr<Choicebits>  Choicebits::create_from_config_file(unsigned int player_number, const PRNG &pseudo_random_number_generator)
+std::shared_ptr<Choicebits>  Choicebits::create_from_config_file(unsigned int player_number, PRNG &pseudo_random_number_generator)
 {
     return create(get_config_file_name(player_number), pseudo_random_number_generator);
 }
 
-std::shared_ptr<Choicebits> Choicebits::initialize(PRNG pseudo_random_number_generator)
+std::shared_ptr<Choicebits> Choicebits::initialize(PRNG &pseudo_random_number_generator)
 {
     vector<int> bits(OT_comp_sec);
     for (unsigned int i = 0; i < OT_comp_sec; i++)

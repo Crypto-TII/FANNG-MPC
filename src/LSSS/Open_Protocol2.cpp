@@ -6,6 +6,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 */
 
+#include "Tools/Fault.h"
 #include <iomanip>
 #include <iostream>
 using namespace std;
@@ -41,6 +42,17 @@ Open_Protocol2::~Open_Protocol2()
     }
 }
 
+// How many of its shares player j sends to player p when a value is opened to all
+static unsigned int shares_sent(unsigned int j, unsigned int p)
+{
+  unsigned int n= 0;
+  for (unsigned int k= 0; k < Share2::SD.M.shares_per_player(j); k++)
+    {
+      n+= (Share2::SD.RCt[j][p][k] == 1);
+    }
+  return n;
+}
+
 void Open_Protocol2::Open_Bit(word &dv, const aBit &v, Player &P)
 {
   vector<string> o(P.nplayers());
@@ -50,11 +62,17 @@ void Open_Protocol2::Open_Bit(word &dv, const aBit &v, Player &P)
       if (i != P.whoami())
         {
           buff.get_buffer()[0]= (uint8_t) v.get_value();
+          // The MAC of 0 also fits 2, so only the range check can stop this
+          if (v.get_value() == 0 && fault("bit_not_0_or_1", P.whoami()))
+            {
+              buff.get_buffer()[0]= 2;
+            }
           v.get_MAC(i).output(buff.get_buffer() + 1);
           o[i]= string((char *) buff.get_buffer(), 1 + gf2n::size());
         }
     }
 
+  tamper(o, "opened_bit", P.whoami());
   P.Send_Distinct_And_Receive(o, 2);
 
   dv= v.get_value();
@@ -64,9 +82,15 @@ void Open_Protocol2::Open_Bit(word &dv, const aBit &v, Player &P)
     {
       if (i != P.whoami())
         {
+          check_length(o[i].size(), 1 + gf2n::size());
           char c= o[i].c_str()[0];
           M.input(o[i], 1);
           dv= dv ^ ((unsigned int) c);
+          // An opened bit is 0 or 1; any other byte would pass the MAC check
+          if ((unsigned char) c > 1)
+            {
+              throw OT_error();
+            }
           if (c == 1)
             {
               M.add(aBit::get_Delta());
@@ -112,7 +136,7 @@ void Open_Protocol2::Open_Bit(word &dv, const Share2 &v, Player &P, int connecti
                     }
                 }
             }
-          P.send_to_player(p, buff.get_buffer(), length, connection);
+          P.send_to_player(p, buff.get_buffer(), length - fault("short_share_of_bit", P.whoami()), connection);
         }
     }
 
@@ -125,6 +149,7 @@ void Open_Protocol2::Open_Bit(word &dv, const Share2 &v, Player &P, int connecti
       if (Share2::SD.OpenC[j][p] == 1 && j != p)
         {
           P_sbuff= P.receive_from_player(j, len, connection, false);
+          check_length(len, shares_sent(j, p) * num);
         }
 
       unsigned int length= 0;
@@ -228,7 +253,7 @@ void Open_Protocol2::Open_To_All(vector<word> &values,
                     }
                 }
             }
-          P.send_to_player(p, buff.get_buffer(), length, connection);
+          P.send_to_player(p, buff.get_buffer(), length - fault("short_share_of_words", P.whoami()), connection);
         }
     }
 
@@ -241,6 +266,7 @@ void Open_Protocol2::Open_To_All(vector<word> &values,
       if (Share2::SD.OpenC[j][p] == 1 && j != p)
         {
           P_sbuff= P.receive_from_player(j, len, connection);
+          check_length(len, shares_sent(j, p) * S.size() * sizeof(word));
         }
 
       unsigned int length= 0;
@@ -418,6 +444,11 @@ void Open_Protocol2::Open_Bits_To(vector<word> &values, unsigned int j, const ve
               string ss;
               unsigned int len;
               const uint8_t *P_buff= P.receive_from_player(i, len, 2);
+              // Length from a peer: one byte and one gf2n per bit
+              if (len != v.size() * (1 + gf2n::size()))
+                {
+                  throw OT_error();
+                }
               unsigned int pos= 0;
               for (unsigned int t= 0; t < v.size(); t++)
                 {
@@ -425,6 +456,11 @@ void Open_Protocol2::Open_Bits_To(vector<word> &values, unsigned int j, const ve
                   pos++;
                   pos+= M.input(P_buff + pos);
                   values[t]= values[t] ^ ((unsigned int) c);
+                  // An opened bit is 0 or 1; any other byte would pass the MAC check
+                  if ((unsigned char) c > 1)
+                    {
+                      throw OT_error();
+                    }
                   if (c == 1)
                     {
                       M.add(aBit::get_Delta());
@@ -458,7 +494,7 @@ void Open_Protocol2::Open_Bits_To(vector<word> &values, unsigned int j, const ve
               length+= sizeof(word);
             }
         }
-      P.send_to_player(j, buff.get_buffer(), length, 2);
+      P.send_to_player(j, buff.get_buffer(), length - fault("short_private_words", P.whoami()), 2);
     }
   else
     {
@@ -471,6 +507,7 @@ void Open_Protocol2::Open_Bits_To(vector<word> &values, unsigned int j, const ve
           if (j != p)
             {
               P_sbuff= P.receive_from_player(j, length, 2);
+              check_length(length, Share2::SD.M.shares_per_player(j) * v.size() * sizeof(word));
             }
           length= 0;
           for (unsigned int k= 0; k < Share2::SD.M.shares_per_player(j); k++)
@@ -539,6 +576,7 @@ void Open_Protocol2::Open_Bits(vector<word> &dv, const vector<aBit> &v, Player &
         }
     }
 
+  tamper(o, "opened_bits", P.whoami());
   P.Send_Distinct_And_Receive(o, 2);
 
   for (unsigned int t= 0; t < v.size(); t++)
@@ -552,12 +590,18 @@ void Open_Protocol2::Open_Bits(vector<word> &dv, const vector<aBit> &v, Player &
       if (i != P.whoami())
         {
           unsigned int pos= 0;
+          check_length(o[i].size(), v.size() * (1 + gf2n::size()));
           for (unsigned int t= 0; t < v.size(); t++)
             {
               char c= o[i].c_str()[pos];
               pos++;
               pos+= M.input(o[i], pos);
               dv[t]= dv[t] ^ ((word) c);
+              // An opened bit is 0 or 1; any other byte would pass the MAC check
+              if ((unsigned char) c > 1)
+                {
+                  throw OT_error();
+                }
               if (c == 1)
                 {
                   M.add(aBit::get_Delta());

@@ -23,13 +23,21 @@ void CBC_MAC::zero_key()
 
 CBC_MAC::CBC_MAC()
 {
+#ifdef CBC_MAC_FORCE_C
+  useC= true; // test only: run the C path on an AES-NI machine
+#else
   useC= (cpu_has_aes() == false);
+#endif
   zero_key();
 }
 
 CBC_MAC::CBC_MAC(uint8_t key[AES_BLK_SIZE])
 {
+#ifdef CBC_MAC_FORCE_C
+  useC= true; // test only: run the C path on an AES-NI machine
+#else
   useC= (cpu_has_aes() == false);
+#endif
   Set_Key(key);
 }
 
@@ -96,19 +104,19 @@ void CBC_MAC::Update(const uint8_t *data, int length)
                   *(state + i)^= *(data + i + pos);
                 }
               aes_encrypt(output, state, KeyScheduleC);
+              // Chain: the next block is XORed into this output
+              memcpy(state, output, AES_BLK_SIZE * sizeof(uint8_t));
               pos+= AES_BLK_SIZE;
             }
-          memcpy(state, output, AES_BLK_SIZE * sizeof(uint8_t));
         }
       else
         {
           __m128i tmp= _mm_loadu_si128((__m128i *) state);
           while ((pos + AES_BLK_SIZE) <= length)
             {
-              // manually convert uint8_t in data to __m128i
-              // as simple casting causes overflow
-              __m128i tmp2= _mm_cvtsi32_si128((int) (data[pos]));
-              tmp= _mm_xor_si128(tmp, tmp2); // ( (__m128i*)(data+pos) )[0]);
+              // Absorb the whole 16-byte block (unaligned load)
+              __m128i tmp2= _mm_loadu_si128((const __m128i *) (data + pos));
+              tmp= _mm_xor_si128(tmp, tmp2);
               tmp= aes_encrypt(tmp, KeySchedule);
               pos+= AES_BLK_SIZE;
             }

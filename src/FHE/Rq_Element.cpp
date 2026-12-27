@@ -425,6 +425,11 @@ unsigned int Rq_Element::input(const uint8_t *buff)
 {
   memcpy((char *) &lev, buff, sizeof(lev));
   unsigned int pos= sizeof(lev);
+  // lev comes from a peer: it indexes a
+  if (lev < 0 || lev >= (int) a.size())
+    {
+      throw bad_value();
+    }
   for (int i= 0; i <= lev; i++)
     {
       pos+= a[i].input(buff + pos);

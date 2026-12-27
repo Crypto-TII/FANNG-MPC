@@ -259,7 +259,7 @@ public:
     }
 
     unsigned int input(const string &s, unsigned long pos) {
-        return a.input((uint8_t *) s.c_str() + pos, ZpD);
+        return a.input(s, pos, ZpD); // checks the string length
     }
 
     friend ostream &operator<<(ostream &s, const gfp_ &x) {

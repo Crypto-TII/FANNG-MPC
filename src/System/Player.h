@@ -12,6 +12,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 #include <openssl/sha.h>
 
+#include "Exceptions/Exceptions.h"
 #include "Math/gfp.h"
 #include "SystemData.h"
 #include "Tools/Timer.h"
@@ -21,6 +22,17 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 class Open_Protocol;
 class Open_Protocol2;
+
+/* A receiver always knows how long an honest message is. Call this before
+ * reading what a peer sent.
+ */
+inline void check_length(unsigned long received, unsigned long expected)
+{
+  if (received != expected)
+    {
+      throw invalid_length();
+    }
+}
 
 void Init_SSL_CTX(SSL_CTX *&ctx, unsigned int me, const SystemData &SD, const string &rootDirectory= "");
 

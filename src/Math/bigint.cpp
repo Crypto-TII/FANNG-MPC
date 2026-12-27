@@ -167,6 +167,10 @@ void outputBigint(string &s, const bigint &x)
 
 void inputBigint(string &s, bigint &x)
 {
+  if (s.size() < 5)
+    {
+      throw invalid_length();
+    }
   int sign= s.c_str()[0];
   if (sign != 0 && sign != 1)
     {
@@ -174,6 +178,10 @@ void inputBigint(string &s, bigint &x)
     }
 
   long num= decode_length((uint8_t *) s.c_str() + 1);
+  if (num < 0 || (unsigned long) num > s.size() - 5)
+    {
+      throw invalid_length();
+    }
 
   x= 0;
   if (num != 0)

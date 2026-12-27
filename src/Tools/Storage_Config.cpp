@@ -2,6 +2,8 @@
 Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
 */
 
+#include <algorithm>
+#include <cctype>
 #include "Storage_Config.h"
 #include <iostream>
 
@@ -16,8 +18,14 @@ Storage_Config::Storage_Config(unsigned int player_number) {
     }
 
     string config_file_line;
+    unsigned int line_number = 0;
     while (getline(config_file, config_file_line)) {
+        line_number++;
         unsigned long delimiter_position = config_file_line.find('=');
+        if (delimiter_position == string::npos) {
+            // Never print the line: it can hold a password
+            throw Unknown_config_parameter("line " + to_string(line_number) + " of " + filename + " has no '='");
+        }
         string parameter_name = config_file_line.substr(0,delimiter_position);
         string parameter_value = config_file_line.substr(delimiter_position+1, config_file_line.size() - 1);
         trim(parameter_name);
@@ -44,7 +52,11 @@ void Storage_Config::set_parameter(const string &config_parameter_name, const st
     } else if (config_parameter_name == "File_system_storage_directory") {
         file_system_storage_directory = value;
     } else {
-        throw Unknown_config_parameter(config_parameter_name);
+        // Print the name only if it looks like one: a malformed line can hold a password
+        bool is_name = !config_parameter_name.empty() &&
+            all_of(config_parameter_name.begin(), config_parameter_name.end(),
+                   [](char ch) { return isalnum((unsigned char) ch) || ch == '_'; });
+        throw Unknown_config_parameter(is_name ? config_parameter_name : "a malformed parameter name");
     }
 }
 

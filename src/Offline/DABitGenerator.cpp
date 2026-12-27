@@ -11,6 +11,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "OT/BitVector.h"
 #include "OT/OT_Thread_Data.h"
 #include "Processor/Processor_IO.h"
+#include "Tools/Fault.h"
 #include "Tools/util_containers.h"
 
 #include "unistd.h"
@@ -195,12 +196,20 @@ void SmallPrimeDABitGenerator<SBit>::provide_random_inputs(vector<vector<Share>>
           // Receive via Channel 2
           unsigned int len;
           const uint8_t *P_buff= P.receive_from_player(player, len, 2, false);
+          if (len != (*this).num_dabits * (1 + gfp::size()))
+            {
+              throw invalid_length();
+            }
           unsigned int pos= 0;
           for (size_t i= 0; i < (*this).num_dabits; i++)
             {
               // gf2n case
               char wire_bit= (char) P_buff[pos];
               pos++;
+              if ((uint8_t) wire_bit > 1)
+                {
+                  throw bad_value();
+                }
               Sh2[player][i].add(wire_bit);
 
               // gfp case
@@ -407,6 +416,10 @@ void LargePrimeDABitGenerator<SBit>::run(daBitVector<SBit> &dabs, Player &P)
             {
               unsigned int len;
               const uint8_t *P_buff= P.receive_from_player(j, len, 2);
+              if (len != (*this).num_dabits * gfp::size())
+                {
+                  throw invalid_length();
+                }
               pos= 0;
               for (unsigned int i= 0; i < (*this).num_dabits; i++)
                 {
@@ -496,6 +509,7 @@ void LargePrimeDABitGenerator<SBit>::run(daBitVector<SBit> &dabs, Player &P)
         }
     }
   bcast_string[P.whoami()]= string((char *) (*this).buff.get_buffer(), pos);
+  tamper(bcast_string[P.whoami()], "dabit_values", P.whoami());
   P.Broadcast_Receive(bcast_string, false, 2);
 
   for (unsigned int j= 0; j < P.nplayers(); j++)
@@ -509,6 +523,7 @@ void LargePrimeDABitGenerator<SBit>::run(daBitVector<SBit> &dabs, Player &P)
               pos+= tmp_gfp.input(bcast_string[j], pos);
               vec_random_masks_p[j][i].add(vec_random_masks_p[j][i], tmp_gfp, P.get_mac_keys());
             }
+          check_length(bcast_string[j].size(), pos);
         }
       bcast_string[j].clear();
     }
@@ -585,15 +600,21 @@ void LargePrimeDABitGenerator<SBit>::run(daBitVector<SBit> &dabs, Player &P)
         }
     }
   bcast_string[P.whoami()]= string((char *) (*this).buff.get_buffer(), (*this).num_dabits);
+  tamper(bcast_string[P.whoami()], "dabit_bits", P.whoami());
   P.Broadcast_Receive(bcast_string, false, 2);
 
   for (unsigned int j= 0; j < P.nplayers(); j++)
     {
       if (shouldRcv[j])
         {
+          check_length(bcast_string[j].size(), (*this).num_dabits);
           for (unsigned int i= 0; i < (*this).num_dabits; i++)
             {
               char open_bit= bcast_string[j].c_str()[i];
+              if ((uint8_t) open_bit > 1)
+                {
+                  throw bad_value();
+                }
               vec_random_masks_2[j][i].add(open_bit);
             }
         }
@@ -658,6 +679,8 @@ void LargePrimeDABitGenerator<SBit>::run(daBitVector<SBit> &dabs, Player &P)
   vector<gfp> result_p;
   P.OP->Open_To_All_Begin(result_p, S_p, P, 2);
   P.OP->Open_To_All_End(result_p, S_p, P, 2);
+  // Check the MACs of the opened values before trusting the comparison below
+  P.OP->RunOpenCheck(P, "", 2);
 
   P.OP2->Open_Bits(result_2, S_2, P);
   //Check equality
