@@ -12,6 +12,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 #include "COT.h"
 #include "LSSS/PRSS.h"
+#include "Offline/Material_Run.h"
 #include "Tools/Crypto.h"
 #include "Tools/Fault.h"
 #include "Tools/Timer.h"
@@ -22,25 +23,19 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #define min_l 16384
 #define max_l 131072
 
-void aBitFactory::Initialize(Player &P)
+/* The random OTs with every other player. Returns their seeds: for each player those of the OTs in which we
+ * are the sender, then those in which we are the receiver. The part of whoami is empty
+ */
+string aBitFactory::base_OTs(Player &P, const vector<int> &choicebits)
 {
-  gf2n::init_field(OT_comp_sec);
-
   unsigned int n= P.nplayers(), whoami= P.whoami();
-  G.ReSeed(20000);
-
-  /* Create my base choice bits */
-  vector<int> choicebits = Choicebits::create_from_config_file(P.whoami(), G)->to_vector();
 
   // Seeded from the OS; a plain RandomPool is seeded only from the clock
   CryptoPP::AutoSeededRandomPool RNG;
-  COTS.resize(n);
-  COTR.resize(n);
 
   /* We do first the Random OTs between i and whoami where
    * the sender is the value which is smallest
    */
-  string input, output;
   for (unsigned int i= 0; i < n; i++)
     {
       if (i < whoami)
@@ -63,6 +58,57 @@ void aBitFactory::Initialize(Player &P)
       else if (i < whoami)
         { // In this case whoami is the receiver
           COTS[i].init(P, i, RNG);
+        }
+    }
+
+  string seeds;
+  for (unsigned int i= 0; i < n; i++)
+    {
+      if (i != whoami)
+        {
+          seeds+= COTS[i].get_seeds() + COTR[i].get_seeds();
+        }
+    }
+  return seeds;
+}
+
+void aBitFactory::Initialize(Player &P)
+{
+  gf2n::init_field(OT_comp_sec);
+
+  unsigned int n= P.nplayers(), whoami= P.whoami();
+  G.ReSeed(20000);
+
+  // Made, if needed, when the run started
+  vector<int> choicebits= Choicebits::read_from_config_file(whoami)->to_vector();
+
+  COTS.resize(n);
+  COTR.resize(n);
+
+  // Only the first run with these choice bits does base OTs. Later runs use the seeds kept then, so no player can
+  // change its key Delta between two runs
+  const unsigned int part= Sender_COT::seeds_size + Receiver_COT::seeds_size;
+  string seeds= material_run.keys.base_OT_seeds();
+  uint8_t random[SEED_SIZE];
+  if (seeds.empty())
+    {
+      seeds= base_OTs(P, choicebits);
+      AgreeRandom(P, random, SEED_SIZE, 2);
+      material_run.keys.save_base_OTs(string((char *) random, SEED_SIZE), seeds);
+    }
+  check_length(seeds.size(), (n - 1) * part);
+
+  // Every run gets its own PRGs: each player adds to this nonce
+  AgreeRandom(P, random, SEED_SIZE, 2);
+  const string nonce((char *) random, SEED_SIZE);
+  unsigned long at= 0;
+  for (unsigned int i= 0; i < n; i++)
+    {
+      if (i != whoami)
+        {
+          COTS[i].start_run(i, seeds.substr(at, Sender_COT::seeds_size), nonce);
+          COTR[i].start_run(i, seeds.substr(at + Sender_COT::seeds_size, Receiver_COT::seeds_size), nonce, choicebits);
+          at+= part;
         }
     }
 

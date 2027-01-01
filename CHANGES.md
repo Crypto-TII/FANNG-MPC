@@ -14,6 +14,7 @@ One MAC key for everything saved between runs. The attack is described in [Off-K
 
 ### Upgrade notes
 
+- Sets with MACs or OT: what an older version stored cannot be used any more: batches, garbled circuits, daBits and, with MACs, `Data/Memory-P<i>` are refused or not found. Delete them and make them again. The first run replaces the old choice bits by new ones.
 - Full threshold sets: bounded random values that `OSRAND` stored with an older version are refused. Delete them (table `share`, the channel is the bound) and make new ones. `OSRAND` now also takes one fresh triple per MAC key and value.
 - A database for a set with a small prime needs the procedure `InsertBatchData` of `database/schema-io.sql` again.
 
@@ -22,6 +23,7 @@ One MAC key for everything saved between runs. The attack is described in [Off-K
 - Full threshold sets, stored shares that were made by dealers or under another MAC key: when the check of the loaded rows failed, it showed a sum of them, which says something about bounded random values. Now the key is tested first on uniform values stored for that purpose, and sets with several MAC keys get one test per key (#93).
 - Full threshold sets, runs that use secrets of an earlier run (`-memory old`, stored triples, daBits or batches): a player that changed its share of the MAC key between two runs could read such a secret from the MAC check. Every run encrypted the MAC keys again. Now the first run keeps them in `Data/MacBinding-<i>`, and every later run uses this copy. New keys (`Scripts/install-mac-key.py`, `Setup.x`) delete it, so all players need new keys together (#94).
 - The same sets: `Data/Memory-P<i>` and stored batches now name the encrypted MAC keys they were made under. A run with others, or with a memory file or batch of an older version, refuses them before it opens anything (#95).
+- Sets with OT (full threshold, Q2, Shamir with many players), runs that load garbled circuits or daBits of an earlier run (`LOADGC`, `LOADDABIT`): a player that changed its choice bits between two runs could read single shares when bits of both runs were added and opened. Only its own check saw it, not the one of the other players. Now the base OTs of the first run are kept with the choice bits in `Data/choicebits-P<i>`, and every later run makes its seeds from them and a fresh random value of all players (#93).
 - Sets with OT but no MACs (Q2, and Shamir with many players): a normal run that failed, was killed or lost a connection now ends the choice bits too, as it already ended the MAC keys on full threshold sets (#95).
 - Full threshold sets, every run: a player could end the proof of the encrypted MAC keys after its first round, and the others went on with a proof of 16 bits instead of 128. Now the run stops (#93).
 

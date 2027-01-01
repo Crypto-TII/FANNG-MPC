@@ -5,6 +5,7 @@ All rights reserved.
 
 #include "Key_Binding.h"
 #include "LSSS/Share.h"
+#include "OT/Choicebits.h"
 #include "Tools/Crypto.h"
 #include <fcntl.h>
 #include <fstream>
@@ -128,4 +129,60 @@ void Key_Binding::save(const vector<Ciphertext> &ctx_macs)
   text+= hex(Hash(text));
   replace_synced(name, text);
   file= text;
+}
+
+const string ot_mark= "base-OTs";
+
+bool Key_Binding::open_base_OTs(unsigned int player)
+{
+  ot_name= Choicebits::get_config_file_name(player);
+  ot_id= "none";
+  ot_seeds.clear();
+  istringstream text(read_all(ot_name));
+  string word, seeds;
+  for (unsigned int i= 0; i < OT_comp_sec; i++)
+    {
+      text >> word;
+    }
+  if (!(text >> word >> ot_id) || word != ot_mark)
+    {
+      ot_id= "none";
+      return false;
+    }
+  text >> seeds;
+  if (ot_id != "none" && seeds.empty())
+    {
+      throw file_error(ot_name + " (the seeds of the base OTs are missing)");
+    }
+  for (size_t i= 0; i < seeds.size(); i+= 2)
+    {
+      ot_seeds+= (char) stoi(seeds.substr(i, 2), nullptr, 16);
+    }
+  return true;
+}
+
+void Key_Binding::write_base_OTs()
+{
+  const vector<int> bits= Choicebits::read_from_file(ot_name)->to_vector();
+  string text;
+  for (int b : bits)
+    {
+      text+= to_string(b) + "\n";
+    }
+  replace_synced(ot_name, text + ot_mark + " " + ot_id + " " + hex(ot_seeds) + "\n");
+}
+
+void Key_Binding::no_base_OTs_yet(unsigned int player)
+{
+  ot_name= Choicebits::get_config_file_name(player);
+  ot_id= "none";
+  ot_seeds.clear();
+  write_base_OTs();
+}
+
+void Key_Binding::save_base_OTs(const string &id, const string &seeds)
+{
+  ot_id= hex(id);
+  ot_seeds= seeds;
+  write_base_OTs();
 }

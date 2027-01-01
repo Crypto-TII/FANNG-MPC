@@ -236,9 +236,18 @@ void Material_Run::prepare_choicebits()
           throw file_error(name);
         }
       close(fd);
-      PRNG G;
-      G.ReSeed(0);
-      Choicebits::create_from_config_file(me, G); // fills an empty file
+      if (!keys.open_base_OTs(me))
+        {
+          if (!read_all(name).empty())
+            {
+              cout << name << ": new choice bits, as no base OTs are stored with the old ones. Garbled circuits, daBits and batches made with those are not used any more" << endl;
+              replace_synced(name, "");
+            }
+          PRNG G;
+          G.ReSeed(0);
+          Choicebits::create_from_config_file(me, G); // fills an empty file
+          keys.no_base_OTs_yet(me);
+        }
     }
   const auto bits= Choicebits::read_from_config_file(me);
   if (bits->to_vector().empty())
@@ -265,12 +274,20 @@ void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsign
       throw runtime_error("Data/Memory-P" + to_string(me) + " was made under other MAC keys, or by a version that did not keep them: a player "
                           "that changed its key could read the secrets in it. Start with -memory empty (MD-Files/keys-between-runs.md)");
     }
-  const string bindings= "encrypted MAC keys " + keys.mac_id() + "\n";
+  // What all players must have from the same earlier run, or none of them. Needs the choice bits
+  auto bindings= [&]() {
+    if (Share::SD.nmacs > 0 && keys.mac_id() == "none" && keys.base_OT_id() != "none")
+      {
+        throw runtime_error("Data/MacBinding-" + to_string(me) + " is missing, but the choice bits were used with one. All players need new keys: "
+                            "python2 Scripts/install-mac-key.py <player> --new (MD-Files/keys-between-runs.md)");
+      }
+    return "encrypted MAC keys " + keys.mac_id() + "\nbase OTs " + keys.base_OT_id() + "\n";
+  };
   if (mode == Run_Mode::all)
     {
       prepare_choicebits();
       check_key(MacK);
-      settings= "threads " + to_string(threads) + "\nmode all\nmemory " + memory + "\nprogram " + hex(Hash(program)) + "\n" + bindings;
+      settings= "threads " + to_string(threads) + "\nmode all\nmemory " + memory + "\nprogram " + hex(Hash(program)) + "\n" + bindings();
       return;
     }
   if (return_share_zero || return_triple_zero || return_dabit_zero || ignore_share_db_count || ignore_dabit_db_count ||
@@ -313,7 +330,7 @@ void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsign
           s << " " << c.first << ":" << c.second;
         }
       s << "\nFHE factories " << fhe_factories << "\n"
-        << bindings
+        << bindings()
         << make_header("0", SD.n, threads, mock);
     }
   else
@@ -393,7 +410,7 @@ void Material_Run::start(unsigned int my_number, const SystemData &SD, SSL_CTX *
             while (getline(mine, a) && getline(other, b) && a == b)
               {
               }
-            const bool other_keys= a.find("encrypted MAC keys") == 0;
+            const bool other_keys= a.find("encrypted MAC keys") == 0 || a.find("base OTs") == 0;
             throw runtime_error("player " + to_string(i) + " has other settings: '" + b + "', here '" + a + "'" +
                                 (other_keys ? ". The keys do not belong together: all players need new ones (MD-Files/keys-between-runs.md)" : ""));
           }

@@ -131,7 +131,7 @@ python2 Scripts/install-mac-key.py 0 --new
 ```
 It writes a new random share of the MAC key to `Data/MKey-0.key`, without printing it, deletes `Data/MacBinding-0` (see [keys between runs](keys-between-runs.md)) and empties `Data/choicebits-P0`, which the next run fills. No other set-up is needed. When dealers made the MAC key, install a new share from them with `--replace` instead, see [above](#matrix-triples-from-the-converter).
 
-- A player whose run ends with `End of prog` can go on with its keys only if the run ended so for all players. If not, this player needs new keys too: the next start says that the encrypted MAC keys differ.
+- A player whose run ends with `End of prog` can go on with its keys only if the run ended so for all players. If not, this player needs new keys too: the next start says that the encrypted MAC keys or the base OTs differ.
 - What was stored under the old keys cannot be used any more. Delete it: batches, stored triples and shares, garbled circuits, matrix triples from the converter (table `share`), and `Data/Memory-P<i>` (the option `-memory old` reads it). `Player.x` refuses old batches and an old memory file. A run that opens other old shares stops with `Mac Fail`, and then the new keys are lost too.
 - The test scripts `test.sh`, `test-FullThreshold.sh`, `test_FS.sh` and `test_DB.sh` make new keys by themselves when an earlier test was stopped. `Scripts/run-online.sh` alone does not.
 - Runs that failed before this version left no mark. If you are not sure that every earlier run ended well, make new keys once.
@@ -139,9 +139,9 @@ It writes a new random share of the MAC key to `Data/MKey-0.key`, without printi
 - Someone without a certificate who takes the place of a player's connection stops the run, and that also ends the keys. Open the ports only to the other players.
 
 ### A clean new run with the same test keys
-In tests the keys are not secret, so new ones are not needed. Delete the mark that a stopped or failed run left behind, and the encrypted MAC keys, then start again. Do this for every player, and only while no run is going on:
+In tests the keys are not secret, so new ones are not needed. Delete the mark that a stopped or failed run left behind, the encrypted MAC keys and the choice bits, then start again. Do this for every player, and only while no run is going on:
 ```bash
-rm -f Data/MaterialKey-*.in-use Data/MacBinding-*
+rm -f Data/MaterialKey-*.in-use Data/MacBinding-* Data/choicebits-P*
 ```
 - **Never do this with real data.** The failed run may have shown the MAC key to another player, and then wrong results can pass the MAC check. Make new keys instead, as above. With new keys you do not need to delete the files.
 - A batch of the failed run stays refused. Make a new one.

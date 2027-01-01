@@ -178,7 +178,7 @@ else
     for ((i = 0; i < players; i++)); do : > Data/choicebits-P$i; done
     refused "is missing or empty: a batch needs the choice bits" "an online run without choice bits" -mode online -batch "$batch"
     make_batch 1000,1000,20000 1000 "-dabits 1000 -abits 10000 -aands 20000"
-    [ "$(wc -l < Data/choicebits-P0)" = 128 ] && ok "an offline run makes choice bits when there are none" || bad "choice bits were not made"
+    [ "$(grep -c '^[01]$' Data/choicebits-P0)" = 128 ] && ok "an offline run makes choice bits when there are none" || bad "choice bits were not made"
     refused "has no more garbled circuits" "sregint without stored circuits" -mode online -batch "$batch"
 fi
 [ $fails = 0 ] && echo "offline and online: all passed"

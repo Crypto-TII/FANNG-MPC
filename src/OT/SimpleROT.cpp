@@ -6,6 +6,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 */
 #include "SimpleROT.h"
+#include "Tools/Crypto.h"
 
 void SimpleOT_Sender::init(string &output, CryptoPP::RandomPool &RNG)
 {
@@ -119,6 +120,44 @@ void SimpleOT_Sender::message(const string &input, unsigned int domain)
   crs.EncodePoint(data.data() + len, R);
   crs.EncodePoint(data.data() + 2 * len, V1);
   PRG[1].SetSeed(data.data(), 3 * len + 4);
+}
+
+static string seed_of(const PRNG &G)
+{
+  return string((const char *) G.get_seed(), SEED_SIZE);
+}
+
+static void seed_for_run(PRNG &G, const string &seed, const string &nonce)
+{
+  string s= Hash("FANNG-MPC base OT" + seed + nonce);
+  G.SetSeedFromRandom((uint8_t *) &s[0]);
+}
+
+string SimpleOT_Sender::get_seeds() const
+{
+  return seed_of(PRG[0]) + seed_of(PRG[1]);
+}
+
+void SimpleOT_Sender::start_run(const string &seeds, const string &nonce)
+{
+  PRG.resize(2);
+  for (unsigned int i= 0; i < 2; i++)
+    {
+      seed_for_run(PRG[i], seeds.substr(i * SEED_SIZE, SEED_SIZE), nonce);
+    }
+  complete= true;
+}
+
+string SimpleOT_Receiver::get_seed() const
+{
+  return seed_of(PRG);
+}
+
+void SimpleOT_Receiver::start_run(const string &seed, const string &nonce, int choicebit)
+{
+  b= choicebit;
+  seed_for_run(PRG, seed, nonce);
+  complete= true;
 }
 
 void SimpleOT_Sender::get_random_bits(unsigned int i, unsigned int row, BitMatrix &M)
