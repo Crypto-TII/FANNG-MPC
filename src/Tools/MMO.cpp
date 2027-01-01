@@ -35,25 +35,12 @@ void MMO::encrypt_and_xor(void *output, const void *input, const uint8_t *key)
   __m128i in[N], out[N];
   for (int i= 0; i < N; i++)
     {
-      in[i]= sigma(((__m128i *) input)[i]);
+      in[i]= sigma(_mm_loadu_si128(((const __m128i *) input) + i)); // input need not be 16-byte aligned
     }
   ecb_aes_128_encrypt<N>(out, in, key);
   for (int i= 0; i < N; i++)
     out[i]= _mm_xor_si128(out[i], in[i]);
   memcpy(output, out, sizeof(out));
-}
-
-// XXX Is this next one used?
-template<int N>
-void MMO::encrypt_and_xor(void *output, const void *input, const uint8_t *key,
-                          const int *indices)
-{
-  __m128i in[N], out[N];
-  for (int i= 0; i < N; i++)
-    in[i]= _mm_loadu_si128(((__m128i *) input) + indices[i]);
-  encrypt_and_xor<N>(out, in, key);
-  for (int i= 0; i < N; i++)
-    _mm_storeu_si128(((__m128i *) output) + indices[i], out[i]);
 }
 
 template<>

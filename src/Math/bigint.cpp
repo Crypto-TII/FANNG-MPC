@@ -81,50 +81,6 @@ bigint sqrRootMod(const bigint &a, const bigint &p)
   return ans;
 }
 
-bigint powerMod(const bigint &x, const bigint &e, const bigint &p)
-{
-  bigint ans;
-  if (e >= 0)
-    {
-      mpz_powm(ans.get_mpz_t(), x.get_mpz_t(), e.get_mpz_t(), p.get_mpz_t());
-    }
-  else
-    {
-      bigint xi, ei= -e;
-      invMod(xi, x, p);
-      mpz_powm(ans.get_mpz_t(), xi.get_mpz_t(), ei.get_mpz_t(), p.get_mpz_t());
-    }
-
-  return ans;
-}
-
-int powerMod(int x, int e, int p)
-{
-  if (e == 1)
-    {
-      return x;
-    }
-  if (e == 0)
-    {
-      return 1;
-    }
-  if (e < 0)
-    {
-      throw not_implemented();
-    }
-  int t= x, ans= 1;
-  while (e != 0)
-    {
-      if ((e & 1) == 1)
-        {
-          ans= (ans * t) % p;
-        }
-      e>>= 1;
-      t= (t * t) % p;
-    }
-  return ans;
-}
-
 bigint randomBnd(PRNG &G, const bigint &B)
 {
   bigint x;
@@ -165,26 +121,34 @@ void outputBigint(string &s, const bigint &x)
   s.append((char *) buff, num + 5);
 }
 
-void inputBigint(string &s, bigint &x)
+void inputBigint(const string &s, unsigned long &pos, bigint &x)
 {
-  int sign= s.c_str()[0];
+  if (pos > s.size() || s.size() - pos < 5)
+    {
+      throw invalid_length();
+    }
+  int sign= s[pos];
   if (sign != 0 && sign != 1)
     {
       throw bad_value();
     }
 
-  long num= decode_length((uint8_t *) s.c_str() + 1);
+  long num= decode_length((uint8_t *) s.c_str() + pos + 1);
+  if (num < 0 || (unsigned long) num > s.size() - pos - 5)
+    {
+      throw invalid_length();
+    }
 
   x= 0;
   if (num != 0)
     {
-      bigintFromBytes(x, (uint8_t *) s.c_str() + 5, num);
+      bigintFromBytes(x, (uint8_t *) s.c_str() + pos + 5, num);
       if (sign == 1)
         {
           x= -x;
         }
     }
-  s.erase(0, num + 5);
+  pos+= num + 5;
 }
 
 bigint compute_binomial(int n, int k)

@@ -106,6 +106,13 @@ test(a * cb)
 test(sa * b)
 test(a * sb)
 
+#test DIVSINT with a result that shows which operand is the divisor
+test(a / sb)
+test(ca / sb)
+test(sa / b)
+test(sa / cb)
+test(sa / sb)
+
 #test DIVSINT (tests all combinations and signs)
 divisible = a - a % b
 test(regint(divisible) / cb) 

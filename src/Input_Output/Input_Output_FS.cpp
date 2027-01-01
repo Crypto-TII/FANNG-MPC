@@ -5,8 +5,6 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
 #include "Input_Output_FS.h"
 #include "Exceptions/Exceptions.h"
 
-std::map<unsigned int, std::istream *> input_channels;
-std::map<unsigned int, std::ostream *> output_channels;
 const int DEBUG_CHANNEL = 0;
 const string BASE_PATH = "Data/";
 
@@ -55,12 +53,44 @@ void Input_Output_FS::create_custom_channel(unsigned int channel) {
     string filepath = get_filepath();
     if (isInput) {
         auto *ifs = new ifstream(BASE_PATH + filepath);
+        if (!*ifs) {
+            delete ifs;
+            throw file_error(BASE_PATH + filepath + " cannot be opened for channel " + to_string(channel));
+        }
         input_channels.insert(std::make_pair(channel, ifs));
         return;
     }
 
     auto *ofs = new ofstream(BASE_PATH + filepath);
+    if (!*ofs) {
+        delete ofs;
+        throw file_error(BASE_PATH + filepath + " cannot be opened for channel " + to_string(channel));
+    }
     output_channels.insert(std::make_pair(channel, ofs));
+}
+
+// Files of channels the program never closed are flushed and closed here, so no output is lost.
+Input_Output_FS::~Input_Output_FS() {
+    for (auto &c : input_channels)
+        if (c.first != DEBUG_CHANNEL)
+            delete c.second;
+    for (auto &c : output_channels)
+        if (c.first != DEBUG_CHANNEL)
+            delete c.second;
+}
+
+istream &Input_Output_FS::input_stream(unsigned int channel) {
+    auto c = input_channels.find(channel);
+    if (c == input_channels.end())
+        throw file_error("input channel " + to_string(channel) + " is not open");
+    return *c->second;
+}
+
+ostream &Input_Output_FS::output_stream(unsigned int channel) {
+    auto c = output_channels.find(channel);
+    if (c == output_channels.end())
+        throw file_error("output channel " + to_string(channel) + " is not open");
+    return *c->second;
 }
 
 void Input_Output_FS::close_channel(unsigned int channel) {
@@ -93,7 +123,7 @@ bool Input_Output_FS::is_output_channel_open(unsigned int channel) {
 void Input_Output_FS::close_input_channel(unsigned int channel) {
     auto input_channel = input_channels.find(channel);
     if (channel != DEBUG_CHANNEL) {
-        ((ifstream *) input_channel->second)->close();
+        delete input_channel->second; // closes the file
     }
     input_channels.erase(input_channel);
 }
@@ -101,14 +131,13 @@ void Input_Output_FS::close_input_channel(unsigned int channel) {
 void Input_Output_FS::close_output_channel(unsigned int channel) {
     auto output_channel = output_channels.find(channel);
     if (channel != DEBUG_CHANNEL) {
-        ((ofstream *) output_channel->second)->close();
+        delete output_channel->second; // flushes and closes the file
     }
     output_channels.erase(output_channel);
 }
 
 gfp Input_Output_FS::private_input_gfp(unsigned int channel) {
-    auto input_channel = input_channels.find(channel);
-    istream *is = input_channel->second;
+    istream *is = &input_stream(channel);
     string value;
     *is >> value;
     gfp y;
@@ -130,14 +159,12 @@ gfp Input_Output_FS::private_input_gfp(unsigned int channel) {
 }
 
 void Input_Output_FS::private_output_gfp(const gfp &output, unsigned int channel) {
-    auto output_channel = output_channels.find(channel);
-    ostream *os = output_channel->second;
+    ostream *os = &output_stream(channel);
     output.output(*os, true);
 }
 
 gfp Input_Output_FS::public_input_gfp(unsigned int channel) {
-    auto input_channel = input_channels.find(channel);
-    istream *is = input_channel->second;
+    istream *is = &input_stream(channel);
     string value;
     *is >> value;
     gfp y;
@@ -163,16 +190,14 @@ gfp Input_Output_FS::public_input_gfp(unsigned int channel) {
 }
 
 void Input_Output_FS::public_output_gfp(const gfp &output, unsigned int channel) {
-    auto output_channel = output_channels.find(channel);
-    ostream *os = output_channel->second;
+    ostream *os = &output_stream(channel);
     output.output(*os, true);
     *os << std::endl;
 }
 
 long Input_Output_FS::public_input_int(unsigned int channel) {
-    auto input_channel = input_channels.find(channel);
     long x;
-    istream *is = input_channel->second;
+    istream *is = &input_stream(channel);
     *is >> x;
 
     // Important to have this call in each version of public_input_gfp
@@ -182,23 +207,20 @@ long Input_Output_FS::public_input_int(unsigned int channel) {
 }
 
 void Input_Output_FS::public_output_int(const long output, unsigned int channel) {
-    auto output_channel = output_channels.find(channel);
-    ostream *os = output_channel->second;
+    ostream *os = &output_stream(channel);
 
     *os << "Output channel " << channel << " : " << output;
     *os << " = 0x" << hex << output << dec << endl;
 }
 
 void Input_Output_FS::output_share(const Share &S, unsigned int channel) {
-    auto output_channel = output_channels.find(channel);
-    ostream *os = output_channel->second;
+    ostream *os = &output_stream(channel);
 
     S.output(*os, human);
 }
 
 Share Input_Output_FS::input_share(unsigned int channel) {
-    auto input_channel = input_channels.find(channel);
-    istream *is = input_channel->second;
+    istream *is = &input_stream(channel);
 
     Share S;
     S.input(*is, human);

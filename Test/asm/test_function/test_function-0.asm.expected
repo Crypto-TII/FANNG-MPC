@@ -1,0 +1,411 @@
+ldi c0, -2 # 0
+stmc c0, 1001 # 1
+ldi c1, -3 # 2
+stmc c1, 1007 # 3
+jmp 4 # 4
+ldarg r0 # 5
+ldi c2, -1 # 6
+stmc c2, 1005 # 7
+RETURN  # 8
+CALL -5 # 9
+ldi c3, -4 # 10
+stmc c3, 1009 # 11
+jmp 10 # 12
+ldarg r2 # 13
+ldi c4, 2 # 14
+stmc c4, 1017 # 15
+jmp 4 # 16
+ldarg r3 # 17
+ldi c5, 1 # 18
+stmc c5, 1013 # 19
+RETURN  # 20
+CALL -5 # 21
+RETURN  # 22
+CALL -11 # 23
+jmp 5 # 24
+ldarg r6 # 25
+ldminti r7, r6 # 26
+ldminti r8, r7 # 27
+stmint r8, 1024 # 28
+RETURN  # 29
+ldint r9, 8197 # 30
+stmint r9, 8196 # 31
+ldint r10, 3 # 32
+stmint r10, 8197 # 33
+ldint r11, 8196 # 34
+starg r11 # 35
+CALL -12 # 36
+jmp 13 # 37
+ldarg r13 # 38
+ldint r14, 0 # 39
+pushint r14 # 40
+popint r15 # 41
+stmint r15, 1032 # 42
+ldint r16, 1 # 43
+addint r17, r15, r16 # 44
+pushint r17 # 45
+ldint r18, 5 # 46
+ltint r19, r17, r18 # 47
+jmpne r19, 0, -8 # 48
+popint r20 # 49
+RETURN  # 50
+CALL -14 # 51
+ldint r22, 0 # 52
+pushint r22 # 53
+popint r23 # 54
+jmp 5 # 55
+ldarg r24 # 56
+ldminti r25, r24 # 57
+ldminti r26, r25 # 58
+stmint r26, 1040 # 59
+RETURN  # 60
+ldint r27, 8201 # 61
+stmint r27, 8200 # 62
+stmint r23, 8201 # 63
+ldint r28, 8200 # 64
+starg r28 # 65
+CALL -11 # 66
+ldint r30, 1 # 67
+addint r31, r23, r30 # 68
+pushint r31 # 69
+ldint r32, 6 # 70
+ltint r33, r31, r32 # 71
+jmpne r33, 0, -19 # 72
+popint r34 # 73
+jmp 11 # 74
+ldarg r35 # 75
+ldminti r36, r35 # 76
+ldminti r37, r36 # 77
+ldint r38, 1 # 78
+addint r39, r36, r38 # 79
+ldminti r40, r39 # 80
+ldint r41, 100 # 81
+mulint r42, r37, r41 # 82
+addint r43, r42, r40 # 83
+stmint r43, 1045 # 84
+RETURN  # 85
+ldint r44, 8204 # 86
+stmint r44, 8203 # 87
+ldint r45, -1 # 88
+stmint r45, 8204 # 89
+ldint r46, -1 # 90
+stmint r46, 8205 # 91
+ldint r47, 8203 # 92
+starg r47 # 93
+CALL -20 # 94
+jmp 220 # 95
+ldarg r49 # 96
+ldminti r50, r49 # 97
+ldminti r51, r50 # 98
+ldi c6, 100 # 99
+ldi c7, 100 # 100
+ldi c8, 100 # 101
+ldi c9, 100 # 102
+ldi c10, 100 # 103
+ldi c11, 100 # 104
+ldi c12, 100 # 105
+ldi c13, 100 # 106
+ldi c14, 100 # 107
+ldi c15, 100 # 108
+ldi c16, 100 # 109
+ldi c17, 100 # 110
+ldi c18, 100 # 111
+ldi c19, 100 # 112
+ldi c20, 100 # 113
+ldi c21, 100 # 114
+ldi c22, 100 # 115
+ldi c23, 100 # 116
+ldi c24, 100 # 117
+ldi c25, 100 # 118
+ldi c26, 100 # 119
+ldi c27, 100 # 120
+ldi c28, 100 # 121
+ldi c29, 100 # 122
+ldi c30, 100 # 123
+ldi c31, 100 # 124
+ldi c32, 100 # 125
+ldi c33, 100 # 126
+ldi c34, 100 # 127
+ldi c35, 100 # 128
+ldi c36, 100 # 129
+ldi c37, 100 # 130
+ldi c38, 100 # 131
+ldi c39, 100 # 132
+ldi c40, 100 # 133
+ldi c41, 100 # 134
+ldi c42, 100 # 135
+ldi c43, 100 # 136
+ldi c44, 100 # 137
+ldi c45, 100 # 138
+ldi c46, 100 # 139
+ldi c47, 100 # 140
+ldi c48, 100 # 141
+ldi c49, 100 # 142
+ldi c50, 100 # 143
+ldi c51, 100 # 144
+ldi c52, 100 # 145
+ldi c53, 100 # 146
+ldi c54, 100 # 147
+ldi c55, 100 # 148
+ldi c56, 100 # 149
+ldi c57, 100 # 150
+ldi c58, 100 # 151
+ldi c59, 100 # 152
+ldi c60, 100 # 153
+ldi c61, 100 # 154
+ldi c62, 100 # 155
+ldi c63, 100 # 156
+ldi c64, 100 # 157
+ldi c65, 100 # 158
+ldi c66, 100 # 159
+ldi c67, 100 # 160
+ldi c68, 100 # 161
+ldi c69, 100 # 162
+ldi c70, 100 # 163
+ldi c71, 100 # 164
+ldi c72, 100 # 165
+ldi c73, 100 # 166
+ldi c74, 100 # 167
+ldi c75, 100 # 168
+ldi c76, 100 # 169
+ldi c77, 100 # 170
+ldi c78, 100 # 171
+ldi c79, 100 # 172
+ldi c80, 100 # 173
+ldi c81, 100 # 174
+ldi c82, 100 # 175
+ldi c83, 100 # 176
+ldi c84, 100 # 177
+ldi c85, 100 # 178
+ldi c86, 100 # 179
+ldi c87, 100 # 180
+ldi c88, 100 # 181
+ldi c89, 100 # 182
+ldi c90, 100 # 183
+ldi c91, 100 # 184
+ldi c92, 100 # 185
+ldi c93, 100 # 186
+ldi c94, 100 # 187
+ldi c95, 100 # 188
+ldi c96, 100 # 189
+ldi c97, 100 # 190
+ldi c98, 100 # 191
+ldi c99, 100 # 192
+ldi c100, 100 # 193
+ldi c101, 100 # 194
+ldi c102, 100 # 195
+ldi c103, 100 # 196
+ldi c104, 100 # 197
+ldi c105, 100 # 198
+ldint r52, 0 # 199
+pushint r52 # 200
+popint r53 # 201
+addc c106, c6, c7 # 202
+addc c107, c106, c8 # 203
+addc c108, c107, c9 # 204
+addc c109, c108, c10 # 205
+addc c110, c109, c11 # 206
+addc c111, c110, c12 # 207
+addc c112, c111, c13 # 208
+addc c113, c112, c14 # 209
+addc c114, c113, c15 # 210
+addc c115, c114, c16 # 211
+addc c116, c115, c17 # 212
+addc c117, c116, c18 # 213
+addc c118, c117, c19 # 214
+addc c119, c118, c20 # 215
+addc c120, c119, c21 # 216
+addc c121, c120, c22 # 217
+addc c122, c121, c23 # 218
+addc c123, c122, c24 # 219
+addc c124, c123, c25 # 220
+addc c125, c124, c26 # 221
+addc c126, c125, c27 # 222
+addc c127, c126, c28 # 223
+addc c128, c127, c29 # 224
+addc c129, c128, c30 # 225
+addc c130, c129, c31 # 226
+addc c131, c130, c32 # 227
+addc c132, c131, c33 # 228
+addc c133, c132, c34 # 229
+addc c134, c133, c35 # 230
+addc c135, c134, c36 # 231
+addc c136, c135, c37 # 232
+addc c137, c136, c38 # 233
+addc c138, c137, c39 # 234
+addc c139, c138, c40 # 235
+addc c140, c139, c41 # 236
+addc c141, c140, c42 # 237
+addc c142, c141, c43 # 238
+addc c143, c142, c44 # 239
+addc c144, c143, c45 # 240
+addc c145, c144, c46 # 241
+addc c146, c145, c47 # 242
+addc c147, c146, c48 # 243
+addc c148, c147, c49 # 244
+addc c149, c148, c50 # 245
+addc c150, c149, c51 # 246
+addc c151, c150, c52 # 247
+addc c152, c151, c53 # 248
+addc c153, c152, c54 # 249
+addc c154, c153, c55 # 250
+addc c155, c154, c56 # 251
+addc c156, c155, c57 # 252
+addc c157, c156, c58 # 253
+addc c158, c157, c59 # 254
+addc c159, c158, c60 # 255
+addc c160, c159, c61 # 256
+addc c161, c160, c62 # 257
+addc c162, c161, c63 # 258
+addc c163, c162, c64 # 259
+addc c164, c163, c65 # 260
+addc c165, c164, c66 # 261
+addc c166, c165, c67 # 262
+addc c167, c166, c68 # 263
+addc c168, c167, c69 # 264
+addc c169, c168, c70 # 265
+addc c170, c169, c71 # 266
+addc c171, c170, c72 # 267
+addc c172, c171, c73 # 268
+addc c173, c172, c74 # 269
+addc c174, c173, c75 # 270
+addc c175, c174, c76 # 271
+addc c176, c175, c77 # 272
+addc c177, c176, c78 # 273
+addc c178, c177, c79 # 274
+addc c179, c178, c80 # 275
+addc c180, c179, c81 # 276
+addc c181, c180, c82 # 277
+addc c182, c181, c83 # 278
+addc c183, c182, c84 # 279
+addc c184, c183, c85 # 280
+addc c185, c184, c86 # 281
+addc c186, c185, c87 # 282
+addc c187, c186, c88 # 283
+addc c188, c187, c89 # 284
+addc c189, c188, c90 # 285
+addc c190, c189, c91 # 286
+addc c191, c190, c92 # 287
+addc c192, c191, c93 # 288
+addc c193, c192, c94 # 289
+addc c194, c193, c95 # 290
+addc c195, c194, c96 # 291
+addc c196, c195, c97 # 292
+addc c197, c196, c98 # 293
+addc c198, c197, c99 # 294
+addc c199, c198, c100 # 295
+addc c200, c199, c101 # 296
+addc c201, c200, c102 # 297
+addc c202, c201, c103 # 298
+addc c203, c202, c104 # 299
+addc c204, c203, c105 # 300
+ldint r54, 8207 # 301
+stmint r54, 8206 # 302
+stmint r51, 8207 # 303
+stmint r53, 8208 # 304
+ldint r55, 8206 # 305
+starg r55 # 306
+CALL -233 # 307
+ldint r57, 1 # 308
+addint r58, r53, r57 # 309
+pushint r58 # 310
+ldint r59, 7 # 311
+ltint r60, r58, r59 # 312
+jmpne r60, 0, -113 # 313
+popint r61 # 314
+RETURN  # 315
+ldint r62, 8211 # 316
+stmint r62, 8210 # 317
+ldint r63, -1 # 318
+stmint r63, 8211 # 319
+ldint r64, 8210 # 320
+starg r64 # 321
+CALL -227 # 322
+ldint r66, 0 # 323
+pushint r66 # 324
+popint r67 # 325
+ldint r68, 8213 # 326
+stmint r68, 8212 # 327
+stmint r67, 8213 # 328
+ldint r69, 8212 # 329
+starg r69 # 330
+CALL -236 # 331
+ldint r71, 1 # 332
+addint r72, r67, r71 # 333
+pushint r72 # 334
+ldint r73, 5 # 335
+ltint r74, r72, r73 # 336
+jmpne r74, 0, -13 # 337
+popint r75 # 338
+jmp 4 # 339
+ldarg r76 # 340
+ldi c205, 8 # 341
+stmc c205, 8192 # 342
+RETURN  # 343
+CALL -5 # 344
+ldmc c206, 8192 # 345
+stmc c206, 1068 # 346
+jmp 8 # 347
+ldarg r78 # 348
+ldsi s0, 9 # 349
+ldi c207, 10 # 350
+ldsi s1, 11 # 351
+stms s0, 8192 # 352
+stmc c207, 8193 # 353
+stms s1, 8193 # 354
+RETURN  # 355
+CALL -9 # 356
+ldms s2, 8192 # 357
+ldmc c208, 8193 # 358
+ldms s3, 8193 # 359
+startopen 1, s2 # 360
+stopopen 1, c209 # 361
+stmc c209, 1075 # 362
+stmc c208, 1076 # 363
+startopen 1, s3 # 364
+stopopen 1, c210 # 365
+stmc c210, 1077 # 366
+jmp 4 # 367
+ldarg r80 # 368
+ldint r81, 1 # 369
+stmint r81, 8216 # 370
+RETURN  # 371
+CALL -5 # 372
+ldmint r83, 8216 # 373
+stmint r83, 1084 # 374
+jmp 5 # 375
+ldarg r84 # 376
+ldminti r85, r84 # 377
+ldminti r86, r85 # 378
+stmint r86, 8218 # 379
+RETURN  # 380
+ldint r87, 8221 # 381
+stmint r87, 8220 # 382
+ldint r88, 2 # 383
+stmint r88, 8221 # 384
+ldint r89, 8220 # 385
+starg r89 # 386
+CALL -12 # 387
+ldmint r91, 8218 # 388
+stmint r91, 1085 # 389
+ldint r92, 12 # 390
+stmint r92, 8222 # 391
+jmp 4 # 392
+ldarg r93 # 393
+ldmint r94, 8222 # 394
+stmint r94, 8223 # 395
+RETURN  # 396
+CALL -5 # 397
+ldmint r96, 8223 # 398
+stmint r96, 1095 # 399
+ldint r97, 13 # 400
+stmint r97, 8225 # 401
+jmp 4 # 402
+ldarg r98 # 403
+ldmint r99, 8225 # 404
+stmint r99, 8226 # 405
+RETURN  # 406
+CALL -5 # 407
+ldmint r101, 8226 # 408
+stmint r101, 1096 # 409
+reqbl 9 # 410

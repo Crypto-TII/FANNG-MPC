@@ -3,10 +3,11 @@
 from Compiler.instructions import LOADCT, CTRIPLE, CT_DYN, vstms
 from Compiler.types import sint
 from Compiler.offline_triple_lib import TripleType
+from Compiler.util import as_vector
 
 
 # ########### Custom Matrix Triple Types Below this Line ###########
-#             Types need to match Base_Matrix_Triple.cpp
+#             Types need to match Base_Triple.cpp
 
 def load_matrix_triples_from_db(triple_type, total):
     LOADCT(triple_type.triple_type_id, total)
@@ -21,15 +22,7 @@ def get_specific_matrix_triple(triple_type):
 
 def get_specific_matrix_triple_as_vector(triple_type):
     A, B, C = get_specific_matrix_triple(triple_type)
-    A_l = A[0]
-    B_l = B[0]
-    C_l = C[0]
-
-    A_l.size = len(A)
-    B_l.size = len(B)
-    C_l.size = len(C)
-
-    return A_l, B_l, C_l
+    return as_vector(A), as_vector(B), as_vector(C)
 
 
 def get_specific_matrix_triple_as_matrix(triple_type):
@@ -60,15 +53,7 @@ def get_next_matrix_triple():
 
 def get_next_matrix_triple_as_vector():
     A, B, C = get_next_matrix_triple()
-    A_l = A[0]
-    B_l = B[0]
-    C_l = C[0]
-
-    A_l.size = len(A)
-    B_l.size = len(B)
-    C_l.size = len(C)
-
-    return A_l, B_l, C_l
+    return as_vector(A), as_vector(B), as_vector(C)
 
 
 def get_next_matrix_triple_as_matrix():

@@ -43,6 +43,7 @@ def relu(x, gradient=Gradient.OFF):
         return relu_response(result, c)
     elif gradient == Gradient.OFF:
         return result
+    raise NotImplementedError
 
 
 # returns RELU(x) on sfix as in pytorch
@@ -53,6 +54,7 @@ def relu_sfix(x, gradient=Gradient.OFF):
         return relu_response(sfix(result.get_value()), result.get_gradient())
     elif gradient == Gradient.OFF:
         return sfix(result)
+    raise NotImplementedError
 
 
 # X is a 2D matrix
@@ -89,6 +91,7 @@ def relu_2d(X, gradient=Gradient.OFF, mode=Mode.SFIX):
         return relu_X, relu_G
     elif gradient == Gradient.OFF:
         return relu_X
+    raise NotImplementedError
     
 
 # X is a 3D matrix
@@ -131,6 +134,7 @@ def relu_3d(X, gradient=Gradient.OFF, mode=Mode.SFIX):
         return relu_X, relu_G
     elif gradient == Gradient.OFF:
         return relu_X
+    raise NotImplementedError
 
 
 # returns RELU(x/2^{m}) on sint 
@@ -143,7 +147,8 @@ def relu_trunc(x, m, gradient=Gradient.OFF):
     if gradient == Gradient.ON:
         return relu_response(result, c)
     elif gradient == Gradient.OFF:
-        return result  
+        return result
+    raise NotImplementedError
 
 
 # returns RELU(x/2^{m_t}) on sfix 
@@ -157,6 +162,7 @@ def relu_trunc_sfix(x, batch, gradient=Gradient.OFF):
         return relu_response(sfix(result.get_value()), result.get_gradient())
     elif gradient == Gradient.OFF:
         return sfix(result)
+    raise NotImplementedError
     
     
 # X is a 2D matrix
@@ -192,6 +198,7 @@ def relu_trunc_2d(X, batch, gradient=Gradient.OFF, mode=Mode.SFIX):
         return relu_X, relu_G
     elif gradient == Gradient.OFF:
         return relu_X
+    raise NotImplementedError
   
 
 # X is a 3D matrix
@@ -232,3 +239,4 @@ def relu_trunc_3d(X, batch, gradient=Gradient.OFF, mode=Mode.SFIX):
         return relu_X, relu_G
     elif gradient == Gradient.OFF:
         return relu_X
+    raise NotImplementedError

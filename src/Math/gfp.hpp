@@ -105,8 +105,8 @@ void gfp_<L>::SHL(const gfp_ &x, int n)
     {
       bigint bi;
       to_bigint(bi, x, false);
-      mpn_lshift(bi.get_mpz_t()->_mp_d, bi.get_mpz_t()->_mp_d,
-                 bi.get_mpz_t()->_mp_size, n);
+      // mpz keeps the carry out of the top limb and allows n >= 64 (mpn_lshift needs 1 <= n < 64)
+      mpz_mul_2exp(bi.get_mpz_t(), bi.get_mpz_t(), n);
       to_gfp(*this, bi);
     }
   else
@@ -130,8 +130,7 @@ void gfp_<L>::SHR(const gfp_ &x, int n)
     {
       bigint bi;
       to_bigint(bi, x);
-      mpn_rshift(bi.get_mpz_t()->_mp_d, bi.get_mpz_t()->_mp_d,
-                 bi.get_mpz_t()->_mp_size, n);
+      mpz_fdiv_q_2exp(bi.get_mpz_t(), bi.get_mpz_t(), n);
       to_gfp(*this, bi);
     }
   else

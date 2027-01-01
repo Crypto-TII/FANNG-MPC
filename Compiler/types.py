@@ -136,6 +136,8 @@ def read_mem_value(operation):
 
 
 class _number(object):
+    __slots__ = []
+
     @staticmethod
     def bit_compose(bits):
         return sum(b << i for i, b in enumerate(bits))
@@ -178,6 +180,8 @@ class _number(object):
 
 
 class _int(object):
+    __slots__ = []
+
     def if_else(self, a, b):
         return self * (a - b) + b
 
@@ -187,6 +191,8 @@ class _int(object):
 
 
 class _register(Tape.Register, _number):
+    __slots__ = []
+
     @vectorized_classmethod
     def conv(cls, val):
         if isinstance(val, MemValue):
@@ -275,11 +281,6 @@ class _clear(_register):
     @vectorize
     def print_reg_pl(self):
         print_reg(self)
-
-    @set_instruction_type
-    @vectorize
-    def raw_output(self):
-        raw_output(self)
 
     @set_instruction_type
     @read_mem_value
@@ -442,8 +443,13 @@ class cint(_clear, _int):
     @vectorize
     def load_int(self, val):
         if val:
-            # +1 for sign
-            program.curr_tape.require_bit_length(1 + int(math.ceil(math.log(abs(val)))))
+            magnitude = abs(int(val))
+            if program.P // 2 <= magnitude <= program.P:
+                # a value modulo the prime (for example program.P or values built from it): fits the prime itself
+                program.curr_tape.require_bit_length(program.P.bit_length() - 1)
+            else:
+                # a signed integer needs an (odd) prime above 2 * |val|: 2 + ceil(log2 |val|) bits
+                program.curr_tape.require_bit_length(1 + (magnitude - 1).bit_length())
         if self.in_immediate_range(val):
             ldi(self, val)
         else:
@@ -1048,7 +1054,7 @@ class _secretInt(_secretMod2):
         local_other = parse_sregint(other)
         res = sregint()
 
-        if ~reverse:
+        if not reverse:
             divsint(res, self, local_other)
         else:
             divsint(res, local_other, self)
@@ -1780,7 +1786,7 @@ def parse_float(other):
 # clear fixed point class based on mod p sint.
 class cfix(_number):
     """ Clear fixed point type. """
-    __slots__ = ['value', 'f', 'k', 'size']
+    __slots__ = ['__dict__', 'value', 'f', 'k', 'size']
     reg_type = 'c'
     scalars = (int, long, float, regint)
 
@@ -1812,7 +1818,6 @@ class cfix(_number):
         self.f = cfix.f
         self.k = cfix.k
         f = self.f
-        k = self.k
         if size is None:
             self.size = get_global_vector_size()
         else:
@@ -2023,7 +2028,7 @@ class cfix(_number):
 # secret fixed point class based on mod p sint.
 class sfix(_number):
     """ Shared fixed point type. """
-    __slots__ = ['v', 'f', 'k', 'size']
+    __slots__ = ['__dict__', 'v', 'f', 'k', 'size']
     reg_type = 's'
     kappa = 40
 
@@ -2045,7 +2050,7 @@ class sfix(_number):
         else:
             try:
                 res = sfix()
-                sfix.load_int(other)
+                res.load_int(other)
                 return res
             except (TypeError, CompilerError):
                 pass
@@ -2074,7 +2079,6 @@ class sfix(_number):
             self.size = size
 
         f = self.f
-        k = self.k
         # warning: don't initialize a sfix from a sint, this is only used in internal methods;
         # for external initialization use load_int.
         if isinstance(_v, sint):
@@ -2269,7 +2273,7 @@ class sfloat(_number):
         s: sign bit
         err: error flag
         """
-    __slots__ = ['v', 'p', 'z', 's', 'err', 'size']
+    __slots__ = ['__dict__', 'v', 'p', 'z', 's', 'err', 'size']
     # single precision
     vlen = 24
     plen = 8
@@ -2417,8 +2421,6 @@ class sfloat(_number):
             p2 = other.p
             s1 = self.s
             s2 = other.s
-            z1 = self.z
-            z2 = other.z
             a = p1.less_than(p2, self.plen, self.kappa)
             b = AdvInteger.EQZ(p1 - p2, self.plen, self.kappa)
             c = v1.less_than(v2, self.vlen, self.kappa)
@@ -2550,38 +2552,6 @@ class sfloat(_number):
         else:
             return self / other
 
-    ##
-    # realizes the division protocol for several different types.
-    # @param other: value dividing self, could be any type
-    # @return sloat: new sfloat instance   
-    def local_division(self, other):
-
-        other = parse_float(other)
-        if isinstance(other, (cfloat, sfloat)):
-            v = floatingpoint.SDiv(self.v, other.v + other.z * (2 ** self.vlen - 1),
-                                   self.vlen, self.kappa)
-            b = v.less_than(AdvInteger.two_power(self.vlen - 1), self.vlen + 1, self.kappa)
-            overflow = v.greater_equal(AdvInteger.two_power(self.vlen), self.vlen + 1, self.kappa)
-            underflow = v.less_than(AdvInteger.two_power(self.vlen - 2), self.vlen + 1, self.kappa)
-            v = (v + b * v) * (1 - overflow) * (1 - underflow) + \
-                overflow * (2 ** self.vlen - 1) + \
-                underflow * (2 ** (self.vlen - 1)) * (1 - self.z)
-            p = (1 - self.z) * (self.p - other.p - self.vlen - b + 1)
-            z = self.z
-            s = self.s + other.s - 2 * self.s * other.s
-            # self.add_err(other.z)
-
-            # error management
-            if isinstance(other, sfloat):
-                err = other.err
-            err = err + self.err
-            err = err + self.__flow_detect__(p)
-            err = err + other.z
-            return sfloat(v, p, z, s, err)
-
-        else:
-            return self / other
-
     def __sub__(self, other):
         return (self + -other)
 
@@ -2607,7 +2577,7 @@ class sfloat(_number):
         if isinstance(other, (cfloat, sfloat)):
             return floatingpoint.FLLT(self, other)
         else:
-            return self < other_parse
+            return self < parse_float(other)  # a value read from memory
 
     ##
     # realizes the greater than  protocol for several different types.
@@ -2652,7 +2622,7 @@ class sfloat(_number):
                     (1 - self.s - other.s + 2 * self.s * other.s) * \
                     (1 - both_zero) + both_zero) * t
         else:
-            return self == other_parse
+            return self == parse_float(other)  # a value read from memory
 
     ##
     # realizes the  not equal  protocol for several different types.
@@ -2661,10 +2631,6 @@ class sfloat(_number):
     # @return sint: new sint bitwise instance
     def __ne__(self, other):
         return 1 - (self == other)
-
-    def value(self):
-        """ Gets actual floating point value, if emulation is enabled. """
-        return (1 - 2 * self.s.value) * (1 - self.z.value) * self.v.value / float(2 ** self.p.value)
 
     ##
     # reveals instance as a floating point number, by creating an instance of cfloat.
@@ -3063,17 +3029,14 @@ class Array(object):
         return random
 
     def __product_summation(self, random):
-        summation = sint(0)
-        summation.store_in_mem(5000)
+        # own memory cell, not a fixed address that user data may hold
+        summation = MemValue(sint(0))
 
         @library.for_range(len(self))
         def f(i):
-            accumulator = sint.load_mem(5000)
-            accumulator += random[i] * sint(self[i])
-            accumulator.store_in_mem(5000)
+            summation.write(summation.read() + random[i] * sint(self[i]))
 
-        summation = sint.load_mem(5000)
-        return self.value_type(summation)
+        return self.value_type(summation.read())
 
     def __secret_vector_equals_pr(self, other):
         vector_a = self.__load_vector_in_mem()
@@ -3097,6 +3060,7 @@ class Array(object):
         return result
 
     def sfix_vector_equals(self, B):
+        # Opens A - B element by element: all players learn every difference. A test helper, not for private data.
         from library import if_then, end_if
 
         A_length = len(self)
@@ -3141,14 +3105,14 @@ def cint_memory_vector_equals(a, b, output_length):
     vstmc(output_length, d, C.address)
     result = sum(z for z in C) - output_length + 1
 
-    result.store_in_mem(1000)
+    # own memory cell, not a fixed address that user data may hold
+    res = MemValue(result)
 
     if_then(result != 1)
-    res = cint(0)
-    res.store_in_mem(1000)
+    res.write(cint(0))
     end_if()
 
-    return cint.load_mem(1000)
+    return res.read()
 
 
 sint.dynamic_array = Array
@@ -3175,6 +3139,9 @@ class Matrix(object):
 
     def __len__(self):
         return self.rows
+
+    def __iter__(self):  # without it a Python for loop never ends
+        return (self[i] for i in range(self.rows))
 
     def assign_all(self, value):
         @library.for_range(len(self))
@@ -3348,7 +3315,7 @@ class _mem(_number):
     __div__ = lambda self, other: self.read() / other
     __mod__ = lambda self, other: self.read() % other
     __pow__ = lambda self, other: self.read() ** other
-    __neg__ = lambda self, other: -self.read()
+    __neg__ = lambda self: -self.read()
     __lt__ = lambda self, other: self.read() < other
     __gt__ = lambda self, other: self.read() > other
     __le__ = lambda self, other: self.read() <= other
@@ -3512,55 +3479,6 @@ class MemFix(_mem):
             return sfix(val)
         else:
             return cfix(val)
-
-
-def getNamedTupleType(*names):
-    class NamedTuple(object):
-        class NamedTupleArray(object):
-            def __init__(self, size, t):
-                import types
-                self.arrays = [types.Array(size, t) for i in range(len(names))]
-
-            def __getitem__(self, index):
-                return NamedTuple(array[index] for array in self.arrays)
-
-            def __setitem__(self, index, item):
-                for array, value in zip(self.arrays, item):
-                    array[index] = value
-
-        @classmethod
-        def get_array(cls, size, t):
-            return cls.NamedTupleArray(size, t)
-
-        def __init__(self, *args):
-            if len(args) == 1:
-                args = args[0]
-            for name, value in zip(names, args):
-                self.__dict__[name] = value
-
-        def __iter__(self):
-            for name in names:
-                yield self.__dict__[name]
-
-        def __add__(self, other):
-            return NamedTuple(i + j for i, j in zip(self, other))
-
-        def __sub__(self, other):
-            return NamedTuple(i - j for i, j in zip(self, other))
-
-        def __xor__(self, other):
-            return NamedTuple(i ^ j for i, j in zip(self, other))
-
-        def __mul__(self, other):
-            return NamedTuple(other * i for i in self)
-
-        __rmul__ = __mul__
-        __rxor__ = __xor__
-
-        def reveal(self):
-            return self.__type__(x.reveal() for x in self)
-
-    return NamedTuple
 
 
 import library

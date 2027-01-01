@@ -77,7 +77,7 @@ store_triples_to_db(100)
 Additionally, we have provided the end user with a simple script for generating the required amount of random Beaver triples and storing them in the DB. To utilize this, users can simply run the script located at `Scripts/beaver-triples-gen.sh`.
 ```bash
 cd Scripts
-./beaver-triple-gen.sh
+./beaver-triples-gen.sh
 ```
 
 
@@ -143,7 +143,7 @@ To address this issue, we've implemented a batch approach. Now, the process wait
 #define beaver_triples_batch_size 1000
 ```
 
-**NOTE:** While we have control over the number of values to be inserted into the DB from the `SCALE-MAMBA` side, using the measures mentioned above, it's important to understand that the actual rate at which these values are inserted is determined by the parameter `MySQL_insert_batch_size`. This parameter is defined in separate [StorageConfig-P*.txt](../Data/StorageConfig-P0.txt) files for each participating party, directly affecting the rate of value insertion into the DB for that party's data.
+**NOTE:** While we have control over the number of values to be inserted into the DB from the `SCALE-MAMBA` side, using the measures mentioned above, it's important to understand that the actual rate at which these values are inserted is determined by the parameter `MySQL_insert_batch_size`. This parameter is defined in separate [StorageConfig-P*.txt](../Auto-Test-Data/1/StorageConfig-P0.txt) files for each participating party, directly affecting the rate of value insertion into the DB for that party's data.
 
 ### Testing Mode
 We understand the challenges and time constraints involved in generating Beaver triples for testing purposes. To alleviate this, we have introduced a system parameter `ignore_triple_db_count` in [config.h](../src/config.h) that enables you to reuse the triples stored in the DB.

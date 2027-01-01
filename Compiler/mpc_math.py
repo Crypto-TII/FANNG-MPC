@@ -13,7 +13,6 @@
 import math
 from Compiler import floatingpoint
 from Compiler import types
-from Compiler import program
 from Compiler import FixedPt
 from Compiler import AdvInteger
 

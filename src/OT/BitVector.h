@@ -29,7 +29,6 @@ class BitVector
 
   size_t nbytes;
   size_t nbits;
-  size_t length;
 
 public:
   void assign(const BitVector &K)
@@ -86,7 +85,6 @@ public:
     nbits= n;
     nbytes= DIV_CEIL(nbits, 8);
     bytes= new uint8_t[nbytes];
-    length= n;
     assign_zero();
   }
   BitVector(const BitVector &K)

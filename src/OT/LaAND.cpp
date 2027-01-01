@@ -10,6 +10,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "HaAND.h"
 #include "OT_Thread_Data.h"
 #include "Tools/Crypto.h"
+#include "Tools/Fault.h"
 
 void LaAND::make_more(Player &P, int num_online)
 {
@@ -26,29 +27,36 @@ void LaAND::make_more(Player &P, int num_online)
 
   list<aBit> get_r= OTD.aBD.get_aShares(num_online, number);
   vector<string> o(P.nplayers());
-  unsigned int t= 0;
+  unsigned int cnt= 0;
   for (list<aBit>::const_iterator zz= get_r.begin(); zz != get_r.end(); ++zz)
     {
-      triples[t].x= HA.get_x(t);
-      triples[t].y= HA.get_y(t);
-      triples[t].z= *zz;
-      int zt= (triples[t].x.get_value() * triples[t].y.get_value()) ^ HA.get_v(t);
-      int et= zt ^ triples[t].z.get_value();
-      buff.get_buffer()[t]= (uint8_t) et;
+      triples[cnt].x= HA.get_x(cnt);
+      triples[cnt].y= HA.get_y(cnt);
+      triples[cnt].z= *zz;
+      int zt= (triples[cnt].x.get_value() * triples[cnt].y.get_value()) ^ HA.get_v(cnt);
+      int et= zt ^ triples[cnt].z.get_value();
+      buff.get_buffer()[cnt]= (uint8_t) et;
       // Sets my z value to z+e
-      triples[t].z.set_value(triples[t].z.get_value() ^ et);
-      t++;
+      triples[cnt].z.set_value(triples[cnt].z.get_value() ^ et);
+      cnt++;
     }
 
-  o[P.whoami()]= string((char *) buff.get_buffer(), t);
+  o[P.whoami()]= string((char *) buff.get_buffer(), cnt);
+  tamper(o[P.whoami()], "laand_bits", P.whoami());
   P.Broadcast_Receive(o, true, 2);
   for (unsigned int i= 0; i < P.nplayers(); i++)
     {
       if (i != P.whoami())
         {
           gf2n nk;
+          check_length(o[i].size(), number);
           for (unsigned int t= 0; t < number; t++)
             {
+              // The players must agree on the bit, so any other byte is refused
+              if ((uint8_t) o[i][t] > 1)
+                {
+                  throw OT_error();
+                }
               if ((o[i].c_str()[t]) == 1)
                 { // Tweak the key (If there is any bug this is where it is)
                   // As we tweaked the z value above
@@ -94,6 +102,7 @@ void LaAND::make_more(Player &P, int num_online)
           o[j]= string((char *) buff.get_buffer(), pos);
         }
     }
+  tamper(o, "laand_keys", P.whoami());
   P.Send_Distinct_And_Receive(o, 2);
 
   // Step 5 (Stage 2) and Step 6
@@ -120,7 +129,7 @@ void LaAND::make_more(Player &P, int num_online)
           if (k != P.whoami())
             {
               H.add(HA.get_HKi(t, k));
-              pos[k]+= U.input((uint8_t *) o[k].c_str() + pos[k]);
+              pos[k]+= U.input(o[k], pos[k]);
               if (triples[t].x.get_value() == 0)
                 {
                   U.assign_zero();
@@ -132,6 +141,13 @@ void LaAND::make_more(Player &P, int num_online)
             }
         }
       Hv[t][P.whoami()]= H;
+    }
+  for (unsigned int k= 0; k < P.nplayers(); k++)
+    {
+      if (k != P.whoami())
+        {
+          check_length(o[k].size(), pos[k]);
+        }
     }
   Commit_And_Open(Hv, P, true, 2);
 

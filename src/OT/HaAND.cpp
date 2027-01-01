@@ -8,6 +8,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "HaAND.h"
 #include "LSSS/PRSS.h"
 #include "OT_Thread_Data.h"
+#include "Tools/Fault.h"
 #include "Tools/MMO.h"
 
 void HaAND::Init(Player &P, int connection)
@@ -118,6 +119,7 @@ void HaAND::make_more(Player &P, int num_online)
         }
     }
 
+  tamper(o, "haand_bits", P.whoami());
   P.Send_Distinct_And_Receive(o, 2);
 
   for (unsigned int i= 0; i < n; i++)
@@ -125,10 +127,16 @@ void HaAND::make_more(Player &P, int num_online)
       if (i != P.whoami())
         {
           int h0, h1, h;
+          // Length from a peer: two bytes per AND
+          check_length(o[i].size(), 2 * number);
           for (unsigned int k= 0; k < number; k++)
             {
               h0= (o[i].c_str())[2 * k];
               h1= (o[i].c_str())[2 * k + 1];
+              if ((h0 | h1) & ~1)
+                {
+                  throw OT_error();
+                }
               h= h1;
               if (x[k].get_value() == 0)
                 {

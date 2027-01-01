@@ -113,46 +113,4 @@ public:
   void set_one_label(vector<gf2n> one_label);
 };
 
-/* This is a traditional garbled circuit interface */
-class Garbled_Circuit : public Base_Garbled_Circuit
-{
-
-  /* Assignment of input/output variables to players
-   * Vector of length C.num_inputs()/C.num_ouputs()
-   * saying who owns this input/output variable
-   */
-  vector<unsigned int> i_assign;
-  vector<unsigned int> o_assign;
-
-  /* The next two vectors have first dimension size 
-   *        C.num_inputs()/C.num_outputs()
-   * Then the second dimension is only non-zero if
-   * this player holds this input/output variable
-   */
-
-  // My output wire openings, one for each variable assigned to me
-  vector<vector<word>> outputs;
-
-  // My input wire openings, one for each variable assigned to me
-  vector<vector<word>> inputs;
-
-public:
-  void Garble(const Circuit &C,
-              const vector<unsigned int> &i_a, const vector<unsigned int> &o_a,
-              Player &P,
-              unsigned int online_thread_no);
-
-  /* input/output is this players input/output. Again these 
-   * are of length 
-   *         C.num_inputs()/C.num_outputs()
-   * Then the second dimension is only non-zero if
-   * this player holds this input/output variable
-   *
-   * output is resized by this function, so can be blank on entry
-   */
-  void Evaluate(vector<vector<int>> &output,
-                const vector<vector<int>> &input,
-                const Circuit &C, Player &P);
-};
-
 #endif

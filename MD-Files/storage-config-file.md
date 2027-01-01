@@ -5,7 +5,7 @@ A storage config file is required for each party. They are located in the **Data
 It must contain the configuration parameters required to set up the desired storage type for Garbling Offline and Input Output (WIP) features.
 
 The supported parameters are:
-- **Storage_type**: _MySQLDatabase_ or _FileSystem_  
+- **Storage_type**: _MySQLDatabase_ or _FileSystem_. Beaver triples, matrix triples, bounded randomness and daBits (`OTRIPLE`, `OSRAND`, `LOADTRIPLE`, `LOADSRAND`, `LOADCT`, `ODABIT`, `LOADDABIT`) need _MySQLDatabase_; with _FileSystem_ they stop with an error that names Storage_type=MySQLDatabase.  
 - **MySQL_url**
 - **MySQL_user**
 - **MySQL_password**

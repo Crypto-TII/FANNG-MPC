@@ -392,7 +392,7 @@ void ShareData::Initialize_Replicated(const CAS &AccStr,
       throw not_Q2();
     }
 
-  int k= 0;
+  int row= 0;
   unsigned int szk= AS.delta_plus.size();
   // Map of row of Gen to set in Delta_plus
   vector<int> Gen_to_delta_plus(m);
@@ -405,11 +405,11 @@ void ShareData::Initialize_Replicated(const CAS &AccStr,
         {
           if (AS.delta_plus[j][i] == 0)
             {
-              Gen_to_delta_plus[k]= j;
-              Gen_to_player_share[k][0]= i;
-              Gen_to_player_share[k][1]= nst;
+              Gen_to_delta_plus[row]= j;
+              Gen_to_player_share[row][0]= i;
+              Gen_to_player_share[row][1]= nst;
               nst++;
-              k++;
+              row++;
             }
         }
     }
@@ -482,7 +482,7 @@ void ShareData::Initialize_Replicated(const CAS &AccStr,
                 }
             }
         }
-      unsigned int c= 0;
+      unsigned int first_row= 0;
       for (unsigned int i= 0; i < M.nplayers(); i++)
         {
           bool used= false;
@@ -491,7 +491,7 @@ void ShareData::Initialize_Replicated(const CAS &AccStr,
               int b_set= -1;
               for (unsigned int k= 0; k < M.col_dim(); k++)
                 {
-                  if (M.G(c + j, k).is_one())
+                  if (M.G(first_row + j, k).is_one())
                     {
                       b_set= k;
                     }
@@ -509,7 +509,7 @@ void ShareData::Initialize_Replicated(const CAS &AccStr,
                       mult_proc[i][j]= 1;
                       for (unsigned int k= 0; k < M.row_dim(); k++)
                         {
-                          if (k != (c + j) && M.G(k, b_set).is_one())
+                          if (k != (first_row + j) && M.G(k, b_set).is_one())
                             {
                               int pl= Gen_to_player_share[k][0];
                               int sh= Gen_to_player_share[k][1];
@@ -525,7 +525,7 @@ void ShareData::Initialize_Replicated(const CAS &AccStr,
                     }
                 }
             }
-          c+= M.shares_per_player(i);
+          first_row+= M.shares_per_player(i);
           // Deal with case when we need to use Maurer for this player
           if (used == false)
             {

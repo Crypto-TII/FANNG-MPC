@@ -9,6 +9,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #define _offline_data
 
 #include <list>
+#include <memory>
 #include <mutex>
 using namespace std;
 
@@ -83,23 +84,11 @@ public:
  */
 class offline_control_data
 {
-  void clean_up()
-  {
-    if (OCD_mutex != NULL)
-      {
-        delete[] OCD_mutex;
-        delete[] mul_mutex;
-        delete[] sqr_mutex;
-        delete[] bit_mutex;
-        OCD_mutex= NULL;
-      }
-  }
-
 public:
-  mutex *OCD_mutex; // Lock for control OCD and input data
-  mutex *mul_mutex; // Lock for mult triples
-  mutex *sqr_mutex; // Lock for sqr pairs
-  mutex *bit_mutex; // Lock for bits
+  unique_ptr<mutex[]> OCD_mutex; // Lock for control OCD and input data
+  unique_ptr<mutex[]> mul_mutex; // Lock for mult triples
+  unique_ptr<mutex[]> sqr_mutex; // Lock for sqr pairs
+  unique_ptr<mutex[]> bit_mutex; // Lock for bits
 
   // Min number produced before we start online
   unsigned int minm, mins, minb;
@@ -119,11 +108,10 @@ public:
               unsigned int nplayers,
               unsigned int whoami)
   {
-    clean_up();
-    OCD_mutex= new mutex[num_threads];
-    mul_mutex= new mutex[num_threads];
-    sqr_mutex= new mutex[num_threads];
-    bit_mutex= new mutex[num_threads];
+    OCD_mutex.reset(new mutex[num_threads]);
+    mul_mutex.reset(new mutex[num_threads]);
+    sqr_mutex.reset(new mutex[num_threads]);
+    bit_mutex.reset(new mutex[num_threads]);
     totm.resize(num_threads);
     tots.resize(num_threads);
     totb.resize(num_threads);
@@ -178,15 +166,10 @@ public:
                        unsigned long max_b= max_bits_sacrifice,
                        unsigned long max_i= max_IO_sacrifice)
   {
-    OCD_mutex= NULL;
     mx_triples_sacrifice= max_t;
     mx_squares_sacrifice= max_s;
     mx_bits_sacrifice= max_b;
     mx_IO_sacrifice= max_i;
-  }
-  ~offline_control_data()
-  {
-    clean_up();
   }
 };
 

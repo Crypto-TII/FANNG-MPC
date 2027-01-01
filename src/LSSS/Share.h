@@ -223,6 +223,11 @@ public:
   {
     int t= (int) buff[0];
     unsigned int pos= 1;
+    // The player number can come from a peer: it selects the share layout
+    if ((unsigned int) t >= SD.M.nplayers())
+      {
+        throw bad_value();
+      }
     if (t != p)
       {
         p= t;
@@ -243,7 +248,7 @@ public:
   }
 
   /* Input/Output to a string at position pos.
-   * String is already assigned enough size in both cases.
+   * For output the string is already assigned enough size, input checks it.
    * The number of chars read/written is returned
    */
   unsigned int output(string &s, unsigned long pos) const
@@ -252,20 +257,22 @@ public:
   }
   unsigned int input(const string &s, unsigned long pos)
   {
+    // The first byte says how many values follow
+    if (pos >= s.size())
+      {
+        throw invalid_length();
+      }
+    unsigned int player= (uint8_t) s[pos];
+    if (player >= SD.M.nplayers())
+      {
+        throw bad_value();
+      }
+    if (pos + size(player) > s.size())
+      {
+        throw invalid_length();
+      }
     return input((uint8_t *) s.c_str() + pos);
   }
-
-  /* Takes a vector of shares, one from each player and
-     * determines the shared value
-     *   - i.e. Partially open the shares
-     */
-  friend gfp combine(const vector<Share> &S);
-
-  /* Given a set of shares, one from each player and
-    * the global key, determines if the sharing is valid
-    *   - Mainly for test purposes
-    */
-  friend bool check_macs(const vector<Share> &S, const vector<gfp> &key);
 
   friend class Open_Protocol;
 };

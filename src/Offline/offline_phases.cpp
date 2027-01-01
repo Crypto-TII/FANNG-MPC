@@ -14,8 +14,10 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 #include "LSSS/PRSS.h"
 #include "LSSS/PRZS.h"
+#include "Tools/Fault.h"
 #include "Tools/Timer.h"
 
+#include <functional>
 #include <mutex>
 #include <unistd.h>
 using namespace std;
@@ -37,50 +39,50 @@ enum ODtype {
 //    0 = OK, prepare some more stuff
 //    1 = Exit
 //    2 = Wait
-// Do not apply locking as we are only reading, this should be OK
+// The lists change in other threads, so even reading their sizes needs the locks
 int check_exit(int num_online, const Player &P, offline_control_data &OCD, ODtype T)
 {
   int result= 0;
   string ss= "-";
   if (P.whoami() == 0)
     {
-      //OCD.OCD_mutex[num_online].lock();
+      OCD.OCD_mutex[num_online].lock();
       if (OCD.finish_offline[num_online] == 1)
         {
           ss= "E";
           result= 1;
         }
-      //OCD.OCD_mutex[num_online].unlock();
+      OCD.OCD_mutex[num_online].unlock();
       if (result == 0)
         { /* wait if the queues are too big */
           switch (T)
             {
               case Triples:
-                //OCD.mul_mutex[num_online].lock();
+                OCD.mul_mutex[num_online].lock();
                 if ((SacrificeD[num_online].TD.ta.size() > OCD.mx_triples_sacrifice) || (OCD.totm[num_online] > OCD.maxm && OCD.maxm != 0))
                   {
                     result= 2;
                     ss= "W";
                   }
-                //OCD.mul_mutex[num_online].unlock();
+                OCD.mul_mutex[num_online].unlock();
                 break;
               case Squares:
-                //OCD.sqr_mutex[num_online].lock();
+                OCD.sqr_mutex[num_online].lock();
                 if ((SacrificeD[num_online].SD.sa.size() > OCD.mx_squares_sacrifice) || (OCD.tots[num_online] > OCD.maxs && OCD.maxs != 0))
                   {
                     result= 2;
                     ss= "W";
                   }
-                //OCD.sqr_mutex[num_online].unlock();
+                OCD.sqr_mutex[num_online].unlock();
                 break;
               case Bits:
-                //OCD.bit_mutex[num_online].lock();
+                OCD.bit_mutex[num_online].lock();
                 if ((SacrificeD[num_online].BD.bb.size() > OCD.mx_bits_sacrifice) || (OCD.totb[num_online] > OCD.maxb && OCD.maxb != 0))
                   {
                     result= 2;
                     ss= "W";
                   }
-                //OCD.bit_mutex[num_online].unlock();
+                OCD.bit_mutex[num_online].unlock();
                 break;
               default:
                 throw bad_value();
@@ -286,7 +288,6 @@ void bit_phase(int num_online, Player &P, int fake_sacrifice,
 /* Decide what to do for the inputs thread
  *   Make inputs or exit or wait
  * All players propose and then they take the minumum
- * No thread locks as we are only reading
  */
 bool propose_what_to_do(int num_online, Player &P, int &finish,
                         vector<int> &make_inputs, bool &minput_global,
@@ -304,7 +305,7 @@ bool propose_what_to_do(int num_online, Player &P, int &finish,
       make_inputs[i]= 0;
     }
 
-  //OCD.OCD_mutex[num_online].lock();
+  OCD.OCD_mutex[num_online].lock();
   for (unsigned int i= 0; i < P.nplayers(); i++)
     {
       if ((OCD.maxI == 0 && SacrificeD[num_online].ID.ios[i].size() < OCD.mx_IO_sacrifice) || (OCD.totI[num_online] < OCD.maxI))
@@ -320,14 +321,14 @@ bool propose_what_to_do(int num_online, Player &P, int &finish,
     {
       finish= -1;
     }
-  //OCD.OCD_mutex[num_online].unlock();
+  OCD.OCD_mutex[num_online].unlock();
 
   // Propose to other players what I have
   stringstream ss;
-  ss << finish << " ";
+  ss << (fault("bad_finish_proposal", P.whoami()) ? -2 : finish) << " ";
   for (unsigned int i= 0; i < P.nplayers(); i++)
     {
-      ss << make_inputs[i] << " ";
+      ss << (fault("bad_input_proposal", P.whoami()) ? 2 : make_inputs[i]) << " ";
     }
   if (verbose > 1)
     {
@@ -342,17 +343,25 @@ bool propose_what_to_do(int num_online, Player &P, int &finish,
     {
       if (i != P.whoami())
         {
-          string ss;
-          P.receive_from_player(i, ss, 0);
-          istringstream is(ss);
+          string other;
+          P.receive_from_player(i, other, 0);
+          istringstream is(other);
           int fint, ni;
           is >> fint;
+          if (is.fail() || fint < -1 || fint > 0)
+            {
+              throw bad_value();
+            }
           finish= min(finish, fint);
-          for (unsigned int i= 0; i < P.nplayers(); i++)
+          for (unsigned int j= 0; j < P.nplayers(); j++)
             {
               is >> ni;
-              make_inputs[i]= max(make_inputs[i], ni);
-              if (make_inputs[i] == 1)
+              if (is.fail() || ni < 0 || ni > 1)
+                {
+                  throw bad_value();
+                }
+              make_inputs[j]= max(make_inputs[j], ni);
+              if (make_inputs[j] == 1)
                 {
                   minput_global= true;
                 }
@@ -369,7 +378,6 @@ bool propose_what_to_do(int num_online, Player &P, int &finish,
   return exit;
 }
 
-/* Thread locks removed when only reading */
 void inputs_phase(int num_online, Player &P, int fake_sacrifice,
                   offline_control_data &OCD, const FHE_PK &pk,
                   const FHE_SK &sk, const FFT_Data &PTD,
@@ -419,27 +427,31 @@ void inputs_phase(int num_online, Player &P, int fake_sacrifice,
             }
         }
       if (verbose > 0)
-        { // Only reading for printing purposes so we dont lock mutex's for reading
+        { // Other threads change the queues and the totals meanwhile: read each under its lock
+          auto locked= [](mutex &m, const function<double()> &read) {
+            lock_guard<mutex> guard(m);
+            return read();
+          };
 
           // Print this data it is useful for debugging stuff
-          printf("Sacrifice Queues : thread = %d : %lu %lu %lu : ", num_online,
-                 SacrificeD[num_online].TD.ta.size(),
-                 SacrificeD[num_online].SD.sa.size(),
-                 SacrificeD[num_online].BD.bb.size());
+          const auto &S= SacrificeD[num_online];
+          printf("Sacrifice Queues : thread = %d : %.0f %.0f %.0f : ", num_online,
+                 locked(OCD.mul_mutex[num_online], [&]() { return S.TD.ta.size(); }),
+                 locked(OCD.sqr_mutex[num_online], [&]() { return S.SD.sa.size(); }),
+                 locked(OCD.bit_mutex[num_online], [&]() { return S.BD.bb.size(); }));
           for (unsigned int i= 0; i < P.nplayers(); i++)
             {
-              printf("%lu ", SacrificeD[num_online].ID.ios[i].size());
+              printf("%.0f ", locked(OCD.OCD_mutex[num_online], [&]() { return S.ID.ios[i].size(); }));
             }
           printf("\n");
           fflush(stdout);
 
-          // Printing timing information (good for timing offline phase). Note
-          // this is not properly thread locked, but we are only reading
+          // Printing timing information (good for timing offline phase)
           double total= 0, btotal= 0, avg;
           double time= global_time.elapsed();
           for (unsigned int i= 0; i < SacrificeD.size(); i++)
             {
-              total+= OCD.totm[i];
+              total+= locked(OCD.mul_mutex[i], [&]() { return OCD.totm[i]; });
             }
           btotal= total;
           avg= time / total;
@@ -448,7 +460,7 @@ void inputs_phase(int num_online, Player &P, int fake_sacrifice,
           total= 0;
           for (unsigned int i= 0; i < SacrificeD.size(); i++)
             {
-              total+= OCD.tots[i];
+              total+= locked(OCD.sqr_mutex[i], [&]() { return OCD.tots[i]; });
             }
           btotal+= total;
           avg= time / total;
@@ -457,7 +469,7 @@ void inputs_phase(int num_online, Player &P, int fake_sacrifice,
           total= 0;
           for (unsigned int i= 0; i < SacrificeD.size(); i++)
             {
-              total+= OCD.totb[i];
+              total+= locked(OCD.bit_mutex[i], [&]() { return OCD.totb[i]; });
             }
           btotal+= total;
           avg= time / total;
@@ -469,33 +481,33 @@ void inputs_phase(int num_online, Player &P, int fake_sacrifice,
         { /* Check whether we should kill the offline phase as we have now enough data */
           exit= true;
 
-          // OCD.mul_mutex[num_online].lock();
+          OCD.mul_mutex[num_online].lock();
           if (OCD.totm[num_online] < OCD.maxm || OCD.maxm == 0)
             {
               exit= false;
             }
-          //OCD.mul_mutex[num_online].unlock();
+          OCD.mul_mutex[num_online].unlock();
 
-          //OCD.sqr_mutex[num_online].lock();
+          OCD.sqr_mutex[num_online].lock();
           if (OCD.tots[num_online] < OCD.maxs || OCD.maxs == 0)
             {
               exit= false;
             }
-          //OCD.sqr_mutex[num_online].unlock();
+          OCD.sqr_mutex[num_online].unlock();
 
-          //OCD.bit_mutex[num_online].lock();
+          OCD.bit_mutex[num_online].lock();
           if (OCD.totb[num_online] < OCD.maxb || OCD.maxb == 0)
             {
               exit= false;
             }
-          //OCD.bit_mutex[num_online].unlock();
+          OCD.bit_mutex[num_online].unlock();
 
-          //OCD.OCD_mutex[num_online].lock();
+          OCD.OCD_mutex[num_online].lock();
           if (OCD.totI[num_online] < OCD.maxI || OCD.maxI == 0)
             {
               exit= false;
             }
-          //OCD.OCD_mutex[num_online].unlock();
+          OCD.OCD_mutex[num_online].unlock();
 
           if (exit)
             {

@@ -242,9 +242,8 @@ vector<gf2n> Garbled_Circuit_Serializer<SBit>::text_vector_to_gf2n_vector(const 
 template <class SBit>
 vector<vector<string>> Garbled_Circuit_Serializer<SBit>::gf2n_matrix_as_text_matrix(const vector<vector<gf2n>> &values)
 {
-    unsigned long rows = values.size();
-    unsigned long columns = values[0].size();
-    auto matrix_as_text = vector<vector<string>>(rows, vector<string>(columns));
+    unsigned long rows = values.size(); // may be 0: a circuit without AND gates
+    auto matrix_as_text = vector<vector<string>>(rows);
 
     for (unsigned long i = 0; i < rows; i++)
     {
@@ -257,9 +256,8 @@ vector<vector<string>> Garbled_Circuit_Serializer<SBit>::gf2n_matrix_as_text_mat
 template <class SBit>
 vector<vector<gf2n>> Garbled_Circuit_Serializer<SBit>::text_matrix_as_gf2n_matrix(const vector<vector<string>> &values)
 {
-    unsigned long rows = values.size();
-    unsigned long columns = values[0].size();
-    auto matrix_as_gf2n = vector<vector<gf2n>>(rows, vector<gf2n>(columns));
+    unsigned long rows = values.size(); // may be 0: a circuit without AND gates
+    auto matrix_as_gf2n = vector<vector<gf2n>>(rows);
 
     for (unsigned long i = 0; i < rows; i++)
     {
@@ -273,17 +271,13 @@ template <class SBit>
 vector<vector<vector<vector<string>>>> Garbled_Circuit_Serializer<SBit>::g2fn_4D_matrix_as_4D_text_matrix(
     const vector<vector<vector<vector<gf2n>>>> &values)
 {
-    unsigned long rows = values[0][0].size();
-    unsigned long columns = values[0][0][0].size();
-    unsigned long depth = values[0].size();
-    unsigned long fourth_dimension = values.size();
+    // sized from the input only: a circuit without AND gates has empty dimensions
+    auto text_4D_matrix = vector<vector<vector<vector<string>>>>(values.size());
 
-    auto text_4D_matrix = vector<vector<vector<vector<string>>>>(
-        fourth_dimension, vector<vector<vector<string>>>(depth, vector<vector<string>>(columns, vector<string>(rows))));
-
-    for (unsigned long i = 0; i < fourth_dimension; i++)
+    for (unsigned long i = 0; i < values.size(); i++)
     {
-        for (unsigned long j = 0; j < depth; j++)
+        text_4D_matrix[i].resize(values[i].size());
+        for (unsigned long j = 0; j < values[i].size(); j++)
         {
             text_4D_matrix[i][j] = gf2n_matrix_as_text_matrix(values[i][j]);
         }
@@ -296,17 +290,12 @@ template <class SBit>
 vector<vector<vector<vector<gf2n>>>> Garbled_Circuit_Serializer<SBit>::text_4D_matrix_as_4D_gf2n_matrix(
     const vector<vector<vector<vector<string>>>> &values)
 {
-    unsigned long rows = values[0][0].size();
-    unsigned long columns = values[0][0][0].size();
-    unsigned long depth = values[0].size();
-    unsigned long fourth_dimension = values.size();
+    auto gf2n_4D_matrix = vector<vector<vector<vector<gf2n>>>>(values.size());
 
-    auto gf2n_4D_matrix = vector<vector<vector<vector<gf2n>>>>(
-        fourth_dimension, vector<vector<vector<gf2n>>>(depth, vector<vector<gf2n>>(columns, vector<gf2n>(rows))));
-
-    for (unsigned long i = 0; i < fourth_dimension; i++)
+    for (unsigned long i = 0; i < values.size(); i++)
     {
-        for (unsigned long j = 0; j < depth; j++)
+        gf2n_4D_matrix[i].resize(values[i].size());
+        for (unsigned long j = 0; j < values[i].size(); j++)
         {
             gf2n_4D_matrix[i][j] = text_matrix_as_gf2n_matrix(values[i][j]);
         }

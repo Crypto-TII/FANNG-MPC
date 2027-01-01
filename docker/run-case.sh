@@ -1,12 +1,12 @@
 #!/bin/bash
 # FANNG-MPC test cases, one command each (run from the repository root, Docker only):
-#   docker/run-case.sh C1   one container, set 1 (3 parties, Shamir): the test programs of Scripts/test.sh
+#   docker/run-case.sh C1   one container, set 1 (3 parties, Shamir): the test programs of Scripts/test.sh, then unit and asm
 #   docker/run-case.sh C2   one container, set 18 (2 parties): matrix triples from the mock converter
 #   docker/run-case.sh C3   two containers, set 18: test_array
 #   docker/run-case.sh C4   two containers, set 18: matrix triples from the mock converter
 #   docker/run-case.sh C5   two containers, set 18: matrix triples from the real converter (docker/converter.Dockerfile)
 #   docker/run-case.sh C6   one container + MySQL: Scripts/test_DB.sh
-# C1 runs only the programs you name: docker/run-case.sh C1 "test_array test_sfix"
+# C1 runs only the programs you name: docker/run-case.sh C1 "test_array test_sfix unit asm"
 # Add --corrupt to C2, C4 or C5 to make the first triple of each type wrong. The case must then fail at the triple check:
 # it exits with 3 if the check found wrong values, and with 1 for any other reason.
 # The log of a case, and of each program of C1 that fails, stays in ${TMPDIR:-/tmp}/fanng-<case>*.
@@ -78,6 +78,7 @@ case "$CASE" in
       awk '/for test in/ {l=$0; sub(/.*for test in /,"",l); sub(/;.*/,"",l); next}
            l && /run_test \$test/ {o=$0; sub(/.*run_test \$test */,"",o); print o "|" l; l=""}
            /^[ \t]*run_test test_/ {print $3 "|" $2}' Scripts/test.sh > "$c1list"
+      echo "|unit asm" >> "$c1list"  # the unit tests and the assembler check, as Scripts/test.sh unit and asm
       for p in $only; do grep -Eq "[| ]$p( |\$)" "$c1list" || { echo "Scripts/test.sh does not run $p"; exit 1; }; done
       while IFS='|' read -r opts list; do for p in $list; do
         case "$only" in "  " | *" $p "*) ;; *) continue ;; esac
@@ -94,7 +95,12 @@ case "$CASE" in
   C2) load_mock
       FANNG_IMAGE=$CHECK_IMAGE dc --profile db run --rm -e FANNG_SET=18 fanng bash -c \
         "./compile-new.sh Programs/$PROGRAM && Scripts/run-online.sh Programs/$PROGRAM && grep -q CONVERTER-TRIPLES-OK Scripts/logs/0" 2>&1 | tee "$LOG" || failed_run
-      share_table_empty ;;
+      share_table_empty
+      # the program takes 16 triples of the first type and 8 of the second
+      MOCK_ARGS="--count 16" load_mock
+      FANNG_IMAGE=$CHECK_IMAGE dc --profile db run --rm -e FANNG_SET=18 fanng bash -c \
+        "./compile-new.sh Programs/test_matrix_triple_lib && Scripts/run-online.sh Programs/test_matrix_triple_lib \
+         && grep -aq 'TESTS:' Scripts/logs/0 && ! grep -a FAILURE Scripts/logs/0" 2>&1 | tee -a "$LOG" ;;
   C3) dc --profile two-party up --abort-on-container-exit --exit-code-from p0 p0 p1 2>&1 | tee "$LOG" ;;
   C4) load_mock; two_party_check ;;
   C5) run_converter; two_party_check ;;

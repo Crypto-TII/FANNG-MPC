@@ -9,22 +9,34 @@ SOURCES  := $(wildcard $(SRCDIR)/*.cpp)
 ifneq ($(origin ARCH),file)
 ARCH = -mtune=native -maes -mpclmul -msse4.1 -mavx -mbmi2 -march=core2
 endif
-CFLAGS = -Wall -std=c++14 -pedantic -Wextra  -pthread -I$(ROOT)/src $(ARCH) $(FLAGS) $(OPT)
+CFLAGS = -Wall -std=c++14 -pedantic -Wextra  -pthread -I$(ROOT)/src $(ARCH) $(FLAGS) $(OPT) -I$(OSSL)/include -I$(MYSQL_CONNECTOR_PATH)/include/jdbc/ $(EXTRA_FLAGS)
 CPPFLAGS = $(CFLAGS)
 LDLIBS = -L/$(OSSL)/lib -lm -lssl -lcrypto -lmpirxx -lmpir -lcryptopp -lmysqlcppconn $(LDFLAGS)
 
-all: Test.x Test-FHE.x Test-Adv-FHE.x Test-Circuit.x FHE-P.x Test-Simplify.x Test-Convert.x  Test-FP.x Test-gfp.x Test-Mod2-CAS.x Test-Merge.x Test-Serialization.x Test-Choicebits.x Test-GC_Storage.x
+# every .cpp file here is a test program
+all: $(patsubst %.cpp,%.x,$(wildcard *.cpp))
 
 LIB = ../src/libMPC.a
 
-.PRECIOUS: %.o
-%.o: %.cpp
-	$(CC) $(CFLAGS) $(SOURCES) -o $@ -c $<
+# The makefile of src/ knows what the library is made of: it does nothing when the library is current.
+$(LIB): FORCE
+	+@$(MAKE) --no-print-directory -C ../src libMPC.a
 
-%.x: %.o
+# Objects follow their headers and the compiler flags as in src/Makefile.
+.PRECIOUS: %.o
+%.o: %.cpp .build-flags
+	$(CC) $(CFLAGS) $(SOURCES) -MMD -MP -o $@ -c $<
+
+.build-flags: FORCE
+	@echo '$(CC) $(CFLAGS) $(LDLIBS)' | cmp -s - $@ || echo '$(CC) $(CFLAGS) $(LDLIBS)' > $@
+
+-include $(wildcard *.d)
+
+%.x: %.o $(LIB)
 	$(CC) $(CFLAGS) -o $@ $< $(LIB) $(LDLIBS)
 
-.PHONY: all test clean
+.PHONY: all test clean FORCE
+FORCE:
 
 clean:
-	- rm *.o *.x
+	- rm *.o *.x *.d .build-flags

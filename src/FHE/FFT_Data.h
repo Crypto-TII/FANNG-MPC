@@ -69,10 +69,6 @@ public:
   {
     return R.p_inv(i);
   }
-  const vector<int> &Phi() const
-  {
-    return R.Phi();
-  }
 
   modp get_root(int i) const
   {

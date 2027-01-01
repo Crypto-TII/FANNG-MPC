@@ -10,12 +10,15 @@ using namespace std;
 
 #include "Math/gfp.h"
 
+int fails= 0; // wrong values; any makes the program exit with 1
+
 void test_add(bigint a, bigint b, bigint c)
 {
   gfp ga(a), gb(b), gc(c);
   gfp sum= ga + gb;
   if (sum != gc)
     {
+      fails++;
       cout << ga << " + " << gb << " = " << sum << " != " << gc << " mod " << gfp::pr() << endl;
     }
 }
@@ -26,6 +29,7 @@ void test_mul(bigint a, bigint b, bigint c)
   gfp prod= ga * gb;
   if (prod != gc)
     {
+      fails++;
       cout << ga << " * " << gb << " = " << prod << " != " << gc << " mod " << gfp::pr() << endl;
     }
 }
@@ -90,13 +94,16 @@ int main()
   ss << "Data/SharingData.txt";
   cout << "Using prime for file " << ss.str() << endl;
   ifstream inpf(ss.str());
-  inpf >> p;
-  inpf.close();
-  cout << "p = " << p << endl;
+  if (inpf >> p) // no file when no test set is loaded
+    {
+      cout << "p = " << p << endl;
 
-  gfp::init_field(p);
+      gfp::init_field(p);
 
-  test_arithmetic(p);
+      test_arithmetic(p);
 
-  cout << endl;
+      cout << endl;
+    }
+  cout << (fails ? "FAIL" : "PASS") << " (" << fails << " failures)" << endl;
+  return fails ? 1 : 0;
 }

@@ -123,11 +123,6 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
  */
 #define max_Mod2_Triple_queue 500000
 
-/* This says use the SimpleROT from ePrint 2015/267 instead of the DMC
- * version (the latter introduces a problem in our usage)
- */
-#define SimpleOT
-
 /* Number of daBits per loop. This is used to determine the Cut-and-Choose
  * parameters such as bucket size, and how many inputs are needed for
  * production.

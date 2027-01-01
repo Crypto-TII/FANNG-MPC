@@ -22,7 +22,6 @@ class Ring
   unsigned int mm, phim;
   vector<int> pi;
   vector<int> pi_inv;
-  vector<int> poly;
 
 public:
   void initialize(unsigned int m);
@@ -53,10 +52,6 @@ public:
   int p_inv(int i) const
   {
     return pi_inv.at(i);
-  }
-  const vector<int> &Phi() const
-  {
-    return poly;
   }
 
   friend ostream &operator<<(ostream &s, const Ring &R);

@@ -16,6 +16,8 @@ using namespace std;
 
 #define num_tests 1000
 
+int fails= 0; // wrong values; any makes the program exit with 1
+
 void double_to_bits(double x, vector<int> &bits)
 {
   uint8_t *ptr= (uint8_t *) &x;
@@ -198,8 +200,9 @@ void test_FP_Add(PRNG &G)
       bits_to_double(z2, ans);
 
       test= zz - ans;
-      if (test != 0 && !isnan(test))
+      if (test != 0 && !(isnan(zz) && isnan(ans)) && zz != ans)
         {
+          fails++;
           cout << "Error: Add" << endl;
           cout << i << " : " << xx << "\t" << yy << "\t" << zz << "\t" << ans << "\t" << endl;
 
@@ -265,8 +268,9 @@ void test_FP_Mul(PRNG &G)
       bits_to_double(z2, ans);
 
       test= zz - ans;
-      if (test != 0 && !isnan(test))
+      if (test != 0 && !(isnan(zz) && isnan(ans)) && zz != ans)
         {
+          fails++;
           cout << "Error: Mul" << endl;
           cout << i << " : " << xx << "\t" << yy << "\t" << zz << "\t" << ans << "\t" << endl;
           cout << "x : ";
@@ -331,8 +335,9 @@ void test_FP_Div(PRNG &G)
       bits_to_double(z2, ans);
 
       test= zz - ans;
-      if (test != 0 && !isnan(test))
+      if (test != 0 && !(isnan(zz) && isnan(ans)) && zz != ans)
         {
+          fails++;
           cout << "Error: Div" << endl;
           cout << i << " : " << xx << "\t" << yy << "\t" << zz << "\t" << ans << "\t" << endl;
           cout << "x : ";
@@ -393,8 +398,9 @@ void test_FP_Sqrt(PRNG &G)
       bits_to_double(z2, ans);
 
       test= zz - ans;
-      if (test != 0 && !isnan(test))
+      if (test != 0 && !(isnan(zz) && isnan(ans)) && zz != ans)
         {
+          fails++;
           cout << "Error: Sqrt" << endl;
           cout << i << " : " << xx << "\t" << zz << "\t" << ans << "\t" << endl;
           cout << "x : ";
@@ -455,6 +461,7 @@ void test_FP_F2I(PRNG &G)
       test= zz - ans;
       if (test != 0 && zz != (1UL << 63))
         {
+          fails++;
           cout << "Error: F2I : " << test << endl;
           cout << i << " : " << xx << "\t" << zz << "\t" << ans << "\t" << endl;
           cout << "x : ";
@@ -509,6 +516,7 @@ void test_FP_I2F(PRNG &G)
       test= zz - ans;
       if (test != 0)
         {
+          fails++;
           cout << "Error: I2F : " << test << endl;
           cout << i << " : " << xx << "\t" << zz << "\t" << ans << "\t" << endl;
           cout << "x : ";
@@ -571,14 +579,11 @@ void test_FP_EQ(PRNG &G)
         }
       bits_to_ulong(z2, ans);
 
-      zz= 0;
-      if (flag == true)
-        {
-          zz= 1;
-        }
+      zz= (xx == yy); // 0 for two equal NaNs
       test= zz - ans;
       if (test != 0)
         {
+          fails++;
           cout << "Error: EQ : " << test << endl;
           cout << i << " : " << xx << "\t" << yy << "\t" << zz << "\t" << ans << "\t" << endl;
           cout << "x : ";
@@ -664,4 +669,6 @@ int main()
   test_FP_I2F(G);
   test_FP_EQ(G);
   // test_FP_CEIL_LOG2(G);
+  cout << (fails ? "FAIL" : "PASS") << " (" << fails << " failures)" << endl;
+  return fails ? 1 : 0;
 }

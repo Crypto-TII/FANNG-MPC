@@ -581,16 +581,16 @@ class LOADCT(base.StackInstruction):
     arg_format = ['i', 'i']
     
 @base.vectorize
-class CTRIPLE(base.DataInstruction, base.VarArgsInstruction):
+class CTRIPLE(base.VarArgsInstruction):
     r""" CTRIPLE n, s1,...,sn
          Load start vectors in registers s_{3i+1}, s_{3i+2} and s_{3i+3} with the next 
          convolutional triple, for i=0,..,n/3-1 (a,b,c)
          This instruction is vectorizable
      """
-    __slots__ = ['data_type']
-    code = base.opcodes['TRIPLE']
+    __slots__ = []
+    # its own opcode: the runtime takes the next matrix triple loaded by LOADCT, not an offline triple
+    code = base.opcodes['CTRIPLE']
     arg_format = itertools.repeat('sw')
-    data_type = 'triple'
 
 @base.vectorize
 class CT_DYN(base.IOInstruction):
@@ -606,18 +606,6 @@ class CT_DYN(base.IOInstruction):
     def has_var_args(self):
         return True
     
-@base.vectorize
-class SRAND(base.IOInstruction):
-    r""" SRAND (n+1) m s1,...,sn
-         Writes to the sregint register sr_i a random value (mod 2^m).
-    """
-    __slots__ = []
-    code = base.opcodes['SRAND']
-    arg_format = tools.chain(['i'], itertools.repeat('sw'))
-    
-    def has_var_args(self):
-        return True
-
 class LF(base.StackInstruction):
     r""" LF n
          This calls the Local Function with index n.

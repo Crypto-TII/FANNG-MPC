@@ -1,0 +1,71 @@
+ldint r0, 5 # 0
+pushint r0 # 1
+popint r1 # 2
+convint c0, r1 # 3
+print_reg c0 # 4
+ldsi s0, 1 # 5
+convint c1, r1 # 6
+mulm s1, s0, c1 # 7
+startopen 1, s1 # 8
+stopopen 1, c2 # 9
+print_reg c2 # 10
+triple 3, s3, s4, s5 # 11
+subs s6, s1, s3 # 12
+subs s7, s1, s4 # 13
+startopen 2, s6, s7 # 14
+stopopen 2, c3, c4 # 15
+mulm s8, s4, c3 # 16
+mulm s9, s3, c4 # 17
+mulc c5, c3, c4 # 18
+adds s10, s5, s8 # 19
+adds s11, s10, s9 # 20
+addm s2, s11, c5 # 21
+startopen 1, s2 # 22
+stopopen 1, c6 # 23
+ldint r2, 1 # 24
+subint r3, r1, r2 # 25
+stmci c6, r3 # 26
+ldint r4, 1 # 27
+subint r5, r1, r4 # 28
+pushint r5 # 29
+jmpne r5, 0, -29 # 30
+popint r6 # 31
+ldint r7, 5 # 32
+pushint r7 # 33
+popint r8 # 34
+ldint r9, 5 # 35
+pushint r9 # 36
+popint r10 # 37
+ldsi s12, 1 # 38
+convint c7, r8 # 39
+mulm s13, s12, c7 # 40
+ldsi s14, 1 # 41
+convint c8, r10 # 42
+mulm s15, s14, c8 # 43
+triple 3, s17, s18, s19 # 44
+subs s20, s13, s17 # 45
+subs s21, s15, s18 # 46
+startopen 2, s20, s21 # 47
+stopopen 2, c9, c10 # 48
+mulm s22, s18, c9 # 49
+mulm s23, s17, c10 # 50
+mulc c11, c9, c10 # 51
+adds s24, s19, s22 # 52
+adds s25, s24, s23 # 53
+addm s16, s25, c11 # 54
+startopen 1, s16 # 55
+stopopen 1, c12 # 56
+ldint r11, 5 # 57
+mulint r12, r8, r11 # 58
+addint r13, r12, r10 # 59
+stmci c12, r13 # 60
+ldint r14, 1 # 61
+subint r15, r10, r14 # 62
+pushint r15 # 63
+jmpne r15, 0, -28 # 64
+popint r16 # 65
+ldint r17, 1 # 66
+subint r18, r8, r17 # 67
+pushint r18 # 68
+jmpne r18, 0, -36 # 69
+popint r19 # 70

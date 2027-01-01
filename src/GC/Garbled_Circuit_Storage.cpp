@@ -3,8 +3,20 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
 */
 
 #include "Garbled_Circuit_Storage.h"
+#include "DatabaseControllers/Thread_Windows.h"
+#include <limits>
+#include <mutex>
 
 using namespace std;
+
+// The threads of a process share the circuit files: one at a time reads, writes or appends
+static mutex circuit_file_mutex;
+
+pair<int, int> Garbled_Circuit_Storage::window_for(const string &rows) const
+{
+    auto it = my_windows.find(rows);
+    return it == my_windows.end() ? make_pair(-1, numeric_limits<int>::max()) : it->second;
+}
 
 shared_ptr<Garbled_Circuit_Storage> Garbled_Circuit_Storage::create_from_config_file(unsigned int player_number)
 {
@@ -28,6 +40,7 @@ void File_System_Garbled_Circuit_Storage::save(const vector<Base_Garbled_Circuit
                                                const Choicebits &choicebits, unsigned int circuit_number,
                                                unsigned int player_number)
 {
+    lock_guard<mutex> guard(circuit_file_mutex);
     for (const Base_Garbled_Circuit &circuit : garbled_circuits)
     {
         const string serialized_garbled_circuit = serialize_garbled_circuit(circuit);
@@ -113,11 +126,53 @@ void File_System_Garbled_Circuit_Storage::overwrite_file_with_lines(vector<strin
     copy(lines.begin(), lines.end(), output_iterator);
 }
 
+File_System_Garbled_Circuit_Storage::Row::Row(const string &line)
+{
+    stringstream ss(line);
+    getline(ss, id, ';');
+    getline(ss, player_number, ';');
+    getline(ss, circuit_number, ';');
+    getline(ss, content, ';');
+    getline(ss, choicebits, ';');
+    getline(ss, used, ';');
+}
+
+bool File_System_Garbled_Circuit_Storage::Row::is_unused(const Choicebits &choicebits, unsigned int circuit_number,
+                                                         unsigned int player_number) const
+{
+    return used == "0" && this->player_number == to_string(player_number) &&
+           this->circuit_number == to_string(circuit_number) && this->choicebits == choicebits.to_string();
+}
+
+long File_System_Garbled_Circuit_Storage::use_thread_window(const Choicebits &choicebits, unsigned int circuit_number,
+                                                            unsigned int player_number)
+{
+    string path = build_file_path(player_number, circuit_number);
+    if (number_of_threads <= 1 || my_windows.count(path))
+        return -1;
+    lock_guard<mutex> guard(circuit_file_mutex);
+    vector<int> ids;
+    ifstream file(path);
+    string line;
+    while (getline(file, line))
+    {
+        Row row(line);
+        if (row.is_unused(choicebits, circuit_number, player_number))
+            ids.push_back(stoi(row.id));
+    }
+    pair<int, int> window;
+    long rows = thread_window(path, 1, thread_number, number_of_threads, [&]() { return (long)ids.size(); },
+                              [&](long position) { return ids.at(position); }, window);
+    my_windows[path] = window;
+    return rows;
+}
+
 vector<Base_Garbled_Circuit> File_System_Garbled_Circuit_Storage::read(unsigned int number_of_circuits,
                                                                        const Choicebits &choicebits,
                                                                        unsigned int circuit_number,
                                                                        unsigned int player_number)
 {
+    lock_guard<mutex> guard(circuit_file_mutex);
     string path = build_file_path(player_number, circuit_number);
     ifstream file;
     file.open(path, ios_base::app);
@@ -128,39 +183,19 @@ vector<Base_Garbled_Circuit> File_System_Garbled_Circuit_Storage::read(unsigned 
     }
 
     string line;
-    string read_circuit_id;
-    string read_player_number;
-    string read_circuit_number;
-    string read_circuit_content;
-    string read_choicebits;
-    string read_used;
-
     vector<Base_Garbled_Circuit> circuits;
     vector<string> updated_lines;
+    const pair<int, int> window = window_for(path);
 
     while (getline(file, line))
     {
-        stringstream ss(line);
-        getline(ss, read_circuit_id, ';');
-        getline(ss, read_player_number, ';');
-        getline(ss, read_circuit_number, ';');
-        getline(ss, read_circuit_content, ';');
-        getline(ss, read_choicebits, ';');
-        getline(ss, read_used, ';');
-
-        if (read_used == "0" && read_player_number == to_string(player_number) &&
-            read_circuit_number == to_string(circuit_number) && read_choicebits == choicebits.to_string() &&
-            circuits.size() < number_of_circuits)
+        Row row(line);
+        if (row.is_unused(choicebits, circuit_number, player_number) && circuits.size() < number_of_circuits &&
+            stoi(row.id) > window.first && stoi(row.id) <= window.second)
         {
-
-            circuits.push_back(deserialize_garbled_circuit(read_circuit_content));
-
-            string used_circuit = read_circuit_id + ";";
-            used_circuit += read_player_number + ";";
-            used_circuit += read_circuit_number + ";";
-            used_circuit += read_circuit_content + ";";
-            used_circuit += read_choicebits + ";1";
-            updated_lines.push_back(used_circuit);
+            circuits.push_back(deserialize_garbled_circuit(row.content));
+            updated_lines.push_back(row.id + ";" + row.player_number + ";" + row.circuit_number + ";" + row.content +
+                                    ";" + row.choicebits + ";1");
         }
         else
         {
@@ -190,8 +225,6 @@ void MySQL_Garbled_Circuit_Storage::save(const vector<Base_Garbled_Circuit> &gar
         throw Batch_insert_size_too_big(insert_batch_size);
     }
 
-    vector<string> serialized_garbled_circuits(garbled_circuits.size());
-
     const string INSERT_BASE_QUERY =
         "INSERT INTO garbled_circuit (PLAYER, CIRCUIT_NUMBER, CIRCUIT_CONTENT, CHOICEBITS) VALUES ";
     string query = INSERT_BASE_QUERY;
@@ -210,7 +243,7 @@ void MySQL_Garbled_Circuit_Storage::save(const vector<Base_Garbled_Circuit> &gar
         if (batch_is_full || are_no_circuits_to_insert)
         {
             query[query.size() - 1] = ';';
-            controller->connection->createStatement()->execute(query);
+            unique_ptr<sql::Statement>{controller->connection->createStatement()}->execute(query);
             current_batch_size = 0;
             query = INSERT_BASE_QUERY;
         }
@@ -234,19 +267,52 @@ string MySQL_Garbled_Circuit_Storage::format_dabit_insert_row(const Choicebits &
            choicebits.to_string() + "'),";
 }
 
+string MySQL_Garbled_Circuit_Storage::unused_rows(const string &table, const string &type_column, unsigned int type,
+                                                  const Choicebits &choicebits, unsigned int player_number)
+{
+    return " FROM " + table + " WHERE player = " + to_string(player_number) + " AND " + type_column + " = " +
+           to_string(type) + " AND choicebits = '" + choicebits.to_string() + "' AND used = 0";
+}
+
+long MySQL_Garbled_Circuit_Storage::use_window(const string &rows)
+{
+    if (number_of_threads <= 1 || my_windows.count(rows))
+        return -1;
+    pair<int, int> window;
+    long count = thread_window(*controller->connection, rows, 1, thread_number, number_of_threads, window);
+    my_windows[rows] = window;
+    return count;
+}
+
+long MySQL_Garbled_Circuit_Storage::use_thread_window(const Choicebits &choicebits, unsigned int circuit_number,
+                                                      unsigned int player_number)
+{
+    return use_window(unused_rows(GARBLED_CIRCUIT_TABLE, "circuit_number", circuit_number, choicebits, player_number));
+}
+
+long MySQL_Garbled_Circuit_Storage::use_dabit_window(const Choicebits &choicebits, unsigned int material_type,
+                                                     unsigned int player_number)
+{
+    return use_window(
+        unused_rows(AUTHENTICATED_MATERIAL_TABLE, "material_type", material_type, choicebits, player_number));
+}
+
 vector<Base_Garbled_Circuit> MySQL_Garbled_Circuit_Storage::read(unsigned int number_of_circuits,
                                                                  const Choicebits &choicebits,
                                                                  unsigned int circuit_number,
                                                                  unsigned int player_number)
 {
-    string select_query = "SELECT id, circuit_content FROM garbled_circuit WHERE player = ? AND circuit_number = ? AND "
-                          "choicebits = ? AND used = 0 ORDER BY id ASC LIMIT ?";
-    unique_ptr<sql::PreparedStatement> preparedStatement{controller->connection->prepareStatement(select_query)};
+    // the tables are MyISAM, without transactions: one lock covers the read and the mark, so no
+    // other process takes the same rows in between
+    Table_Lock lock(controller->connection, GARBLED_CIRCUIT_TABLE, ignore_share_db_count != 1);
+    const string rows =
+        unused_rows(GARBLED_CIRCUIT_TABLE, "circuit_number", circuit_number, choicebits, player_number);
+    unique_ptr<sql::PreparedStatement> preparedStatement{controller->connection->prepareStatement(
+        "SELECT id, circuit_content" + rows + " AND id > ? AND id <= ? ORDER BY id ASC LIMIT ?")};
 
-    preparedStatement->setInt(1, (int)player_number);
-    preparedStatement->setInt(2, (int)circuit_number);
-    preparedStatement->setString(3, choicebits.to_string());
-    preparedStatement->setInt(4, (int)number_of_circuits);
+    preparedStatement->setInt(1, window_for(rows).first);
+    preparedStatement->setInt(2, window_for(rows).second);
+    preparedStatement->setInt(3, (int)number_of_circuits);
 
     unique_ptr<sql::ResultSet> response{preparedStatement->executeQuery()};
 
@@ -266,11 +332,30 @@ vector<Base_Garbled_Circuit> MySQL_Garbled_Circuit_Storage::read(unsigned int nu
     }
     if (ignore_share_db_count != 1)
     {
-        std::thread t(mark_materials_as_used, circuit_ids, MySQL_Garbled_Circuit_Storage::GARBLED_CIRCUIT_TABLE, controller->connection);
-
-        t.join();
+        mark_materials_as_used(circuit_ids, GARBLED_CIRCUIT_TABLE, controller->connection);
     }
     return circuits;
+}
+
+MySQL_Garbled_Circuit_Storage::Table_Lock::Table_Lock(shared_ptr<sql::Connection> connection, const string &table,
+                                                      bool active)
+    : connection(active ? connection : nullptr)
+{
+    if (this->connection)
+        unique_ptr<sql::Statement>{this->connection->createStatement()}->execute("LOCK TABLES " + table + " WRITE");
+}
+
+MySQL_Garbled_Circuit_Storage::Table_Lock::~Table_Lock()
+{
+    if (!connection)
+        return;
+    try
+    {
+        unique_ptr<sql::Statement>{connection->createStatement()}->execute("UNLOCK TABLES");
+    }
+    catch (...) // a destructor must not throw; the server drops the lock with the connection
+    {
+    }
 }
 
 void MySQL_Garbled_Circuit_Storage::mark_materials_as_used(const vector<string> &material_ids, const string &table,
@@ -278,11 +363,12 @@ void MySQL_Garbled_Circuit_Storage::mark_materials_as_used(const vector<string> 
 {
     try
     {
+        if (material_ids.empty())
+            return;
         string ids_as_string = boost::algorithm::join(material_ids, ", ");
-        string mark_as_read_query =
-            "LOCK TABLES " + table +" WRITE;UPDATE "+table+" SET used = 1 WHERE id in (" + ids_as_string +
-            ");UNLOCK TABLES;";
-        connection->createStatement()->executeUpdate(mark_as_read_query);
+        // the caller holds the table lock (Table_Lock)
+        unique_ptr<sql::Statement>{connection->createStatement()}->executeUpdate(
+            "UPDATE " + table + " SET used = 1 WHERE id in (" + ids_as_string + ");");
     }
     catch (const std::exception &e)
     {
@@ -299,8 +385,6 @@ void MySQL_Garbled_Circuit_Storage::save_dabits(const vector<Dabit<SBit>> &dabit
     {
         throw Batch_insert_size_too_big(insert_batch_size);
     }
-    vector<string> serialized_dabits(dabits.size());
-
     const string INSERT_BASE_QUERY =
         "INSERT INTO authenticated_material (PLAYER, MATERIAL_TYPE, MATERIAL, CHOICEBITS) VALUES ";
     string query = INSERT_BASE_QUERY;
@@ -308,8 +392,7 @@ void MySQL_Garbled_Circuit_Storage::save_dabits(const vector<Dabit<SBit>> &dabit
     auto dabits_iterator = dabits.begin();
     while (current_batch_size < insert_batch_size && (dabits_iterator != dabits.end()))
     {
-        query += format_dabit_insert_row(choicebits, material_type, player_number,
-                                         const_cast<Dabit<SBit> &>(*dabits_iterator));
+        query += format_dabit_insert_row(choicebits, material_type, player_number, *dabits_iterator);
         ++current_batch_size;
         ++dabits_iterator;
 
@@ -318,7 +401,7 @@ void MySQL_Garbled_Circuit_Storage::save_dabits(const vector<Dabit<SBit>> &dabit
         if (batch_is_full || are_no_dabits_to_insert)
         {
             query[query.size() - 1] = ';';
-            controller->connection->createStatement()->execute(query);
+            unique_ptr<sql::Statement>{controller->connection->createStatement()}->execute(query);
             current_batch_size = 0;
             query = INSERT_BASE_QUERY;
         }
@@ -329,14 +412,15 @@ vector<Dabit<SBit>> MySQL_Garbled_Circuit_Storage::read_dabits(unsigned int numb
                                                                const Choicebits &choicebits,
                                                                unsigned int material_type, unsigned int player_number)
 {
-    string select_query = "SELECT id, material FROM authenticated_material WHERE player = ? AND material_type = ? AND "
-                          "choicebits = ? AND used = 0 ORDER BY id ASC LIMIT ?";
-    unique_ptr<sql::PreparedStatement> preparedStatement{controller->connection->prepareStatement(select_query)};
+    Table_Lock lock(controller->connection, AUTHENTICATED_MATERIAL_TABLE, ignore_dabit_db_count != 1);
+    const string rows =
+        unused_rows(AUTHENTICATED_MATERIAL_TABLE, "material_type", material_type, choicebits, player_number);
+    unique_ptr<sql::PreparedStatement> preparedStatement{controller->connection->prepareStatement(
+        "SELECT id, material" + rows + " AND id > ? AND id <= ? ORDER BY id ASC LIMIT ?")};
 
-    preparedStatement->setInt(1, (int)player_number);
-    preparedStatement->setInt(2, (int)material_type);
-    preparedStatement->setString(3, choicebits.to_string());
-    preparedStatement->setInt(4, (int)number_of_dabits);
+    preparedStatement->setInt(1, window_for(rows).first);
+    preparedStatement->setInt(2, window_for(rows).second);
+    preparedStatement->setInt(3, (int)number_of_dabits);
 
     unique_ptr<sql::ResultSet> response{preparedStatement->executeQuery()};
 
@@ -356,9 +440,7 @@ vector<Dabit<SBit>> MySQL_Garbled_Circuit_Storage::read_dabits(unsigned int numb
     }
     if (ignore_dabit_db_count != 1)
     {
-        std::thread t(mark_materials_as_used, dabits_ids, MySQL_Garbled_Circuit_Storage::AUTHENTICATED_MATERIAL_TABLE, controller->connection);
-
-        t.join();
+        mark_materials_as_used(dabits_ids, AUTHENTICATED_MATERIAL_TABLE, controller->connection);
     }
     return dabits;
 }

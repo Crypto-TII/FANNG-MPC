@@ -4,33 +4,53 @@ FANNG-MPC is tested in Docker. This page lists the test cases, how to run each o
 
 ## The test cases
 
-Run them from the repository root. Each prints `CASE <name> PASSED` and exits with 0 when it passes. The log of a case is `${TMPDIR:-/tmp}/fanng-<name>.log`. C1 keeps one log for each program that fails, `fanng-C1-<program>.log`, and the output of its players in `fanng-C1-<program>-players/`. To run only some programs of C1, name them: `docker/run-case.sh C1 "test_array test_sfix"`.
+Run them from the repository root. Each prints `CASE <name> PASSED` and exits with 0 when it passes. The log of a case is `${TMPDIR:-/tmp}/fanng-<name>.log`. C1 keeps one log for each program that fails, `fanng-C1-<program>.log`, and the output of its players in `fanng-C1-<program>-players/`. To run only some programs of C1, name them: `docker/run-case.sh C1 "test_array test_sfix"`. The unit tests and the assembler check have the names `unit` and `asm`.
 
 | Case | What it runs | Command |
 |---|---|---|
-| C1 | One container, test set 1 (3 parties, Shamir): every program of `Scripts/test.sh`, each in a fresh container, 10 minutes at most | `docker/run-case.sh C1` |
-| C2 | One container, test set 18 (2 parties): matrix triples from the mock converter | `docker/run-case.sh C2` |
+| C1 | One container, test set 1 (3 parties, Shamir): every program of `Scripts/test.sh`, each in a fresh container, 10 minutes at most, then the unit tests and the assembler check (below) | `docker/run-case.sh C1` |
+| C2 | One container, test set 18 (2 parties): matrix triples from the mock converter, then `test_matrix_triple_lib` with more of them | `docker/run-case.sh C2` |
 | C3 | Two containers, one per player, test set 18: `test_array` | `docker/run-case.sh C3` |
 | C4 | Two containers, test set 18: matrix triples from the mock converter | `docker/run-case.sh C4` |
 | C5 | Two containers, test set 18: matrix triples from the real converter, fed by mock dealers | `docker/run-case.sh C5` |
-| C6 | One container and MySQL: `Scripts/test_DB.sh` | `docker/run-case.sh C6` |
+| C6 | One container and MySQL: `Scripts/test_DB.sh`, which starts with the unit test `Test-GC_Storage` | `docker/run-case.sh C6` |
+
+A program fails when any player stops with an error. In C1 and C6, a program also fails when a library test prints `FAILURE` in the output of any player. In C1, it fails as well when `Scripts/test-result.py` finds a wrong value; C1 prints the last 30 lines of each failed program. C2, C4 and C5 fail when the triple check finds a wrong value.
+
+`Scripts/test.sh` with no argument runs the unit tests and the assembler check first, then every program. `Scripts/test.sh unit` runs only the unit tests; `Scripts/test.sh asm` runs only the assembler check.
+
+The unit tests are the C++ programs in `Test/` that check their results and need no database. Each one exits with an error when a value is wrong. `Scripts/test.sh unit` first rebuilds what changed: the library, when a source, a header or a flag in `src/` changed, and then the test programs. `Test-Adv-FHE` (more than 14 GB of memory) and `Test-Simplify` (more than 10 minutes) are not in the list: run them by hand (`make -C Test Test-Adv-FHE.x && Test/Test-Adv-FHE.x`; `Test-Simplify.x` asks for 0 or 1 first). `Test-GC_Storage` runs in C6. The other two that need MySQL, `Test-GC-Threads` and `Test-Converter-Threads`, run by hand on a test database. `make test` builds all programs in `Test/` and fails when one does not compile.
+
+`./run_tests.sh` runs `Scripts/test.sh` on the test sets 1 to 27. It runs all of them, names the sets that failed, and then exits with an error.
+
+The assembler check compiles five programs with the Python compiler only and compares the `.asm` files with the copies in `Test/asm/`, ignoring comment lines. It needs a test set:
+
+```bash
+docker run --rm -e FANNG_SET=1 fanng-mpc:testmode Scripts/test.sh asm
+```
+
+After an intended compiler change, rebuild the image, write the new copies to `Test/asm/` on the host, and commit them with the change:
+
+```bash
+docker run --rm -e FANNG_SET=1 fanng-mpc:testmode bash -c 'Scripts/test-asm.sh save >&2 && tar c Test/asm' | tar x
+```
 
 What a PASS shows:
 
 | Case | A PASS means | It does not show |
 |---|---|---|
-| C1 | Every program compiled and ran; for the programs of the first list in `Scripts/test.sh`, the values in memory equal the expected ones | The library programs (run with `-l`) check their own results and print `FAILURE`; the case does not read that yet ([#48](https://github.com/Crypto-TII/FANNG-MPC/issues/48)) |
+| C1 | Every program compiled and ran, and every value it checks equals the expected one | The four skipped programs ([#25](https://github.com/Crypto-TII/FANNG-MPC/issues/25)) |
 | C2, C4, C5 | Every triple of the three types was opened, its MACs were right, C is the convolution of A and B, and the `share` table is empty afterwards | A run of a whole network |
 | C3 | Two containers ran `test_array` together, and player 0's values equal the expected ones | Matrix triples |
-| C6 | The programs compiled, and the last one finished | That the earlier programs finished, or that values are right ([#48](https://github.com/Crypto-TII/FANNG-MPC/issues/48)): read the output |
+| C6 | Every program compiled and ran to its end, no player stopped with an error, and no library test found a wrong value | Values that a program only prints: read the output |
 
 C2, C4, C5 and C6 use MySQL: copy `.env.sample` to `.env` and set `MYSQL_ROOT_PASSWORD` first. C2, C4 and C5 also need the check image (below), and C5 the converter image.
 
-The GitHub Actions workflow ([tests.yml](../.github/workflows/tests.yml)) runs C3, C4 and C4 `--corrupt` (which must fail at the triple check, exit code 3) every time. Pull requests add four programs of C1. Pushes to `develop`, the weekly run and runs on demand add all of C1 and C2. C5, C6 and the converter's own tests run only by hand.
+The GitHub Actions workflow ([tests.yml](../.github/workflows/tests.yml)) runs C3, C4 and C4 `--corrupt` (which must fail at the triple check, exit code 3) every time. Pull requests add four programs of C1, the unit tests and the assembler check. Pushes to `develop`, the weekly run and runs on demand add all of C1 and C2. C5, C6 and the converter's own tests run only by hand.
 
-C1 skips `test_float`, `test_sigmoid`, `test_folding_lib` and `test_math`: the assembler takes too long on them ([#25](https://github.com/Crypto-TII/FANNG-MPC/issues/25)). In C6, `test_bounded_randomness_lib` ran for more than 3 hours in our test ([#26](https://github.com/Crypto-TII/FANNG-MPC/issues/26)).
+C1 skips `test_float`, `test_sigmoid`, `test_folding_lib` and `test_math`: the assembler takes too long on them ([#25](https://github.com/Crypto-TII/FANNG-MPC/issues/25)). C6 took about 10 minutes in our test, 6 of them for `test_bounded_randomness_lib`.
 
-C2 to C5 compile with `compile-new.sh`, which uses the Rust assembler `scasm`.
+All cases compile through `compile.sh` and `compile-new.sh`, which use the Rust assembler `scasm`. Only the assembler check uses the Python compiler alone.
 
 ### The check image
 
@@ -40,7 +60,7 @@ The default image returns zero shares and never deletes what it reads from the d
 docker build --build-arg EXTRA_FLAGS="-Dreturn_share_zero=0 -Dignore_share_db_count=0" -t fanng-mpc:check .
 ```
 
-`run-case.sh` uses `fanng-mpc:testmode` and `fanng-mpc:check`; set `FANNG_IMAGE` and `FANNG_CHECK_IMAGE` to use other tags.
+`run-case.sh` uses `fanng-mpc:testmode` and `fanng-mpc:check`; set `FANNG_IMAGE` and `FANNG_CHECK_IMAGE` to use other tags. With `--build-arg BUILD_TESTS=0` the build leaves out the unit test programs, which the check image does not need.
 
 ### What goes into the images
 

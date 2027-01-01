@@ -69,6 +69,14 @@ void online_phase(int online_num, Player &P, offline_control_data &OCD,
   // Initialise the program
   Processor<SRegint, SBit> Proc(online_num, P.nplayers(), machine, P);
 
+  // MAC/Hash Check
+  auto run_checks= [&]() {
+    for (int connection : {0, 2})
+      { // Get_Check starts a new hash, so it is called once per connection
+        Proc.RunOpenCheck(P, online_num == 0 ? machine.get_IO().Get_Check() : "", connection);
+      }
+  };
+
   bool flag= true;
 
   // synchronize
@@ -90,33 +98,14 @@ void online_phase(int online_num, Player &P, offline_control_data &OCD,
                        machine.get_PC(online_num),
                        P, machine, OCD);
 
-          // MAC/Hash Check
-          if (online_num == 0)
-            {
-              Proc.RunOpenCheck(P, machine.get_IO().Get_Check(), 0);
-              Proc.RunOpenCheck(P, machine.get_IO().Get_Check(), 2);
-            }
-          else
-            {
-              Proc.RunOpenCheck(P, "", 0);
-              Proc.RunOpenCheck(P, "", 2);
-            }
+          run_checks();
 
           machine.Signal_Finished_Tape(online_num);
         }
     }
 
   // Run checks again
-  if (online_num == 0)
-    {
-      Proc.RunOpenCheck(P, machine.get_IO().Get_Check(), 0);
-      Proc.RunOpenCheck(P, machine.get_IO().Get_Check(), 2);
-    }
-  else
-    {
-      Proc.RunOpenCheck(P, "", 0);
-      Proc.RunOpenCheck(P, "", 2);
-    }
+  run_checks();
 
   machine.Lock_Until_Ready(online_num);
 

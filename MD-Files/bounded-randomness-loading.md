@@ -121,7 +121,7 @@ To overcome this, we've adopted a batch approach. The process now waits until a 
      #define bounded_randomness_batch_size 1000
 ```
 
-**NOTE:** While we have control over the number of values to be inserted into the DB from the `SCALE-MAMBA` side, using the measures mentioned above, it's important to understand that the actual rate at which these values are inserted is determined by the parameter `MySQL_insert_batch_size`. This parameter is defined in separate [StorageConfig-P*.txt](../Data/StorageConfig-P0.txt) files for each participating party, directly affecting the rate of value insertion into the DB for that party's data.
+**NOTE:** While we have control over the number of values to be inserted into the DB from the `SCALE-MAMBA` side, using the measures mentioned above, it's important to understand that the actual rate at which these values are inserted is determined by the parameter `MySQL_insert_batch_size`. This parameter is defined in separate [StorageConfig-P*.txt](../Auto-Test-Data/1/StorageConfig-P0.txt) files for each participating party, directly affecting the rate of value insertion into the DB for that party's data.
 
 ### Testing Mode
 We know how painful and time consuming can be to produce bounded randomness for testing. For that reason, we have incorporated now a system parameter `ignore_share_db_count` in [config.h](../src/config.h) that allows you to keep reusing the share you might have had stored in the DB. 

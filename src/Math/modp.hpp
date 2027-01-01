@@ -9,6 +9,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "Zp_Data.h"
 
 #include "Exceptions/Exceptions.h"
+#include "config.h"
 
 /***********************************************************************
  *  The following functions remain the same in Real and Montgomery rep *
@@ -29,9 +30,32 @@ inline void assignZero(modp_<L> &x, const Zp_Data &ZpD)
 template<int L>
 inline void modp_<L>::randomize(PRNG &G, const Zp_Data &ZpD)
 {
-  bigint y= randomBnd(G, ZpD.pr);
-  inline_mpn_zero(x, ZpD.t ); 
-  inline_mpn_copyi(x, y.get_mpz_t()->_mp_d, y.get_mpz_t()->_mp_size);
+  // The same bytes and the same reduction as randomBnd(G, ZpD.pr), without heap memory
+  int len= (64 * ZpD.t - __builtin_clzl(ZpD.prA[ZpD.t - 1]) + 7) / 8 + modp_stat_sec / 8;
+  const int max_limbs= MAX_MOD_SZ + modp_stat_sec / 64 + 1;
+  int n= (len + 7) / 8;
+  uint8_t bytes[8 * max_limbs]= {0};
+  mp_limb_t y[max_limbs];
+  G.get_random_bytes(bytes + 8 * n - len, len);
+  for (int i= 0; i < n; i++)
+    { // the bytes are the number in big-endian order
+      memcpy(&y[i], bytes + 8 * (n - 1 - i), 8);
+      y[i]= __builtin_bswap64(y[i]);
+    }
+  reduce(y, n, ZpD);
+}
+
+template<int L>
+inline void modp_<L>::reduce(const mp_limb_t *s, int n, const Zp_Data &ZpD)
+{
+  if (n < ZpD.t)
+    {
+      inline_mpn_zero(x, ZpD.t);
+      inline_mpn_copyi(x, s, n);
+      return;
+    }
+  mp_limb_t q[2 * MAX_MOD_SZ + 1];
+  mpn_tdiv_qr(q, x, 0, s, n, ZpD.prA, ZpD.t);
 }
 
 template<int L>
@@ -182,21 +206,24 @@ void to_modp(modp_<L> &ans, int x, const Zp_Data &ZpD)
 template<int L>
 inline void to_modp(modp_<L> &ans, const bigint &x, const Zp_Data &ZpD)
 {
-  bigint xx(x);
-  ans.to_modp(xx, ZpD);
+  ans.to_modp(x, ZpD);
 }
 
 template<int L>
 void modp_<L>::to_modp(const bigint &source, const Zp_Data &ZpD)
 {
-  bigint xx= source % ZpD.pr;
-  if (xx < 0)
+  int n= mpz_size(source.get_mpz_t());
+  if (n > 2 * MAX_MOD_SZ)
     {
-      xx+= ZpD.pr;
+      bigint xx= source % ZpD.pr;
+      to_modp(xx, ZpD);
+      return;
     }
-  // mpz_mod(xx.get_mpz_t(),x.get_mpz_t(),ZpD.pr.get_mpz_t());
-  inline_mpn_zero(x, ZpD.t);
-  inline_mpn_copyi(x, xx.get_mpz_t()->_mp_d, xx.get_mpz_t()->_mp_size);
+  reduce(source.get_mpz_t()->_mp_d, n, ZpD);
+  if (source < 0)
+    {
+      Negate(*this, *this, ZpD);
+    }
   if (ZpD.montgomery)
     {
       ZpD.Mont_Mult(x, x, ZpD.R2);

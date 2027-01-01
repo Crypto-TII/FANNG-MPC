@@ -10,7 +10,7 @@ CFLAGS = -Wall -std=c++14 -pedantic -Wextra -pthread -I$(ROOT)/src $(ARCH) $(FLA
 CPPFLAGS = $(CFLAGS)
 LDLIBS = -L/$(OSSL)/lib -lm -lssl -lcrypto -lmpirxx -lmpir -lcryptopp -lmysqlcppconn $(LDFLAGS)
 
-all: $(LIB) Setup.x Player.x
+all: $(LIB) ../SetupBinary.x ../PlayerBinary.x
 
 OFFLINE = $(patsubst %.cpp,%.o,$(wildcard Offline/*.cpp))
 ONLINE = $(patsubst %.cpp,%.o,$(wildcard Online/*.cpp))
@@ -22,7 +22,6 @@ OT = $(patsubst %.cpp,%.o,$(wildcard OT/*.cpp))
 MOD2ENGINE = $(patsubst %.cpp,%.o,$(wildcard Mod2Engine/*.cpp))
 PROCESSOR = $(patsubst %.cpp,%.o,$(wildcard Processor/*.cpp))
 IO = $(patsubst %.cpp,%.o,$(wildcard Input_Output/*.cpp))
-STRING_UTILS = $(patsubst %.cpp,%.o,$(wildcard Input_Output/utils/*.cpp))
 FHE = $(patsubst %.cpp,%.o,$(wildcard FHE/*.cpp))
 DATABASE_CONTROLLERS = $(patsubst %.cpp,%.o,$(wildcard DatabaseControllers/*.cpp))
 GC = $(patsubst %.cpp,%.o,$(wildcard GC/*.cpp))
@@ -32,25 +31,32 @@ CONVERTER = $(patsubst %.cpp,%.o,$(wildcard Converter/*.cpp))
 UTILS = $(patsubst %.cpp,%.o,$(wildcard Utils/*.cpp))
 LIB = libMPC.a
 
-%.o: %.cpp
-	$(CC) $(CFLAGS) -o $@ -c $<
+# An object is rebuilt when its source, a header it includes (listed in the .d
+# file that -MMD writes) or the compiler flags (kept in .build-flags) change.
+%.o: %.cpp .build-flags
+	$(CC) $(CFLAGS) -MMD -MP -o $@ -c $<
 
-$(OBJ): $(SRC)
-	$(CC) $(CFLAGS) -c $*.cpp
+.build-flags: FORCE
+	@echo '$(CC) $(CFLAGS) $(LDLIBS)' | cmp -s - $@ || echo '$(CC) $(CFLAGS) $(LDLIBS)' > $@
 
-$(LIB): $(SYSTEM) $(MATH) $(TOOLS) $(LSSS) $(ONLINE) $(OT) $(MOD2ENGINE) $(PROCESSOR) $(STRING_UTILS) $(IO) $(FHE) $(DATABASE_CONTROLLERS) $(GC) $(LOCAL_FUNC) $(EXCEPTIONS) $(OFFLINE) $(CONVERTER) $(UTILS)
-	$(AR) -crs libMPC.a $^
+FORCE:
+.PHONY: all clean FORCE
 
-Setup.x: Setup.o $(LIB)
-	$(CC) $(CFLAGS) -o Setup.x Setup.o $(LIB) $(LDLIBS)
-	- mv Setup.x ../SetupBinary.x
+-include $(wildcard *.d */*.d)
 
-Player.x: Player.o $(LIB)
-	$(CC) $(CFLAGS) -o Player.x Player.o $(LIB) $(LDLIBS)
-	- mv Player.x ../PlayerBinary.x
+$(LIB): $(SYSTEM) $(MATH) $(TOOLS) $(LSSS) $(ONLINE) $(OT) $(MOD2ENGINE) $(PROCESSOR) $(IO) $(FHE) $(DATABASE_CONTROLLERS) $(GC) $(LOCAL_FUNC) $(EXCEPTIONS) $(OFFLINE) $(CONVERTER) $(UTILS)
+	rm -f $@
+	$(AR) -crs $@ $^
+
+../SetupBinary.x: Setup.o $(LIB)
+	$(CC) $(CFLAGS) -o $@ Setup.o $(LIB) $(LDLIBS)
+
+../PlayerBinary.x: Player.o $(LIB)
+	$(CC) $(CFLAGS) -o $@ Player.o $(LIB) $(LDLIBS)
 
 clean:
-	- rm *.x *.o libMPC.a
+	- rm *.x *.o libMPC.a .build-flags
+	- find . -name '*.d' -delete
 	- cd System ; rm *.o
 	- cd Tools ; rm *.o
 	- cd Math ; rm *.o
@@ -59,7 +65,6 @@ clean:
 	- cd Offline ; rm *.o
 	- cd Online ; rm *.o
 	- cd Input_Output ; rm *.o
-	- cd Input_Output/utils ; rm *.o
 	- cd FHE ; rm *.o
 	- cd OT ; rm *.o
 	- cd Mod2Engine ; rm *.o

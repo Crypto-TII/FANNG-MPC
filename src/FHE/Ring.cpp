@@ -80,7 +80,7 @@ istream &operator>>(istream &s, Ring &R)
 bool Ring::operator!=(const Ring &other) const
 {
   if (mm != other.mm or phim != other.phim or pi != other.pi or
-      pi_inv != other.pi_inv or poly != other.poly)
+      pi_inv != other.pi_inv)
     return true;
   else
     return false;

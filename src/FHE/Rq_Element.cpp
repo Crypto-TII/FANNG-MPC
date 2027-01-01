@@ -7,6 +7,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 */
 #include "Rq_Element.h"
 #include "Exceptions/Exceptions.h"
+#include <memory>
 
 Rq_Element::Rq_Element(const vector<FFT_Data> &prd, RepType r0, RepType r1)
 {
@@ -202,9 +203,8 @@ void Rq_Element::from(const Generator<T> &generator, int level)
   lev= level;
   if (lev == 1)
     {
-      auto clone= generator.clone();
+      unique_ptr<Generator<T>> clone(generator.clone());
       a[1].from(*clone);
-      delete clone;
     }
   a[0].from(generator);
 }
@@ -263,8 +263,12 @@ bigint Rq_Element::infinity_norm() const
   vector<bigint> te= to_vec_bigint();
   for (unsigned int i= 0; i < te.size();
        i++)
-    { // Take rounded value and then abs value
-      if (te[i] < Q / 2)
+    { // Take rounded value and then abs value; at level 0 the values are already signed
+      if (te[i] < 0)
+        {
+          t= -te[i];
+        }
+      else if (te[i] < Q / 2)
         {
           t= te[i];
         }
@@ -425,6 +429,11 @@ unsigned int Rq_Element::input(const uint8_t *buff)
 {
   memcpy((char *) &lev, buff, sizeof(lev));
   unsigned int pos= sizeof(lev);
+  // lev comes from a peer: it indexes a
+  if (lev < 0 || lev >= (int) a.size())
+    {
+      throw bad_value();
+    }
   for (int i= 0; i <= lev; i++)
     {
       pos+= a[i].input(buff + pos);

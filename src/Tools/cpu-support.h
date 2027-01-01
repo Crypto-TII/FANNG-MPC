@@ -13,11 +13,6 @@ This code is based on code contributed by Marcel Keller of Data61
 
 #include "Exceptions/Exceptions.h"
 
-/* Make sure we only call these things once */
-static bool cpu_initialized= false;
-
-static bool adx_flag, bmi2_flag, avx2_flag, avx_flag, pclmul_flag, aes_flag;
-
 inline bool check_cpu(int func, bool ecx, int feature)
 {
   int ax= func, bx, cx= 0, dx;
@@ -26,69 +21,11 @@ inline bool check_cpu(int func, bool ecx, int feature)
   return ((ecx ? cx : bx) >> feature) & 1;
 }
 
-inline void initialize_flags()
+/* The instructions that src/Makefile compiles for: AES, PCLMUL, SSE4.1, AVX and BMI2 */
+inline bool cpu_is_supported()
 {
-  cpu_initialized= true;
-  adx_flag= check_cpu(7, false, 19);
-  bmi2_flag= check_cpu(7, false, 8);
-  avx2_flag= check_cpu(7, false, 5);
-  avx_flag= check_cpu(1, true, 28);
-  pclmul_flag= check_cpu(1, true, 1);
-  aes_flag= check_cpu(1, true, 25);
-}
-
-inline bool cpu_has_adx()
-{
-  if (!cpu_initialized)
-    {
-      initialize_flags();
-    }
-  return adx_flag;
-}
-
-inline bool cpu_has_bmi2()
-{
-  if (!cpu_initialized)
-    {
-      initialize_flags();
-    }
-  return bmi2_flag;
-}
-
-inline bool cpu_has_avx2()
-{
-  if (!cpu_initialized)
-    {
-      initialize_flags();
-    }
-  return avx2_flag;
-}
-
-inline bool cpu_has_avx()
-{
-  if (!cpu_initialized)
-    {
-      initialize_flags();
-    }
-  return avx_flag;
-}
-
-inline bool cpu_has_pclmul()
-{
-  if (!cpu_initialized)
-    {
-      initialize_flags();
-    }
-  return pclmul_flag;
-}
-
-inline bool cpu_has_aes()
-{
-  if (!cpu_initialized)
-    {
-      initialize_flags();
-    }
-  return aes_flag;
+  return check_cpu(1, true, 25) && check_cpu(1, true, 1) && check_cpu(1, true, 19) &&
+         check_cpu(1, true, 28) && check_cpu(7, false, 8);
 }
 
 #endif /* TOOLS_CPU_SUPPORT_H_ */

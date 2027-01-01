@@ -24,11 +24,6 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 class CBC_MAC
 {
-  bool useC;
-
-  // Two types of key schedule for the different implementations
-  // of AES
-  uint KeyScheduleC[44];
   uint8_t KeySchedule[176] __attribute__((aligned(16)));
 
   uint8_t state[AES_BLK_SIZE];

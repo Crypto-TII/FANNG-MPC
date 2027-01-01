@@ -14,7 +14,7 @@ Three new MAMBA instructions have been added to MPCLib framework: OGC, LOADGC an
 ### OGC
 This instruction is in charge of garbling and persisting the circuits for each player. 
 It receives two arguments: 
-- **Circuit number**. More information about circuits and each of their identification numbers could be found [here](src/GC/Base_Circuits.cpp)
+- **Circuit number**. More information about circuits and each of their identification numbers could be found [here](../src/GC/Base_Circuits.cpp)
 - **Number of times** the circuit will be garbled
 
 For example:
@@ -40,12 +40,12 @@ This instruction is an intermediate operation between ```OGC``` and ```EGC```. I
 
 It will read the garbled circuits from the selected storage system and store then in memory, so they can later be consumed by the EGC instruction.
 
-A code example can be found [here](../Programs/test_EGC_float/test_OGC_LOADGC_EGC_float.mpc)
+A code example can be found [here](../Programs/test_OGC_LOADGC_EGC_float/test_OGC_LOADGC_EGC_float.mpc)
 
 ### EGC
 This instruction evaluates a garbled circuit. It receives one argument: the circuit number. It will only evaluate one circuit at a time. 
 
-As in a queue, the first garbled circuit that had been loaded in memory using ```LOADGC``` a will be the one to be evaluated.
+Each circuit number has its own queue: `EGC n` evaluates the first garbled circuit of number `n` that was loaded with ```LOADGC```. Circuits of other numbers stay loaded.
 
 **Make sure to load as many circuits as you need, otherwise an exception will be thrown.**
 
@@ -59,26 +59,27 @@ As an alternative, the user can invoke an interactive Script to avoid the direct
 ## Choicebits files
 In order to evaluate a circuit that has been garbled in a different program execution, an additional config file per player in the /Data directory is required as well: `choicebits-P$playernumber`.
 
-These files can be found in the pre-configured folders for full threshold setups in [Auto-Test-Data](Auto-Test-Data) (subdirectories from 18 to 21).
+These files can be found in the pre-configured folders for full threshold setups in [Auto-Test-Data](../Auto-Test-Data) (subdirectories from 18 to 21).
 They are also generated when running `Setup.x`, only for full-threshold set-ups as well.
 
 If your choicebits files are empty, new choicebits will be generated and persisted in the files once you run any mpc program.
+A file that is not empty must hold exactly 128 bits, each 0 or 1. Otherwise the program stops.
 
 ### Why?
-The choicebits generated in [aBitFactory](src/OT/aBitFactory.cpp)'s initialization method need to be the same for both the garbling and the evaluation process.
+The choicebits generated in [aBitFactory](../src/OT/aBitFactory.cpp)'s initialization method need to be the same for both the garbling and the evaluation process.
 If garbling process wants to be executed in a separated program from its evaluation, the choicebits used for garbling the circuit have to be persisted.
 * **
 ### Testing Mode
 We know how painful and time consuming can be to produce Garbled Circuits for testing. Just take a look at the experimentation in [Trhough the Looking Glass](https://eprint.iacr.org/2022/202). For that reason, we have incorporated a series of system parameters in [config.h](../src/config.h) that allow us to keep reusing (a) Circuit(s). Note that if you change the system parameters, you will need to recompile `FANNG-MPC`. The parameters are the following:
 
 #### `ignore_share_db_count:`
-When activated `(set to 1)`, it does not transition the status of the circuits extracted from the DB to `used`. This basically means that you will be reusing the circuits every time you invoke `LOADGC`. We remind the reader that the entries are updated via a parallel thread that is spawned via the `read` method from [Garbled_Circuit_Storage.cpp](../src/GC/Garbled_Circuit_Storage.cpp). You can edit the pramater by directly changing it in the [config.h](../src/config.h) as follows:
+When activated `(set to 1)`, it does not transition the status of the circuits extracted from the DB to `used`. This basically means that you will be reusing the circuits every time you invoke `LOADGC`. With the parameter at 0, the `read` method of [Garbled_Circuit_Storage.cpp](../src/GC/Garbled_Circuit_Storage.cpp) locks the `garbled_circuit` table (`LOCK TABLES ... WRITE`), selects the circuits, marks them `used`, then unlocks. You can edit the pramater by directly changing it in the [config.h](../src/config.h) as follows:
 
 ```cpp
     #define ignore_share_db_count 1  //change this to 0 to deactivate
 ```
 #### `reuse_circuit_zero:`
-Similarly, We have added a system parameter called `reuse_circuit_zero` to the [config.h](../src/config.h) file for testing the `EGC` instruction. When this parameter is activated `(set to 1)`, the system only uses the first circuit on the circuit pile. In case the pile is empty, `FANNG-MPC` will generate and place 1 circuit on the pile to be reused. You can edit it as follows:
+Similarly, We have added a system parameter called `reuse_circuit_zero` to the [config.h](../src/config.h) file for testing the `EGC` instruction. When this parameter is activated `(set to 1)`, the system only uses the first loaded circuit of the asked number. In case none is loaded, `FANNG-MPC` will generate and place 1 circuit on the pile to be reused. You can edit it as follows:
 
 ```cpp
     #define reuse_circuit_zero 1 //change this to 0 to deactivate

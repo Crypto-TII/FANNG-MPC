@@ -8,6 +8,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "offline_Maurer.h"
 #include "config.h"
 #include "offline_subroutines.h"
+#include "Tools/Fault.h"
 
 void clear_vector_string(vector<string> &ss)
 {
@@ -47,6 +48,7 @@ void mult_inner_subroutine_two(vector<vector<Share>> &cc,
             {
               pos+= cc[j][k].input(ss[k], pos);
             }
+          check_length(ss[k].size(), pos);
         }
     }
 }
@@ -71,12 +73,13 @@ void offline_Maurer_triples(Player &P, PRSS &prss, list<Share> &a,
           mult_inner_subroutine_one(aa, bb, cc[j], ss, P);
         }
 
+      tamper(ss, "triple_shares", P.whoami(), 99);
       P.Send_Distinct_And_Receive(ss, 0);
 
       mult_inner_subroutine_two(cc, ss, P);
 
       /* Now have to do the straight linear combination on the cc[j]'s */
-      Share cr, te;
+      Share cr;
       cr.set_player(P.whoami());
       for (int j= 0; j < amortize; j++)
         {
@@ -109,12 +112,13 @@ void offline_Maurer_squares(Player &P, PRSS &prss,
           mult_inner_subroutine_one(aa, aa, bb[j], ss, P);
         }
 
+      tamper(ss, "triple_shares", P.whoami(), 99);
       P.Send_Distinct_And_Receive(ss, 0);
 
       mult_inner_subroutine_two(bb, ss, P);
 
       /* Now have to do the linear combination on the cc[j]'s */
-      Share br, te;
+      Share br;
       br.set_player(P.whoami());
       for (int j= 0; j < amortize; j++)
         {
@@ -151,6 +155,7 @@ void offline_Maurer_bits(Player &P, PRSS &prss, list<Share> &b)
           mult_inner_subroutine_one(aa[j], aa[j], br[j], ss, P);
         }
 
+      tamper(ss, "triple_shares", P.whoami(), 99);
       P.Send_Distinct_And_Receive(ss, 0);
 
       mult_inner_subroutine_two(br, ss, P);

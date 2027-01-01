@@ -23,43 +23,6 @@ extern vector<sacrificed_data> SacrificeD;
 template<class SBit>
 XOR_Machine<SBit>::XOR_Machine(Player &P, offline_control_data &OCD, int thread) : P(P), OCD(OCD), thread(thread) {}
 
-template<class SBit>
-void XOR_Machine<SBit>::check_debug(const vector<vector<Share>> &combinedp, const vector<vector<SBit>> &combined2)
-{
-  cout << "In CHECK DEBUG" << endl;
-  unsigned int total= combinedp[0].size();
-
-  allShp.clear();
-  allShp.reserve(total);
-
-  allSh2.clear();
-  allSh2.reserve(total);
-
-  // apply permutation
-  for (size_t player= 0; player < P.nplayers(); player++)
-    {
-      for (unsigned int i= 0; i < total; i++)
-        {
-          allShp.push_back(combinedp[player][i]);
-          allSh2.push_back(combined2[player][i]);
-        }
-    }
-
-  // Open bits in both fields
-  P.OP->Open_To_All_Begin(valuesp, allShp, P, 2);
-  P.OP->Open_To_All_End(valuesp, allShp, P, 2);
-
-  P.OP2->Open_Bits(values2, allSh2, P);
-
-  // Check bit consistency in both fields
-  for (unsigned int i= 0; i < total; ++i)
-    {
-      if (!bit_equality(valuesp[i], values2[i]))
-        throw Sacrifice_Check_Error("daBit check_debug!");
-    }
-  cout << "Finished CHECK_DEBUG" << endl;
-}
-
 // Opens MANY bits according the the CNC parameters
 // and check that they are consistent (ie the same) in
 // both fields

@@ -17,6 +17,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 class buffer
 {
@@ -54,6 +55,7 @@ public:
   {
     if (this != &B)
       {
+        delete[] buff;
         buff= new uint8_t[B.sz];
         sz= B.sz;
       }
@@ -77,6 +79,19 @@ public:
         delete[] buff;
         sz= 2 * s1;
         buff= new uint8_t[sz];
+      }
+  }
+
+  // As resize, but keeps the first used bytes
+  void grow(unsigned long s1, unsigned long used)
+  {
+    if (s1 >= sz)
+      {
+        uint8_t *old= buff;
+        sz= 2 * s1;
+        buff= new uint8_t[sz];
+        memcpy(buff, old, used);
+        delete[] old;
       }
   }
 

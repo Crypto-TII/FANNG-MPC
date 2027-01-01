@@ -46,8 +46,6 @@ public:
   void input(square128 &output, int x, int y);
   void transpose(square128 &output, int x, int y);
 
-  void check_transpose(square16 &dual);
-  void print();
 };
 
 #ifdef __clang__
@@ -200,54 +198,6 @@ void square128::to(gf2n &result)
   result.reduce(high, low);
 }
 
-void square128::check_transpose(square128 &dual, int i, int k)
-{
-  for (int j= 0; j < 16; j++)
-    for (int l= 0; l < 16; l++)
-      if (get_bit(16 * i + j, 16 * k + l) != dual.get_bit(16 * k + l, 16 * i + j))
-        {
-          cout << "Error in 16x16 square (" << i << "," << k << ")" << endl;
-          print(i, k);
-          dual.print(i, k);
-          exit(1);
-        }
-}
-
-void square16::print()
-{
-  for (int i= 0; i < 2; i++)
-    {
-      for (int j= 0; j < 8; j++)
-        {
-          for (int k= 0; k < 2; k++)
-            {
-              for (int l= 0; l < 8; l++)
-                cout << halves[k].get_bit(8 * i + j, l);
-              cout << " ";
-            }
-          cout << endl;
-        }
-      cout << endl;
-    }
-}
-
-void square128::print(int i, int k)
-{
-  square16 a;
-  a.input(*this, i, k);
-  a.print();
-}
-
-void square128::print()
-{
-  for (int i= 0; i < 128; i++)
-    {
-      for (int j= 0; j < 128; j++)
-        cout << get_bit(i, j);
-      cout << endl;
-    }
-}
-
 void square128::set_zero()
 {
   for (int i= 0; i < 128; i++)
@@ -377,15 +327,6 @@ BitMatrix &BitMatrix::sub(BitMatrix &other)
   return *this;
 }
 
-BitMatrix &BitMatrix::rsub(BitMatrixSlice &other)
-{
-  if (squares.size() < other.end)
-    throw invalid_length();
-  for (size_t i= other.start; i < other.end; i++)
-    squares[i].rsub(other.bm.squares[i]);
-  return *this;
-}
-
 BitMatrix &BitMatrix::sub(BitVector &other)
 {
   if (squares.size() * 128 != other.size())
@@ -426,53 +367,6 @@ void BitMatrix::transpose()
 {
   for (size_t i= 0; i < squares.size(); i++)
     squares[i].transpose();
-}
-
-void BitMatrix::check_transpose(BitMatrix &dual)
-{
-  for (size_t i= 0; i < squares.size(); i++)
-    {
-      for (int j= 0; j < 128; j++)
-        for (int k= 0; k < 128; k++)
-          if (squares[i].get_bit(j, k) != dual.squares[i].get_bit(k, j))
-            {
-              cout << "First error in square " << i << " row " << j
-                   << " column " << k << endl;
-              squares[i].print(i / 8, j / 8);
-              dual.squares[i].print(i / 8, j / 8);
-              return;
-            }
-    }
-  cout << "No errors in transpose" << endl;
-}
-
-void BitMatrix::print_side_by_side(BitMatrix &other)
-{
-  for (int i= 0; i < 32; i++)
-    {
-      for (int j= 0; j < 64; j++)
-        cout << squares[0].get_bit(i, j);
-      cout << " ";
-      for (int j= 0; j < 64; j++)
-        cout << other.squares[0].get_bit(i, j);
-      cout << endl;
-    }
-}
-
-void BitMatrix::print_conditional(BitVector &conditions)
-{
-  for (int i= 0; i < 32; i++)
-    {
-      if (conditions.get_bit(i))
-        for (int j= 0; j < 65; j++)
-          cout << " ";
-      for (int j= 0; j < 64; j++)
-        cout << squares[0].get_bit(i, j);
-      if (!conditions.get_bit(i))
-        for (int j= 0; j < 65; j++)
-          cout << " ";
-      cout << endl;
-    }
 }
 
 void BitMatrix::to(vector<BitVector> &output)
@@ -583,58 +477,4 @@ gf2n BitMatrix::to_gf2n(int r, int c) const
 {
   gf2n ans((int128) squares[c].rows[r]);
   return ans;
-}
-
-BitMatrixSlice::BitMatrixSlice(BitMatrix &bm, size_t start, size_t size) : bm(bm), start(start)
-{
-  end= start + size;
-  if (end > bm.squares.size())
-    {
-      stringstream ss;
-      ss << "Matrix slice (" << start << "," << end << ") larger than matrix (" << bm.squares.size() << ")";
-      throw invalid_argument(ss.str());
-    }
-}
-
-BitMatrixSlice &BitMatrixSlice::rsub(BitMatrixSlice &other)
-{
-  bm.rsub(other);
-  return *this;
-}
-
-BitMatrixSlice &BitMatrixSlice::add(BitVector &other, int repeat)
-{
-  if (end * 128 > other.size() * repeat)
-    throw invalid_length();
-  for (size_t i= start; i < end; i++)
-    bm.squares[i].sub((__m128i *) other.get_ptr() + i / repeat);
-  return *this;
-}
-
-void BitMatrixSlice::randomize(int row, PRNG &G)
-{
-  for (size_t i= start; i < end; i++)
-    bm.squares[i].randomize(row, G);
-}
-
-void BitMatrixSlice::conditional_add(BitVector &conditions, BitMatrix &other, bool useOffset)
-{
-  for (size_t i= start; i < end; i++)
-    bm.squares[i].conditional_add(conditions, other.squares[i], useOffset * i);
-}
-
-void BitMatrixSlice::transpose()
-{
-  for (size_t i= start; i < end; i++)
-    bm.squares[i].transpose();
-}
-
-void BitMatrixSlice::print()
-{
-  cout << "hex / value" << endl;
-  for (int i= 0; i < 16; i++)
-    {
-      cout << int128(bm.squares[0].rows[i]) << " " << gf2n(bm.squares[0].rows[i]) << endl;
-    }
-  cout << endl;
 }

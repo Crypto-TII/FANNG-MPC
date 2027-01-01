@@ -21,7 +21,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
  * this means we are fixed (for now) to OT_comp_sec=128
  */
 
-#include "ROT.h"
+#include "BitMatrix.h"
 #include "SimpleROT.h"
 #include "System/Player.h"
 #include "Tools/random.h"
@@ -29,11 +29,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 class Sender_COT
 {
-#ifdef SimpleOT
   vector<SimpleOT_Sender> ROT_S;
-#else
-  vector<OT_Sender> ROT_S;
-#endif
   int pair;
   unsigned int connection;
 
@@ -62,11 +58,7 @@ public:
 
 class Receiver_COT
 {
-#ifdef SimpleOT
   vector<SimpleOT_Receiver> ROT_R;
-#else
-  vector<OT_Receiver> ROT_R;
-#endif
   int pair;
   gf2n Delta;
   unsigned int connection;

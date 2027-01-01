@@ -10,9 +10,6 @@ from Compiler.config import *
 from Compiler import util
 import program
 import types
-import math
-import util
-import operator
 
 """
 The simple Advanced operations from the manual, related to integers.
@@ -105,10 +102,11 @@ def divide_by_two(res, x):
     """ Faster clear division by two using a cached value of 2^-1 mod p """
     from program import Program
     import types
-    block = Program.prog.curr_block
-    if len(inverse_of_two) == 0 or block not in inverse_of_two:
-        inverse_of_two[block] = types.cint(1) / 2
-    mulc(res, x, inverse_of_two[block])
+    # a register has one vector size, so each size needs its own
+    key = (Program.prog.curr_block, get_global_vector_size())
+    if key not in inverse_of_two:
+        inverse_of_two[key] = types.cint(1) / 2
+    mulc(res, x, inverse_of_two[key])
 
 
 def bits(a, m):
@@ -238,8 +236,8 @@ def PRandM(r_dprime, r_prime, b, k, m, kappa):
     t = [[program.curr_block.new_reg('s') for j in range(2)] for i in range(m)]
     t[0][1] = b[-1]
     PRandInt(r_dprime, k + kappa - m)
-    # r_dprime is always multiplied by 2^m
-    program.curr_tape.require_bit_length(k + kappa)
+    # r_dprime is always multiplied by 2^m; the masked value must not wrap around the prime
+    program.curr_tape.require_bit_length(k + kappa + 1)
     bit(b[-1])
     for i in range(1, m):
         adds(t[i][0], t[i - 1][1], t[i - 1][1])
@@ -262,6 +260,7 @@ def PRandM_int(r_dprime, r_prime, k, m, kappa):
     """
     PRandInt(r_prime, m)
     PRandInt(r_dprime, k + kappa - m)
+    program.curr_tape.require_bit_length(k + kappa + 1)
 
 
 # from WP9 report and further optimized for parallelisms
@@ -318,6 +317,7 @@ def TruncPr_exp_parallel(a, k, m, exp_r_dprime, exp_r_prime, kappa=40):
 
     two_to_m = 2**(m)
     two_to_k = 2**(k-1)
+    program.curr_tape.require_bit_length(k + kappa + 1)
 
     size = a.size
     b = a + two_to_k
@@ -332,8 +332,8 @@ def TruncPr_exp_parallel(a, k, m, exp_r_dprime, exp_r_prime, kappa=40):
     # vectorized operations
     # all operations in this section are vectorized
 
-    r_prime[0].size = size
-    r_dprime[0].size = size
+    util.as_vector(r_prime)
+    util.as_vector(r_dprime)
 
     # cannot operate on registers
     # note r = r_dprime * two_to_m + r_prime
@@ -796,6 +796,7 @@ def TruncPr(a, k, m, kappa=None):
         return a
     
     if isinstance(a, types.cint):
+        from floatingpoint import shift_two  # floatingpoint imports this module
         return shift_two(a, m)
 
     if kappa is None:
@@ -847,7 +848,7 @@ def TruncRoundNearest(a, k, m, kappa):
     m: compile-time integer
     """
     from types import sint, cint
-    from library import reveal, load_int_to_secret
+    from library import reveal
     if m == 1:
         lsb = sint()
         Mod2(lsb, a, k, kappa, False)
@@ -930,7 +931,7 @@ def B2U(a, l, kappa):
     PRandInt(t, kappa)
     asm_open(c, pow2a + two_power(l) * t +
              sum(two_power(i) * r[i] for i in range(l)))
-    program.curr_tape.require_bit_length(l + kappa)
+    program.curr_tape.require_bit_length(l + kappa + 1)
     c = list(bits(c, l))
     x = [c[i] + r[i] - 2 * c[i] * r[i] for i in range(l)]
     # print ' '.join(str(b.value) for b in x)

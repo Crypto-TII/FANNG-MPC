@@ -3,8 +3,9 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
 */
 
 #include "Database.h"
+#include "Exceptions/Exceptions.h"
 #include "Utils/DTO_Format_Utils.h"
-Database::Database() {}
+Database::Database() : driver(nullptr), connection(nullptr) {}
 
 Database::Database(const string &connection_url, const string &database_user, const string &database_password,
                    const string &database_name)
@@ -14,12 +15,21 @@ Database::Database(const string &connection_url, const string &database_user, co
   Database::connection->setSchema(database_name);
 }
 
+sql::Connection &Database::open_connection() const
+{
+  if (connection == nullptr)
+    {
+      throw file_error("database: the connection is closed; open a channel first");
+    }
+  return *connection;
+}
+
 void Database::save_share(int channel, const Share &share)
 {
   vector<string> share_value= DTO_Format_Utils::split_share(share);
 
   unique_ptr<sql::PreparedStatement> preparedStatement{
-      Database::connection->prepareStatement("INSERT INTO share(PLAYER, CHANNEL, SHARE, MAC_SHARE) VALUES (?, ?, ?, ?)")};
+      open_connection().prepareStatement("INSERT INTO share(PLAYER, CHANNEL, SHARE, MAC_SHARE) VALUES (?, ?, ?, ?)")};
 
   preparedStatement->setInt(1, stoi(share_value[0]));
   preparedStatement->setInt(2, channel);
@@ -50,7 +60,7 @@ void Database::save_cint(int player_number, int channel, const string &value)
 void Database::save(int player_number, int channel, const string &value, const string &query)
 {
   unique_ptr<sql::PreparedStatement> preparedStatement{
-      Database::connection->prepareStatement(query)};
+      open_connection().prepareStatement(query)};
 
   preparedStatement->setInt(1, player_number);
   preparedStatement->setInt(2, channel);
@@ -62,7 +72,7 @@ void Database::save(int player_number, int channel, const string &value, const s
 Share_DTO Database::read_share(int player_number, int channel, int last_retrieved_index)
 {
   unique_ptr<sql::PreparedStatement> preparedStatement{
-      Database::connection->prepareStatement("SELECT id, player, share, mac_share FROM share WHERE player = ? AND channel = ? AND id > ? ORDER BY id ASC LIMIT 1;")};
+      open_connection().prepareStatement("SELECT id, player, share, mac_share FROM share WHERE player = ? AND channel = ? AND id > ? ORDER BY id ASC LIMIT 1;")};
 
   preparedStatement->setInt(1, player_number);
   preparedStatement->setInt(2, channel);
@@ -89,7 +99,7 @@ Reg_int_DTO Database::read_reg_int(int player_number, int channel, int last_retr
 {
 
   unique_ptr<sql::PreparedStatement> preparedStatement{
-      Database::connection->prepareStatement("SELECT id, value FROM regint WHERE player = ? AND channel = ? AND id > ? ORDER BY id ASC LIMIT 1;")};
+      open_connection().prepareStatement("SELECT id, value FROM regint WHERE player = ? AND channel = ? AND id > ? ORDER BY id ASC LIMIT 1;")};
 
   preparedStatement->setInt(1, player_number);
   preparedStatement->setInt(2, channel);
@@ -115,7 +125,7 @@ Reg_int_DTO Database::read_reg_int(int player_number, int channel, int last_retr
 sql::ResultSet *Database::read(int player_number, int channel, int last_retrieved_index, const string &query)
 {
   unique_ptr<sql::PreparedStatement> preparedStatement{
-      Database::connection->prepareStatement(query)};
+      open_connection().prepareStatement(query)};
 
   preparedStatement->setInt(1, player_number);
   preparedStatement->setInt(2, channel);
@@ -170,6 +180,7 @@ GFP_DTO Database::read_cint(int player_number, int channel, int last_retrieved_i
 void Database::close()
 {
   delete Database::connection;
+  Database::connection= nullptr; // a second close must not delete it again
   cout << "database closed " << endl;
 }
 
@@ -186,7 +197,7 @@ void Database::clear_data(const string &tableName, int channel, int player_numbe
   string query= "DELETE FROM " + tableName + " WHERE channel = ? AND player = ?";
 
   unique_ptr<sql::PreparedStatement> preparedStatement{
-      Database::connection->prepareStatement(query)};
+      open_connection().prepareStatement(query)};
 
   preparedStatement->setInt(1, channel);
   preparedStatement->setInt(2, player_number);

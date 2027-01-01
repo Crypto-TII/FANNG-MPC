@@ -11,6 +11,14 @@ Our feature currently supports preprocessing the following materials:
 
 Moreover, we continuously expand our collection of functions, seamlessly aligning with the preprocessing paradigm to offload resource-intensive tasks. 
 
+**Several online threads.** Beaver triples, matrix triples, bounded randomness, DABIT tuples and garbled circuits are split between the online threads. With `T` threads, each thread owns a fixed part of the rows of each kind (a `CHANNEL` of the `share` table, a circuit number, the DABIT tuples), so no two threads use the same row, and thread `t` uses the same rows on every player. The parts are consecutive, in the order of the row ids, and differ by at most one element: if `T` does not divide the number of elements, the first threads get one more. Keep in mind:
+
+* All players must hold the same rows in the same order. The players compare their row counts before the split, and the run stops if they differ.
+* A thread can use at most its own part. A program that loads everything from one thread while other threads exist gets only `1/T` of the material, and a thread that asks for more stops with `Requested ... but ... available ... in this thread's part`, even if other threads have rows left. Store at least `T` times what the thread with the largest need loads.
+* The split is made when a process first loads rows of a kind. Rows added later are not used in that run.
+
+**The same batch on every player.** Nothing in the `share` table names a batch: row ids and dates differ between players that hold the same triples. So each `LOADTRIPLE`, `LOADCT` and `LOADSRAND` checks the shares themselves before any of them is used. The players open one combination of the rows they just read, hidden by the first value of a triple from the offline phase. If a player holds other rows, the same rows in another order, or shares made with another MAC key, the run stops with `the players loaded different rows of stored shares ...`. The check takes one triple of the offline phase per load. It says nothing about the triples being right, that is, about `C = A * B`. DABIT tuples and garbled circuits do not have this check.
+
 ## __Beaver Triples__
 A Beaver triple is a set of three values: two random values, `a` and `b`, and their product `c = ab`. Now, generating this triple can be pretty pricey in MPC. But here's the cool part - these triples don't care about your input; they're independent! So we can preprocess them and store their secret-shares in each party's private DB. Smart, right?
 

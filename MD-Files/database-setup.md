@@ -48,7 +48,7 @@ Once the command has finished running, the following schemas will have been crea
 Also, you could create the databases on your own (or use an existing one) and just create the tables with:
 
 - [io schema](../database/schema-io.sql)
-- [gc schema](/database/schema-gc.sql)
+- [gc schema](../database/schema-gc.sql)
 
 ## Testing database
 A single database could be set up for running the database dependent tests.

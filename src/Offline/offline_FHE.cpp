@@ -7,6 +7,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 */
 
 #include "offline_FHE.h"
+#include "Tools/Fault.h"
 #include "config.h"
 #include <unistd.h>
 
@@ -25,6 +26,7 @@ void DistDecrypt(Plaintext &mess, const Ciphertext &ctx, const FHE_SK &sk, Playe
     }
 
   // Broadcast and Receive the values
+  tamper(vs[P.whoami()], "decryption_share", P.whoami());
   P.Broadcast_Receive(vs, false, 0);
 
   // Reconstruct the value mod p0 from all shares
@@ -33,10 +35,12 @@ void DistDecrypt(Plaintext &mess, const Ciphertext &ctx, const FHE_SK &sk, Playe
     {
       if (i != P.whoami())
         {
+          unsigned long pos= 0;
           for (unsigned int j= 0; j < params.phi_m(); j++)
             {
-              inputBigint(vs[i], vv1[j]);
+              inputBigint(vs[i], pos, vv1[j]);
             }
+          check_length(vs[i].size(), pos);
           sk.dist_decrypt_2(vv, vv1);
         }
     }
@@ -119,6 +123,7 @@ void Reshare(Plaintext &m, const Ciphertext &cm, const Player &P,
         }
 
       // Broadcast and Receive the values
+      tamper(os, "reshare_share", P.whoami());
       P.send_to_player(0, os, 0);
     }
   else
@@ -129,10 +134,12 @@ void Reshare(Plaintext &m, const Ciphertext &cm, const Player &P,
         {
           string ss;
           P.receive_from_player(i, ss, 0);
+          unsigned long pos= 0;
           for (unsigned int j= 0; j < params.phi_m(); j++)
             {
-              inputBigint(ss, vv1[j]);
+              inputBigint(ss, pos, vv1[j]);
             }
+          check_length(ss.size(), pos);
           sk.dist_decrypt_2(vv, vv1);
         }
       for (unsigned int i= 0; i < params.phi_m(); i++)
@@ -291,6 +298,18 @@ void offline_FHE_bits(Player &P, list<Share> &a, const FHE_PK &pk,
     }
 }
 
+// Receives a proof message; its values have a fixed size, so it must be as long as our own would be
+static const uint8_t *receive_proof(const Player &P, unsigned int prover, unsigned int expected)
+{
+  unsigned int len;
+  const uint8_t *buff= P.receive_from_player(prover, len, 0);
+  if (len != expected)
+    {
+      throw invalid_length();
+    }
+  return buff;
+}
+
 void Update_ZKPoK(ZKPoK &ZKP, Player &P,
                   unsigned int prover,
                   const FHE_PK &pk,
@@ -315,8 +334,8 @@ void Update_ZKPoK(ZKPoK &ZKP, Player &P,
     }
   else
     {
-      buff= P.receive_from_player(prover, len, 0);
-      ZKP.Step0_Step(buff, pk);
+      ZKP.get_vE(len); // only for the length
+      ZKP.Step0_Step(receive_proof(P, prover, len), pk);
     }
 
   ZKP.Step1(pk, PTD, P.G);
@@ -330,8 +349,8 @@ void Update_ZKPoK(ZKPoK &ZKP, Player &P,
     }
   else
     {
-      buff= P.receive_from_player(prover, len, 0);
-      ZKP.Step1_Step(buff, pk);
+      ZKP.get_vA(len); // only for the length
+      ZKP.Step1_Step(receive_proof(P, prover, len), pk);
     }
 
   // Step 2 first step
@@ -350,8 +369,8 @@ void Update_ZKPoK(ZKPoK &ZKP, Player &P,
     }
   else
     {
-      buff= P.receive_from_player(prover, len, 0);
-      ZKP.Step2_Step(buff, pk);
+      ZKP.get_vT_vZ(len); // only for the length
+      ZKP.Step2_Step(receive_proof(P, prover, len), pk);
     }
 
   // Step 3
@@ -359,6 +378,7 @@ void Update_ZKPoK(ZKPoK &ZKP, Player &P,
     {
       throw ZKPoK_Fail();
     }
+  ZKP.clear_coins();
 }
 
 /* We *need* to do ZKPoKs for input data, unlike what SPDZ-2
@@ -399,7 +419,7 @@ void offline_FHE_IO(Player &P, unsigned int player_num, list<Share> &a,
       ready= industry.is_ready();
       if (ready == false)
         {
-          sleep(15);
+          nanosleep(&time_s, NULL);
         }
     }
 
@@ -414,7 +434,6 @@ void offline_FHE_IO(Player &P, unsigned int player_num, list<Share> &a,
 
   // Create the shares
   unsigned int sz= pk.get_params().phi_m();
-  vector<Share> alist(sz);
   vector<gfp> s(1), macs(nmacs);
   Share ss;
   for (unsigned int i= 0; i < sz; i++)
@@ -422,7 +441,6 @@ void offline_FHE_IO(Player &P, unsigned int player_num, list<Share> &a,
       get_share(s, macs, aa, ga, i);
       ss.assign(P.whoami(), s, macs);
       a.push_back(ss);
-      alist[i]= ss;
     }
 
   // Now extract the actual values for this player

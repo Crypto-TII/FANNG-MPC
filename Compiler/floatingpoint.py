@@ -12,8 +12,6 @@
 from math import log, floor, ceil
 from Compiler.instructions import *
 from Compiler.types import *
-import program
-import sys
 import types
 from Compiler import AdvInteger
 
@@ -201,47 +199,6 @@ def FLRound(x, mode):
     p = ((p1 + d * a) * (1 - b) + b * away_from_zero * (1 - l)) * (1 - z)
     return v, p, z, s
 
-
-def SDiv(a, b, l, kappa):
-    theta = int(ceil(log(l / 3.5) / log(2)))
-    alpha = AdvInteger.two_power(2*l)
-    beta = 1 / types.cint(AdvInteger.two_power(l))
-    w = types.cint(int(2.9142 * AdvInteger.two_power(l))) - 2 * b
-    x = alpha - b * w
-    y = a * w
-    y = AdvInteger.TruncPr(y, 2 * l, l, kappa)
-    x2 = types.sint()
-    AdvInteger.Mod2m(x2, x, 2 * l + 1, l, kappa, False)
-    x1 = (x - x2) * beta
-    for i in range(theta-1):
-        y = y * (x1 + two_power(l)) + AdvInteger.TruncPr(y * x2, 2 * l, l, kappa)
-        y = AdvInteger.TruncPr(y, 2 * l + 1, l + 1, kappa)
-        x = x1 * x2 + AdvInteger.TruncPr(x2**2, 2 * l + 1, l + 1, kappa)
-        x = x1 * x1 + AdvInteger.TruncPr(x, 2 * l + 1, l - 1, kappa)
-        x2 = types.sint()
-        AdvInteger.Mod2m(x2, x, 2 * l, l, kappa, False)
-        x1 = (x - x2) * beta
-    y = y * (x1 + two_power(l)) + AdvInteger.TruncPr(y * x2, 2 * l, l, kappa)
-    y = AdvInteger.TruncPr(y, 2 * l + 1, l - 1, kappa)
-    return y
-
-def SDiv_mono(a, b, l, kappa):
-    theta = int(ceil(log(l / 3.5) / log(2)))
-    alpha = two_power(2*l)
-    w = types.cint(int(2.9142 * two_power(l))) - 2 * b
-    x = alpha - b * w
-    y = a * w
-    y = AdvInteger.TruncPr(y, 2 * l + 1, l + 1, kappa)
-    for i in range(theta-1):
-        y = y * (alpha + x)
-        # keep y with l bits
-        y = AdvInteger.TruncPr(y, 3 * l, 2 * l, kappa)
-        x = x**2
-        # keep x with 2l bits
-        x = AdvInteger.TruncPr(x, 4 * l, 2 * l, kappa)
-    y = y * (alpha + x)
-    y = AdvInteger.TruncPr(y, 3 * l, 2 * l, kappa)
-    return y
 
 ##
 # SDiv as annotated in ABZS12. It perfroms 

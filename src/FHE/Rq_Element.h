@@ -127,7 +127,6 @@ public:
   }
   // raise_level boosts a level 0 to a level 1 (or does nothing if level =1)
   void raise_level();
-  void check_level() const;
 
   // Converting to and from a vector of bigint's Again I/O is in poly rep
   void from_vec(const vector<bigint> &v, int level= 1);

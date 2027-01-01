@@ -32,7 +32,11 @@ Processor<SRegint, SBit>::Processor(int thread_num, unsigned int nplayers, Machi
     stack_srint.reserve(16384);
     stack_sbit.reserve(16384);
     gc_storage = Garbled_Circuit_Storage::create_from_config_file(P.whoami());
+    if (gc_storage)
+        gc_storage->set_thread(online_thread_num, machine.max_n_threads());
     converter_storage = Converter_Storage::create_from_config_file(P.whoami());
+    if (converter_storage) // null when no share store is configured
+        converter_storage->set_thread(online_thread_num, machine.max_n_threads());
 }
 
 template <class SRegint, class SBit> Processor<SRegint, SBit>::~Processor()
@@ -108,7 +112,7 @@ void Processor<SRegint, SBit>::POpen_Stop(const vector<int> &reg, int size, Play
     increment_counters(reg.size() * size);
 }
 
-unsigned int calculate_Number_Of_Batches(int size, int batch_size)
+unsigned int calculate_Number_Of_Batches(unsigned long size, unsigned long batch_size)
 {
     unsigned int number_of_batches = size / batch_size;
     if (size % batch_size != 0)
@@ -118,22 +122,12 @@ unsigned int calculate_Number_Of_Batches(int size, int batch_size)
     return number_of_batches;
 }
 
-template <typename T> vector<T> fill_batch(vector<T> original_vector, unsigned int inserted_values)
+// Batch number i of all: at most open_values_workaround_batch_size values
+template <typename T> vector<T> get_batch(const vector<T> &all, unsigned long i)
 {
-    vector<T> batched_vector;
-    batched_vector.resize(open_values_workaround_batch_size);
-    batched_vector.assign(original_vector.begin() + inserted_values,
-                          original_vector.begin() + inserted_values + open_values_workaround_batch_size);
-    return batched_vector;
-}
-
-template <typename T>
-vector<T> fill_last_batch(vector<T> original_vector, unsigned int inserted_values, unsigned int batch_size)
-{
-    vector<T> batched_vector;
-    batched_vector.resize(batch_size);
-    batched_vector.assign(original_vector.begin() + inserted_values, original_vector.end());
-    return batched_vector;
+    unsigned long first = i * open_values_workaround_batch_size;
+    unsigned long last = min(first + open_values_workaround_batch_size, (unsigned long)all.size());
+    return vector<T>(all.begin() + first, all.begin() + last);
 }
 
 template <class SRegint, class SBit>
@@ -167,7 +161,7 @@ void Processor<SRegint, SBit>::POpen_Start_Batched(const vector<int> &reg, int s
     PO.resize(sz * size);
 
     // divide in batches
-    unsigned long number_of_batches = calculate_Number_Of_Batches(size, open_values_workaround_batch_size);
+    unsigned long number_of_batches = calculate_Number_Of_Batches(size * sz, open_values_workaround_batch_size);
 
     bool are_there_enough_connections =
         number_of_batches < maximum_number_of_ssl_connections - number_of_original_connections;
@@ -176,36 +170,12 @@ void Processor<SRegint, SBit>::POpen_Start_Batched(const vector<int> &reg, int s
         throw Not_enough_ssl_connections_exception();
     }
 
-    vector<vector<gfp>> batched_PO(number_of_batches);
-    vector<vector<Share>> batched_Sh_PO(number_of_batches);
-
-    unsigned int inserted_values = 0;
-    unsigned int remaining_elements = size * sz;
     for (unsigned int i = 0; i < number_of_batches; i++)
     {
-        if (remaining_elements >= open_values_workaround_batch_size)
-        {
-            batched_PO[i] = fill_batch(PO, inserted_values);
-            batched_Sh_PO[i] = fill_batch(Sh_PO, inserted_values);
-
-            remaining_elements -= open_values_workaround_batch_size;
-            inserted_values += open_values_workaround_batch_size;
-        }
-        else
-        {
-            batched_PO[i] = fill_last_batch(PO, inserted_values, remaining_elements);
-            batched_Sh_PO[i] = fill_last_batch(Sh_PO, inserted_values, remaining_elements);
-        }
-        int connection = i + number_of_original_connections;
-        P.OP->Open_To_All_Begin(batched_PO[i], batched_Sh_PO[i], P, connection);
-    }
-
-    PO.resize(0);
-    Sh_PO.resize(0);
-    for (unsigned int i = 0; i < number_of_batches; i++)
-    {
-        PO.insert(PO.end(), batched_PO[i].begin(), batched_PO[i].end());
-        Sh_PO.insert(Sh_PO.end(), batched_Sh_PO[i].begin(), batched_Sh_PO[i].end());
+        vector<gfp> batched_PO;
+        P.OP->Open_To_All_Begin(batched_PO, get_batch(Sh_PO, i), P, i + number_of_original_connections);
+        // POpen_Stop_Batched adds the other players' shares to these
+        copy(batched_PO.begin(), batched_PO.end(), PO.begin() + i * open_values_workaround_batch_size);
     }
 }
 
@@ -216,42 +186,12 @@ void Processor<SRegint, SBit>::POpen_Stop_Batched(const vector<int> &reg, int si
     PO.resize(sz * size);
 
     // divide in batches
-    unsigned long number_of_batches = calculate_Number_Of_Batches(size, open_values_workaround_batch_size);
-    vector<vector<gfp>> batched_PO(number_of_batches);
-    vector<vector<Share>> batched_Sh_PO(number_of_batches);
-
-    unsigned int inserted_values = 0;
-    unsigned int remaining_elements = size * sz;
+    unsigned long number_of_batches = calculate_Number_Of_Batches(size * sz, open_values_workaround_batch_size);
     for (unsigned int i = 0; i < number_of_batches; i++)
     {
-        if (remaining_elements >= open_values_workaround_batch_size)
-        {
-            batched_PO[i] = fill_batch(PO, inserted_values);
-            batched_Sh_PO[i] = fill_batch(Sh_PO, inserted_values);
-
-            remaining_elements -= open_values_workaround_batch_size;
-            inserted_values += open_values_workaround_batch_size;
-        }
-        else
-        {
-            batched_PO[i] = fill_last_batch(PO, inserted_values, remaining_elements);
-            batched_Sh_PO[i] = fill_last_batch(Sh_PO, inserted_values, remaining_elements);
-        }
-    }
-
-    Sh_PO.resize(0);
-    PO.resize(0);
-    inserted_values = 0;
-
-    for (unsigned int i = 0; i < number_of_batches; i++)
-    {
-        int connection = i + number_of_original_connections;
-        P.OP->Open_To_All_End(batched_PO[i], batched_Sh_PO[i], P, connection);
-
-        Sh_PO.insert(Sh_PO.begin() + inserted_values, batched_Sh_PO[i].begin(), batched_Sh_PO[i].end());
-        PO.insert(PO.begin() + inserted_values, batched_PO[i].begin(), batched_PO[i].end());
-
-        inserted_values += open_values_workaround_batch_size;
+        vector<gfp> batched_PO = get_batch(PO, i);
+        P.OP->Open_To_All_End(batched_PO, get_batch(Sh_PO, i), P, i + number_of_original_connections);
+        copy(batched_PO.begin(), batched_PO.end(), PO.begin() + i * open_values_workaround_batch_size);
     }
     P.OP->Increase_Number_Of_Used_Connections(number_of_batches);
 
@@ -295,7 +235,10 @@ template <class SRegint, class SBit> void Processor<SRegint, SBit>::clear_regist
     }
     for (unsigned int i = 0; i < srint.size(); i++)
     {
-        srint[i].assign_zero();
+        if (srint[i])
+        {
+            srint[i]->assign_zero();
+        }
     }
     for (unsigned int i = 0; i < sbit.size(); i++)
     {
@@ -333,19 +276,18 @@ void Processor<SRegint, SBit>::execute(const Program<SRegint, SBit> &prog, int a
   reg_maxp= prog.num_reg(MODP);
 
   // Resizing register sizes externally
-  if (ignore_memory_sizes) {
-    if (reg_maxb > REG_MAXB_SIZE) {
-        reg_maxb = REG_MAXB_SIZE;
-    }
-    if (reg_maxc > REG_MAXC_SIZE) {
-        reg_maxc = REG_MAXC_SIZE;
-    }
-    if (reg_maxi > REG_MAXI_SIZE) {
-        reg_maxi = REG_MAXI_SIZE;
-    }
-    if (reg_maxp > REG_MAXP_SIZE) {
-        reg_maxp = REG_MAXP_SIZE;
-    }
+  // compile.sh -F sets caps. A cap below what this tape uses would make the
+  // register files too small (writes past their end), so stop instead.
+  if (ignore_memory_sizes)
+  {
+      if (reg_maxb > REG_MAXB_SIZE || reg_maxc > REG_MAXC_SIZE || reg_maxi > REG_MAXI_SIZE ||
+          reg_maxp > REG_MAXP_SIZE)
+      {
+          throw runtime_error("register caps from compile.sh -F are smaller than this tape needs (bits " +
+                              to_string(reg_maxb) + ", clear " + to_string(reg_maxc) + ", int " +
+                              to_string(reg_maxi) + ", secret " + to_string(reg_maxp) +
+                              "); rebuild without -F or with this program's sizes");
+      }
   }
 
   Cp.resize(reg_maxc);
@@ -400,7 +342,8 @@ void Processor<SRegint, SBit>::execute(const Program<SRegint, SBit> &prog, int a
              */
             machine.get_IO().trigger(machine.schedule);
             printf("Restarting...\n");
-            for (unsigned int connection = 0; connection < maximum_number_of_ssl_connections; connection++)
+            // connections 3 and up are checked as soon as each batch is opened; OP2 has only 3
+            for (unsigned int connection = 0; connection < number_of_original_connections; connection++)
             {
                 RunOpenCheck(P, machine.get_IO().Get_Check(), connection);
             }
@@ -497,8 +440,8 @@ void Processor<aBitVector, aBit>::convert_sint_to_sregint_sub(const vector<vecto
 
     // Evaluate the garbled circuit
     Base_Garbled_Circuit GC;
-    GC.Garble(Global_Circuit_Store.Circuits[LSSS_to_GC], P, online_thread_num);
-    GC.Evaluate(output, input, Global_Circuit_Store.Circuits[LSSS_to_GC], P);
+    GC.Garble(Global_Circuit_Store.get(LSSS_to_GC), P, online_thread_num);
+    GC.Evaluate(output, input, Global_Circuit_Store.get(LSSS_to_GC), P);
 
     // Write back into the processor
     write_srint(i1, output[0]);
@@ -510,7 +453,7 @@ void Processor<aBitVector2, Share2>::convert_sint_to_sregint_sub(const vector<ve
     vector<vector<Share2>> output(1, vector<Share2>(sreg_bitl));
 
     // Evaluate the garbled circuit
-    Evaluate(output, input, Global_Circuit_Store.Circuits[LSSS_to_GC], P, online_thread_num);
+    Evaluate(output, input, Global_Circuit_Store.get(LSSS_to_GC), P, online_thread_num);
 
     // Write back into the processor
     aBitVector2 temp;
@@ -775,11 +718,63 @@ void Processor<SRegint, SBit>::convert_sint_to_sbit(int i0, int i1, Player &P, o
     write_sbit(i1, a2r);
 }
 
+/* Opens the sum of i * row i, hidden by the first value of a fresh triple. Shares of different rows, or
+ * of the same rows in another order, do not add up to a valid sharing: the MAC check (for Full access
+ * structures) or the check of the redundant shares then fails.
+ */
+template <class SRegint, class SBit>
+void Processor<SRegint, SBit>::check_same_rows(const vector<Share_DTO> &rows, Player &P, offline_control_data &OCD)
+{
+    list<Share> la, lb, lc;
+    Wait_For_Preproc(DATA_TRIPLE, 1, online_thread_num, OCD);
+    OCD.mul_mutex[online_thread_num].lock();
+    Split_Lists(la, SacrificeD[online_thread_num].TD.ta, 1);
+    Split_Lists(lb, SacrificeD[online_thread_num].TD.tb, 1);
+    Split_Lists(lc, SacrificeD[online_thread_num].TD.tc, 1);
+    OCD.mul_mutex[online_thread_num].unlock();
+
+    vector<Share> sum(1, la.front());
+    Share term;
+    gfp factor;
+    for (unsigned int i = 0; i < rows.size(); i++)
+    {
+        stringstream data(DTO_Format_Utils::format_database_output_to_share(rows[i]));
+        term.input(data, true);
+        factor.assign((long)i + 1);
+        term.mul(term, factor);
+        sum[0].add(term);
+    }
+
+    // First whatever was opened before, so that an error below is about these rows
+    P.OP->RunOpenCheck(P, "", 2);
+    vector<gfp> opened(1);
+    P.OP->Open_To_All_Begin(opened, sum, P, 2);
+    P.OP->Open_To_All_End(opened, sum, P, 2);
+    const string message = "the players loaded different rows of stored shares, or shares made with another MAC key: "
+                           "every player needs the same batch in the same order. Part of the MAC key may be known now: "
+                           "make new MAC keys, and throw away all stored material that was made with the old key.";
+    try
+    {
+        P.OP->RunOpenCheck(P, "", 2);
+    }
+    catch (const mac_fail &)
+    {
+        throw runtime_error(message);
+    }
+    catch (const hash_fail &)
+    {
+        throw runtime_error(message);
+    }
+}
+
 template <class SRegint, class SBit> void Processor<SRegint, SBit>::load_daBits(unsigned int number_of_times, const Player &P)
 {
     unsigned int material_type = Dabit<SBit>::get_ID();
     Choicebits choicebits = *Choicebits::get_choicebits(P.whoami());
     std::shared_ptr<MySQL_Garbled_Circuit_Storage> db_storage = std::dynamic_pointer_cast<MySQL_Garbled_Circuit_Storage>(gc_storage);
+    if (!db_storage)
+        throw runtime_error("loading daBits needs Storage_type=MySQLDatabase in the storage config");
+    check_same_row_count(db_storage->use_dabit_window(choicebits, material_type, P.whoami()), P);
     vector<Dabit<SBit>> read_dabits = db_storage->read_dabits<SBit>(number_of_times, choicebits, material_type, P.whoami());
     dabits.insert(dabits.end(), read_dabits.begin(), read_dabits.end());
 }
@@ -793,8 +788,8 @@ void Processor<aBitVector, aBit>::garble_circuit(unsigned int circuit_number, un
     for (unsigned int i = 0; i < number_of_times; i++)
     {
         Base_Garbled_Circuit GC;
-        GC.Garble(Global_Circuit_Store.Circuits[circuit_number], P, online_thread_num);
-        garbled_circuits.push_back(GC);
+        GC.Garble(Global_Circuit_Store.get(circuit_number), P, online_thread_num);
+        garbled_circuits.push_back(move(GC));
     }
     gc_storage->save(garbled_circuits, choicebits, circuit_number, P.whoami());
 }
@@ -812,9 +807,11 @@ void Processor<aBitVector, aBit>::load_garbled_circuits(unsigned int circuit_num
                                                         Player &P)
 {
     Choicebits choicebits = *Choicebits::get_choicebits(P.whoami());
+    check_same_row_count(gc_storage->use_thread_window(choicebits, circuit_number, P.whoami()), P);
     vector<Base_Garbled_Circuit> read_circuits =
         gc_storage->read(number_of_times, choicebits, circuit_number, P.whoami());
-    circuits.insert(circuits.end(), read_circuits.begin(), read_circuits.end());
+    circuits[circuit_number].insert(circuits[circuit_number].end(), make_move_iterator(read_circuits.begin()),
+                                    make_move_iterator(read_circuits.end()));
 }
 
 template <>
@@ -828,9 +825,10 @@ void Processor<aBitVector2, Share2>::load_garbled_circuits([[maybe_unused]] unsi
 template <> void Processor<aBitVector, aBit>::evaluate_garbled_circuit(unsigned int circuit_number, Player &P)
 {
     Global_Circuit_Store.check(circuit_number);
+    const Circuit &circuit = Global_Circuit_Store.get(circuit_number);
     // Set up arrays for the IO from the GC and load in the inputs
-    unsigned int numI = Global_Circuit_Store.Circuits[circuit_number].num_inputs();
-    unsigned int numO = Global_Circuit_Store.Circuits[circuit_number].num_outputs();
+    unsigned int numI = circuit.num_inputs();
+    unsigned int numO = circuit.num_outputs();
     vector<vector<aBit>> input(numI);
     vector<vector<aBit>> output(numO);
     aBitVector temp;
@@ -842,7 +840,7 @@ template <> void Processor<aBitVector, aBit>::evaluate_garbled_circuit(unsigned 
 
     for (int i = numI - 1; i >= 0; i--)
     {
-        input[i].resize(Global_Circuit_Store.Circuits[circuit_number].num_iWires(i));
+        input[i].resize(circuit.num_iWires(i));
         for (int j = input[i].size() - 1; j >= 0; j--)
         {
             if (empty)
@@ -862,24 +860,29 @@ template <> void Processor<aBitVector, aBit>::evaluate_garbled_circuit(unsigned 
 
     for (unsigned int i = 0; i < numO; i++)
     {
-        output[i].resize(Global_Circuit_Store.Circuits[circuit_number].num_oWires(i));
+        output[i].resize(circuit.num_oWires(i));
     }
 
     // Evaluate the garbled circuit
     try
     {
-        if (reuse_circuit_zero == 1 && circuits.empty())
+        deque<Base_Garbled_Circuit> &ready = circuits[circuit_number];
+        if (reuse_circuit_zero == 1 && ready.empty())
         {
             Base_Garbled_Circuit GC_l;
-            GC_l.Garble(Global_Circuit_Store.Circuits[circuit_number], P, online_thread_num);
-            circuits.push_back(GC_l);
+            GC_l.Garble(circuit, P, online_thread_num);
+            ready.push_back(move(GC_l));
+        }
+        if (ready.empty())
+        {
+            throw No_available_circuits_to_evaluate_exception(circuit_number);
         }
 
-        circuits[0].Evaluate(output, input, Global_Circuit_Store.Circuits[circuit_number], P);
+        ready[0].Evaluate(output, input, circuit, P);
 
         if (reuse_circuit_zero != 1)
         {
-            circuits.erase(circuits.begin());
+            ready.pop_front();
         }
     }
     catch (const bad_value &error)
@@ -919,10 +922,11 @@ void Processor<aBitVector2, Share2>::evaluate_garbled_circuit([[maybe_unused]] u
 template <> void Processor<aBitVector, aBit>::apply_GC(unsigned int circuit_number, Player &P)
 {
     Global_Circuit_Store.check(circuit_number);
+    const Circuit &circuit = Global_Circuit_Store.get(circuit_number);
 
     // Set up arrays for the IO from the GC and load in the inputs
-    unsigned int numI = Global_Circuit_Store.Circuits[circuit_number].num_inputs();
-    unsigned int numO = Global_Circuit_Store.Circuits[circuit_number].num_outputs();
+    unsigned int numI = circuit.num_inputs();
+    unsigned int numO = circuit.num_outputs();
     vector<vector<aBit>> input(numI);
     vector<vector<aBit>> output(numO);
     aBitVector temp;
@@ -933,7 +937,7 @@ template <> void Processor<aBitVector, aBit>::apply_GC(unsigned int circuit_numb
     // last is on the top. So need to take this into account
     for (int i = numI - 1; i >= 0; i--)
     {
-        input[i].resize(Global_Circuit_Store.Circuits[circuit_number].num_iWires(i));
+        input[i].resize(circuit.num_iWires(i));
         for (int j = input[i].size() - 1; j >= 0; j--)
         {
             if (empty)
@@ -953,13 +957,13 @@ template <> void Processor<aBitVector, aBit>::apply_GC(unsigned int circuit_numb
 
     for (unsigned int i = 0; i < numO; i++)
     {
-        output[i].resize(Global_Circuit_Store.Circuits[circuit_number].num_oWires(i));
+        output[i].resize(circuit.num_oWires(i));
     }
 
     // Evaluate the garbled circuit
     Base_Garbled_Circuit GC;
-    GC.Garble(Global_Circuit_Store.Circuits[circuit_number], P, online_thread_num);
-    GC.Evaluate(output, input, Global_Circuit_Store.Circuits[circuit_number], P);
+    GC.Garble(circuit, P, online_thread_num);
+    GC.Evaluate(output, input, circuit, P);
 
     // Now process the outputs
     regib = 0;
@@ -987,10 +991,11 @@ template <> void Processor<aBitVector2, Share2>::apply_GC(unsigned int circuit_n
 {
     // Check circuit is loaded
     Global_Circuit_Store.check(circuit_number);
+    const Circuit &circuit = Global_Circuit_Store.get(circuit_number);
 
     // Set up arrays for the IO from the GC and load in the inputs
-    unsigned int numI = Global_Circuit_Store.Circuits[circuit_number].num_inputs();
-    unsigned int numO = Global_Circuit_Store.Circuits[circuit_number].num_outputs();
+    unsigned int numI = circuit.num_inputs();
+    unsigned int numO = circuit.num_outputs();
     vector<vector<Share2>> input(numI);
     vector<vector<Share2>> output(numO);
     aBitVector2 temp;
@@ -1002,7 +1007,7 @@ template <> void Processor<aBitVector2, Share2>::apply_GC(unsigned int circuit_n
     // last is on the top. So need to take this into account
     for (int i = numI - 1; i >= 0; i--)
     {
-        input[i].resize(Global_Circuit_Store.Circuits[circuit_number].num_iWires(i));
+        input[i].resize(circuit.num_iWires(i));
         for (int j = input[i].size() - 1; j >= 0; j--)
         {
             if (empty)
@@ -1023,11 +1028,11 @@ template <> void Processor<aBitVector2, Share2>::apply_GC(unsigned int circuit_n
 
     for (unsigned int i = 0; i < numO; i++)
     {
-        output[i].resize(Global_Circuit_Store.Circuits[circuit_number].num_oWires(i));
+        output[i].resize(circuit.num_oWires(i));
     }
 
     // Evaluate the garbled circuit
-    Evaluate(output, input, Global_Circuit_Store.Circuits[circuit_number], P, online_thread_num);
+    Evaluate(output, input, circuit, P, online_thread_num);
 
     // Now process the outputs
     regib = 0;

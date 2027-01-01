@@ -53,3 +53,10 @@ TEST_CASE("should read content of choicebit config file when not empty"){
 
     REQUIRE(bits->to_vector() == expected_result);
 }
+
+TEST_CASE("should refuse a choicebit config file with too few bits"){
+    PRNG pseudoRandomNumberGenerator;
+    pseudoRandomNumberGenerator.ReSeed(20000);
+
+    CHECK_THROWS_AS(Choicebits::create("Test/sample-files-for-testing/a-file-with-too-few-choicebits", pseudoRandomNumberGenerator), file_error);
+}

@@ -49,17 +49,21 @@ unsigned int Schedule::Load_Programs()
 
   int nprogs;
   ifs >> nprogs;
+  if (ifs.fail() || nprogs < 0)
+    throw file_error(string(filename) + ": cannot read the thread and program counts");
   fprintf(stderr, "Number of program sequences I need to load =  %d\n", nprogs);
 
   // Load in the programs
   progs.resize(nprogs);
   tnames.resize(nprogs);
-  char threadname[1024];
+  string threadname;
   for (int i= 0; i < nprogs; i++)
     {
-      ifs >> threadname;
-      sprintf(filename, "%s/%s.bc", progname.c_str(), threadname);
-      tnames[i]= string(threadname);
+      if (!(ifs >> threadname))
+        throw file_error(progname + "/" + name + ".sch: fewer program names than its count");
+      tnames[i]= threadname;
+      threadname= progname + "/" + threadname + ".bc";
+      snprintf(filename, sizeof(filename), "%s", threadname.c_str());
       fprintf(stderr, "Loading program %d from %s\n", i, filename);
       tfs.open(filename, ifstream::binary);
       if (tfs.fail())
@@ -80,7 +84,8 @@ unsigned int Schedule::Load_Programs()
   unsigned int nt, tape_number;
   while (!done)
     {
-      ifs >> nt;
+      if (!(ifs >> nt)) // a short file would otherwise loop here for ever
+        throw file_error(progname + "/" + name + ".sch: the schedule does not end with 0");
       if (nt == 0)
         {
           done= true;
@@ -90,7 +95,8 @@ unsigned int Schedule::Load_Programs()
           vector<vector<int>> line(nt, vector<int>(2));
           for (unsigned int i= 0; i < nt; i++)
             {
-              ifs >> tape_number;
+              if (!(ifs >> tape_number))
+                throw file_error(progname + "/" + name + ".sch: a schedule line is cut short");
 
               // Cope with passing an integer parameter to a tape
               int arg;
@@ -117,13 +123,15 @@ unsigned int Schedule::Load_Programs(const string &pname)
 {
   progname= pname;
   /* First find progname itself, minus the directory path */
+  if (progname.empty())
+    throw file_error("no program name given");
   int pos= progname.size() - 1, tot= progname.size() - 1;
-  if (progname.c_str()[pos] == '/')
+  if (pos > 0 && progname[pos] == '/')
     {
       pos--;
       tot--;
     }
-  while (progname.c_str()[pos] != '/' && pos >= 0)
+  while (pos >= 0 && progname[pos] != '/')
     {
       pos--;
     }

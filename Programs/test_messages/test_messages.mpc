@@ -1,0 +1,13 @@
+# Makes the players exchange each kind of message that Scripts/test-faults.sh changes.
+# Player 0 needs one number on its standard input.
+from Compiler.dabit_lib import get_next_dabit
+
+open_channel_with_return(0)
+a = sint.get_private_input_from(0)
+print_ln("private input times 3: %s", (a * 3).reveal())
+
+r = sregint(5) < sregint(6)
+print_ln("5 < 6: %s", (r & r).reveal())
+
+bp, b2 = get_next_dabit()
+print_ln("the two parts of the daBit differ by: %s", (bp - sint(b2)).reveal())

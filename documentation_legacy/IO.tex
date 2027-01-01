@@ -26,7 +26,7 @@ To use this interface, an application programmer will have to
 write their own derived class, just like in the example
 class
 \begin{verbatim}
-    src/Input_Output/Input_Output_Simple.h
+    src/Input_Output/Input_Output_FS.h
 \end{verbatim}
 given in the distribution.
 Then to compile the system they will need to place the
@@ -38,7 +38,7 @@ main program,
 including any configuration needed.
 To load your own IO functionality you alter the line
 \begin{verbatim}
-    auto ios= std::make_unique<Input_Output_Simple>();
+    auto ios= std::make_unique<Input_Output_FS>();
 \end{verbatim}
 To configure your IO functionality you alter the line
 \begin{verbatim}
@@ -62,7 +62,7 @@ There is also a \verb|Input_Output_C| class, which you are
 not expected to interact with directly, but instead use pure
 C ABI compatible functions to drive the SCALE engine from a
 C or Rust program. When driving SCALE via the C API ($run_scale_from_rust$), it will
-default to \verb|Input_Output_Simple| which uses cin/cout for
+default to \verb|Input_Output_FS| which uses files or cin/cout for
 data input and output. If you want to use the C API, you need
 to set the $io_constructor$ argument to the pointer returned
 by $create_input_output_base_rust$.
@@ -151,7 +151,7 @@ Any derived class from \verb+Input_Output_Base+ needs to call
 the function \verb+IO.Update_Checker(y,channel)+ from within the
 function \verb+IO.public_input_gfp(...)+,
 or the function \verb+IO.public_input_int(...)+.
-See the example given in the demonstration \verb+Input_Output_Simple+ class provided.
+See the example given in the \verb+Input_Output_FS+ class provided.
 
 \subsubsection{Share Output}
 In some situations the system might want to store some

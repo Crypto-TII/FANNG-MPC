@@ -19,6 +19,8 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "FHE/ZKPoK.h"
 #include "System/Player.h"
 #include "offline_data.h"
+#include <atomic>
+#include <memory>
 #include <mutex>
 using namespace std;
 
@@ -26,8 +28,8 @@ class FHE_Industry
 {
 
   vector<list<ZKPoK>> Factory;
-  mutex *Factory_List_Lock;
-  mutex *Current_Factory_Lock;
+  unique_ptr<mutex[]> Factory_List_Lock;
+  unique_ptr<mutex[]> Current_Factory_Lock;
   vector<int> batch_number;
   vector<ZKPoK> Current_Factory;
   // Counter for printing for debugging purposes
@@ -35,15 +37,14 @@ class FHE_Industry
 
   // The encryptions of the macs
   vector<Ciphertext> ctx_macs;
-  // bool to say if they are ready yet
-  bool ready;
+  // bool to say if they are ready yet; atomic, as other threads read ctx_macs once they see it set
+  atomic<bool> ready;
 
   // Assume Current_Factory_Lock[num] is locked!!!
   void Update_If_Empty(unsigned int num);
 
 public:
   FHE_Industry(unsigned int maxnumber);
-  ~FHE_Industry();
 
   bool is_ready() const
   {

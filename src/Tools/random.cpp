@@ -10,13 +10,15 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "Exceptions/Exceptions.h"
 #include "Tools/CBC-MAC.h"
 #include "Tools/int.h"
-#include "cpu-support.h"
 #include <iostream>
 #include <stdio.h>
 #include <string.h>
 using namespace std;
 
-PRNG::PRNG() { useC= (cpu_has_aes() == false); }
+#ifdef DETERMINISTIC
+// Runs before main, in every program that links the library
+static const int warned= fprintf(stderr, "WARNING: built with -DDETERMINISTIC: no randomness, nothing is secret. For debugging only.\n");
+#endif
 
 void PRNG::ReSeed(int thread)
 {
@@ -24,12 +26,16 @@ void PRNG::ReSeed(int thread)
   memset(seed, 0, sizeof(uint8_t) * SEED_SIZE);
 #else
   FILE *rD= fopen("/dev/urandom", "r");
-  if (fread(seed, sizeof(uint8_t), SEED_SIZE, rD) != SEED_SIZE)
+  if (rD == NULL)
+    {
+      throw C_problem("cannot open /dev/urandom");
+    }
+  size_t nread= fread(seed, sizeof(uint8_t), SEED_SIZE, rD);
+  fclose(rD);
+  if (nread != SEED_SIZE)
     {
       throw C_problem("fread on urandom gone wrong");
     }
-
-  fclose(rD);
 #endif
   uint8_t buff[4];
   INT_TO_BYTES(buff, thread);
@@ -63,67 +69,17 @@ void PRNG::SetSeed(PRNG &G)
 
 void PRNG::InitSeed()
 {
-  if (useC)
-    {
-      aes_schedule(KeyScheduleC, seed);
-    }
-  else
-    {
-      aes_schedule(KeySchedule, seed);
-    }
+  aes_schedule(KeySchedule, seed);
   memset(state, 0, RAND_SIZE * sizeof(uint8_t));
   for (int i= 0; i < PIPELINES; i++)
     state[i * AES_BLK_SIZE]= i;
   next();
-  // cout << "SetSeed : "; print_state(); cout << endl;
-}
-
-void PRNG::print_state() const
-{
-  int i;
-  for (i= 0; i < SEED_SIZE; i++)
-    {
-      if (seed[i] < 10)
-        {
-          cout << "0";
-        }
-      cout << hex << (int) seed[i];
-    }
-  cout << "\t";
-  for (i= 0; i < RAND_SIZE; i++)
-    {
-      if (random[i] < 10)
-        {
-          cout << "0";
-        }
-      cout << hex << (int) random[i];
-    }
-  cout << "\t";
-  for (i= 0; i < SEED_SIZE; i++)
-    {
-      if (state[i] < 10)
-        {
-          cout << "0";
-        }
-      cout << hex << (int) state[i];
-    }
-  cout << " " << dec << cnt << " : ";
 }
 
 void PRNG::hash()
 {
-  if (useC)
-    {
-      for (unsigned int i= 0; i < PIPELINES; i++)
-        {
-          aes_encrypt(random + i * AES_BLK_SIZE, state + i * AES_BLK_SIZE, KeyScheduleC);
-        }
-    }
-  else
-    {
-      ecb_aes_128_encrypt<PIPELINES>((__m128i *) random, (__m128i *) state,
-                                     KeySchedule);
-    }
+  ecb_aes_128_encrypt<PIPELINES>((__m128i *) random, (__m128i *) state,
+                                 KeySchedule);
   // This is a new random value so we have not used any of it yet
   cnt= 0;
 }
@@ -133,29 +89,14 @@ void PRNG::next()
   // Increment state
   for (int i= 0; i < PIPELINES; i++)
     {
-      int64_t *s= (int64_t *) &state[i * AES_BLK_SIZE];
+      uint64_t s[2];
+      memcpy(s, state + i * AES_BLK_SIZE, sizeof(s));
       s[0]+= PIPELINES;
       if (s[0] == 0)
         s[1]++;
+      memcpy(state + i * AES_BLK_SIZE, s, sizeof(s));
     }
   hash();
-}
-
-double PRNG::get_double()
-{
-  // We need four bytes of randomness
-  if (cnt > RAND_SIZE - 4)
-    {
-      next();
-    }
-  unsigned int a0= random[cnt], a1= random[cnt + 1], a2= random[cnt + 2],
-               a3= random[cnt + 3];
-  double ans= (a0 + (a1 << 8) + (a2 << 16) + (a3 << 24));
-  cnt= cnt + 4;
-  unsigned int den= 0xFFFFFFFF;
-  ans= ans / den;
-  // print_state(); cout << " DBLE " <<  ans << endl;
-  return ans;
 }
 
 unsigned int PRNG::get_uint()
@@ -165,7 +106,8 @@ unsigned int PRNG::get_uint()
     {
       next();
     }
-  unsigned int ans= *((unsigned int *) &random[cnt]);
+  unsigned int ans;
+  memcpy(&ans, random + cnt, sizeof(ans));
   cnt= cnt + 4;
   return ans;
 }
@@ -177,7 +119,8 @@ word PRNG::get_word()
     {
       next();
     }
-  word ans= *((word *) &random[cnt]);
+  word ans;
+  memcpy(&ans, random + cnt, sizeof(ans));
   cnt= cnt + 8;
   return ans;
 }
@@ -201,7 +144,6 @@ unsigned char PRNG::get_uchar()
     }
   unsigned char ans= random[cnt];
   cnt++;
-  // print_state(); cout << " UCHA " << (int) ans << endl;
   return ans;
 }
 
@@ -224,12 +166,12 @@ void PRNG::get_random_bytes(uint8_t *ans, int len)
 /* Returns len random bytes */
 void PRNG::get_random_bytes(vector<uint8_t> &ans)
 {
-  int pos= 0;
-  int len= ans.size();
+  size_t pos= 0;
+  size_t len= ans.size();
   while (len)
     {
-      int step= min(len, RAND_SIZE - cnt);
-      for (int i= 0; i < step; i++)
+      size_t step= min(len, (size_t) (RAND_SIZE - cnt));
+      for (size_t i= 0; i < step; i++)
         {
           ans[pos + i]= random[cnt + i];
         }

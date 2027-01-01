@@ -27,7 +27,7 @@ void AgreeRandom(Player &P, vector<unsigned int> &A, uint8_t *seed, int len,
   P.G.get_random_bytes(seed, len);
 
   string ss((char *) seed, len);
-  Commit(Comm_e[P.whoami()], Open_e[P.whoami()], ss, P.G);
+  Commit(Comm_e[P.whoami()], Open_e[P.whoami()], ss, P.whoami(), P.G);
 
   // Send my commitment
   for (unsigned int i= 0; i < A.size(); i++)
@@ -67,7 +67,7 @@ void AgreeRandom(Player &P, vector<unsigned int> &A, uint8_t *seed, int len,
       if (A[i] == 1 && i != P.whoami())
         {
           string ee;
-          if (!Open(ee, Comm_e[i], Open_e[i]))
+          if (!Open(ee, Comm_e[i], Open_e[i], i, len))
             {
               throw invalid_commitment();
             }
@@ -88,7 +88,7 @@ void AgreeRandom(Player &P, uint8_t *seed, int len,
   P.G.get_random_bytes(seed, len);
 
   string ss((char *) seed, len);
-  Commit(Comm_e[P.whoami()], Open_e[P.whoami()], ss, P.G);
+  Commit(Comm_e[P.whoami()], Open_e[P.whoami()], ss, P.whoami(), P.G);
 
   // Send my commitment to eveyone and get others back
   P.Broadcast_Receive(Comm_e, false, connection);
@@ -101,7 +101,7 @@ void AgreeRandom(Player &P, uint8_t *seed, int len,
       if (i != P.whoami())
         {
           string ee;
-          if (!Open(ee, Comm_e[i], Open_e[i]))
+          if (!Open(ee, Comm_e[i], Open_e[i], i, len))
             {
               throw invalid_commitment();
             }
@@ -292,7 +292,6 @@ Share PRSS::next_share(Player &P)
       if (Asets.size() != 0)
         {
           gfp te;
-          Share temp;
           S.assign_zero();
           for (unsigned int i= 0; i < Asets.size(); i++)
             {
@@ -323,7 +322,6 @@ void PRSS::batch_production(Player &P)
   batch_pos= 0;
 
   gfp te;
-  Share temp;
   vector<Share> Sh(P.nplayers());
   // Still use stringstream's here as this is rarely used
   // and its too complex to unpick in some sense
@@ -352,12 +350,21 @@ void PRSS::batch_production(Player &P)
     {
       if (j != whoami)
         {
-          string ss;
           unsigned int len;
           const uint8_t *P_sbuff= P.receive_from_player(j, len, 0);
+          // Each share is our player number (one byte) and our share values
+          if (len != batch.size() * (1 + Share::SD.M.shares_per_player(whoami) * gfp::size()))
+            {
+              throw invalid_length();
+            }
           unsigned int pos= 0;
           for (unsigned int i= 0; i < batch.size(); i++)
             {
+              // Another player's number would change how many values are read
+              if (P_sbuff[pos] != whoami)
+                {
+                  throw bad_value();
+                }
               pos+= temp.input(P_sbuff + pos);
               batch[i].add(temp);
             }
