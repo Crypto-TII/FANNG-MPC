@@ -176,7 +176,7 @@ stored_material() { # <function>: with both kinds of storage
     else
       offline "$LAYER"
       in_player0 "python2 -c 'import glob; f = open(glob.glob(\"Data/Material-P0-$batch/101-0-0-0-*\")[0], \"r+b\"); f.seek(3); b = ord(f.read(1)); f.seek(3); f.write(chr(b ^ 1))'"
-      must_fail "Mac Fail" "$LOG" "$(player -mode online -batch $batch)"
+      must_fail "a stored block was changed" "$LOG" "$(player -mode online -batch $batch)"
     fi
     exit 3 # a case with --corrupt fails
   fi

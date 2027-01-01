@@ -105,7 +105,7 @@ refused "has no more" "a batch without the material that is needed" -mode online
 mkdir -p Scripts/logs/burned; cp Data/MKey-*.key $(ls Data/choicebits-P* 2> /dev/null) Scripts/logs/burned/
 refused_for_ever "a batch that ran out"
 
-# A wrong share in the first stored triple of player 0: the check must see it, and the batch is dead
+# A changed byte in the first stored block of player 0: the player must refuse it, and the batch is dead
 make_batch 40000,3000,60000 1000
 # Keys of a run that failed stay refused, also after a clean run with other keys
 if [ $((macs + ot)) != 0 ]; then
@@ -117,12 +117,12 @@ fi
 rm -rf Scripts/logs/burned Scripts/logs/now
 if [ -d Data/Material-P0-$batch ]; then dir=Data; else dir=$(dirname "$(find . -maxdepth 3 -type d -name "Material-P0-$batch" | head -1)"); fi
 block=$(ls "$dir/Material-P0-$batch"/101-0-0-0-* 2> /dev/null)
-if [ -n "$block" ]; then # only for file storage
+if [ -n "$block" ]; then # only for file storage. Scripts/test-mock-material.sh checks that the MAC check finds a wrong share
     python2 -c 'import sys; f = open(sys.argv[1], "r+b"); f.seek(3); b = ord(f.read(1)); f.seek(3); f.write(chr(b ^ 1))' "$block"
-    refused "Mac Fail\|Hash Fail" "a changed share" -mode online -batch "$batch"
-    refused_for_ever "a batch with a failed check"
+    refused "a stored block was changed" "a changed block" -mode online -batch "$batch"
+    refused_for_ever "a batch with a changed block"
 else
-    echo "skipped: a changed share (no file storage)"
+    echo "skipped: a changed block (no file storage)"
 fi
 
 prog=Programs/test_private_input
