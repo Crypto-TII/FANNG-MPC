@@ -233,6 +233,11 @@ extern struct timespec time_s;
  * available for the batch
  */
 #define bounded_randomness_batch_size 1000
+/* Bounded values are stored in the channel of their bound, and uniform
+ * test values for them (see load_bounded_randomness) in this channel
+ * plus the bound
+ */
+#define bounded_randomness_test_channel 900000000
 
 /* Batch size used in POpen_Start_Batched and POpen_Stop_Batched
  * IMPORTANT: The vector size limit for the different setups is not clear

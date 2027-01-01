@@ -22,6 +22,7 @@ Kasteelpark Arenberg 10, bus 2452, B-3001 Leuven-Heverlee, Belgium.
 #include "Online/Machine.h"
 
 #include "Converter/Base_Triple.h"
+#include "Converter/Converter_Exceptions.h"
 #include "Converter/Converter_Storage.h"
 #include "Converter/Triple_Type_DTO.h"
 #include "GC/Garbled_Circuit_Storage.h"
@@ -913,9 +914,14 @@ template <class SRegint, class SBit> class Processor
         }
     }
 
+    /* uniform: a secret random value for each MAC key and each bounded value, for the test below. Each test uses
+     * its values up, and one load needs one test, so there are enough however the values are loaded.
+     */
     void store_bounded_randomness(const list<Share> &bits, const unsigned int &bound_id, const unsigned int &times,
-                                  const Player &P)
+                                  const list<Share> &uniform, const Player &P)
     {
+        converter_storage->save_batch(vector<Share>(uniform.begin(), uniform.end()),
+                                      bounded_randomness_test_channel + bound_id, P.whoami());
         vector<Share> values = Randomness_Utils::combine_shares(bits, bound_id, times);
         converter_storage->save_batch(values, bound_id, P.whoami());
 
@@ -962,6 +968,39 @@ template <class SRegint, class SBit> class Processor
         return values;
     }
 
+    /* The check in check_same_rows fails when the stored shares were made under another MAC key than the one of this
+     * run, and then shows a sum of the rows. That says nothing about uniform rows, but something about small ones. So
+     * the key is tested first, on uniform values that are used for nothing else.
+     */
+    void test_key_of_bounded_randomness(const unsigned int &bound_id, Player &P, offline_control_data &OCD)
+    {
+        if (Share::SD.nmacs == 0)
+        {
+            return;
+        }
+        const unsigned int channel = bounded_randomness_test_channel + bound_id;
+        int &last = last_retrieved_index_per_channel_randomness[channel];
+        check_same_row_count(converter_storage->use_thread_window(channel, Share::SD.nmacs, P.whoami()), P);
+        vector<Share_DTO> uniform;
+        try
+        {
+            uniform = ignore_share_db_count == 0
+                          ? converter_storage->read_then_delete(Share::SD.nmacs, channel, last, P.whoami())
+                          : converter_storage->read(Share::SD.nmacs, channel, last, P.whoami());
+        }
+        catch (const Not_Enough_Preprocessed_Elements &)
+        {
+            throw runtime_error("the stored random values with bound " + to_string(bound_id) +
+                                " have no test values left: they were made by an older version, or not with OSRAND. "
+                                "Delete them and make new ones (MD-Files/bounded-randomness-loading.md)");
+        }
+        check_same_rows(uniform, P, OCD);
+        if (ignore_share_db_count == 1)
+        {
+            last = uniform.back().get_id();
+        }
+    }
+
     void load_bounded_randomness(const unsigned int &bound_id, const unsigned int &number_of_times, Player &P,
                                  offline_control_data &OCD)
     {
@@ -969,6 +1008,8 @@ template <class SRegint, class SBit> class Processor
         {
             last_retrieved_index_per_channel_randomness.insert(make_pair(bound_id, 0));
         }
+
+        test_key_of_bounded_randomness(bound_id, P, OCD);
 
         vector<Share_DTO> read_bounded_randomness;
         check_same_row_count(converter_storage->use_thread_window(bound_id, 1, P.whoami()), P);

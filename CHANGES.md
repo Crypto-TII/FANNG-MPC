@@ -12,12 +12,22 @@ Each entry is one effect a user can notice, with its issue. Every release has a 
 
 One MAC key for everything saved between runs. The attack is described in [Off-Key: Inconsistent MAC Keys Compromise Privacy in SPDZ-Family MPC, ePrint 2026/2533](https://eprint.iacr.org/2026/2533) by Marcel Keller, Sela Navot and Nirvan Tyagi, whom we thank for the report ([#93](https://github.com/Crypto-TII/FANNG-MPC/issues/93)).
 
+### Upgrade notes
+
+- Full threshold sets: bounded random values that `OSRAND` stored with an older version are refused. Delete them (table `share`, the channel is the bound) and make new ones. `OSRAND` now also takes one fresh triple per MAC key and value.
+- A database for a set with a small prime needs the procedure `InsertBatchData` of `database/schema-io.sql` again.
+
 ### Security
 
+- Full threshold sets, stored shares that were made by dealers or under another MAC key: when the check of the loaded rows failed, it showed a sum of them, which says something about bounded random values. Now the key is tested first on uniform values stored for that purpose, and sets with several MAC keys get one test per key (#93).
 - Full threshold sets, runs that use secrets of an earlier run (`-memory old`, stored triples, daBits or batches): a player that changed its share of the MAC key between two runs could read such a secret from the MAC check. Every run encrypted the MAC keys again. Now the first run keeps them in `Data/MacBinding-<i>`, and every later run uses this copy. New keys (`Scripts/install-mac-key.py`, `Setup.x`) delete it, so all players need new keys together (#94).
 - The same sets: `Data/Memory-P<i>` and stored batches now name the encrypted MAC keys they were made under. A run with others, or with a memory file or batch of an older version, refuses them before it opens anything (#95).
 - Sets with OT but no MACs (Q2, and Shamir with many players): a normal run that failed, was killed or lost a connection now ends the choice bits too, as it already ended the MAC keys on full threshold sets (#95).
 - Full threshold sets, every run: a player could end the proof of the encrypted MAC keys after its first round, and the others went on with a proof of 16 bits instead of 128. Now the run stops (#93).
+
+### Fixed
+
+- Shares stored in MySQL on sets with several MAC keys keep all their MACs; only the last one was stored (#93).
 
 ## [Unreleased]
 

@@ -2124,7 +2124,15 @@ void Instruction<SRegint, SBit>::execute_using_sacrifice_data([[maybe_unused]] P
             OCD.bit_mutex[thread].lock();
             Split_Lists(lb, SacrificeD[thread].BD.bb, num);
             OCD.bit_mutex[thread].unlock();
-            Proc.store_bounded_randomness(lb, n, batch_l, P);
+            list<Share> uniform; // the first values of fresh triples
+            const unsigned int tests = batch_l * Share::SD.nmacs;
+            Wait_For_Preproc(DATA_TRIPLE, tests, thread, OCD);
+            OCD.mul_mutex[thread].lock();
+            Split_Lists(uniform, SacrificeD[thread].TD.ta, tests);
+            Split_Lists(la, SacrificeD[thread].TD.tb, tests);
+            Split_Lists(la, SacrificeD[thread].TD.tc, tests);
+            OCD.mul_mutex[thread].unlock();
+            Proc.store_bounded_randomness(lb, n, batch_l, uniform, P);
             left_over -= batch_l;
         }
     }

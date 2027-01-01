@@ -721,33 +721,41 @@ void Processor<SRegint, SBit>::convert_sint_to_sbit(int i0, int i1, Player &P, o
 /* Opens the sum of i * row i, hidden by the first value of a fresh triple. Shares of different rows, or
  * of the same rows in another order, do not add up to a valid sharing: the MAC check (for Full access
  * structures) or the check of the redundant shares then fails.
+ * Sets with a small prime have several MAC keys, and one sum would miss wrong keys with probability 1 / p for all
+ * keys together. So there is one sum for each key, with the factors i, i^2, i^3 ...
  */
 template <class SRegint, class SBit>
 void Processor<SRegint, SBit>::check_same_rows(const vector<Share_DTO> &rows, Player &P, offline_control_data &OCD)
 {
+    const unsigned int sums = max(1u, Share::SD.nmacs);
     list<Share> la, lb, lc;
-    Wait_For_Preproc(DATA_TRIPLE, 1, online_thread_num, OCD);
+    Wait_For_Preproc(DATA_TRIPLE, sums, online_thread_num, OCD);
     OCD.mul_mutex[online_thread_num].lock();
-    Split_Lists(la, SacrificeD[online_thread_num].TD.ta, 1);
-    Split_Lists(lb, SacrificeD[online_thread_num].TD.tb, 1);
-    Split_Lists(lc, SacrificeD[online_thread_num].TD.tc, 1);
+    Split_Lists(la, SacrificeD[online_thread_num].TD.ta, sums);
+    Split_Lists(lb, SacrificeD[online_thread_num].TD.tb, sums);
+    Split_Lists(lc, SacrificeD[online_thread_num].TD.tc, sums);
     OCD.mul_mutex[online_thread_num].unlock();
 
-    vector<Share> sum(1, la.front());
-    Share term;
-    gfp factor;
+    vector<Share> sum(la.begin(), la.end());
+    Share row, term;
+    gfp factor, power;
     for (unsigned int i = 0; i < rows.size(); i++)
     {
         stringstream data(DTO_Format_Utils::format_database_output_to_share(rows[i]));
-        term.input(data, true);
+        row.input(data, true);
         factor.assign((long)i + 1);
-        term.mul(term, factor);
-        sum[0].add(term);
+        power = factor;
+        for (unsigned int j = 0; j < sums; j++)
+        {
+            term.mul(row, power);
+            sum[j].add(term);
+            power.mul(factor);
+        }
     }
 
     // First whatever was opened before, so that an error below is about these rows
     P.OP->RunOpenCheck(P, "", 2);
-    vector<gfp> opened(1);
+    vector<gfp> opened(sums);
     P.OP->Open_To_All_Begin(opened, sum, P, 2);
     P.OP->Open_To_All_End(opened, sum, P, 2);
     const string message = "the players loaded different rows of stored shares, or shares made with another MAC key: "
