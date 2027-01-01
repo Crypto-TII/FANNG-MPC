@@ -7,6 +7,8 @@ All rights reserved.
 #define KEY_BINDING_H
 
 #include "FHE/Ciphertext.h"
+#include <condition_variable>
+#include <mutex>
 #include <string>
 #include <vector>
 using namespace std;
@@ -32,6 +34,8 @@ class Key_Binding
   string start; // its first lines: what the ciphertexts belong to
   string file;  // all of it, empty before the first run has proven the keys. It ends with the hash of the rest
   bool fake= true;
+  mutable mutex lock; // the first run saves the keys while programs already run
+  mutable condition_variable saved;
 
   string ot_name, ot_id= "none", ot_seeds;
   void write_base_OTs();
@@ -42,6 +46,8 @@ public:
 
   // The same on all players: the hash of the file, or "none", or "fake"
   string mac_id() const;
+  // The same, but the first run waits until the keys are proven and saved
+  string wait_for_mac_id() const;
 
   // False in the first run: then the keys have to be proven, and saved before anything is made with them
   bool load(vector<Ciphertext> &ctx_macs, const FHE_Params &params) const;
@@ -66,9 +72,11 @@ public:
 string hex(const string &bytes);
 string read_all(const string &name);
 
-// These return when the text is on the disk. replace_synced never leaves a half-written file
+// These return when the text is on the disk. replace_synced never leaves a half-written file. rename_synced is its
+// second half, for a text that was already written to <name>.new
 void write_synced(const string &name, const string &text, int flags);
 void replace_synced(const string &name, const string &text);
+void rename_synced(const string &name);
 void sync_data_folder();
 
 #endif

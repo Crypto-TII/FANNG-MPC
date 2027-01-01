@@ -253,6 +253,11 @@ void Run_Scale(unsigned int my_number, unsigned int no_online_threads,
     }
 
   Close_Connections(ssocket, csockets, my_number);
+  if (use)
+    {
+      // First: when this fails or is cut off, the keys stay marked, and no later run reads an older memory with them
+      machine.Dump_Memory(my_number);
+    }
   material_run.finish(); // a failed check has ended the process before this line
 
   global_time.stop();

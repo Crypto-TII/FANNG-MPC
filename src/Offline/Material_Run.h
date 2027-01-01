@@ -75,6 +75,8 @@ public:
 
   // First run: keeps the encrypted MAC keys, and remembers that the key share in Data/ has them now
   void keep_mac_keys(const vector<Ciphertext> &ctx_macs, const vector<gfp> &MacK);
+  // What a file with shares has to name (output_shares): the encrypted MAC keys they were made under
+  string share_keys() const;
 
   // A run that does not end cleanly ends the keys in Data/
   bool guards_keys() const;

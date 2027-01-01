@@ -688,11 +688,6 @@ void main_logic(vector<int> pns, vector<int> minimums, vector<int> maximums, uns
 
         Run_Scale(my_number, no_online_threads, PTD, pk, sk, MacK, ctx, portnum, SD, machine, OCD, number_FHE_threads,
                   OT_disable, verbose);
-
-        if (material_run.mode != Run_Mode::offline)
-        {
-            machine.Dump_Memory(my_number);
-        }
     }
     else
     {
@@ -712,11 +707,6 @@ void main_logic(vector<int> pns, vector<int> minimums, vector<int> maximums, uns
 
         Run_Scale(my_number, no_online_threads, PTD, pk, sk, MacK, ctx, portnum, SD, machine, OCD, number_FHE_threads,
                   OT_disable, verbose);
-
-        if (material_run.mode != Run_Mode::offline)
-        {
-            machine.Dump_Memory(my_number);
-        }
     }
 
     Destroy_SSL_CTX(ctx);

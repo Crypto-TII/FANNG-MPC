@@ -63,6 +63,17 @@ void write_synced(const string &name, const string &text, int flags)
 void replace_synced(const string &name, const string &text)
 {
   write_synced(name + ".new", text, O_TRUNC);
+  rename_synced(name);
+}
+
+void rename_synced(const string &name)
+{
+  int fd= open((name + ".new").c_str(), O_RDONLY);
+  if (fd < 0 || fsync(fd) != 0)
+    {
+      throw file_error(name + ".new");
+    }
+  close(fd);
   if (rename((name + ".new").c_str(), name.c_str()) != 0)
     {
       throw file_error(name);
@@ -95,7 +106,17 @@ void Key_Binding::open(unsigned int player, bool fake_run, const string &fhe_key
 
 string Key_Binding::mac_id() const
 {
+  lock_guard<mutex> guard(lock);
   return fake ? "fake" : file.empty() ? "none" : file.substr(file.size() - hash_length);
+}
+
+string Key_Binding::wait_for_mac_id() const
+{
+  {
+    unique_lock<mutex> guard(lock);
+    saved.wait(guard, [&]() { return fake || !file.empty(); });
+  }
+  return mac_id();
 }
 
 bool Key_Binding::load(vector<Ciphertext> &ctx_macs, const FHE_Params &params) const
@@ -128,7 +149,11 @@ void Key_Binding::save(const vector<Ciphertext> &ctx_macs)
     }
   text+= hex(Hash(text));
   replace_synced(name, text);
-  file= text;
+  {
+    lock_guard<mutex> guard(lock);
+    file= text;
+  }
+  saved.notify_all();
 }
 
 const string ot_mark= "base-OTs";

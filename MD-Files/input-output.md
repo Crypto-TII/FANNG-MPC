@@ -19,6 +19,8 @@ Whether a channel is going to be used for input or output is defined when the ch
 
 A file that cannot be opened, or a read or write on a channel that is not open, stops the program with an error. Output channels the program never closes are written and closed when it ends.
 
+On full threshold sets, `output_shares` writes a line `MAC-keys <id>` in front of the first share on a channel, and `input_shares` needs this line. Shares that were stored under other MAC keys, or by an older version, stop the program, see [keys between runs](keys-between-runs.md). Read a file in the same order as it was written. The database version below does not write this line.
+
 The default channel, channel 0, won't use filesystem input/output because it is used for **debugging** purposes. This
 channel will still be bidirectional and use the standard input/output system.
 

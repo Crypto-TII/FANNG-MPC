@@ -10,6 +10,7 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
 
 #include <fstream>
 #include <map>
+#include <set>
 #include <regex>
 #include <exception>
 
@@ -21,6 +22,7 @@ class Input_Output_FS : public Input_Output_Base {
     bool human; // Only affects share output
     std::map<unsigned int, std::istream *> input_channels;
     std::map<unsigned int, std::ostream *> output_channels;
+    std::set<unsigned int> named_keys; // open channels on which the MAC keys of the shares were written or compared
 
 public:
     Input_Output_FS()
@@ -69,6 +71,11 @@ private:
     istream &input_stream(unsigned int channel);
 
     ostream &output_stream(unsigned int channel);
+
+    // On sets with MACs: the line in front of the first share, which names the encrypted MAC keys
+    void write_keys(ostream &os, unsigned int channel);
+
+    void compare_keys(istream &is, unsigned int channel);
 
     enum class Channel_Type {
         Input, Output

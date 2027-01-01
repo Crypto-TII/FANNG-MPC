@@ -6,6 +6,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 */
 
+#include <fcntl.h>
 #include <fstream>
 using namespace std;
 
@@ -66,7 +67,10 @@ void Machine<SRegint, SBit>::Dump_Memory(unsigned int whoami)
   // Write out the memory to use next time
   char filename[2048];
   sprintf(filename, "Data/Memory-P%d", whoami);
-  ofstream outf(filename, ios::out | ios::binary);
+  // Written to a new file that takes the place of the old one when it is complete. Not as one string: it can be large
+  const string new_file= string(filename) + ".new";
+  write_synced(new_file, "", O_TRUNC); // readable by this user only
+  ofstream outf(new_file, ios::out | ios::binary);
   if (outf.fail())
     {
       throw file_error(filename);
@@ -79,6 +83,11 @@ void Machine<SRegint, SBit>::Dump_Memory(unsigned int whoami)
       outf << memory_mark << material_run.keys.mac_id() << "\n";
     }
   outf.close();
+  if (outf.fail())
+    {
+      throw file_error(new_file);
+    }
+  rename_synced(filename);
 }
 
 template<class SRegint, class SBit>

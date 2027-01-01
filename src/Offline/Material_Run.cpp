@@ -204,6 +204,16 @@ void Material_Run::keep_mac_keys(const vector<Ciphertext> &ctx_macs, const vecto
   keys.save(ctx_macs);
 }
 
+string Material_Run::share_keys() const
+{
+  const string id= mode == Run_Mode::online ? keys.mac_id() : keys.wait_for_mac_id();
+  if (id == "none")
+    {
+      throw runtime_error("shares cannot be stored or read before the MAC keys are proven");
+    }
+  return id;
+}
+
 void Material_Run::mark_key(const vector<gfp> &MacK) const
 {
   if (!guards_keys())
@@ -403,7 +413,7 @@ void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsign
         {
           throw runtime_error("the program needs " + to_string(threads) + " threads, batch " + batch + " was made for " + to_string(stored));
         }
-      s << "mode online\nmemory " << memory << "\n"
+      s << "mode online\nmemory " << memory << "\nencrypted MAC keys " << keys.mac_id() << "\n"
         << header << "program " << hex(Hash(program)) << "\nleft " << store->positions() << "\n";
     }
   settings= s.str();
