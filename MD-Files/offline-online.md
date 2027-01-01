@@ -101,7 +101,7 @@ Convolutions use matrix triples, which dealers make and the [converter](test-cas
 ```bash
 python2 Scripts/install-mac-key.py <player> < share.txt
 ```
-   It refuses to replace another key unless you add `--replace`, which also empties `Data/choicebits-P<i>`, on sets that have it. It installs one key, so it refuses sets with more than one MAC key (small primes, for example test set 21) and sets without MACs. Batches made under the old key are then useless.
+   It refuses to replace another key unless you add `--replace`, which also empties `Data/choicebits-P<i>`, on sets that have it. It installs one key, so it refuses sets with more than one MAC key (for example test set 21) and sets without MACs. Batches made under the old key are then useless.
 3. Make a batch with `-mode offline`.
 4. Run the program with `-mode online`.
 
