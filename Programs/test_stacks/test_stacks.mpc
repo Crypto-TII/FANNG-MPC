@@ -105,3 +105,13 @@ print_ln(' %s',c.reveal())
 print_ln(' %s',d.reveal())
 print_ln(' %s',e.reveal())
 
+# A loop ends with a pop whose result is not used. It must not go away: the next pop would get its value
+seven=regint(7)
+regint.push(seven)
+@for_range(3)
+def body(i):
+    print_ln('loop %s', i)
+if_then(regint(1))  # a new block: the next pop must not be in the same one
+print_ln('after the loop')
+end_if()
+test(regint.pop(),seven)
