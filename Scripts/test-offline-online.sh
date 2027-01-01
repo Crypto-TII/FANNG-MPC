@@ -74,6 +74,8 @@ batch=$full; online || bad "a run on the first batch again"
 first=$(left bits); online && [ "$(left bits)" != "$first" ] && ok "a second run goes on where the first ended" || { bad "second run on the same batch"; tail -n 3 Scripts/logs/t-*; }
 
 FIRST="-max 1,1,1" refused "has other settings" "players that want different amounts" -mode offline -max 1000,1000,1000
+FIRST="-memory old" refused "has other settings: 'memory" "players with other -memory options" -mode online -batch "$batch"
+if ls Data/MaterialKey-*.in-use > /dev/null 2>&1; then bad "other -memory options: the keys are marked"; fi
 refused "no stored batch" "an unknown batch" -mode online -batch 00ff
 if [ $((macs + ot)) != 0 ]; then
     exec 9> Data/MaterialKey-0.lock; flock 9 # as a run that is going on
@@ -91,6 +93,16 @@ if [ $macs = 1 ]; then
     cp Scripts/logs/keys/MKey-* Data/
 fi
 
+# A build without randomness is refused. Only the file with the check is compiled again
+flags=$(cat src/.build-flags) det=Scripts/logs/deterministic
+if $flags -DDETERMINISTIC -c src/Offline/Material_Run.cpp -o $det.o && $flags -o $det.x src/Player.o $det.o src/libMPC.a ${flags#* }; then
+    for options in "-mode offline -max 1,1,1" "-mode online -batch $batch"; do
+        timeout -k 5 15 $det.x $options 0 $prog > $det.log 2>&1 # alone: the other players are not needed
+        grep -aq "cannot start: .*without -DDETERMINISTIC" $det.log && ok "a -DDETERMINISTIC build is refused: ${options%% -[mb]a*}" || { bad "a -DDETERMINISTIC build"; tail -n 3 $det.log; }
+    done
+else bad "the -DDETERMINISTIC build"; fi
+rm -f $det.*
+
 # A run that is stopped half way: the batch must not be used again
 mkdir -p Scripts/logs/stop
 for ((i = 0; i < players; i++)); do ./Player.x -mode online -batch "$batch" $i $prog > Scripts/logs/stop/$i 2>&1 & done
@@ -105,7 +117,7 @@ refused "has no more" "a batch without the material that is needed" -mode online
 mkdir -p Scripts/logs/burned; cp Data/MKey-*.key $(ls Data/choicebits-P* 2> /dev/null) Scripts/logs/burned/
 refused_for_ever "a batch that ran out"
 
-# A wrong share in the first stored triple of player 0: the check must see it, and the batch is dead
+# A changed byte in the first stored block of player 0: the player must refuse it, and the batch is dead
 make_batch 40000,3000,60000 1000
 # Keys of a run that failed stay refused, also after a clean run with other keys
 if [ $((macs + ot)) != 0 ]; then
@@ -117,12 +129,12 @@ fi
 rm -rf Scripts/logs/burned Scripts/logs/now
 if [ -d Data/Material-P0-$batch ]; then dir=Data; else dir=$(dirname "$(find . -maxdepth 3 -type d -name "Material-P0-$batch" | head -1)"); fi
 block=$(ls "$dir/Material-P0-$batch"/101-0-0-0-* 2> /dev/null)
-if [ -n "$block" ]; then # only for file storage
+if [ -n "$block" ]; then # only for file storage. Scripts/test-mock-material.sh checks that the MAC check finds a wrong share
     python2 -c 'import sys; f = open(sys.argv[1], "r+b"); f.seek(3); b = ord(f.read(1)); f.seek(3); f.write(chr(b ^ 1))' "$block"
-    refused "Mac Fail\|Hash Fail" "a changed share" -mode online -batch "$batch"
-    refused_for_ever "a batch with a failed check"
+    refused "a stored block was changed" "a changed block" -mode online -batch "$batch"
+    refused_for_ever "a batch with a changed block"
 else
-    echo "skipped: a changed share (no file storage)"
+    echo "skipped: a changed block (no file storage)"
 fi
 
 prog=Programs/test_private_input

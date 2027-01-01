@@ -96,7 +96,9 @@ RUN cp CONFIG CONFIG.mine \
     && make progs -j"$(nproc)"
 
 COPY --chown=fanng Test Test
-RUN make test
+# BUILD_TESTS=0 leaves the unit test programs out (Scripts/test.sh unit then builds them when it runs)
+ARG BUILD_TESTS=1
+RUN [ "$BUILD_TESTS" = 0 ] || make test -j"$(nproc)"
 
 # Everything else. The folders built above stay out: a second copy brings new file times, and then
 # ./scasm and make would rebuild in every container.

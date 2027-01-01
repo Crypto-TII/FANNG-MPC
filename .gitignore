@@ -140,6 +140,7 @@ Programs/*/*.bc
 PlayerBinary.x
 SetupBinary.x
 src/.build-flags
+Test/.build-flags
 Test/*.x
 
 # Public-input file the compiler writes next to each program (named after it, no extension)

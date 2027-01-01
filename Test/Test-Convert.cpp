@@ -14,6 +14,8 @@ using namespace std;
 #include "Math/bigint.h"
 #include "Tools/random.h"
 
+int fails= 0; // wrong values; any makes the program exit with 1
+
 /* This routine tests the conversion and simplification done in the
  * Circuits directory, to ensure we get the correct functionality 
  * for the main circuits we use
@@ -86,6 +88,7 @@ void test_adder64(PRNG &G)
       zz= bits_to_ulong(outp[0], 64);
       if (z != zz)
         {
+          fails++;
           cout << "Error test_adder64:  " << z << " " << zz << endl;
         }
     }
@@ -118,6 +121,7 @@ void test_mult64(PRNG &G)
       //cout<<zz<<" z=x*y "<< z<<"="<<x<<"*"<<y<<endl;
       if (z != zz)
         {
+          fails++;
           cout << "Error test_mult64:  " << z << " " << zz << endl;
         }
     }
@@ -149,6 +153,7 @@ void test_divide64(PRNG &G)
       zz= bits_to_ulong(outp[0], 64);
       if (z != zz)
         {
+          fails++;
           cout << "Error test_divide64:  " << i << endl;
           cout << "\t x  = " << x << " " << (signed long) x << endl;
           cout << "\t y  = " << y << " " << (signed long) y << endl;
@@ -184,6 +189,7 @@ void test_sub64(PRNG &G)
       zz= bits_to_ulong(outp[0], 64);
       if (z != zz)
         {
+          fails++;
           cout << "Error test_sub64:  " << z << " " << zz << endl;
         }
     }
@@ -212,6 +218,7 @@ void test_neg64(PRNG &G)
       zz= bits_to_ulong(outp[0], 64);
       if (z != zz)
         {
+          fails++;
           cout << i << " Error test_neg64:  "
                << "x=" << x << " z=" << z << " zz=" << zz << endl;
         }
@@ -228,7 +235,7 @@ void test_mult2_64(PRNG &G)
   vector<vector<int>> inp, outp;
   vector<int> v;
   inp.resize(2);
-  outp.resize(1);
+  outp.resize(2);
   inp[0].resize(64);
   inp[1].resize(64);
   outp[0].resize(64);
@@ -251,6 +258,7 @@ void test_mult2_64(PRNG &G)
       zz= (((unsigned __int128) top) << 64) + bot;
       if (z != zz)
         {
+          fails++;
           cout << "Error test_mult2_64: " << i << "\n\t";
           cout << (unsigned long) x << " " << (unsigned long) y << " : ";
           cout << top << " " << top1 << " : ";
@@ -289,6 +297,7 @@ void test_zero_equal(PRNG &G)
       zz= bits_to_ulong(outp[0], 1);
       if (z != zz)
         {
+          fails++;
           cout << "Error test_zeroEqual:  " << z << " " << zz << endl;
         }
     }
@@ -312,5 +321,6 @@ int main()
   test_zero_equal(G);
   cout << "Testing divide64" << endl;
   test_divide64(G);
-  return 0;
+  cout << (fails ? "FAIL" : "PASS") << " (" << fails << " failures)" << endl;
+  return fails ? 1 : 0;
 }

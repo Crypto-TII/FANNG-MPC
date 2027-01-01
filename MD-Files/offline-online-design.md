@@ -2,7 +2,7 @@
 
 How stored material works inside, and why. To use the two modes, read [offline-online.md](offline-online.md).
 
-**The design still needs a line-by-line review by a second person**, sections 3 to 7 above all.
+**Both modes are experimental. Do not call them secure yet.** Question 1 of [section 7](#7-questions-for-the-reviewer) is open: there is no written argument that garbled circuits may be opened before the inputs are known, with one `Delta` for all circuits. It concerns the sets with OT. The design also still needs a line-by-line review by a second person, sections 3 to 7 above all.
 
 ## 1. What is stored, who takes it, and what checked it
 | Material | Taken by | Check before it is stored |
@@ -34,6 +34,8 @@ Next to the header is a **tag**: HMAC-SHA256 over the header, the player number,
 
 Items are in blocks of at most 1,024 items, or 4 MB of garbled circuits. A block has a type, a part (the owner of an input mask, or the number of a circuit), a thread and a number. An input mask of the owner holds the share and the clear value in one record.
 
+Every block is encrypted with AES-256-GCM. Its key is made from `Data/MaterialKey-<i>.key` and the batch id, with HMAC-SHA256, and is never stored. The batch, the player, the type, the part, the thread, the number of the block and the number of items are authenticated too. So a block that was changed, or moved to another place or another batch, is refused.
+
 ## 3. The rules, and what each one stops
 | Rule | Attack or fault |
 |---|---|
@@ -42,8 +44,8 @@ Items are in blocks of at most 1,024 items, or 4 MB of garbled circuits. A block
 | The same for the MAC keys and the choice bits, for every batch made with them. On sets with MACs also for `-mode all` | The same attack, with another batch or in the normal mode |
 | Tags of the keys of failed runs are kept for ever | The old keys are put back later |
 | One run at a time per player on such keys (a file lock) | A second run starts before the first one fails |
-| All players must have the same mode, threads, amounts, header, program and number of blocks left. They compare this first, with a checked broadcast and a time limit | Players use different items at the same place, or wait for ever |
-| Both modes need a build with every test switch at 0. Mock material needs `-mock-material` | Zeros or public values instead of secret ones, without a word |
+| All players must have the same mode, threads, amounts, header, program, option `-memory` and number of blocks left. They compare this first, with a checked broadcast and a time limit | Players use different items at the same place, or wait for ever |
+| Both modes need a build with every test switch at 0 and without `-DDETERMINISTIC`. Mock material needs `-mock-material` | Zeros, public values or fixed seeds instead of secret ones, without a word |
 | An online run starts no thread that makes material | Material is made during the online run and nobody notices |
 
 ## 4. Keys and choice bits
@@ -56,13 +58,16 @@ The dealers choose the MAC key, because their triples are made under it. The ord
 
 ## 6. What remains possible
 - **A dishonest player** can stop a run. That costs the batch and the keys. By reading the code we found no way to make an honest player use an item twice.
-- **An old copy of a storage** that is put back breaks "used once". The program cannot see it.
-- **A reader of one player's storage** has that player's shares. With circuits, also its choice bits. A reader of the storages of enough players has the secrets.
+- **A reader of one player's storage** sees the headers, and the kinds and amounts of material. The blocks are encrypted, also in an old backup or a database log.
+- **With `Data/MaterialKey-<i>.key` as well**, a reader opens every block it has a copy of, also those that were erased. It then has the shares of that player, its choice bits if there are circuits, and **the clear values of its own input masks**. With what this player sent to the others online, these give its private inputs and private outputs. A reader of the storages and key files of enough players has all the secrets.
+- **Someone who can change a storage** cannot change, swap or replace a block: the run stops, which costs the batch and the keys. It can delete blocks, which stops a run too.
+- **An old copy of a storage** that is put back, whole or in part, breaks "used once". The encryption does not help, because the old blocks are real ones, and the program cannot be sure to see it. So whoever can copy a storage and write to it is not covered.
+- **Not encrypted:** what is not in a batch. These are the matrix triples in the `share` table and what `OTRIPLE`, `OSRAND`, `ODABIT` and `OGC` store.
 - **Erased data** can stay on SSDs, in snapshots and in database logs.
 - **`-mode all`** looks at the marks of failed runs only on sets with MACs. On other sets with OT it does not protect the choice bits.
 
 ## 7. Questions for the reviewer
-1. Garbled tables are opened offline, long before the inputs are known. Does the security proof cover that?
+1. **Open.** Garbled tables are opened offline, long before the inputs are known, and all circuits of all batches share one `Delta`. Does a security proof cover that? We have no written argument and no reference. Until there is one, both modes stay experimental.
 2. Does a circuit evaluation that is stopped reveal more than one bit about the inputs?
 3. Is `Delta` safe to keep for many batches?
 4. Is "a clean end, or new keys" enough, or is there another way to learn a key?
