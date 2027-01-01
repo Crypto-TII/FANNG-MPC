@@ -100,6 +100,8 @@
   #Dabit Memory
   ODABIT= 0x56,
   LOADDABIT= 0x57,
+  MASKDPF= 0x58,
+  EVALDPF= 0x59,
   
   # Bitwise logical operations on regints
   ANDINT= 0x5A,
@@ -1865,6 +1867,52 @@ class LOADDABIT(base.StackInstruction):
     __slots__ = []
     code = base.opcodes['LOADDABIT']
     arg_format = ['i']
+
+@base.vectorize
+class MASKDPF(base.StackInstruction):
+    r""" MASKDPF i j k l n d
+         Takes d DPF items of n bits and a DPF mask: s_i=s_l plus a random mask, which may then be opened,
+         s_j is a random bit of the mask, r_k a handle for EVALDPF.
+         This instruction is vectorizable
+     """
+    __slots__ = []
+    code = base.opcodes['MASKDPF']
+    arg_format = ['sw', 'sw', 'rw', 's', 'int', 'int']
+
+class EVALDPF(base.Instruction):
+    r""" EVALDPF i j b k l m
+         For item b of the handle r_j: s_(i+u) for u=0,...,m-1 is 1 if the item hides the place
+         (r_k - r_l - u) mod 2^n, else 0. All calls for one item need the same r_k.
+         With handles in a vector of size N, s_i is a vector of size N*m and the result is s_(i+u*N).
+     """
+    __slots__ = []
+    code = base.opcodes['EVALDPF']
+    arg_format = ['sw', 'r', 'int', 'r', 'r', 'int']
+
+    def check_args(self):
+        super(EVALDPF, self).check_args()
+        out, handle, _, place, start, count = self.args
+        if out.vectorbase is not out or out.size != handle.size * count or \
+                not handle.size == place.size == start.size:
+            raise CompilerError('EVALDPF: %d results for %d handles, %d places and %d starts, %d for each'
+                                % (out.size, handle.size, place.size, start.size, count))
+
+    def get_code(self):
+        size = self.get_size()
+        return self.code + (size << 9 if size > 1 else 0)
+
+    def get_pre_arg(self):
+        size = self.get_size()
+        return "%d, " % size if size > 1 else ""
+
+    def __str__(self):  # scasm knows a vector instruction by the v
+        return ('v' if self.get_size() > 1 else '') + super(EVALDPF, self).__str__()
+
+    def get_size(self):
+        return self.args[1].size
+
+    def is_vec(self):
+        return self.args[0].size > 1
 
 @base.vectorize
 class square(base.DataInstruction, base.VarArgsInstruction):

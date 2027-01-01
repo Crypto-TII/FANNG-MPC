@@ -108,6 +108,8 @@ opcodes = dict(
     TRIPLE=0x50,
     ODABIT=0x56,
     LOADDABIT=0x57,
+    MASKDPF=0x58,
+    EVALDPF=0x59,
 
     # Bitwise logical operations on regints
     ANDINT=0x5A,

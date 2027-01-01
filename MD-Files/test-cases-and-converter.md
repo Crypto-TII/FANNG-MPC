@@ -79,7 +79,7 @@ docker build --build-arg EXTRA_FLAGS="-Dreturn_share_zero=0 -Dignore_share_db_co
 C11 needs real shares and the code that lets a player cheat (`src/Tools/Fault.h`). Use this image for tests only:
 
 ```bash
-docker build --build-arg EXTRA_FLAGS="-Dreturn_share_zero=0 -Dreturn_triple_zero=0 -Dreturn_dabit_zero=0 -Dignore_share_db_count=0 -Dignore_dabit_db_count=0 -Dignore_triple_db_count=0 -Dreuse_circuit_zero=0 -DFANNG_FAULT_INJECTION" -t fanng-mpc:fault .
+docker build --build-arg EXTRA_FLAGS="-Dreturn_share_zero=0 -Dreturn_triple_zero=0 -Dreturn_dabit_zero=0 -Dignore_share_db_count=0 -Dignore_dabit_db_count=0 -Dignore_triple_db_count=0 -Dreuse_circuit_zero=0 -Dreturn_dpf_zero=0 -DFANNG_FAULT_INJECTION" -t fanng-mpc:fault .
 ```
 
 `Scripts/test-one-mac-key.sh` in this image also runs by hand on test sets 18, 19 and 20, with `FANNG_SET=19` for example. Its part `circuits` also runs on set 4 (OT, no MACs). `Scripts/test-faults.sh` uses the same image.

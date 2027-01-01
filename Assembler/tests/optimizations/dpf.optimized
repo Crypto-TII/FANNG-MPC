@@ -1,0 +1,26 @@
+ldms s4, 5
+maskdpf s5, s0, r0, s4, 2, 1
+startopen 1, s5
+ldint r1, 0
+vldint 2, r2, 1
+stopopen 1, c0
+convmodp r4, c0, 64
+evaldpf s6, r0, 0, r4, r1, 4
+sums s5, s6, 4
+stms s5, 7
+maskdpf s5, s1, r5, s4, 2, 1
+startopen 1, s5
+evaldpf s4, r0, 0, r4, r1, 1
+stopopen 1, c0
+convmodp r0, c0, 64
+evaldpf s5, r5, 0, r0, r1, 1
+adds s4, s4, s5
+stms s4, 8
+vldms 2, s5, 20
+vmaskdpf 2, s4, s2, r4, s5, 3, 1
+startopen 2, s4, s5
+stopopen 2, c1, c2
+vconvmodp 2, r6, c1, 64
+vevaldpf 2, s6, r4, 0, r6, r2, 2
+sums s4, s6, 4
+stms s4, 9

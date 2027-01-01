@@ -104,6 +104,10 @@ const char *material_name(unsigned int type)
         return "garbled circuits";
       case MATERIAL_MATRIX:
         return "matrix triples";
+      case MATERIAL_DPF:
+        return "DPF items";
+      case MATERIAL_DPF_MASK:
+        return "DPF masks";
       default:
         throw bad_value();
     }
@@ -119,6 +123,8 @@ string material_part(unsigned int type, unsigned int part)
         return " of number " + to_string(part);
       case MATERIAL_MATRIX:
         return " of type " + to_string(part);
+      case MATERIAL_DPF:
+        return " of " + to_string(part) + " bits";
       default:
         return "";
     }

@@ -14,7 +14,7 @@ export NEW_KEYS=1 # see run-common.sh
 # Not here: programs that need a database, print only, or are too heavy (Test-Adv-FHE, Test-Simplify)
 unit_tests() {
     for t in Test-Serialization Test-Choicebits Test-Storage-Config Test-Material-Store Test-Broadcast \
-             Test-Bounds Test-CBC-MAC Test-Circuit Test-Circuit-Sort Test-Convert Test-FHE Test-FHE-fixes Test-FP Test-GC-Fixes \
+             Test-Bounds Test-CBC-MAC Test-Circuit Test-Circuit-Sort Test-Convert Test-DPF Test-FHE Test-FHE-fixes Test-FP Test-GC-Fixes \
              Test-IO-Fixes Test-Memory Test-Merge Test-gf2n-bits Test-gfp Test-gfp-shift Test-modp-random; do
         make -s -j"$(nproc)" -C Test $t.x > /dev/null || { echo "FAIL $t: does not build"; exit 1; }
         ./Test/$t.x || { echo "FAIL $t"; exit 1; }

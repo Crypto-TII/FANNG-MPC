@@ -127,6 +127,13 @@ impl<'a> Statement<'a> {
             list.push((args[1].require(cx).elem, len));
             return list;
         }
+        if T::MODE == RegisterMode::Write && matches!(relexed.instruction, "evaldpf" | "vevaldpf") {
+            // The last operand is the number of results for each element of the vector
+            let count: Spanned<i32> = args[5].require(cx);
+            let len = NonZeroU32::new(v.get() * count.elem.max(1) as u32).unwrap();
+            list.push((args[0].require(cx).elem, len));
+            return list;
+        }
         let mut args_iter = args.iter();
         for decl_arg in instr.args {
             match decl_arg.ty {

@@ -41,7 +41,10 @@ enum Material_Type {
   MATERIAL_AAND= 108,
   MATERIAL_CIRCUIT= 109, // the part is the number of the circuit
   // Not in a batch: only counted (Material_Use). The part is the type of the triple
-  MATERIAL_MATRIX= 110
+  MATERIAL_MATRIX= 110,
+  // For two players (Offline/DPF.h)
+  MATERIAL_DPF= 111, // the part is the number of bits
+  MATERIAL_DPF_MASK= 112
 };
 
 const char *material_name(unsigned int type);

@@ -137,6 +137,8 @@ enum {
     DABIT = 0x53,
     ODABIT = 0x56,
     LOADDABIT = 0x57,
+    MASKDPF = 0x58,
+    EVALDPF = 0x59,
 
     // Beaver Triples
     OTRIPLE = 0x54,

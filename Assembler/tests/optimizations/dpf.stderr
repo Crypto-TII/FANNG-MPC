@@ -1,0 +1,18 @@
+warning: Write to register is never read
+ --> tests/optimizations/dpf.asm:4:1
+  |
+4 | maskdpf s1, s2, r0, s0, 2, 1
+  | ---------------------------- register 2 written to but will never be read from again
+  |
+warning: Write to register is never read
+  --> tests/optimizations/dpf.asm:12:1
+   |
+12 | maskdpf s3, s4, r5, s0, 2, 1
+   | ---------------------------- register 4 written to but will never be read from again
+   |
+warning: Write to register is never read
+  --> tests/optimizations/dpf.asm:22:1
+   |
+22 | vmaskdpf 2, s42, s44, r10, s40, 3, 1
+   | ------------------------------------ register 44 written to but will never be read from again
+   |

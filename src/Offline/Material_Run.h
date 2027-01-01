@@ -63,6 +63,8 @@ public:
   // shared random bits (OT), AND triples (OT)
   unsigned int amounts[8]= {0, 0, 0, 0, 0, 0, 0, 0};
   map<unsigned int, unsigned int> circuits; // number of a circuit -> how many garbled ones per thread, for offline
+  map<unsigned int, unsigned int> dpfs;     // bits -> how many DPF items per thread, for offline
+  unsigned int dpf_masks= 0;
   unsigned int fhe_factories= 0;
   string fhe_key_hash; // of the public key, on full threshold sets
   Key_Binding keys;
@@ -71,6 +73,10 @@ public:
   bool wants_bits() const
   {
     return amounts[5] + amounts[6] + amounts[7] > 0 || !circuits.empty();
+  }
+  bool wants_dpfs() const
+  {
+    return !dpfs.empty() || dpf_masks > 0;
   }
 
   // First run: keeps the encrypted MAC keys, and remembers that the key share in Data/ has them now
@@ -101,6 +107,8 @@ public:
   void put_aBits(unsigned int thread, list<aBit> &b);
   void put_aANDs(unsigned int thread, list<aTriple> &t);
   void put_circuits(unsigned int thread, unsigned int number, const Material_Block &garbled);
+  // MATERIAL_DPF of n bits or MATERIAL_DPF_MASK: items in their stored form, all of the same length
+  void put_dpfs(unsigned int type, unsigned int n, unsigned int thread, const vector<string> &items);
 
   // Online: take one block and add it to the lists. Throws when there is nothing left
   void take_triples(unsigned int thread, list<Share> &a, list<Share> &b, list<Share> &c);
@@ -113,6 +121,7 @@ public:
   void take_aBits(unsigned int thread, list<aBit> &b);
   void take_aANDs(unsigned int thread, list<aTriple> &t);
   string take_circuit(unsigned int thread, unsigned int number, size_t size);
+  string take_dpfs(unsigned int type, unsigned int n, unsigned int thread);
 
   // Online: stops an instruction that makes material or loads it from outside the batch
   void refuse_online(const char *instruction) const;

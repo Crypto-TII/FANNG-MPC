@@ -396,6 +396,20 @@ void BaseInstruction::parse_operands(istream &s, int pos)
             throw invalid_params();
         }
         break;
+    case MASKDPF:
+        for (int &i : r)
+            i = get_int(s);
+        n = get_int(s);
+        m = get_int(s);
+        break;
+    case EVALDPF:
+        r[0] = get_int(s);
+        r[1] = get_int(s);
+        n = get_int(s);
+        r[2] = get_int(s);
+        r[3] = get_int(s);
+        m = get_int(s);
+        break;
         // below the new summation bytecodes
     case SUMS:
         r[0] = get_int(s);
@@ -623,6 +637,10 @@ RegType BaseInstruction::get_reg_type() const
  */
 int BaseInstruction::get_max_reg(RegType reg_type) const
 {
+    if (opcode == MASKDPF) // two sint and a regint per element
+        return reg_type == MODP || reg_type == INT ? *max_element(r, r + 3) + size : 0;
+    if (opcode == EVALDPF) // m sint per element
+        return reg_type == MODP ? r[0] + size * m : 0;
     if ((get_reg_type() == reg_type) || (get_reg_type() == DUAL && (reg_type == SBIT || reg_type == MODP)))
     {
         if (start.size())
@@ -1195,6 +1213,12 @@ template <class SRegint, class SBit> ostream &operator<<(ostream &s, const Instr
         break;
     case LOADDABIT:
         s << "LOADDABIT";
+        break;
+    case MASKDPF:
+        s << "MASKDPF";
+        break;
+    case EVALDPF:
+        s << "EVALDPF";
         break;
     case LDMSINT:
         s << "LDMSINT";
@@ -1917,6 +1941,14 @@ template <class SRegint, class SBit> ostream &operator<<(ostream &s, const Instr
             s << "s_" << instr.start[i] << " ";
         }
         break;
+    case MASKDPF:
+        s << "s_" << instr.r[0] << " s_" << instr.r[1] << " r_" << instr.r[2] << " s_" << instr.r[3] << " ";
+        s << instr.n << " " << instr.m << " ";
+        break;
+    case EVALDPF:
+        s << "s_" << instr.r[0] << " r_" << instr.r[1] << " " << instr.n << " r_" << instr.r[2] << " r_" << instr.r[3] << " ";
+        s << instr.m << " ";
+        break;
     case SUMS: // 2 sint + 1 integer operand
         s << "s_" << instr.r[0] << " ";
         s << "s_" << instr.r[1] << " ";
@@ -2231,7 +2263,7 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
     if (opcode == SQUARE || opcode == BIT || opcode == OTRIPLE || opcode == TRIPLE || opcode == DABIT ||
         opcode == ODABIT || opcode == PRIVATE_OUTPUT || opcode == PRIVATE_INPUT || opcode == STARTOPEN ||
         opcode == STOPOPEN || opcode == MPRIVATE_OUTPUT || opcode == MPRIVATE_INPUT || opcode == OSRAND ||
-        opcode == SRAND || opcode == CONVSINTSBIT)
+        opcode == SRAND || opcode == CONVSINTSBIT || opcode == MASKDPF || opcode == EVALDPF)
     {
         if (opcode == SQUARE || opcode == BIT || opcode == OTRIPLE || opcode == TRIPLE || opcode == OSRAND ||
             opcode == SRAND)
@@ -2257,6 +2289,14 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
 #ifdef BENCH_OFFLINE
             P.dabits += size;
 #endif
+        }
+        else if (opcode == MASKDPF)
+        {
+            Proc.mask_dpf(this->r, n, m, size, P);
+        }
+        else if (opcode == EVALDPF)
+        {
+            Proc.eval_dpf(this->r, n, m, size, P);
         }
         else if (opcode == CONVSINTSBIT)
         {

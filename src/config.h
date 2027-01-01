@@ -177,6 +177,14 @@ extern struct timespec time_s;
 #define reuse_circuit_zero  1
 #endif
 
+/* MASKDPF adds 0 instead of a random mask and takes no material, when set to 1.
+ * The secret index or number is then opened as it is. EVALDPF does the full work
+ * with a fixed public key, so the times are right.
+ */
+#ifndef return_dpf_zero
+#define return_dpf_zero 1
+#endif
+
 
 /* Ignores share counters, deletes and status updates
  * for LOAD instructions when set in 1.

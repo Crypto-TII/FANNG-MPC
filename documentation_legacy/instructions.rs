@@ -322,6 +322,13 @@ instructions! {
                                                 This generates dabits j times."## & ""
   LOADDABIT  & 0x57 & ( i: int) & mem_read mem_write & r##"LOADDABIT i \newline
                                                 This store dabits j times."## & ""
+  MASKDPF & 0x58 & (dest: sw, bit: sw, handle: rw, value: s, n: int, d: int) & mem_read mem_write vectorizable & r##"MASKDPF si sj rk sl n d \newline
+                                                Takes d DPF items of n bits and a DPF mask. Sets si to sl plus a random mask, that may then be opened,
+                                                sj to a random bit of the mask and rk to a handle for EVALDPF."## & ""
+  EVALDPF & 0x59 & (dest: sw, handle: r, digit: int, place: r, start: r, count: int) & vectorizable & r##"EVALDPF si rj b rk rl m \newline
+                                                For item b of the handle rj, sets s(i+u) for u=0,...,m-1 to 1 if the place that the item hides is
+                                                (rk-rl-u) mod 2 to the n, else to 0. All calls for one item need the same rk. In a vector of size N
+                                                it is s(i+u*N)."## & ""
   },
 
   "Beaver Triples" {
