@@ -52,7 +52,7 @@ def delete_old():
 
 
 def mac_keys(sharing):
-    """How many MAC keys the set has, from the words of Data/SharingData.txt. A small prime needs several; only full
+    """How many MAC keys the set has, from the words of Data/SharingData.txt. Some sets have several; only full
     threshold sets (type 0) have any, and there the number is the last word but one (src/LSSS/ShareData.cpp)."""
     return int(sharing[-2]) if sharing[1] == '0' else 0
 

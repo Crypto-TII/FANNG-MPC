@@ -91,5 +91,5 @@ For one prediction, computed from the layer sizes with one circuit per ReLU:
 So today this is practical for small networks. A circuit that holds only what the evaluation needs would take about 60 KB (computed, not built).
 
 ## 9. Limits and future work
-- **Material after a failed run.** On sets with MACs, every mode refuses the old MAC keys after a run that did not end cleanly (section 6). Throwing away the material that was made with them is still done by hand.
+- **Material after a failed run.** On sets with MACs, every mode refuses the old MAC keys after a run that did not end cleanly (sections 3 and 4). Throwing away the material that was made with them is still done by hand.
 - **The same machine.** The time of an addition on shares depends a little on the value, as in SCALE-MAMBA. An attacker who runs code on a player's machine is not covered.
