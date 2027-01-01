@@ -1,0 +1,201 @@
+# Copyright (c) 2027, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
+#
+# Compiler/permutation_lib.py against plain Python, and a chi-square test of the shuffles (#98).
+
+import random
+from Compiler.permutation_lib import Shuffle, random_permutation, apply_permutation, apply_inverse, inverse, compose, \
+    _open_and_count
+
+random.seed(98)
+SHUFFLES = 1200  # of 3 elements, for the chi-square test; more take long on sets with FHE
+
+
+def check(name, wrong):
+    """ wrong: 0 if all is right """
+    wrong = regint(wrong)
+    if_then(wrong != 0)
+    print_ln('FAILURE: ' + name + ': %s wrong', wrong)
+    else_then()
+    print_ln('TEST: ' + name)
+    end_if()
+
+
+def open_all(data, n):
+    res = cint.Array(n)
+    sint.load_mem(data.address, size=n).reveal().store_in_mem(res.address)
+    return res
+
+
+def count_wrong(data, expected):
+    """ How many values of a secret array or matrix are not the public integers (for sfix: the scaled ones) """
+    wrong = MemValue(regint(0))
+    opened = open_all(data, len(expected))
+    difference = cint.Array(len(expected))
+    for i, x in enumerate(expected):
+        difference[i] = opened[i] - x
+
+    @for_range(len(expected))
+    def f(i):
+        wrong.write(wrong.read() + (regint(difference[i]) != 0))
+
+    return wrong.read()
+
+
+def secret_array(values, t=sint):
+    res = t.Array(len(values))
+    for i, x in enumerate(values):
+        res[i] = t(x)
+    return res
+
+
+def secret_matrix(rows, t=sint):
+    res = t.Matrix(len(rows), len(rows[0]))
+    for i, row in enumerate(rows):
+        for j, x in enumerate(row):
+            res[i][j] = t(x)
+    return res
+
+
+def flat(rows):
+    return [x for row in rows for x in row]
+
+
+def scaled(values):
+    return [int(round(x * 2 ** sfix.f)) for x in values]
+
+
+def order_of(shuffle, n):
+    """ Opens the secret order of a shuffle, as the original place of every element: only a test does this """
+    return open_all(shuffle.apply(secret_array(range(n))), n)
+
+
+def count_not_from(data, source, rows, columns, order, both=False):
+    """ How many values of data are not those of source, moved as in the opened order """
+    wrong = MemValue(regint(0))
+
+    @for_range(rows)
+    def f(i):
+        @for_range(columns)
+        def g(j):
+            from_j = regint(order[j]) if both else j
+            address = source.address + regint(order[i]) * columns + from_j
+            difference = sint.load_mem(data.address + i * columns + j) - sint.load_mem(address)
+            wrong.write(wrong.read() + (regint(difference.reveal()) != 0))
+
+    return wrong.read()
+
+
+def count_missing(order, n):
+    """ How many of 0..n-1 are not in the opened order """
+    seen = regint.Array(n)
+    missing = MemValue(regint(n))
+
+    @for_range(n)
+    def f(i):
+        seen[i] = 0
+
+    @for_range(n)
+    def f(i):
+        seen[regint(order[i])] = 1
+
+    @for_range(n)
+    def f(i):
+        missing.write(missing.read() - seen[i])
+
+    return missing.read()
+
+
+for n in 1, 2, 3, 5, 8, 16, 100:
+    name = 'n = %d: ' % n
+    values = [random.randrange(-2 ** 40, 2 ** 40) for i in range(n)]
+    rows = [[random.randrange(-1000, 1000) for j in range(3)] for i in range(n)]
+
+    # one shuffle on a vector and a matrix, and back
+    s = Shuffle(n)
+    order = order_of(s, n)
+    check(name + 'a shuffle keeps all elements', count_missing(order, n))
+    v, m = secret_array(values), secret_matrix(rows)
+    v1, m1 = s.apply(v), s.apply(m)
+    check(name + 'shuffle of a vector', count_not_from(v1, v, n, 1, order))
+    check(name + 'shuffle of rows', count_not_from(m1, m, n, 3, order))
+    check(name + 'shuffle of a vector, undone', count_wrong(s.undo(v1), values))
+    check(name + 'shuffle of rows, undone', count_wrong(s.undo(m1), flat(rows)))
+
+    # secret permutations
+    p, q = range(n), range(n)
+    random.shuffle(p)
+    random.shuffle(q)
+    sp, sq = secret_array(p), secret_array(q)
+    moved = [None] * n
+    moved_rows = [None] * n
+    inv = [None] * n
+    for i in range(n):
+        moved[p[i]], moved_rows[p[i]], inv[p[i]] = values[i], rows[i], i
+    check(name + 'apply to rows', count_wrong(apply_permutation(sp, m), flat(moved_rows)))
+    check(name + 'apply the inverse to rows', count_wrong(apply_inverse(sp, m), flat(rows[i] for i in p)))
+    if n == 100:
+        continue  # the rest differs only in the number of columns, and takes long on sets with FHE
+    check(name + 'apply to a vector', count_wrong(apply_permutation(sp, v), moved))
+    check(name + 'apply the inverse to a vector', count_wrong(apply_inverse(sp, v), [values[i] for i in p]))
+    check(name + 'inverse', count_wrong(inverse(sp), inv))
+    check(name + 'compose', count_wrong(compose(sp, sq), [q[i] for i in p]))
+
+# rows and columns alike
+for n in 1, 2, 5, 8:
+    rows = [[100 * i + j for j in range(n)] for i in range(n)]
+    s = Shuffle(n)
+    order = order_of(s, n)
+    m = secret_matrix(rows)
+    m1 = s.apply_both(m)
+    check('n = %d: shuffle of rows and columns' % n, count_not_from(m1, m, n, n, order, both=True))
+    check('n = %d: shuffle of rows and columns, undone' % n, count_wrong(s.undo_both(m1), flat(rows)))
+
+# sfix, also negative
+values = [-3.5, 0.25, 1000.125, -0.0625, 7]
+rows = [[x, -x] for x in values]
+p = [3, 0, 4, 1, 2]
+s = Shuffle(5)
+v, m = secret_array(values, sfix), secret_matrix(rows, sfix)
+check('sfix: shuffle, undone', count_wrong(s.undo(s.apply(v)), scaled(values)))
+check('sfix: shuffle of rows, undone', count_wrong(s.undo(s.apply(m)), scaled(flat(rows))))
+r = apply_inverse(secret_array(p), m)
+check('sfix: apply the inverse to rows', count_wrong(r, scaled(flat(rows[i] for i in p))))
+if r.value_type is not sfix:
+    raise CompilerError('the result must be sfix')
+
+# vectors that are not a permutation are seen, also when a value is wrong only above its lowest 64 bits
+for wrong in [0, 2, 2, 3], [1, 2, 3, 4], [0, 1, 2, -1], [0, 1, 2, 3 + 2 ** 64], [0, 1, 2, 3 + 2 ** 100], [3, 3, 3, 3]:
+    expected = len(set(wrong) & set(range(4)))
+    _, found = _open_and_count(secret_array(wrong))
+    check('%s is not a permutation' % wrong, found != expected)
+
+# a random permutation works as a permutation
+p = random_permutation(6)
+check('random permutation and its inverse', count_wrong(compose(p, inverse(p)), range(6)))
+
+# all 6 orders of 3 elements are equally likely
+counts = regint.Array(27)
+
+
+@for_range(27)
+def f(i):
+    counts[i] = 0
+
+
+@for_range(SHUFFLES)
+def f(i):
+    opened = open_all(random_permutation(3), 3)
+    place = regint(opened[0] * 9 + opened[1] * 3 + opened[2])
+    counts[place] = counts[place] + 1
+
+
+chi = regint(0)
+others = regint(SHUFFLES)
+for a, b, c in [(0, 1, 2), (0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0)]:
+    count = counts[9 * a + 3 * b + c]
+    print_ln('order %s %s %s: %s times', a, b, c, count)
+    others = others - count
+    chi = chi + (count - SHUFFLES / 6) * (count - SHUFFLES / 6)
+check('uniform: only the 6 orders', others)
+# 5 degrees of freedom: a right shuffle is above 40 about once in 7 million runs
+check('uniform: chi-square', chi > 40 * (SHUFFLES / 6))

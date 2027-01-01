@@ -235,6 +235,13 @@ You can learn more about them [here](MD-Files/mpc-graph-lib.md).
 __NOTE:__ If it's in the Compiler folder and has **lib** as its suffix, it's new!
 
 
+### __A Library for permutations__
+
+Shuffle secret vectors and matrices in an order that nobody knows, or apply, invert and combine secret permutations.
+
+All functions are described [here](MD-Files/permutation-lib.md).
+
+
 ### __A Library for ML blocks -> convolutions and fully connected layers__
 
 We have put together a new library with ML functionalities to deploy convolutional layers and fully connected layers. The library also contains several functionalities to manipulate matrixes. 

@@ -22,6 +22,16 @@ unit_tests() {
     Scripts/test-install-mac-key.sh || exit 1
 }
 
+# A program that must stop with this message: run_stop_test <program> "<message>"
+run_stop_test() {
+    $ROOT/compile.sh Programs/$1 || exit 1
+    if Scripts/run-checked.sh Programs/$1 || ! grep -aq "$2" Scripts/logs/* || grep -aq FAILURE Scripts/logs/*; then
+      echo "FAIL $1: it did not stop with '$2'"
+      exit 1
+    fi
+    echo "$1: stopped, as it must"
+}
+
 #Run SM tests
 run_test() {
     test=$1
@@ -30,6 +40,10 @@ run_test() {
     shift
     printf "\n\n\n\n\n\n\n\n\n\n"
     echo "$test"
+    if [ "$test" = test_permutation_stop ]; then
+      run_stop_test $test "not a permutation"
+      return
+    fi
     $ROOT/compile.sh $optimizations Programs/$test || exit 1
     Scripts/run-checked.sh Programs/$test || exit 1
     if [ "$local_test" != "-l" ]
@@ -65,8 +79,9 @@ else
 	    run_test $test
     done
     run_test test_math -O1
-    for test in test_folding_lib test_sigmoid test_convolution test_convolution_sfix test_fc_layer test_fc_layer_sfix test_random_gc test_relu test_relu_parallel test_rabbit test_parallel_trunc test_workaround_open_huge_vectors test_lenet_reduced test_new_bytecodes test_sums test_copies; do
+    for test in test_folding_lib test_sigmoid test_convolution test_convolution_sfix test_fc_layer test_fc_layer_sfix test_random_gc test_relu test_relu_parallel test_rabbit test_parallel_trunc test_workaround_open_huge_vectors test_lenet_reduced test_new_bytecodes test_sums test_copies test_permutation_lib; do
 	run_test $test -O3 -l
 	  done
+    run_test test_permutation_stop
 fi
 
