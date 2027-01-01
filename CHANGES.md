@@ -40,9 +40,10 @@ Offline and online runs ([#64](https://github.com/Crypto-TII/FANNG-MPC/issues/64
 
 Secret indexes ([#99](https://github.com/Crypto-TII/FANNG-MPC/issues/99))
 
-- Two instructions for distributed point functions (DPFs), `MASKDPF` and `EVALDPF`, experimental: local shares of 1 at a secret place and 0 elsewhere. For two players with full threshold only (#99).
-- A switch `return_dpf_zero` in `src/config.h`, on by default like the other test switches: then nothing hides the numbers that they open. `-mode offline` and `-mode online` need it at 0, so add `-Dreturn_dpf_zero=0` to the flags of such a build (#99).
+- `Compiler/dpf_lib.py`, experimental: table lookup and array write at a secret place, equality and comparison of `sint`, with distributed point functions (DPFs). For two players with full threshold only (#99).
+- Two instructions for it, `MASKDPF` and `EVALDPF` (#99).
 - `Mock-Material`, as a test dealer, makes DPF items of up to 20 bits (#99).
+- A switch `return_dpf_zero` in `src/config.h`, on by default like the other test switches: then secret indexes are opened. `-mode offline` and `-mode online` need it at 0, so add `-Dreturn_dpf_zero=0` to the flags of such a build (#99).
 
 Docker, tests and documentation
 
