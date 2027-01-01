@@ -67,7 +67,7 @@ fi
 # Player 0 changes its MAC share, or its share, of the secret: the last bytes of the file
 python2 -c 'f = open("Data/Memory-P0", "r+b"); f.seek(-8, 2); b = ord(f.read(1)); f.seek(-8, 2); f.write(chr(b ^ 1))'
 if run -memory old; then bad "a changed share was accepted"
-elif grep -aq "Mac Fail\|Hash Fail" Scripts/logs/t-*; then ok "a changed share stops the run"; else bad "a changed share: other error"; fi
+elif grep -aq "Mac Fail\|Hash Fail$([ $macs = 1 ] || echo '\|Some value is wrong')" Scripts/logs/t-*; then ok "a changed share stops the run"; else bad "a changed share: other error"; fi
 if [ $guarded = 1 ]; then
     refused "after a failed check no player starts with the old keys" $all
     new_keys 0
