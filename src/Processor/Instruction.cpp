@@ -317,6 +317,13 @@ void BaseInstruction::parse_operands(istream &s, int pos)
         p = get_int(s);
         m = get_int(s);
         break;
+        // instructions with 1 reg + 1 player + 2 integer operand
+    case PRIVATE_PERM:
+        r[0] = get_int(s);
+        p = get_int(s);
+        n = get_int(s);
+        m = get_int(s);
+        break;
         // instructions with 2 reg + 1 player + 1 integer
     case MPRIVATE_INPUT:
     case MPRIVATE_OUTPUT:
@@ -1003,6 +1010,9 @@ template <class SRegint, class SBit> ostream &operator<<(ostream &s, const Instr
         break;
     case PRIVATE_INPUT:
         s << "PRIVATE_INPUT";
+        break;
+    case PRIVATE_PERM:
+        s << "PRIVATE_PERM";
         break;
     case PRIVATE_OUTPUT:
         s << "PRIVATE_OUTPUT";
@@ -1809,6 +1819,13 @@ template <class SRegint, class SBit> ostream &operator<<(ostream &s, const Instr
         s << instr.m << " ";
         break;
         // instructions with 1 sint + 1 player + 2 integer operand
+    case PRIVATE_PERM:
+        s << "s_" << instr.r[0] << " ";
+        s << instr.p << " ";
+        s << instr.n << " ";
+        s << instr.m << " ";
+        break;
+        // instructions with 2 regint + 1 player + 1 integer operand
     case MPRIVATE_INPUT:
     case MPRIVATE_OUTPUT:
         s << "r_" << instr.r[0] << " ";
@@ -2222,7 +2239,7 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
     if (opcode == SQUARE || opcode == BIT || opcode == OTRIPLE || opcode == TRIPLE || opcode == DABIT ||
         opcode == ODABIT || opcode == PRIVATE_OUTPUT || opcode == PRIVATE_INPUT || opcode == STARTOPEN ||
         opcode == STOPOPEN || opcode == MPRIVATE_OUTPUT || opcode == MPRIVATE_INPUT || opcode == OSRAND ||
-        opcode == SRAND)
+        opcode == SRAND || opcode == PRIVATE_PERM)
     {
         if (opcode == SQUARE || opcode == BIT || opcode == OTRIPLE || opcode == TRIPLE || opcode == OSRAND ||
             opcode == SRAND)
@@ -2258,7 +2275,7 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
             std::cout << "Added ODABITs to DB" << std::endl;
         }
         else if (opcode == PRIVATE_OUTPUT || opcode == PRIVATE_INPUT || opcode == MPRIVATE_OUTPUT ||
-                 opcode == MPRIVATE_INPUT)
+                 opcode == MPRIVATE_INPUT || opcode == PRIVATE_PERM)
         {
             // Private input/output
             if (Proc.get_thread_num() != 0)
@@ -2272,6 +2289,10 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
             else if (opcode == PRIVATE_INPUT)
             {
                 Proc.iop.private_input(p, r[0], m, Proc, P, machine, OCD, size);
+            }
+            else if (opcode == PRIVATE_PERM)
+            {
+                Proc.iop.private_permutation(p, r[0], n, m, Proc, P, machine, OCD, size);
             }
             else if (opcode == MPRIVATE_OUTPUT)
             {

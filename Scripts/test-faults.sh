@@ -11,7 +11,8 @@ type=$(sed -n 2p Data/SharingData.txt)     # 0 is full threshold
 offline=$(sed -n 3p Data/SharingData.txt)  # 1 is Maurer, 2 is Reduced
 
 faults="old_tls equal_commitments short_committed_data short_message value_out_of_range
-  bad_finish_proposal bad_input_proposal short_private_input large_private_input"
+  bad_finish_proposal bad_input_proposal short_private_input large_private_input
+  wrong_control_bit"
 if [ "$type" = 0 ]; then
   faults+=" wrong_mac_check bit_not_0_or_1 short_opened_bit short_opened_bits
     bad_abit_batch short_abit_queues short_aand_queues short_abit_check_share short_abit_check_sum
@@ -39,6 +40,7 @@ for fault in ${@:-$faults}; do
     old_tls) error="SSL_error\|unsupported protocol" ;;  # several threads stop at once and print over each other
     equal_commitments) error="Invalid Commitment"; cheater=1 ;;  # sends what player 0 sent
     short_committed_data) error="Invalid Commitment" ;;
+    wrong_control_bit) error="a control bit is not 0 or 1" ;;
     wrong_mac_check) error="Mac Fail" ;;
     bit_not_0_or_1 | bad_haand_bits | bad_laand_bits) error="Problem in OT generation" ;;
     long_reshare_share) error="Invalid length"; cheater=1 ;;     # player 0 only receives these

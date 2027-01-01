@@ -9,6 +9,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "Processor_IO.h"
 #include "Processor.h"
 #include "Tools/Fault.h"
+#include "Waksman.h"
 
 #include <unistd.h>
 
@@ -19,7 +20,8 @@ void Processor_IO<SRegint, SBit>::Common_Subroutine_I(unsigned int player, unsig
                                                       unsigned int number,
                                                       Processor<SRegint, SBit> &Proc, Player &P,
                                                       Machine<SRegint, SBit> &machine,
-                                                      offline_control_data &OCD)
+                                                      offline_control_data &OCD,
+                                                      const vector<gfp> *values)
 {
   int thread= Proc.get_thread_num();
 
@@ -32,7 +34,7 @@ void Processor_IO<SRegint, SBit>::Common_Subroutine_I(unsigned int player, unsig
     {
       for (unsigned int i= 0; i < number; i++)
         {
-          epsilon[i]= machine.get_IO().private_input_gfp(channel);
+          epsilon[i]= values ? values->at(i) : machine.get_IO().private_input_gfp(channel);
         }
     }
 
@@ -80,10 +82,11 @@ void Processor_IO<SRegint, SBit>::private_input(
     Processor<SRegint, SBit> &Proc, Player &P,
     Machine<SRegint, SBit> &machine,
     offline_control_data &OCD,
-    unsigned int vectorize)
+    unsigned int vectorize,
+    const vector<gfp> *values)
 {
 
-  Common_Subroutine_I(player, channel, vectorize, Proc, P, machine, OCD);
+  Common_Subroutine_I(player, channel, vectorize, Proc, P, machine, OCD, values);
 
   if (player != P.whoami())
     {
@@ -106,6 +109,44 @@ void Processor_IO<SRegint, SBit>::private_input(
           Proc.get_Sp_ref(target + i).add(rshares[i], epsilon[i], P.get_mac_keys());
         }
     }
+}
+
+template<class SRegint, class SBit>
+void Processor_IO<SRegint, SBit>::private_permutation(
+    unsigned int player, int target, unsigned int n, unsigned int players,
+    Processor<SRegint, SBit> &Proc, Player &P,
+    Machine<SRegint, SBit> &machine,
+    offline_control_data &OCD,
+    unsigned int number)
+{
+  // The program can be compiled for another sharing than the one it runs with
+  vector<int> givers(P.nplayers());
+  for (unsigned int i= 0; i < givers.size() && i < 32; i++)
+    {
+      givers[i]= (players >> i) & 1;
+    }
+  if (player >= givers.size() || givers[player] == 0 || number != waksman_size(n) ||
+      !Share::SD.M.check_qualified(givers))
+    {
+      throw invalid_params();
+    }
+
+  vector<gfp> values(number);
+  if (player == P.whoami())
+    {
+      PRNG G;
+      G.ReSeed(Proc.get_thread_num());
+      const vector<uint8_t> bits= waksman_bits(uniform_permutation(n, G));
+      for (unsigned int i= 0; i < number; i++)
+        {
+          values[i].assign(int(bits[i]));
+        }
+      if (fault("wrong_control_bit", P.whoami()))
+        {
+          values[0].assign(2);
+        }
+    }
+  private_input(player, target, 0, Proc, P, machine, OCD, number, &values);
 }
 
 template<class SRegint, class SBit>

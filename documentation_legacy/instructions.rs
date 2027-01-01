@@ -258,6 +258,9 @@ instructions! {
           Read shares sij for j=1..n from the IO class channel ch.  "## & ""
   PRIVATE_INPUT & 0x44 & (dest: sw, player: p, channel: ch) & vectorizable barrier thread_0_only & r##"PRIVATE\_INPUT si p m \newline
                                   Private input from player p on channel m assign result to secret si. "## & r##"c1"##
+  PRIVATE_PERM & 0x45 & (dest: sw, player: p, n: int, players: int) & vectorizable barrier thread_0_only & r##"PRIVATE\_PERM si p n m \newline
+                                  Player p draws a uniform permutation of n elements and gives the control bits of its Waksman network
+                                  as private input to the vector si. The bits of m are the players who give a permutation. "## & r##"c1"##
   PRIVATE_OUTPUT & 0x46  & (value: s, player: p, channel: ch) & vectorizable barrier thread_0_only & r##"PRIVATE\_OUTPUT si p m \newline
                                   Private output to player p on channel m of secret si. "## & r##"c1"##
   OUTPUT_INT & 0x48 & (value: r, channel: ch) & vectorizable barrier thread_0_only & r##" OUTPUT\_INT ri n \newline

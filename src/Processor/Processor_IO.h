@@ -31,7 +31,8 @@ class Processor_IO
                            unsigned int number,
                            Processor<SRegint, SBit> &Proc, Player &P,
                            Machine<SRegint, SBit> &machine,
-                           offline_control_data &OCD);
+                           offline_control_data &OCD,
+                           const vector<gfp> *values= nullptr);
 
   void Common_Subroutine_O(unsigned int player, unsigned int number,
                            Processor<SRegint, SBit> &Proc, Player &P,
@@ -44,11 +45,22 @@ public:
     ;
   }
 
-  // Get a private input values from a player on a given channel
+  // Get a private input values from a player on a given channel. That player
+  // takes them from values, if given, and not from the channel
   void private_input(unsigned int player, int target, unsigned int channel,
                      Processor<SRegint, SBit> &Proc, Player &P,
                      Machine<SRegint, SBit> &machine, offline_control_data &OCD,
-                     unsigned int vectorize= 1);
+                     unsigned int vectorize= 1,
+                     const vector<gfp> *values= nullptr);
+
+  // The player draws a uniform permutation of n elements and inputs the
+  // number control bits of its Waksman network. Bit i of players says if
+  // player i gives a permutation, too: they must be a qualified set, so that
+  // one of them is honest
+  void private_permutation(unsigned int player, int target, unsigned int n, unsigned int players,
+                           Processor<SRegint, SBit> &Proc, Player &P,
+                           Machine<SRegint, SBit> &machine, offline_control_data &OCD,
+                           unsigned int number);
 
   // Output a private value to a player on a channel
   void private_output(unsigned int player, int source, unsigned int channel,

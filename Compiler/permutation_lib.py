@@ -3,14 +3,19 @@
 """
 Permutations of secret arrays and matrices (sint and sfix), see MD-Files/permutation-lib.md.
 
-Shuffle: every element gets a secret random key, a sorting network (Batcher, Knuth's Algorithm M) sorts the
-keys, and its secret swap bits move the data.
+Shuffle: the secret swap bits of a network move the data. Two methods make the bits.
+- sort: every element gets a secret random key, and a sorting network (Batcher, Knuth's Algorithm M) sorts the keys.
+- waksman: some players, one of them honest, each draw a permutation and give the bits of its Waksman network
+  (Keller and Scholl 2014, section 4.3).
 Secret permutation: shuffle the positions, open them, move in the clear (Hamada et al. 2014, Asharov et al. 2022).
 """
 
+import itertools
+
 from Compiler.exceptions import CompilerError
+from Compiler.instructions import private_perm, sumc
 from Compiler.library import for_range, get_program, get_tape, if_then, end_if, runtime_error
-from Compiler.types import Array, Matrix, MemValue, regint, sfix, sint
+from Compiler.types import Array, Matrix, MemValue, cint, regint, sfix, sint
 
 # Equal keys in a shuffle, and all its comparisons together: each goes wrong with probability below 2^-SECURITY
 SECURITY = 40
@@ -18,6 +23,9 @@ SECURITY = 40
 # a multiplication opens 2 per element, the widest round of a comparison about 130.
 MAX_MULTIPLICATIONS = 2 ** 17
 MAX_COMPARISONS = 2 ** 11
+# Opened values and random bits for one swap bit, measured (MD-Files/permutation-lib.md). Moving data opens 2 per column
+SORT_COST = 370
+WAKSMAN_COST = 3
 
 
 def _only_main_thread():
@@ -56,6 +64,58 @@ def _network(n):
             d, q, r = q - p, q / 2, p
         p /= 2
     return layers
+
+
+def _waksman_network(n):
+    """ The same for Waksman's network, the switches on the inputs first, then those on the outputs. The runtime
+    computes the control bits for this order (src/Processor/Waksman.cpp, which explains the network). """
+    inputs, outputs = [], []
+    d = 1
+    while d < n:
+        m = len([i for i in range(n - d) if i & d == 0])
+        inputs.append((d, 0, d, m))
+        # a part with an even number of elements does not need its last switch
+        outputs.insert(0, (d, 0, d, m - len([i for i in range(d) if len(range(i, n, d)) % 2 == 0])))
+        d *= 2
+    layers, offset = [], 0
+    for p, r, d, m in inputs + outputs:
+        if m > 0:
+            layers.append((p, r, d, offset, m))
+            offset += m
+    return layers
+
+
+def _is_qualified(rows, target, P):
+    """ Whether the target is a combination of the rows mod P """
+    target = [x % P for x in target]
+    rows = [[x % P for x in row] for row in rows]
+    while rows:
+        row = rows.pop()
+        pivots = [i for i, x in enumerate(row) if x]
+        if pivots:
+            i = pivots[0]
+            inverse = pow(row[i], P - 2, P)
+            for other in rows + [target]:
+                factor = other[i] * inverse
+                other[:] = [(x - factor * y) % P for x, y in zip(other, row)]
+    return not any(target)
+
+
+def _enough_players(sharing):
+    """ A smallest set of players with at least one honest one, which is a set that can reconstruct. `sharing` is
+    the content of Data/SharingData.txt: the prime, three numbers that start with the type, the generator matrix
+    with its size, and how many of its rows each player has. The secret is the sum of the columns. """
+    numbers = [int(x) for x in sharing.split()]
+    P, sharing_type, rows, columns = numbers[0], numbers[1], numbers[4], numbers[5]
+    if sharing_type in (0, 1):  # all players for full threshold, t + 1 for Shamir
+        return range(columns)
+    matrix = [numbers[6 + i * columns:6 + (i + 1) * columns] for i in range(rows)]
+    counts = numbers[7 + rows * columns:][:numbers[6 + rows * columns]]
+    ends = [sum(counts[:i + 1]) for i in range(len(counts))]
+    for size in range(1, len(counts) + 1):
+        for players in itertools.combinations(range(len(counts)), size):
+            if _is_qualified([row for i in players for row in matrix[ends[i] - counts[i]:ends[i]]], [1] * columns, P):
+                return list(players)
 
 
 def _shape(data):
@@ -114,34 +174,22 @@ def _transpose(M):
     return res
 
 
-class Shuffle(object):
-    """ A secret uniform order of n elements that no player knows. Every object is a new one; it can move
-    several arrays and matrices alike, and move them back. """
+def _parts(opened):
+    """ An opened vector in parts of 30 bits, as a regint keeps only 64 bits of it """
+    for done in range(0, get_program().P.bit_length(), 30):
+        yield regint(opened % 2 ** 30)
+        opened = opened >> 30
 
-    def __init__(self, n):
+
+class _Network(object):
+    """ A secret uniform order of n elements that no player knows: the layers of a network and its secret swap bits.
+    It can move several arrays and matrices alike, and move them back. """
+
+    def __init__(self, n, layers):
         _only_main_thread()
-        bits, security = _key_bits(n)
         self.n = n
-        self.layers = _network(n)
-        self.swaps = sint.Array(max(sum(layer[4] for layer in self.layers), 1))
-        keys = self._keys = self._new_keys(bits)
-        counter = _counter(n)
-
-        def sort_layer(p, r, d, offset, m):
-            for j in _pieces(counter, m, MAX_COMPARISONS):
-                low = keys.address + j + j / p(j) * p(j) + r(j)
-                swap = _load(low + d(j)).less_than(_load(low), bits + 1, security)
-                swap.store_in_mem(self.swaps.address + offset(j) + j)
-                _end_block()
-            self._swap_layer(keys, 1, counter, p, r, d, offset, m)
-
-        self._each_layer(sort_layer)
-
-    def _new_keys(self, bits):
-        """ Secret random keys: the order depends on nothing else. Only a test may replace this. """
-        keys = sint.Array(self.n)
-        sint.get_random_int(bits, size=self.n).store_in_mem(keys.address)
-        return keys
+        self.layers = layers
+        self.swaps = sint.Array(max(sum(layer[4] for layer in layers), 1))
 
     def _each_layer(self, body, backwards=False):
         """ body(p, r, d, offset, m) for every layer. The layers are a loop at run time, where all layers with
@@ -213,16 +261,98 @@ class Shuffle(object):
         return _transpose(move(_transpose(move(M))))
 
 
+class _SortShuffle(_Network):
+    def __init__(self, n):
+        bits, security = _key_bits(n)
+        _Network.__init__(self, n, _network(n))
+        keys = self._keys = self._new_keys(bits)
+        counter = _counter(n)
+
+        def sort_layer(p, r, d, offset, m):
+            for j in _pieces(counter, m, MAX_COMPARISONS):
+                low = keys.address + j + j / p(j) * p(j) + r(j)
+                swap = _load(low + d(j)).less_than(_load(low), bits + 1, security)
+                swap.store_in_mem(self.swaps.address + offset(j) + j)
+                _end_block()
+            self._swap_layer(keys, 1, counter, p, r, d, offset, m)
+
+        self._each_layer(sort_layer)
+
+    def _new_keys(self, bits):
+        """ Secret random keys: the order depends on nothing else. Only a test may replace this. """
+        keys = sint.Array(self.n)
+        sint.get_random_int(bits, size=self.n).store_in_mem(keys.address)
+        return keys
+
+
+class _WaksmanShuffle(_Network):
+    def __init__(self, n):
+        players = _enough_players(open('Data/SharingData.txt').read())
+        if max(players) > 30:
+            raise CompilerError('The Waksman shuffle works with players 0 to 30 only')
+        network = _waksman_network(n)
+        size = sum(layer[4] for layer in network)
+        _Network.__init__(self, n, [(p, r, d, offset + k * size, m)
+                                    for k in range(len(players)) for p, r, d, offset, m in network])
+        if size == 0:
+            return
+        for k, player in enumerate(players):
+            bits = sint(size=size)
+            private_perm(bits, player, n, sum(2 ** i for i in players))
+            bits.store_in_mem(self.swaps.address + k * size)
+            _end_block()
+        self._check_bits()
+
+    def _check_bits(self):
+        """ Stops the run if a swap bit is not 0 or 1. Nothing that depends on the bits is opened before. """
+        size = self.swaps.length
+        for e in _pieces(_counter(size), size, MAX_MULTIPLICATIONS):
+            bits = _load(self.swaps.address + e)
+            wrong = cint(0)
+            for part in _parts((bits.square() - bits).reveal()):
+                count = cint()
+                sumc(count, cint(part != 0), len(e))
+                wrong += count
+            if_then(regint(wrong) != 0)
+            runtime_error('a control bit is not 0 or 1')
+            end_if()
+
+
+METHODS = {'sort': _SortShuffle, 'waksman': _WaksmanShuffle}
+
+
+def _pick_method(n, columns):
+    """ The cheaper method, in units of one opened value or random bit """
+    try:
+        _key_bits(n)
+    except CompilerError:
+        return 'waksman'
+    sort = sum(layer[4] for layer in _network(n))
+    waksman = sum(layer[4] for layer in _waksman_network(n)) * len(_enough_players(open('Data/SharingData.txt').read()))
+    return 'sort' if sort * (SORT_COST + 2 * columns) < waksman * (WAKSMAN_COST + 2 * columns) else 'waksman'
+
+
+def Shuffle(n, method='auto', columns=1):
+    """ A new secret uniform order of n elements that no player knows, an object with apply, undo, apply_both and
+    undo_both. method is 'sort', 'waksman' or 'auto', which picks the cheaper one to make the order and to move
+    `columns` columns in all. """
+    if method == 'auto':
+        method = _pick_method(n, columns)
+    if method not in METHODS:
+        raise CompilerError("No shuffle method '%s': use auto, %s" % (method, ', '.join(sorted(METHODS))))
+    print 'Shuffle of %d elements: method %s' % (n, method)
+    return METHODS[method](n)
+
+
 def _open_and_count(shuffled):
     """ Opens positions that a fresh shuffle moved, and counts how many of 0..n-1 are among them. """
     n = shuffled.length
     opened = sint.load_mem(shuffled.address, size=n).reveal()
-    # regint keeps only 64 bits of an opened value: look at all its bits
-    position = regint(opened % 2 ** 30)
+    parts = list(_parts(opened))
+    position = parts[0]
     valid = position < n
-    for done in range(30, get_program().P.bit_length(), 30):
-        opened = opened >> 30
-        valid *= regint(opened % 2 ** 30) == 0
+    for part in parts[1:]:
+        valid *= part == 0
     positions, seen, valids = [regint.Array(n) for i in range(3)]
     (position * valid).store_in_mem(positions.address)
     valid.store_in_mem(valids.address)
@@ -271,16 +401,16 @@ def _check_permutation(permutation):
     return permutation.length
 
 
-def random_permutation(n):
+def random_permutation(n, method='auto'):
     """ The numbers 0..n-1 in a secret uniform order """
-    return Shuffle(n).apply(_identity(n))
+    return Shuffle(n, method).apply(_identity(n))
 
 
-def apply_permutation(permutation, data):
+def apply_permutation(permutation, data, method='auto'):
     """ result[permutation[i]] = data[i], for an Array or the rows of a Matrix """
     n = _check_permutation(permutation)
     _check_rows(n, data)
-    shuffle = Shuffle(n)
+    shuffle = Shuffle(n, method, 1 + _shape(data)[1])
     positions = _open_positions(shuffle.apply(permutation))
     shuffled = shuffle.apply(data)
     res = _new_like(data)
@@ -290,11 +420,11 @@ def apply_permutation(permutation, data):
     return res
 
 
-def apply_inverse(permutation, data):
+def apply_inverse(permutation, data, method='auto'):
     """ result[i] = data[permutation[i]], for an Array or the rows of a Matrix """
     n = _check_permutation(permutation)
     _check_rows(n, data)
-    shuffle = Shuffle(n)
+    shuffle = Shuffle(n, method, 1 + _shape(data)[1])
     positions = _open_positions(shuffle.apply(permutation))
     moved = _new_like(data)
     e, source = _public_rows(positions, _shape(data)[1])
@@ -303,12 +433,12 @@ def apply_inverse(permutation, data):
     return shuffle.undo(moved)
 
 
-def inverse(permutation):
+def inverse(permutation, method='auto'):
     """ result[permutation[i]] = i """
-    return apply_permutation(permutation, _identity(_check_permutation(permutation)))
+    return apply_permutation(permutation, _identity(_check_permutation(permutation)), method)
 
 
-def compose(first, second):
+def compose(first, second, method='auto'):
     """ The permutation that does `first` and then `second`: result[i] = second[first[i]] """
     _check_permutation(second)
-    return apply_inverse(first, second)
+    return apply_inverse(first, second, method)
