@@ -162,3 +162,8 @@ pytorch-implementations/Pruned-Resnet/Pruned_Resnet_CNN/data/
 CLAUDE.md
 .claude/
 architecture/claude/
+
+# Distributed key generation: its own library copy and the program
+KeyGen/lib/
+KeyGen/.build-flags
+PlayerKeyGen.x

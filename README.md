@@ -227,6 +227,8 @@ The offline and the online phase can also be run apart, see [offline-online.md](
 
 Do you save anything in one run and use it in a later one? Read [keys and saved values between runs](MD-Files/keys-between-runs.md) first.
 
+The players of a full threshold set can make their keys without a dealer, see [keygen.md](MD-Files/keygen.md).
+
 >Do not forget, `Trusted Dealers` are not real, no matter what people say. 
 
 ### __Conversion of Preprocessed Materials in the Dealer Model__
