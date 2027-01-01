@@ -83,11 +83,6 @@ _Tested with version 8.3.1_
 sudo apt-get install g++
 ```
 
-#### Install YASM (for MPIR)
-```
-sudo apt-get install yasm
-```
-
 #### Install curl
 ```
 sudo apt-get install curl
@@ -109,7 +104,7 @@ sudo apt-get install libboost-dev
 $ sudo apt-get install libmysqlcppconn-dev 
 ```
 
-#### Install M4 (for MPIR)
+#### Install M4 (for GMP)
 ```
 sudo apt-get install m4
 ```
@@ -174,7 +169,7 @@ Alternatively cereal can be installed using apt packages.
 sudo apt install libcereal-dev
 ```
 
-#### Install mpir, openssl, crypto++ and Catch2
+#### Install GMP, openssl, crypto++ and Catch2
 It is highly recommended to installed these dependencies inside your `/opt` directory, even though you could use the directory you prefer. 
 OpenSSL is version `3.5.10`: 3.5 is the long-term release, supported until 8 April 2030. The 1.1.0 of the official Scale/Mamba documentation is out of support. `--libdir=lib` puts its libraries where the paths of Stage 2 expect them.
 
@@ -183,13 +178,14 @@ $ mylocal="/opt"
 $ mkdir -p ${mylocal}
 $ cd ${mylocal}
 $ 
-$ #install MPIR
-$ sudo curl -O 'https://src.fedoraproject.org/lookaside/extras/mpir/mpir-3.0.0.tar.bz2/sha512/c735105db8b86db739fd915bf16064e6bc82d0565ad8858059e4e93f62c9d72d9a1c02a5ca9859b184346a8dc64fa714d4d61404cff1e405dc548cbd54d0a88e/mpir-3.0.0.tar.bz2'
-$ sudo tar xf mpir-3.0.0.tar.bz2
-$ cd mpir-3.0.0 
-$ sudo ./configure --enable-cxx --prefix="${mylocal}/mpir"
+$ #install GMP
+$ sudo curl -O 'https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz'
+$ echo 'a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898  gmp-6.3.0.tar.xz' | sha256sum -c -
+$ sudo tar xf gmp-6.3.0.tar.xz
+$ cd gmp-6.3.0
+$ sudo ./configure --enable-cxx --prefix="${mylocal}/gmp"
 $ sudo make && sudo make check && sudo make install
-$ sudo rm $mylocal/mpir-3.0.0.tar.bz2
+$ sudo rm $mylocal/gmp-6.3.0.tar.xz
 $ 
 $ #install OpenSSL 3.5.10
 $ cd $mylocal
@@ -216,7 +212,7 @@ $ sudo cmake --build build/ --target install
 $ sudo rm $mylocal/v2.x.zip
 ```
 
-### Stage 2: Export mpir, openssl and crypto++ paths
+### Stage 2: Export GMP, openssl and crypto++ paths
 
 Export the paths by copying the following lines at the end of your `~/.bashrc` configuration file.
 
@@ -231,11 +227,11 @@ export CPLUS_INCLUDE_PATH="${mylocal}/openssl/include/:${CPLUS_INCLUDE_PATH}"
 export LIBRARY_PATH="${mylocal}/openssl/lib/:${LIBRARY_PATH}"
 export LD_LIBRARY_PATH="${mylocal}/openssl/lib/:${LD_LIBRARY_PATH}"
 
-# export MPIR paths
-export C_INCLUDE_PATH="${mylocal}/mpir/include/:${C_INCLUDE_PATH}"
-export CPLUS_INCLUDE_PATH="${mylocal}/mpir/include/:${CPLUS_INCLUDE_PATH}"
-export LIBRARY_PATH="${mylocal}/mpir/lib/:${LIBRARY_PATH}"
-export LD_LIBRARY_PATH="${mylocal}/mpir/lib/:${LD_LIBRARY_PATH}"
+# export GMP paths
+export C_INCLUDE_PATH="${mylocal}/gmp/include/:${C_INCLUDE_PATH}"
+export CPLUS_INCLUDE_PATH="${mylocal}/gmp/include/:${CPLUS_INCLUDE_PATH}"
+export LIBRARY_PATH="${mylocal}/gmp/lib/:${LIBRARY_PATH}"
+export LD_LIBRARY_PATH="${mylocal}/gmp/lib/:${LD_LIBRARY_PATH}"
 
 # export Crypto++ paths
 export CPLUS_INCLUDE_PATH="${mylocal}/cryptopp/include/:${CPLUS_INCLUDE_PATH}"

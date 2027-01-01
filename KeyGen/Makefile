@@ -4,7 +4,7 @@ CC = g++
 
 CFLAGS = -Wall -std=c++14 -pedantic -Wextra -g -pthread -I$(ROOT)/src -maes -mpclmul -msse4.1 -mavx -march=core2 $(FLAGS) $(OPT) -I$(OSSL)/include 
 CPPFLAGS = $(CFLAGS) 
-LDLIBS = -L/$(OSSL)/lib -lm -lssl -lcrypto -lmpirxx -lmpir -lcryptopp $(LDFLAGS)
+LDLIBS = -L/$(OSSL)/lib -lm -lssl -lcrypto -lgmpxx -lgmp -lcryptopp $(LDFLAGS)
 
 all: $(LIB) KeyGen.x 
 

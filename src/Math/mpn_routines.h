@@ -12,7 +12,7 @@ This code is from Marcel Keller at Data61
 #define MATH_MPN_ROUTINES
 
 #include <assert.h>
-#include <mpir.h>
+#include <gmp.h>
 #include <x86intrin.h>
 
 inline void inline_mpn_zero(mp_limb_t *x, mp_size_t size)

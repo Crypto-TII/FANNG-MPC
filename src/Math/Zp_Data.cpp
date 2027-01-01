@@ -39,7 +39,7 @@ void Zp_Data::init(const bigint &p, bool mont)
 
       if (sizeof(unsigned long) != sizeof(mp_limb_t))
         {
-          cout << "The underlying types of MPIR mean we cannot use our Montgomery "
+          cout << "The underlying types of GMP mean we cannot use our Montgomery "
                   "code"
                << endl;
           throw not_implemented();

@@ -6,7 +6,7 @@ FROM ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2faf
 
 ARG DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      build-essential m4 yasm cmake curl unzip ca-certificates git pkg-config procps \
+      build-essential m4 cmake curl unzip ca-certificates git pkg-config procps \
       libboost-dev libmysqlcppconn-dev libcereal-dev python2 \
     && rm -rf /var/lib/apt/lists/*
 
@@ -20,13 +20,13 @@ RUN curl -fsSL https://bootstrap.pypa.io/pip/2.7/get-pip.py -o /tmp/get-pip.py \
 
 WORKDIR /tmp/deps
 
-# MPIR 3.0.0 (the URL carries its sha512, checked below).
-ARG MPIR_SHA512=c735105db8b86db739fd915bf16064e6bc82d0565ad8858059e4e93f62c9d72d9a1c02a5ca9859b184346a8dc64fa714d4d61404cff1e405dc548cbd54d0a88e
-RUN curl -fsSLO "https://src.fedoraproject.org/lookaside/extras/mpir/mpir-3.0.0.tar.bz2/sha512/${MPIR_SHA512}/mpir-3.0.0.tar.bz2" \
-    && echo "${MPIR_SHA512}  mpir-3.0.0.tar.bz2" | sha512sum -c - \
-    && tar xf mpir-3.0.0.tar.bz2 && cd mpir-3.0.0 \
-    && ./configure --enable-cxx --prefix=/opt/mpir && make -j"$(nproc)" && make check && make install \
-    && cd .. && rm -rf mpir-3.0.0*
+# GMP 6.3.0 from the GNU server. sha256 pinned; the tarball's GPG signature was checked against the GNU keyring (2027-01-01).
+ARG GMP_SHA256=a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898
+RUN curl -fsSLO https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz \
+    && echo "${GMP_SHA256}  gmp-6.3.0.tar.xz" | sha256sum -c - \
+    && tar xf gmp-6.3.0.tar.xz && cd gmp-6.3.0 \
+    && ./configure --enable-cxx --prefix=/opt/gmp && make -j"$(nproc)" && make check -j"$(nproc)" && make install \
+    && cd .. && rm -rf gmp-6.3.0*
 
 # OpenSSL 3.5.10: 3.5 is the long-term release, supported until 8 April 2030. Without --libdir it installs into lib64.
 ARG OPENSSL_SHA256=809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
@@ -52,10 +52,10 @@ RUN curl -fsSL -o catch2.tar.gz https://github.com/catchorg/Catch2/archive/refs/
 
 # Same paths as installation/export-variables.txt.
 ENV PATH=/opt/openssl/bin:$PATH \
-    C_INCLUDE_PATH=/opt/openssl/include:/opt/mpir/include \
-    CPLUS_INCLUDE_PATH=/opt/openssl/include:/opt/mpir/include:/opt/cryptopp/include \
-    LIBRARY_PATH=/opt/openssl/lib:/opt/mpir/lib:/opt/cryptopp/lib \
-    LD_LIBRARY_PATH=/opt/openssl/lib:/opt/mpir/lib:/opt/cryptopp/lib
+    C_INCLUDE_PATH=/opt/openssl/include:/opt/gmp/include \
+    CPLUS_INCLUDE_PATH=/opt/openssl/include:/opt/gmp/include:/opt/cryptopp/include \
+    LIBRARY_PATH=/opt/openssl/lib:/opt/gmp/lib:/opt/cryptopp/lib \
+    LD_LIBRARY_PATH=/opt/openssl/lib:/opt/gmp/lib:/opt/cryptopp/lib
 
 # Non-root user; the scripts write Data/, Scripts/logs and src/config.h, so it owns the tree.
 RUN useradd -m -u 10001 fanng && install -d -o fanng /opt/fanng
