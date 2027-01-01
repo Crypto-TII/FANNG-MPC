@@ -12,7 +12,8 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
  * keys and the storage settings of all players. -corrupt <type> changes the share of player 0 in the first item of each
  * block of that type and leaves its MAC: triples, squares, bits, masks, mod2, dabits, abits, aands or circuits.
  * For triples, mod2 and aands that is the product; add -a or -b for a factor. dabits is the half mod p, dabits-2 the bit.
- * dpfs changes a correction word of all DPF items for both players, dpfs-0 the one of the first item for player 0 only.
+ * dpfs changes a correction word of all DPF items for both players, dpfs-0 the one of the first item for player 0 only,
+ * dpfs-place its share of the place, dpfs-seed its seed, and dpf-masks its share of the first mask.
  */
 #include "GC/Base_Circuits.h"
 #include "GC/Garbled.h"
@@ -531,7 +532,7 @@ int main(int argc, char **argv)
       else if (name == "-corrupt")
         {
           corrupt= value;
-          good= string(" triples triples-a triples-b squares bits masks mod2 mod2-a mod2-b dabits dabits-2 abits aands aands-a aands-b circuits dpfs dpfs-0 ").find(" " + value + " ") != string::npos;
+          good= string(" triples triples-a triples-b squares bits masks mod2 mod2-a mod2-b dabits dabits-2 abits aands aands-a aands-b circuits dpfs dpfs-0 dpfs-place dpfs-seed dpf-masks ").find(" " + value + " ") != string::npos;
         }
       else
         {
