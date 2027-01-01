@@ -185,13 +185,13 @@
   <text x="704" y="448" fill="#233847" font-size="9" font-family="'Geist', system-ui, sans-serif">Party with a private input</text>
 </svg>
 </div>
-<p class="caption">Paper §2, Fig. 2. Dealers make Beaver, matrix and convolution triples with BGV FHE and zero-knowledge proofs. The converter turns them into 2-party shares. The MPC servers make the rest themselves.</p>
+<p class="caption">Paper §2, Fig. 2. In the paper, dealers make Beaver, matrix and convolution triples with BGV FHE and zero-knowledge proofs. The converter turns them into 2-party shares. The MPC servers make the rest themselves.</p>
 
 <div class="cards">
   <div class="card"><h3>Dealers</h3><p>Matrix and convolution triples from 4-level BGV (log q ≈ 760, 128-bit security). Not in this repo; only matrix triples so far.</p></div>
   <div class="card"><h3>Converter</h3><p>Re-shares the dealers' SPDZ values (x, MAC(x), Δ) to client and model owner, using a PRF to save bandwidth. Separate repo; <code>src/Converter/</code> here only stores the result.</p></div>
   <div class="card"><h3>Preprocessing unit</h3><p>Garbled circuits made offline, truncation masks, daBits and authenticated singles, made by the MPC servers themselves.</p></div>
-  <div class="card"><h3>Storage</h3><p>A per-player config file chooses the file system or MySQL, with no recompilation (<code>StorageConfig-P*.txt</code>, <code>src/DatabaseControllers/</code>).</p></div>
+  <div class="card"><h3>Storage</h3><p>A per-player config file chooses the file system or MySQL for garbled circuits, with no recompilation (<code>StorageConfig-P*.txt</code>, <code>src/DatabaseControllers/</code>). Beaver triples, matrix triples, daBits and bounded randomness need MySQL. To switch program input and output, edit <code>src/Player.cpp</code> and rebuild.</p></div>
   <div class="card"><h3>Evaluation engine</h3><p>The SCALE runtime (<code>Player.x</code>) runs the online phase with the machine-learning libraries and loads stored material as it needs it.</p></div>
 </div>
 
@@ -235,7 +235,7 @@
 <p class="caption"><code>compile.sh</code> runs L1 to L3 and then rebuilds L4 (<code>make clean; make progs</code>) every time it compiles a program. The clean-up in #7 starts on this.</p>
 
 <h2 id="material">Preprocessed material</h2>
-<p>FANNG splits each kind of material into three steps: make and store (offline), load into memory, then use. If nothing is loaded, the use instruction falls back to making the material online. Opcodes are from <code>Compiler/instructions_base.py</code>.</p>
+<p>FANNG splits each kind of material into three steps: make and store (offline), load into memory, then use. If nothing is loaded, <code>TRIPLE</code>, <code>SRAND</code> and <code>DABIT</code> make the material in the same run; <code>EGC</code>, <code>CT_DYN</code> and <code>CTRIPLE</code> do not: load their material first. In test mode, <code>EGC</code> makes one circuit and the others use zeros. Opcodes are from <code>Compiler/instructions_base.py</code>.</p>
 <div class="table-wrap">
 <table>
   <thead><tr><th>Material</th><th>Make and store</th><th>Load</th><th>Use</th><th>Library</th></tr></thead>
@@ -317,9 +317,9 @@
 
 <h2 id="code">Paper vs code as committed</h2>
 <div class="cards">
-  <div class="card warn"><h3>Test mode is on</h3><p><code>src/config.h</code> sets every test switch to 1: zero triples, zero daBits, zero shares, and garbled circuit 0 reused (<code>Processor.cpp</code> 871–882). Builds from master are test builds, not secure ones.</p></div>
+  <div class="card warn"><h3>Test mode is on</h3><p><code>src/config.h</code> sets every test switch to 1: zero triples, zero daBits, zero shares, and garbled circuit 0 reused (<code>evaluate_garbled_circuit</code> in <code>Processor.cpp</code>). Builds from master are test builds, not secure ones.</p></div>
   <div class="card"><h3>Dealers and converter</h3><p>Neither is in this repo. Dealers make matrix triples only; the MPC servers make the other material.</p></div>
-  <div class="card"><h3>x86-64 only</h3><p>AES-NI, PCLMUL, AVX and BMI2 flags, plus x86 intrinsics and inline assembly in <code>src/Tools</code>, <code>Math</code>, <code>OT</code> and <code>GC</code>. A Mac runs it through Docker.</p></div>
+  <div class="card"><h3>x86-64 only</h3><p>AES-NI, PCLMUL, SSE4.1, AVX and BMI2 flags, plus x86 intrinsics and inline assembly in <code>src/Tools</code>, <code>Math</code>, <code>OT</code> and <code>GC</code>. A Mac runs it through Docker.</p></div>
   <div class="card"><h3>Older toolchain</h3><p>The compiler is Python 2, and the assembler uses Rust <code>nightly-2021-01-15</code>. <code>compile.sh</code> rebuilds the C++ runtime on every compile.</p></div>
 </div>
 
@@ -415,7 +415,7 @@ docker compose --profile db down -v</code></pre>
 </ol>
 
 <h2 id="map">Appendix: code map</h2>
-<p>Built with graphify from the 515 source files: C++, Python, Rust and shell, by syntax only, at no model-token cost.</p>
+<p>Built with graphify from the 515 source files: C++, Python, Rust and shell, by syntax only.</p>
 <ul class="plain">
   <li>9,498 symbols, 22,353 links, 327 clusters. Cohesion is low, so the clusters follow files more than modules.</li>
   <li>The most connected symbols: <code>Share</code>, <code>sint</code>, <code>Compiler</code>, <code>bigint</code>, <code>Processor</code>, <code>gfp</code>, <code>gf2n</code>, <code>cint</code>, <code>regint</code>.</li>
@@ -424,7 +424,7 @@ docker compose --profile db down -v</code></pre>
 <p><a href="graphify/graph.html">Interactive graph</a> (cluster view) · <a href="graphify/GRAPH_REPORT.md">Graph report</a></p>
 
 <footer>
-  Every claim on this page is listed with its source in <a href="FACTS.md">FACTS.md</a>.
+  Every claim about the paper and the design is listed with its source in <a href="FACTS.md">FACTS.md</a>.
 </footer>
 </div>
 </body>

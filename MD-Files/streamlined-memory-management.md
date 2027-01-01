@@ -22,4 +22,4 @@ By seamlessly integrating this script into the compilation process, you can opti
 ```bash
 ./compile.sh -F <program name>
 ```
-For more details on compilation, see our [installation guide](../installation/installation-guide.md).
+`python2 compile-mamba.py -h` lists the options of the compiler.

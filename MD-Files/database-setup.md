@@ -1,30 +1,25 @@
 # Database set up
 ## With docker compose
-There is docker-compose to launch a MySQL server in the root directory.
-You will need to have docker client already installed in your computer to run it.
-Launch it running the following command from the root folder of the project:
+Copy [.env.sample](../.env.sample) to `.env`, both in the root folder of the project, and set `MYSQL_ROOT_PASSWORD`. Then start MySQL from the root folder:
 
-```
-docker-compose up --build -d
+```bash
+docker compose --profile db up -d --wait db
 ```
 
-Docker will set up the databases with the MySQL provided in your `.env` file, that should be placed in the root folder of the project as well.  
-A [.env.sample](../.env.sample) file has been created as an example.
-You can simply duplicate and rename the file to `.env` and change the values you consider.
+On the first start it creates all databases and tables listed below. No port is published: only the containers reach it.
 
-```
-#.env.sample content
-MYSQL_ROOT_USER=root
-MYSQL_ROOT_PASSWORD=<your-password>
-MYSQL_PORT=3306
+## On your own MySQL server
+
+To create the schemas and tables, there is a script [here](../database/setup-mpclib-database.sh).
+It will create 11 databases, all of them with the tables needed for both the Input/Output database system and the Offline Garbling feature.
+Run it from the root folder of the project:
+
+```bash
+sh ./database/setup-mpclib-database.sh
 ```
 
-To create the schemas and tables, there is a script too [here](../database/setup-mpclib-database.sh).
-It will create 9 databases, all of them with the tables needed for both the Input/Output database system and the Offline Garbling feature.
-```sh ./database/setup-mpclib-database.sh```
-
-This script needs the following environment variables to be set, with the same values you provided in your .env file:
-```
+The script needs the `mysql` client and these environment variables, set before you run it:
+```bash
 export MYSQL_HOST_URL="127.0.0.1"
 export MYSQL_PORT=3306
 export MYSQL_ROOT_USER="root"
@@ -44,11 +39,11 @@ Once the command has finished running, the following schemas will have been crea
 - mpclib-database-dev-3 → _development database_
 - mpclib-database-dev-4 → _development database_
 
-## Without docker-compose
-Also, you could create the databases on your own (or use an existing one) and just create the tables with:
+## Only the tables
+You can also create the databases on your own (or use an existing one) and load only the tables into them:
 
 - [io schema](../database/schema-io.sql)
-- [gc schema](/database/schema-gc.sql)
+- [gc schema](../database/schema-gc.sql)
 
 ## Testing database
 A single database could be set up for running the database dependent tests.

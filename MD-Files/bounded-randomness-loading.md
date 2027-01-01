@@ -121,12 +121,12 @@ To overcome this, we've adopted a batch approach. The process now waits until a 
      #define bounded_randomness_batch_size 1000
 ```
 
-**NOTE:** While we have control over the number of values to be inserted into the DB from the `SCALE-MAMBA` side, using the measures mentioned above, it's important to understand that the actual rate at which these values are inserted is determined by the parameter `MySQL_insert_batch_size`. This parameter is defined in separate [StorageConfig-P*.txt](../Data/StorageConfig-P0.txt) files for each participating party, directly affecting the rate of value insertion into the DB for that party's data.
+**NOTE:** While we have control over the number of values to be inserted into the DB from the `SCALE-MAMBA` side, using the measures mentioned above, it's important to understand that the actual rate at which these values are inserted is determined by the parameter `MySQL_insert_batch_size`. This parameter is defined in separate [StorageConfig-P*.txt](../Auto-Test-Data/1/StorageConfig-P0.txt) files for each participating party, directly affecting the rate of value insertion into the DB for that party's data.
 
 ### Testing Mode
 We know how painful and time consuming can be to produce bounded randomness for testing. For that reason, we have incorporated now a system parameter `ignore_share_db_count` in [config.h](../src/config.h) that allows you to keep reusing the share you might have had stored in the DB. 
 
-When activated `(set to 1)`, it queries shares starting always from `id = 1`. This basically means that you will be reusing the shares every time you invoke `LOADSRAND` and the corresponding entries are not deleted from the DB. To achieve this, we utilize the `read()` function from [Converter_Storage.cpp](../src/Converter/Converter_Storage.cpp) instead of the `read_then_delete()` function within the `load_bounded_randomness()` process defined in [Processor.h](../src/Processor/Processor.h). You can edit it as follows:
+When activated `(set to 1)`, the entries that `LOADSRAND` reads are not deleted from the DB. Each run starts again from the first row. Later loads in the same run continue from there. To achieve this, we utilize the `read()` function from [Converter_Storage.cpp](../src/Converter/Converter_Storage.cpp) instead of the `read_then_delete()` function within the `load_bounded_randomness()` process defined in [Processor.h](../src/Processor/Processor.h). You can edit it as follows:
 
 ```cpp
     #define ignore_share_db_count 1 //change this to 0 to deactivate testing mode
@@ -138,8 +138,15 @@ Similarly, We have added a system parameter called `return_share_zero` to the [c
     /* Ignores shares in memory for SRAND when set in 1.
      * It is used for testing to avoid consuming shares in DB.
      */
-    #define return_share_zero 0
+    #define return_share_zero 1 //change this to 0 for real material
 ```
+
+Or set it for one build, without an edit. `compile.sh` also rebuilds `Player.x`:
+
+```bash
+EXTRA_FLAGS="-Dreturn_share_zero=0" ./compile.sh Programs/<program>
+```
+
 * **
 
 ## Contact Information:

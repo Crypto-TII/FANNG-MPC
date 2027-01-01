@@ -11,7 +11,7 @@ To ensure seamless execution of these tasks, we've introduced two new instructio
     <img src= "./images/dabit_tuples_architecture.png" alt = "Internal Design of DABIT Tuples Management" width ="90%" />
 </div>
 
-Among the most notorious architectonical decisions made on the Persistence of DABITs, we can count the following:
+Among the most notorious architectural decisions made on the Persistence of DABITs, we can count the following:
 
 1. We manage this material via a novel [`authenticated_material table`](../database/schema-gc.sql). This table is thought to store all GC related authenticated material. 
 2. Storage/Retrieval follows the offline garbling format. It means data is not erased after usage, and content of the material is encoded, either on `Base64` or `json`. 
@@ -32,7 +32,7 @@ The framework incorporates two new instructions and adapt the existing `DABIT` i
 
 Please note that when the `ODABIT` instruction is utilized, it generates the requested number of tuples in the form of a list `(bp, b2)` as specified in [Processor.cpp](../src/Processor/Processor.cpp). In this instance, `bp` is assumed to be modulo `p`, whereas `b2` is modulo 2. The `Processor` then triggers the corresponding serialization process either in `json` or `Base64`. By default, `Processor` supports `Base64`. Albeit this is not configurable, it is easy to change on the code base, by replacing the method call for serialization. We note, that the instruction supports the storage of `DABITS`, based on `[HSS17]` or Replicated Secret Sharing. It's essential to understand that the `store_daBits()` function uses templates to correctly identify and coordinate the calls.
 
-**`LOADDABIT(int)`:** This instruction, like `ODABIT`, requires an integer parameter named `size` as input. Its purpose is to retrieve values from the DB and store them in memory. It verifies whether the requested number of shared DABIT Tuples exists in the DB. If they are found, they are loaded into memory, specifically into the vector [`dabits`](../src/Processor/Processor.h), and then marked as used from the DB using the `read()` function defined in [Gabled_Circuit_Storage.cpp](../src/GC/Garbled_Circuit_Storage.cpp). If the required number of shared DABIT Tuples is not available in the DB, an exception is thrown indicating insufficient Tuples. You can use this instruction as follows:
+**`LOADDABIT(int)`:** This instruction, like `ODABIT`, requires an integer parameter named `size` as input. Its purpose is to retrieve values from the DB and store them in memory. It verifies whether the requested number of shared DABIT Tuples exists in the DB. If they are found, they are loaded into memory, specifically into the vector [`dabits`](../src/Processor/Processor.h), and then marked as used from the DB using the `read_dabits()` function defined in [Garbled_Circuit_Storage.cpp](../src/GC/Garbled_Circuit_Storage.cpp). If the required number of shared DABIT Tuples is not available in the DB, an exception is thrown indicating insufficient Tuples. You can use this instruction as follows:
 ```python
         size = 100
         LOADDABIT(size)
@@ -57,7 +57,7 @@ Additionally, we do not keep track of indices given that we use the the DB appro
 ```
 
 ## Dabits Library
-We've added a new convenient library named [dabits_lib.py](../Compiler/dabits_lib.py) for straightforward access. This library encapsulates the functions discussed earlier, simplifying their usage and organization. Below is a summary of the available functionality. For clarity in presentation, we'll use `size = 100` as an example value throughout the description.
+We've added a new convenient library named [dabit_lib.py](../Compiler/dabit_lib.py) for straightforward access. This library encapsulates the functions discussed earlier, simplifying their usage and organization. Below is a summary of the available functionality. For clarity in presentation, we'll use `size = 100` as an example value throughout the description.
 
 **Store Random DABIT Tuples `store_dabits_to_db(size)`:** Here you parametrize the number of random DABIT Tuples to be generated and stored. It returns no value. To generate and store DABIT Tuples to the DB, you can simply do the following:
 ```python
@@ -75,9 +75,9 @@ cd Scripts
 
 **Load Random DABIT Tuples `load_dabits_from_db(size)`:** Here you parametrize the number of random DABIT Tuples to be loaded from the DB to the memory. Please be aware that you need to have stored at least that many random DABIT Tuples in the DB before invoking this function. To load random DABIT Tuples, you can simply do the following:
 ```python
-from Compiler.dabit_lib import load_dabit_from_db
+from Compiler.dabit_lib import load_dabits_from_db
 
-load_dabit_from_db(100)
+load_dabits_from_db(100)
 ```
 
 **Instantiate a Random DABIT Tuple `next_dabit = get_next_dabit()`:** It returns a `sint()`  and a `sbit()` registers that correspond to a random DABIT Tuple of the form `(bp, b2)`with both being the same bit on different domains. To instantiate a random DABIT Tuple, you can simply do the following: 
@@ -96,9 +96,9 @@ next_dabit = get_next_dabit(100)
 
 **Generating Dabit Tuples as a List `next_dabits = get_dabits_list(size)`:** This function resembles `get_next_dabit()` but with a key difference: it returns 2 lists, one of `sint()` and another one `sbit()` sized `size`. Here, each `i` element represents a DABIT Tuple for `0 ≤ i < size`. To instantiate this variant, you can simply do the following: 
 ``` python
-from Compiler.dabit_lib import get_dabit_list
+from Compiler.dabit_lib import get_dabits_list
 
-next_dabits = get_dabit_list(100)
+next_dabits = get_dabits_list(100)
 ```
 
 **Generating DABITs as actual Tuples `next_dabits = get_dabits_tuple(size)`:** This function returns a list of DABIT Tuples (`next_dabits`), where each `next_dabits[i]` corresponds to a DABIT for `0 ≤ i < size`. To instantiate this variant, you can simply do the following: 
@@ -116,12 +116,12 @@ To check the mentioned functions, simply run the test file named [test_dabit_lib
 If you have your DB Configured via the [storage-config file](./storage-config-file.md), there is really **nothing else for you to do**. It's configuration is simple. It basically uses the same configuration file that you might have seen before when reading about [storage-config file](storage-config-file.md). **Indeed all our new future functionalities that depend on DB access will make use of the same file**. 
 
 
-**NOTE:** While we have control over the number of values to be inserted into the DB from the `SCALE-MAMBA` side, using the measures mentioned above, it's important to understand that the actual rate at which these values are inserted is determined by the parameter `MySQL_insert_batch_size`. This parameter is defined in separate [StorageConfig-P*.txt](../Data/StorageConfig-P0.txt) files for each participating party, directly affecting the rate of value insertion into the DB for that party's data.
+**NOTE:** While we have control over the number of values to be inserted into the DB from the `SCALE-MAMBA` side, using the measures mentioned above, it's important to understand that the actual rate at which these values are inserted is determined by the parameter `MySQL_insert_batch_size`. This parameter is defined in separate [StorageConfig-P*.txt](../Auto-Test-Data/1/StorageConfig-P0.txt) files for each participating party, directly affecting the rate of value insertion into the DB for that party's data.
 
 ### Testing Mode
 We understand the challenges and time constraints involved in generating DABIT Tuples for testing purposes. To alleviate this, we have introduced a system parameter `ignore_dabit_db_count` in [config.h](../src/config.h) that enables you to reuse the tuples stored in the DB.
 
-When activated (set to 1), this parameter retrieves tuples starting from `id = 1` each time you invoke `LOADDABIT`, and ensures that the corresponding entries are not marked as `used` in the DB. Once again, we follow the style of the [Garbled_Circtuit_Storage.h](../src/GC/Garbled_Circuit_Storage.h), meaning we directly include the flag on the implementation of the `save_dabits()` method itself. To activate this functionality, please do the following:
+When activated (set to 1), this parameter retrieves tuples starting from `id = 1` each time you invoke `LOADDABIT`, and ensures that the corresponding entries are not marked as `used` in the DB. Once again, we follow the style of the [Garbled_Circuit_Storage.h](../src/GC/Garbled_Circuit_Storage.h), meaning the flag is read in `read_dabits()` itself. To activate this functionality, please do the following:
 
 ```cpp
 #define ignore_dabit_db_count 1 //change this to 0 to deactivate testing mode
@@ -133,7 +133,13 @@ Similarly, we've introduced another system parameter named `return_dabit_zero` i
 /* Ignores DABIT tuples in memory for DABIT TUPLEs when set to 1.
  * It is used for testing to avoid consuming shares in DB.
  */
-#define return_dabit_zero 0
+#define return_dabit_zero 1 //change this to 0 for real material
+```
+
+Or set it for one build, without an edit. `compile.sh` also rebuilds `Player.x`:
+
+```bash
+EXTRA_FLAGS="-Dreturn_dabit_zero=0" ./compile.sh Programs/<program>
 ```
 
 * **

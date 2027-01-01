@@ -1,4 +1,4 @@
-<!-- FANNG-MPC pull request template, version 1.2 (2026-12-27). Change the version when you change this file.
+<!-- FANNG-MPC pull request template, version 1.3 (2027-01-01). Change the version when you change this file.
      Remove the sections and checklist lines that do not apply, for example for a small docs fix. A crypto or protocol change keeps them all. -->
 
 #### **Context / Problem Description**
@@ -20,7 +20,7 @@ This pull request introduces the following changes, one commit per sub-issue:
    * item 1
    * item 2
 
-**Scope:** only the Python compiler (MAMBA) is maintained. Say here if anything depends on the Rust `scasm` assembler.
+**Scope:** the Python compiler is maintained. We fix `scasm` but do not extend it. Say here if anything depends on the Rust `scasm` assembler.
 
 ---
 

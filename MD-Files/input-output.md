@@ -2,7 +2,7 @@
 # Input output system
 The default input/output system is the file system (`Input_Output_FS.cpp`). 
 
-Check how to set the databases up in the section [_Input/Output database system_](#inputoutput-database-system--mysql-) below.
+Check how to set the databases up in the section [_Input/Output database system_](#inputoutput-database-system-mysql) below.
 
 Check how to change between the available Input/Output systems in the section [_Switching between the available Input/Output systems_](#switching-between-the-available-inputoutput-systems) below.
 
@@ -34,14 +34,14 @@ Using the `run-online-interactive-with-answers.sh` script.
 It requires two arguments: a string with all the responses **in the order they are required by the test program** and
 the program's path. `test_matrix_lib` could be executed non-interactively running:
 
-```./Scripts/run-online-interactive-with-answers.sh "n out.txt y out.txt" Programs/test_matrix_lib```
+```./Scripts/run-online-interactive-with-answers.sh "o out.txt i out.txt" Programs/test_matrix_lib```
 
 The string `"o out.txt i out.txt"` contains the whitespace separated answers to the 4 questions that `Programs/test_matrix_lib` will ask:
 
-1. `Will channel 9999 be used for input? (i/o)` → o
-2. `Introduce the filepath to use as output:` → out.txt
-3. `Will channel 9999 be used for input? → (i/o)` → i
-4. `Introduce the filepath to use as output:` → out.txt
+1. `What will the channel be used for? (i/o)` → o
+2. `Introduce filepath:` → out.txt
+3. `What will the channel be used for? (i/o)` → i
+4. `Introduce filepath:` → out.txt
 
 #### Running each player in separate terminals:
 
@@ -83,7 +83,7 @@ _Input/Output filesystem setup:_
     auto ios= std::make_unique<Input_Output_FS>();
     ios->init(true);
 ```
-**NOTE**: We sometimes would like to be able to load decimal numbers (rational). If that is the case the compiler needs to know the precision that you might be using before hand. To that end we have included the following parameter in [config.h](/src/config.h):
+**NOTE**: We sometimes would like to be able to load decimal numbers (rational). If that is the case the compiler needs to know the precision that you might be using before hand. To that end we have included the following parameter in [config.h](../src/config.h):
 ```c++
     /* Defines SCALE precision when reading fixed point
     * mantisas from files and DB's.  
