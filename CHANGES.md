@@ -15,7 +15,7 @@ One MAC key for everything saved between runs. The attack is described in [Off-K
 ### Upgrade notes
 
 - Sets with MACs or OT: what an older version stored cannot be used any more: batches, garbled circuits, daBits and, with MACs, `Data/Memory-P<i>` are refused or not found. Delete them and make them again. The first run replaces the old choice bits by new ones.
-- Full threshold sets: bounded random values that `OSRAND` stored with an older version are refused. Delete them (table `share`, the channel is the bound) and make new ones. `OSRAND` now also takes one fresh triple per MAC key and value.
+- Full threshold sets: bounded random values that `OSRAND` stored with an older version are refused, by `LOADSRAND` and also by `OSRAND`, which does not add to them. Delete them (table `share`, the channel is the bound) and make new ones. `OSRAND` now also takes one fresh triple per MAC key and value.
 - A database for a set with a small prime needs the procedure `InsertBatchData` of `database/schema-io.sql` again.
 
 ### Security

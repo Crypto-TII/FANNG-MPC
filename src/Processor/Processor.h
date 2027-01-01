@@ -54,6 +54,9 @@ struct TempVars
     aBitVector aBV;
 };
 
+static const char *const no_test_values = " have no test values: they were made by an older version, or not with OSRAND. "
+                                          "Delete them and make new ones (MD-Files/bounded-randomness-loading.md)";
+
 template <class SRegint, class SBit> class Processor
 {
     // Various stacks
@@ -914,6 +917,18 @@ template <class SRegint, class SBit> class Processor
         }
     }
 
+    /* Old values without test values must not get some: rows are used in the order in which they were stored, so the
+     * new test values, made under the key of this run, would let values of another key pass the test.
+     */
+    void check_old_bounded_randomness(const unsigned int &bound_id, const Player &P)
+    {
+        if (Share::SD.nmacs > 0 && converter_storage->count(bounded_randomness_test_channel + bound_id, P.whoami()) == 0 &&
+            converter_storage->count(bound_id, P.whoami()) > 0)
+        {
+            throw runtime_error("OSRAND: the stored random values with bound " + to_string(bound_id) + no_test_values);
+        }
+    }
+
     /* uniform: a secret random value for each MAC key and each bounded value, for the test below. Each test uses
      * its values up, and one load needs one test, so there are enough however the values are loaded.
      */
@@ -991,8 +1006,7 @@ template <class SRegint, class SBit> class Processor
         catch (const Not_Enough_Preprocessed_Elements &)
         {
             throw runtime_error("the stored random values with bound " + to_string(bound_id) +
-                                " have no test values left: they were made by an older version, or not with OSRAND. "
-                                "Delete them and make new ones (MD-Files/bounded-randomness-loading.md)");
+                                no_test_values);
         }
         check_same_rows(uniform, P, OCD);
         if (ignore_share_db_count == 1)

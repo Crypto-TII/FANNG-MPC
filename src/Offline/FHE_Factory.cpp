@@ -525,6 +525,8 @@ void FHE_Industry::FHE_Factory(Player &P, const offline_control_data &OCD, const
             {
               ZK.get_entry(dummy, ctx_macs[i], i);
             }
+          // With three or more players, one could have sent different ciphertexts to the others
+          P.Check_Broadcast(0);
           material_run.keys.save(ctx_macs);
         }
 

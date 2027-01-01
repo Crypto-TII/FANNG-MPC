@@ -2113,6 +2113,7 @@ void Instruction<SRegint, SBit>::execute_using_sacrifice_data([[maybe_unused]] P
     case OSRAND: {
         material_run.refuse_online("OSRAND");
         Proc.require_converter_storage();
+        Proc.check_old_bounded_randomness(n, P);
         int left_over = m;
         int current_batch_size = bounded_randomness_batch_size;
         while (left_over > 0)
