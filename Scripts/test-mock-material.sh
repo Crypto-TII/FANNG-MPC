@@ -62,8 +62,8 @@ if [ "$(sed -n 2p Data/SharingData.txt)" = 0 ] && [ "$players" = 2 ]; then # ful
     large="test_dpf_large -max 20000,1,1 -dpfs 12:2,13:3,20:2 -dpf-masks 7"
     right() { grep -aqE 'DPF: 0 wrong of [1-9]' Scripts/logs/t-0 && ! grep -aq FAILURE Scripts/logs/t-0; }
     try $dpf && right && ok "test_dpf" || bad "test_dpf"
-    LIMIT=300 try $large && right && ok "test_dpf_large" || bad "test_dpf_large"
     grep -aq "DPF: the opened numbers are masked" Scripts/logs/t-0 && ok "the opened numbers are masked" || bad "the opened numbers are not masked"
+    LIMIT=300 try $large && right && ok "test_dpf_large" || bad "test_dpf_large"
     for type in dpfs dpfs-0 dpfs-place dpfs-seed dpf-masks; do stops $type $dpf; done
 else
     ./compile.sh Programs/test_dpf 2>&1 | grep -q "dpf_lib is for two players with full threshold" && ok "dpf_lib refuses this set" || bad "dpf_lib on this set"
