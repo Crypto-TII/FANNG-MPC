@@ -127,7 +127,7 @@ void Input_Output_FS::close_input_channel(unsigned int channel) {
         delete input_channel->second; // closes the file
     }
     input_channels.erase(input_channel);
-    named_keys.erase(channel);
+    named_inputs.erase(channel);
 }
 
 void Input_Output_FS::close_output_channel(unsigned int channel) {
@@ -136,7 +136,7 @@ void Input_Output_FS::close_output_channel(unsigned int channel) {
         delete output_channel->second; // flushes and closes the file
     }
     output_channels.erase(output_channel);
-    named_keys.erase(channel);
+    named_outputs.erase(channel);
 }
 
 gfp Input_Output_FS::private_input_gfp(unsigned int channel) {
@@ -219,7 +219,7 @@ void Input_Output_FS::public_output_int(const long output, unsigned int channel)
 static const string keys_mark = "MAC-keys";
 
 void Input_Output_FS::write_keys(ostream &os, unsigned int channel) {
-    if (Share::SD.nmacs > 0 && named_keys.insert(channel).second)
+    if (Share::SD.nmacs > 0 && named_outputs.insert(channel).second)
         os << "\n" << keys_mark << " " << material_run.share_keys() << "\n";
 }
 
@@ -231,13 +231,13 @@ void Input_Output_FS::compare_keys(istream &is, unsigned int channel) {
     if (Share::SD.nmacs == 0)
         return;
     string found;
-    while (named_keys.count(channel) == 0 || (human && (is >> ws).peek() == keys_mark[0])) {
+    while (named_inputs.count(channel) == 0 || (human && (is >> ws).peek() == keys_mark[0])) {
         string word;
         if (!(is >> word >> found) || word != keys_mark || found != material_run.share_keys())
             throw runtime_error("the shares on channel " + to_string(channel) +
                                 " were stored under other MAC keys, or by a version that did not name them: a player that changed its "
                                 "key could read the secrets in them. Delete them and store new ones (MD-Files/keys-between-runs.md)");
-        named_keys.insert(channel);
+        named_inputs.insert(channel);
         if (!human)
             is.get(); // the end of the line
     }

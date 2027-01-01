@@ -22,7 +22,8 @@ class Input_Output_FS : public Input_Output_Base {
     bool human; // Only affects share output
     std::map<unsigned int, std::istream *> input_channels;
     std::map<unsigned int, std::ostream *> output_channels;
-    std::set<unsigned int> named_keys; // open channels on which the MAC keys of the shares were written or compared
+    // Open channels on which the MAC keys of the shares were compared or written. A channel can be open both ways
+    std::set<unsigned int> named_inputs, named_outputs;
 
 public:
     Input_Output_FS()

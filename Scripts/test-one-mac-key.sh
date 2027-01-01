@@ -89,6 +89,11 @@ shares() {
     rm -rf Data; cp -a $logs/Data.first Data; sed -i '/^MAC-keys/d' Data/shares-P0
     if run test_load_shares; then bad "shares without a mark (it ran)"
     elif caught "were stored under other MAC keys"; then ok "shares without a mark are refused"; else bad "shares without a mark (other error)"; fi
+
+    # The line that the program writes on a channel says nothing about the file that it reads on the same channel
+    rm -rf Data; cp -a $logs/Data.first Data; sed -i '/^MAC-keys/d' Data/shares-P0
+    if io="o other i" run test_load_shares_both_ways; then bad "shares without a mark on a channel open both ways (it ran)"
+    elif caught "were stored under other MAC keys"; then ok "shares without a mark on a channel open both ways are refused"; else bad "shares without a mark on a channel open both ways (other error)"; fi
     rm -rf Data; cp -a $logs/Data.first Data; rm -rf $logs/Data.first
 }
 
@@ -180,7 +185,7 @@ set=Auto-Test-Data/${FANNG_SET:-18}
 players=$(sed -n 2p Data/NetworkData.txt); all=$(seq 0 $((players - 1)))
 if ls Data/MaterialKey-* Data/MacBinding-* > /dev/null 2>&1; then echo "Data/ has keys of earlier runs, and this test would delete them: use a fresh container"; exit 2; fi
 mkdir -p $logs
-for p in test_kept_secret test_kept_secret_hidden test_store_shares test_load_shares test_load_shares_hidden test_store_circuit test_loaded_circuit test_store_bounded test_load_bounded; do
+for p in test_kept_secret test_kept_secret_hidden test_store_shares test_load_shares test_load_shares_hidden test_load_shares_both_ways test_store_circuit test_loaded_circuit test_store_bounded test_load_bounded; do
     ./compile.sh Programs/$p > $logs/compile 2>&1 || { tail $logs/compile; exit 2; }
 done
 for part in ${@:-memory shares circuits files}; do $part; done
