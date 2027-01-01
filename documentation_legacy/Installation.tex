@@ -9,7 +9,6 @@ libraries:
 \item Python: Tested with Python 2.7.17
 \item CPU supporting AES-NI and PCLMUL
 \item OpenSSL: Tested with version 3.5.10
-\item Crypto++: Tested with version 7.0
 \item m4 (for GMP)
 \item A Rust compiler of at least version 1.47.0.
 We use the nightly build, so we strongly recommend using this
@@ -68,8 +67,8 @@ Also we recommend installing \verb|wasm| support via
 \end{verbatim}
 
 
-\subsubsection{Installing GMP, OpenSSL and Crypto++}
-This bit, on explaining how to install  GMP, OpenSSL and Crypto++ inside \verb+$HOME/local+,
+\subsubsection{Installing GMP and OpenSSL}
+This bit, on explaining how to install  GMP and OpenSSL inside \verb+$HOME/local+,
 is inspired from \href{https://rdragos.github.io/2019/01/07/scale/}{this} blogpost.
 The target directory here can be changed to whatever you wish.
 If you follow this section we assume that you have \textbf{cloned}
@@ -93,14 +92,8 @@ the main repository in your \verb+$HOME+ directory.
     cd openssl-3.5.10
     ./config --prefix="${mylocal}/openssl" --libdir=lib
     make && make install
-
-    # install crypto++
-    curl -O https://www.cryptopp.com/cryptopp820.zip
-    unzip cryptopp820.zip -d cryptopp820
-    cd cryptopp820
-    make && make install PREFIX=${mylocal}/cryptopp
 \end{verbatim}
-Now export GMP, OpenSSL and Crypto++ paths by copying the following
+Now export GMP and OpenSSL paths by copying the following
 lines at the end of your \verb+$HOME/.bashrc+ configuration file.
 \begin{verbatim}
     # this goes at the end of your $HOME/.bashrc file
@@ -119,11 +112,6 @@ lines at the end of your \verb+$HOME/.bashrc+ configuration file.
     export CPLUS_INCLUDE_PATH="${mylocal}/gmp/include/:${CPLUS_INCLUDE_PATH}"
     export LIBRARY_PATH="${mylocal}/gmp/lib/:${LIBRARY_PATH}"
     export LD_LIBRARY_PATH="${mylocal}/gmp/lib/:${LD_LIBRARY_PATH}"
-
-    # export Crypto++ paths
-    export CPLUS_INCLUDE_PATH="${mylocal}/cryptopp/include/:${CPLUS_INCLUDE_PATH}"
-    export LIBRARY_PATH="${mylocal}/cryptopp/lib/:${LIBRARY_PATH}"
-    export LD_LIBRARY_PATH="${mylocal}/cryptopp/lib/:${LD_LIBRARY_PATH}"
 \end{verbatim}
 
 \subsubsection{Change CONFIG.mine}

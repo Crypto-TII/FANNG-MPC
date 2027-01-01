@@ -13,7 +13,6 @@ trap 'rm -rf "$tmp"' EXIT
 
 GMP_SHA256=a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898
 OPENSSL_SHA256=809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
-CRYPTOPP_SHA256=03f0e2242e11b9d19b28d0ec5a3fa8ed5cc7b27640e6bed365744f593e858058
 GETPIP_SHA256=40ee07eac6674b8d60fce2bbabc148cf0e2f1408c167683f110fd608b8d6f416
 RUSTUP_VERSION=1.27.1
 RUSTUP_SHA256=6aeece6993e902708983b209d04c0d1dbb14ebb405ddb87def578d41f920f56d
@@ -52,12 +51,6 @@ curl -fsSLO https://github.com/openssl/openssl/releases/download/openssl-3.5.10/
 echo "${OPENSSL_SHA256}  openssl-3.5.10.tar.gz" | sha256sum -c -
 tar xf openssl-3.5.10.tar.gz
 (cd openssl-3.5.10 && ./config --prefix="${mylocal}/openssl" --openssldir="${mylocal}/openssl" --libdir=lib shared && make -j"$(nproc)" && sudo make install_sw)
-
-# Crypto++ 8.2.0
-curl -fsSLO https://github.com/weidai11/cryptopp/releases/download/CRYPTOPP_8_2_0/cryptopp820.zip
-echo "${CRYPTOPP_SHA256}  cryptopp820.zip" | sha256sum -c -
-unzip -q cryptopp820.zip -d cryptopp820
-(cd cryptopp820 && make -j"$(nproc)" static dynamic && sudo make install PREFIX="${mylocal}/cryptopp")
 
 # Catch2 v2.13.10
 curl -fsSL -o catch2.tar.gz https://github.com/catchorg/Catch2/archive/refs/tags/v2.13.10.tar.gz

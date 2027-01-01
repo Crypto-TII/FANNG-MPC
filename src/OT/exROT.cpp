@@ -10,15 +10,16 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "COT.h"
 #include "Tools/MMO.h"
 #include "config.h"
+#include <chrono>
 
 using namespace std::chrono;
 
-void exROT_Sender::init(Player &P, int i, CryptoPP::RandomPool &RNG, vector<int> &choicebits, unsigned int connectionNb)
+void exROT_Sender::init(Player &P, int i, vector<int> &choicebits, unsigned int connectionNb)
 {
   nb_rcver= i;
   gf2n::init_field(OT_comp_sec);
 
-  COTR.init(P, nb_rcver, RNG, choicebits, connectionNb);
+  COTR.init(P, nb_rcver, choicebits, connectionNb);
   Delta= COTR.get_Delta();
   aBit::set_nplayers(P.nplayers(), P.whoami(), Delta);
 
@@ -40,12 +41,12 @@ void exROT_Sender::init(Player &P, int i, CryptoPP::RandomPool &RNG, vector<int>
   cout << "[exROT - Sender::init] Finished Base-OT for Sender (" << P.whoami() << "," << nb_rcver << ")" << endl;
 }
 
-void exROT_Receiver::init(Player &P, int i, CryptoPP::RandomPool &RNG, unsigned int connectionNb)
+void exROT_Receiver::init(Player &P, int i, unsigned int connectionNb)
 {
   nb_sender= i;
   gf2n::init_field(OT_comp_sec);
 
-  COTS.init(P, nb_sender, RNG, connectionNb);
+  COTS.init(P, nb_sender, connectionNb);
   vector<unsigned int> A(P.nplayers());
   for (unsigned int k= 0; k < P.nplayers(); k++)
     {

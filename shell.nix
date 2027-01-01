@@ -4,12 +4,10 @@ let
   unstable = import sources.unstable { config = { allowUnfree = true; }; };
 in pkgs.mkShell {
   LIBGMP_PATH = "${pkgs.gmpxx.out}/lib";
-  LIBCRYPTO_PATH = "${pkgs.cryptopp}/lib";
   MYSQL_CONNECTOR_PATH = "${pkgs.libmysqlconnectorcpp}";
   buildInputs = with pkgs; [
     gnumake
     gmpxx
-    cryptopp
     zlib
     gcc10
     openssl

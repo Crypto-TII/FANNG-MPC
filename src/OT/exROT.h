@@ -15,7 +15,6 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "Math/gfp.h"
 #include "System/Player.h"
 #include "Tools/MMO.h"
-#include "cryptopp/randpool.h"
 // ePrint 2015/472 Fig.15
 
 /*
@@ -60,7 +59,7 @@ class exROT_Sender
 
 public:
   //ROT with player i, P is receiver
-  void init(Player &P, int i, CryptoPP::RandomPool &RNG, vector<int> &choicebits, unsigned int connectionNb= 2);
+  void init(Player &P, int i, vector<int> &choicebits, unsigned int connectionNb= 2);
 
   //Gets size gfp elements out of the OT (times 2 for Sender)
   void next_iteration(Player &P, unsigned int size, vector<vector<gf2n>> &out_vec);
@@ -78,7 +77,7 @@ class exROT_Receiver
 
 public:
   //ROT with player i, P is receiver
-  void init(Player &P, int i, CryptoPP::RandomPool &RNG, unsigned int connectionNb= 2);
+  void init(Player &P, int i, unsigned int connectionNb= 2);
 
   //Gets size gfp elements out of the OT, choosing via choice_vec
   void next_iteration(Player &P, unsigned int size, BitVector &choice_vec, vector<gf2n> &out_vec);

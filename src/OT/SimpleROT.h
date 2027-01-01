@@ -19,9 +19,9 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
  *   c) Both parrties can then derive the associated PRG
  *
  * Calling sequence should be
- *   Sender.init(output,RNG)
+ *   Sender.init(output)
  *   Receiver.init(output,choicebit);
- *   Receiver.message(output, j, RNG)
+ *   Receiver.message(output, j)
  *   Sender.message(output, j);
  * where j is an unsigned int domain seperator
  *
@@ -31,15 +31,14 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "CRS.h"
 #include "Math/gfp.h"
 #include "Tools/random.h"
-#include "cryptopp/randpool.h"
 #include <string>
 
 class SimpleOT_Sender
 {
   CRS crs;
 
-  CryptoPP::Integer y;
-  CryptoPP::ECPPoint S, T;
+  CRS::Scalar y;
+  CRS::Point S, T;
 
   // The two messages as a seeded PRG
   vector<PRNG> PRG;
@@ -47,7 +46,7 @@ class SimpleOT_Sender
   bool complete;
 
 public:
-  void init(string &output, CryptoPP::RandomPool &RNG);
+  void init(string &output);
 
   bool is_complete() const
   {
@@ -70,7 +69,7 @@ class SimpleOT_Receiver
 {
   CRS crs;
 
-  CryptoPP::ECPPoint S;
+  CRS::Point S;
 
   // The message as a seeded PRG
   PRNG PRG;
@@ -87,7 +86,7 @@ public:
     return complete;
   }
 
-  void message(string &output, unsigned int domain, CryptoPP::RandomPool &RNG);
+  void message(string &output, unsigned int domain);
 
   /* Returns M.size() random bits from PRG and assigns them to given row */
   void get_random_bits(unsigned int row, BitMatrix &M);

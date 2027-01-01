@@ -36,14 +36,8 @@ RUN curl -fsSLO https://github.com/openssl/openssl/releases/download/openssl-3.5
     && ./config --prefix=/opt/openssl --openssldir=/opt/openssl --libdir=lib shared && make -j"$(nproc)" && make install_sw \
     && cd .. && rm -rf openssl-3.5.10*
 
-# Crypto++ 8.2.0 and Catch2 v2.13.10, sha256 pinned (same value fetched from two networks, 2026-12-11).
-ARG CRYPTOPP_SHA256=03f0e2242e11b9d19b28d0ec5a3fa8ed5cc7b27640e6bed365744f593e858058
+# Catch2 v2.13.10, sha256 pinned (same value fetched from two networks, 2026-12-11).
 ARG CATCH2_SHA256=d54a712b7b1d7708bc7a819a8e6e47b2fde9536f487b89ccbca295072a7d9943
-RUN curl -fsSLO https://github.com/weidai11/cryptopp/releases/download/CRYPTOPP_8_2_0/cryptopp820.zip \
-    && sha256sum cryptopp820.zip && echo "${CRYPTOPP_SHA256}  cryptopp820.zip" | sha256sum -c - \
-    && unzip -q cryptopp820.zip -d cryptopp820 && cd cryptopp820 \
-    && make -j"$(nproc)" static dynamic && make install PREFIX=/opt/cryptopp \
-    && cd .. && rm -rf cryptopp820*
 RUN curl -fsSL -o catch2.tar.gz https://github.com/catchorg/Catch2/archive/refs/tags/v2.13.10.tar.gz \
     && sha256sum catch2.tar.gz && echo "${CATCH2_SHA256}  catch2.tar.gz" | sha256sum -c - \
     && tar xf catch2.tar.gz && cd Catch2-2.13.10 \
@@ -53,9 +47,9 @@ RUN curl -fsSL -o catch2.tar.gz https://github.com/catchorg/Catch2/archive/refs/
 # Same paths as installation/export-variables.txt.
 ENV PATH=/opt/openssl/bin:$PATH \
     C_INCLUDE_PATH=/opt/openssl/include:/opt/gmp/include \
-    CPLUS_INCLUDE_PATH=/opt/openssl/include:/opt/gmp/include:/opt/cryptopp/include \
-    LIBRARY_PATH=/opt/openssl/lib:/opt/gmp/lib:/opt/cryptopp/lib \
-    LD_LIBRARY_PATH=/opt/openssl/lib:/opt/gmp/lib:/opt/cryptopp/lib
+    CPLUS_INCLUDE_PATH=/opt/openssl/include:/opt/gmp/include \
+    LIBRARY_PATH=/opt/openssl/lib:/opt/gmp/lib \
+    LD_LIBRARY_PATH=/opt/openssl/lib:/opt/gmp/lib
 
 # Non-root user; the scripts write Data/, Scripts/logs and src/config.h, so it owns the tree.
 RUN useradd -m -u 10001 fanng && install -d -o fanng /opt/fanng

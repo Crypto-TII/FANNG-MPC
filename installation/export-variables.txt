@@ -12,8 +12,3 @@ export C_INCLUDE_PATH="${mylocal}/gmp/include/:${C_INCLUDE_PATH}"
 export CPLUS_INCLUDE_PATH="${mylocal}/gmp/include/:${CPLUS_INCLUDE_PATH}"
 export LIBRARY_PATH="${mylocal}/gmp/lib/:${LIBRARY_PATH}"
 export LD_LIBRARY_PATH="${mylocal}/gmp/lib/:${LD_LIBRARY_PATH}"
-
-# export Crypto++ paths
-export CPLUS_INCLUDE_PATH="${mylocal}/cryptopp/include/:${CPLUS_INCLUDE_PATH}"
-export LIBRARY_PATH="${mylocal}/cryptopp/lib/:${LIBRARY_PATH}"
-export LD_LIBRARY_PATH="${mylocal}/cryptopp/lib/:${LD_LIBRARY_PATH}"

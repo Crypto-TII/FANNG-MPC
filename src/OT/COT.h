@@ -43,7 +43,7 @@ public:
                       vector<aBit> &aB,
                       const BitVector &x);
 
-  void init(Player &P, int i, CryptoPP::RandomPool &RNG, unsigned int connectionNb= 2);
+  void init(Player &P, int i, unsigned int connectionNb= 2);
 
   // This is a COT with player i
 
@@ -74,7 +74,7 @@ public:
   void next_iteration(Player &P, unsigned int sz_aB, vector<aBit> &aB);
 
   // This is a COT with player i
-  void init(Player &P, int i, CryptoPP::RandomPool &RNG, vector<int> choicebits, unsigned int connectionNb= 2);
+  void init(Player &P, int i, vector<int> choicebits, unsigned int connectionNb= 2);
 
   gf2n get_Delta() const
   {

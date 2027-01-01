@@ -169,7 +169,7 @@ Alternatively cereal can be installed using apt packages.
 sudo apt install libcereal-dev
 ```
 
-#### Install GMP, openssl, crypto++ and Catch2
+#### Install GMP, openssl and Catch2
 It is highly recommended to installed these dependencies inside your `/opt` directory, even though you could use the directory you prefer. 
 OpenSSL is version `3.5.10`: 3.5 is the long-term release, supported until 8 April 2030. The 1.1.0 of the official Scale/Mamba documentation is out of support. `--libdir=lib` puts its libraries where the paths of Stage 2 expect them.
 
@@ -195,14 +195,6 @@ $ cd openssl-3.5.10
 $ sudo ./config --prefix="${mylocal}/openssl" --libdir=lib
 $ sudo make && sudo make install
 $ 
-$ # install crypto++
-$ cd $mylocal 
-$ sudo wget https://github.com/weidai11/cryptopp/releases/download/CRYPTOPP_8_2_0/cryptopp820.zip
-$ sudo unzip cryptopp820.zip -d cryptopp820
-$ cd cryptopp820 
-$ sudo make && sudo make install PREFIX=${mylocal}/cryptopp
-$ sudo rm $mylocal/cryptopp820.zip
-$
 $ cd $mylocal 
 $ sudo wget https://github.com/catchorg/Catch2/archive/refs/heads/v2.x.zip --no-check-certificate
 $ sudo unzip v2.x.zip
@@ -212,7 +204,7 @@ $ sudo cmake --build build/ --target install
 $ sudo rm $mylocal/v2.x.zip
 ```
 
-### Stage 2: Export GMP, openssl and crypto++ paths
+### Stage 2: Export GMP and openssl paths
 
 Export the paths by copying the following lines at the end of your `~/.bashrc` configuration file.
 
@@ -232,11 +224,6 @@ export C_INCLUDE_PATH="${mylocal}/gmp/include/:${C_INCLUDE_PATH}"
 export CPLUS_INCLUDE_PATH="${mylocal}/gmp/include/:${CPLUS_INCLUDE_PATH}"
 export LIBRARY_PATH="${mylocal}/gmp/lib/:${LIBRARY_PATH}"
 export LD_LIBRARY_PATH="${mylocal}/gmp/lib/:${LD_LIBRARY_PATH}"
-
-# export Crypto++ paths
-export CPLUS_INCLUDE_PATH="${mylocal}/cryptopp/include/:${CPLUS_INCLUDE_PATH}"
-export LIBRARY_PATH="${mylocal}/cryptopp/lib/:${LIBRARY_PATH}"
-export LD_LIBRARY_PATH="${mylocal}/cryptopp/lib/:${LD_LIBRARY_PATH}"
 ```
 **NOTE:** Do not forget to source `~/.bashrc`, after you have done this. 
 ```bash

@@ -9,7 +9,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "COPE.h"
 #include "LSSS/PRSS.h"
 
-void Sender_COPE::init(Player &P, int i, unsigned int fsize, CryptoPP::RandomPool &RNG, unsigned int threadNb)
+void Sender_COPE::init(Player &P, int i, unsigned int fsize, unsigned int threadNb)
 {
   cout << "[COPE - Sender::init] INIT SENDER COPE whoami = " << P.whoami() << " other = " << i << endl;
   connection= threadNb;
@@ -20,7 +20,7 @@ void Sender_COPE::init(Player &P, int i, unsigned int fsize, CryptoPP::RandomPoo
   string input, output;
 
   //Only generate one public key
-  ROT_S[0].init(output, RNG);
+  ROT_S[0].init(output);
   P.send_to_player(nbReceiver, output, threadNb);
 
   for (unsigned int j= 0; j < bit_size_field; j++)
@@ -43,7 +43,7 @@ void Sender_COPE::init(Player &P, int i, unsigned int fsize, CryptoPP::RandomPoo
     }
 }
 
-void Receiver_COPE::init(Player &P, int i, unsigned int fsize, gfp &delta, CryptoPP::RandomPool &RNG, unsigned int threadNb)
+void Receiver_COPE::init(Player &P, int i, unsigned int fsize, gfp &delta, unsigned int threadNb)
 {
   cout << "[COPE - Receiver::init] INIT RECEIVER COPE whoami = " << P.whoami() << " other = " << i << endl;
 
@@ -68,7 +68,7 @@ void Receiver_COPE::init(Player &P, int i, unsigned int fsize, gfp &delta, Crypt
   for (unsigned int j= 0; j < bit_size_field; j++)
     {
       ROT_R[j].init(input, choicebits[j]);
-      ROT_R[j].message(output, j, RNG);
+      ROT_R[j].message(output, j);
       P.send_to_player(nbSender, output, connection);
     }
 

@@ -4,7 +4,7 @@ CC = g++
 
 CFLAGS = -Wall -std=c++11 -pedantic -Wextra -pthread -I$(ROOT)/src -maes -mpclmul -msse4.1 -march=core2 $(FLAGS) $(OPT)
 CPPFLAGS = $(CFLAGS) 
-LDLIBS = -L/$(OSSL)/lib -lm -lssl -lcrypto -lgmpxx -lgmp -lcryptopp $(LDFLAGS)
+LDLIBS = -L/$(OSSL)/lib -lm -lssl -lcrypto -lgmpxx -lgmp $(LDFLAGS)
 
 LIB = ../src/libMPC.a
 
