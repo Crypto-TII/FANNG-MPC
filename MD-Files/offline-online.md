@@ -13,7 +13,7 @@ How it works inside: [offline-online-design.md](offline-online-design.md).
 All players use the same mode, amounts, batch and, online, the same compiled program and option `-memory`. In the offline and online modes they compare these first and stop with a message if something differs. `-mode all` does that only on sets with MACs, for the mode, the threads, the compiled program and the option `-memory`. On other sets, when a player is started with `-mode all` by mistake, the others stop with an error or after 5 minutes, and that player must be stopped by hand.
 
 ## Example
-Build with every test switch of `src/config.h` at 0, otherwise both modes refuse to start:
+Build with every test switch of `src/config.h` at 0 and without `-DDETERMINISTIC`, otherwise both modes refuse to start:
 ```bash
 docker build --build-arg EXTRA_FLAGS="-Dreturn_share_zero=0 -Dreturn_triple_zero=0 -Dreturn_dabit_zero=0 -Dignore_share_db_count=0 -Dignore_dabit_db_count=0 -Dignore_triple_db_count=0 -Dreuse_circuit_zero=0" -t fanng-mpc:strict .
 ```

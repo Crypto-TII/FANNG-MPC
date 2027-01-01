@@ -93,6 +93,16 @@ if [ $macs = 1 ]; then
     cp Scripts/logs/keys/MKey-* Data/
 fi
 
+# A build without randomness is refused. Only the file with the check is compiled again
+flags=$(cat src/.build-flags) det=Scripts/logs/deterministic
+if $flags -DDETERMINISTIC -c src/Offline/Material_Run.cpp -o $det.o && $flags -o $det.x src/Player.o $det.o src/libMPC.a ${flags#* }; then
+    for options in "-mode offline -max 1,1,1" "-mode online -batch $batch"; do
+        timeout -k 5 15 $det.x $options 0 $prog > $det.log 2>&1 # alone: the other players are not needed
+        grep -aq "cannot start: .*without -DDETERMINISTIC" $det.log && ok "a -DDETERMINISTIC build is refused: ${options%% -[mb]a*}" || { bad "a -DDETERMINISTIC build"; tail -n 3 $det.log; }
+    done
+else bad "the -DDETERMINISTIC build"; fi
+rm -f $det.*
+
 # A run that is stopped half way: the batch must not be used again
 mkdir -p Scripts/logs/stop
 for ((i = 0; i < players; i++)); do ./Player.x -mode online -batch "$batch" $i $prog > Scripts/logs/stop/$i 2>&1 & done

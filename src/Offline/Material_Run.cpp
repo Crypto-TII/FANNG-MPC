@@ -338,6 +338,9 @@ void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsign
     {
       throw runtime_error("-mode offline and -mode online need a build with every test switch of src/config.h set to 0");
     }
+#ifdef DETERMINISTIC
+  throw runtime_error("-mode offline and -mode online need a build without -DDETERMINISTIC: it has no randomness");
+#endif
   const bool fake= SD.fake_offline || SD.fake_sacrifice;
   if (mode == Run_Mode::offline && fake && !mock)
     {
