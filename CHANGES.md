@@ -8,6 +8,35 @@ All notable changes to FANNG-MPC, release by release. The form is [Keep a Change
 
 Each entry is one effect a user can notice, with its issue. Every release has a tag, a section here and the same text as [release notes on GitHub](https://github.com/Crypto-TII/FANNG-MPC/releases). Security fixes are under *Security* and say who is affected and what to do.
 
+## Next feature release (planned as 0.5.0)
+
+### Upgrade notes
+
+- GMP takes the place of MPIR. On a native set-up, run `installation/setup-project.sh` again, load `installation/export-variables.txt` in a new shell, then run `make clean` and build again.
+- All players must run this version: the base OTs are not compatible with older ones.
+
+### Added
+
+- `Compiler/dpf_lib.py`, experimental: table lookup and array write at a secret place, equality and comparison of `sint`, with distributed point functions (DPFs). For two players with full threshold only (#99).
+- Two instructions for it, `MASKDPF` and `EVALDPF` (#99).
+- The players make the DPF items themselves with `-mode offline -dpfs` and `-dpf-masks`, up to 10 bits. `Mock-Material`, as a test dealer, makes them up to 20 bits (#99).
+- A switch `return_dpf_zero` in `src/config.h`, on by default like the other test switches: then secret indexes are opened. `-mode offline` and `-mode online` need it at 0, so add `-Dreturn_dpf_zero=0` to the flags of such a build (#99).
+- A LeNet demo on a picture, the whole flow with one command: three dealers make the matrix triples with FANNG-MPC's own offline phase, the converter turns them into shares, two players run the network, and plain Python checks the scores. In one container (`docker compose run --rm demo-lenet <picture>`) or with each party in its own (`docker/demo-lenet.sh <picture>`), guide `MD-Files/lenet-demo.md` (#100).
+- `PlayerKeyGen.x` builds again, with `make keygen`: the players of a full threshold set make their FHE and MAC keys with MPC, without a dealer that sees them all. The oblivious transfers and triples of the key generation are checked, and so are the values that the players broadcast; a failed check stops the run with an error. Only the owner of the key files can read them. Experimental, tested with two and three players (`MD-Files/keygen.md`, #101).
+
+### Changed
+
+- GMP 6.3.0 replaces MPIR 3.0.0, which is no longer maintained. `yasm` is no longer needed. Programs and material do not change.
+- The base OTs use the P-256 curve of OpenSSL. The time of its multiplication does not depend on the secret number, as it could with Crypto++, which is no longer needed. Players of an older version cannot run together with this one.
+
+### Security
+
+- `Setup.x` writes the key files so that only their owner can read them (mode 0600), as `PlayerKeyGen.x` does (#101).
+
+### Fixed
+
+- `sfix.Matrix(rows, columns, address)` uses the memory at `address`. Before, it ignored the address without an error, so a program could read other values (#105).
+
 ## Security release (to be released)
 
 One MAC key for everything saved between runs. The attack is described in [Off-Key: Inconsistent MAC Keys Compromise Privacy in SPDZ-Family MPC, ePrint 2026/2533](https://eprint.iacr.org/2026/2533) by Marcel Keller, Sela Navot and Nirvan Tyagi, whom we thank for the report ([#93](https://github.com/Crypto-TII/FANNG-MPC/issues/93)).
@@ -52,7 +81,6 @@ Planned as 0.3.0: runs from a Docker image, separate offline and online runs, le
 
 ### Upgrade notes
 
-- GMP takes the place of MPIR. On a native set-up, run `installation/setup-project.sh` again, load `installation/export-variables.txt` in a new shell, then run `make clean` and build again.
 - A database made before this version needs `database/upgrade-material.sql` once.
 - Sets with MACs or OT: runs that failed before this version left no mark. If you are not sure that every earlier run ended well, make new keys once (`MD-Files/offline-online.md`).
 - `-min` and `-max` need three values each, for example `-max 10,10,10`.
@@ -78,13 +106,6 @@ Offline and online runs ([#64](https://github.com/Crypto-TII/FANNG-MPC/issues/64
 - `Mock-Material`, a test program that writes mock material of every type, right or with one wrong share (#69).
 - Test cases C7, C8 and C9, and a design page with the sizes of stored material (#65, #77, #78).
 
-Secret indexes ([#99](https://github.com/Crypto-TII/FANNG-MPC/issues/99), guide `MD-Files/dpf.md`)
-
-- `Compiler/dpf_lib.py`, experimental: table lookup and array write at a secret place, equality and comparison of `sint`, with distributed point functions (DPFs). For two players with full threshold only (#99).
-- Two instructions for it, `MASKDPF` and `EVALDPF` (#99).
-- The players make the DPF items themselves with `-mode offline -dpfs` and `-dpf-masks`, up to 10 bits. `Mock-Material`, as a test dealer, makes them up to 20 bits (#99).
-- A switch `return_dpf_zero` in `src/config.h`, on by default like the other test switches: then secret indexes are opened. `-mode offline` and `-mode online` need it at 0, so add `-Dreturn_dpf_zero=0` to the flags of such a build (#99).
-
 Docker, tests and documentation
 
 - Docker image for x86-64 (Ubuntu 20.04, pinned toolchains) that builds the whole stack in test mode, with a CPU-flag check at start-up (#7).
@@ -92,9 +113,6 @@ Docker, tests and documentation
 - Docker Compose profiles: MySQL 8.4 for the storage tests, and two parties in two containers (#7, #8).
 - Test cases C1–C6, each one command (`docker/run-case.sh`), with a mock converter and a program that checks its triples; C5 runs the real converter, fed by mock dealers (#19, #24).
 - A demo of the whole chain in one container: test dealers and the FANNG-MPC-Converter make matrix triples, and two players use them in a convolution with ReLU, every value checked. Build its images first (`MD-Files/test-cases-and-converter.md`), then `docker compose run --rm demo-converter`. It is also test case C10 (#17).
-- A LeNet demo on a picture, the whole flow with one command: three dealers make the matrix triples with FANNG-MPC's own offline phase, the converter turns them into shares, two players run the network, and plain Python checks the scores. In one container (`docker compose run --rm demo-lenet <picture>`) or with each party in its own (`docker/demo-lenet.sh <picture>`), guide `MD-Files/lenet-demo.md` (#100).
-- `PlayerKeyGen.x` builds again, with `make keygen`: the players of a full threshold set make their FHE and MAC keys with MPC, without a dealer that sees them all. The oblivious transfers and triples of the key generation are checked, and so are the values that the players broadcast; a failed check stops the run with an error. Only the owner of the key files can read them. Experimental, tested with two and three players (`MD-Files/keygen.md`, #101).
-- `Setup.x` writes the key files so that only their owner can read them (mode 0600), as `PlayerKeyGen.x` does (#101).
 - Image for the FANNG-MPC-Converter, pinned by release tag and commit, built only when asked (#18).
 - GitHub Actions: on pull requests a short set, the unit tests and the assembler check, plus C3 and C4; on `develop`, weekly and on demand also C1 and C2; weekly and on demand also the offline and online runs (#21, #77).
 - One install script for a native Ubuntu 20.04 set-up, with the same pinned versions and checksums as the image (#7).
@@ -103,8 +121,6 @@ Docker, tests and documentation
 
 ### Changed
 
-- GMP 6.3.0 replaces MPIR 3.0.0, which is no longer maintained. `yasm` is no longer needed. Programs and material do not change.
-- The base OTs use the P-256 curve of OpenSSL. The time of its multiplication does not depend on the secret number, as it could with Crypto++, which is no longer needed. Players of an older version cannot run together with this one.
 - Memory grows with use: `test_array` needs 0.14 GB per player instead of 3.7 GB. Secret-integer registers are made only when used, and large openings copy no shares (#50, #51).
 - The Python compiler takes about half the time and gives the same assembler (#51).
 - `scasm` takes time in proportion to the size of the program; the speed-up itself does not change the bytecode. `test_sigmoid`, `test_folding_lib` and `test_float` took over 35 minutes each on a busy server and now take less than two (#25).
@@ -129,7 +145,6 @@ Docker, tests and documentation
 
 ### Fixed
 
-- `sfix.Matrix(rows, columns, address)` uses the memory at `address`. Before, it ignored the address without an error, so a program could read other values (#105).
 - Matrix triples are loaded and deleted in one transaction (#75, #40).
 - `run-lenet.sh` and `run-pruned-resnet.sh` make empty input files for the other players, which stopped before (#19).
 - With `-D`, the compiler keeps the code that writes registers used as one vector (#52).
