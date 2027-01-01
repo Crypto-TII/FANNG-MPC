@@ -4,7 +4,7 @@ FANNG-MPC is tested in Docker. This page lists the test cases, how to run each o
 
 ## The test cases
 
-Run them from the repository root. Each prints `CASE <name> PASSED` and exits with 0 when it passes. The log of a case is `${TMPDIR:-/tmp}/fanng-<name>.log`. C1 keeps one log for each program that fails, `fanng-C1-<program>.log`, and the output of its players in `fanng-C1-<program>-players/`. To run only some programs of C1, name them: `docker/run-case.sh C1 "test_array test_sfix"`.
+Run them from the repository root. Each prints `CASE <name> PASSED` and exits with 0 when it passes. The log of a case is `${TMPDIR:-/tmp}/fanng-<name>.log`. C1 keeps one log for each program that fails, `fanng-C1-<program>.log`, and the output of its players in `fanng-C1-<program>-players/`. To run only some programs of C1, name them: `docker/run-case.sh C1 "test_array test_sfix"`. The unit tests and the assembler check have the names `unit` and `asm`.
 
 | Case | What it runs | Command |
 |---|---|---|
@@ -19,9 +19,13 @@ Run them from the repository root. Each prints `CASE <name> PASSED` and exits wi
 | C9 | Two containers, test set 18: an offline run, then an online run of a convolution and ReLU, with matrix triples from the real converter under a fresh dealer key | `docker/run-case.sh C9` |
 | C10 | One container with everything, test set 18: test dealers, the real converter, MySQL and both players; the triple check, then a convolution and ReLU | `docker/run-case.sh C10` |
 
-A program fails when any player stops with an error. In C1, a program of `Scripts/test.sh` also fails when `Scripts/test-result.py` finds a wrong value or when a library test prints `FAILURE`; C1 prints the last 30 lines of each failed program. C6 fails only on exit codes. C2, C4, C5 and C10 fail when the triple check finds a wrong value.
+A program fails when any player stops with an error. In C1 and C6, a program also fails when a library test prints `FAILURE` in the output of any player. In C1, it fails as well when `Scripts/test-result.py` finds a wrong value; C1 prints the last 30 lines of each failed program. C2, C4, C5 and C10 fail when the triple check finds a wrong value.
 
 `Scripts/test.sh` with no argument runs the unit tests and the assembler check first, then every program. `Scripts/test.sh unit` runs only the unit tests; `Scripts/test.sh asm` runs only the assembler check.
+
+The unit tests are the C++ programs in `Test/` that check their results and need no database. Each one exits with an error when a value is wrong. `Scripts/test.sh unit` first rebuilds what changed: the library, when a source, a header or a flag in `src/` changed, and then the test programs. `Test-Adv-FHE` (more than 14 GB of memory) and `Test-Simplify` (more than 10 minutes) are not in the list: run them by hand (`make -C Test Test-Adv-FHE.x && Test/Test-Adv-FHE.x`; `Test-Simplify.x` asks for 0 or 1 first). `Test-GC_Storage` runs in C6. The other two that need MySQL, `Test-GC-Threads` and `Test-Converter-Threads`, run by hand on a test database. `make test` builds all programs in `Test/` and fails when one does not compile.
+
+`./run_tests.sh` runs `Scripts/test.sh` on the test sets 1 to 27. It runs all of them, names the sets that failed, and then exits with an error.
 
 The assembler check compiles five programs with the Python compiler only and compares the `.asm` files with the copies in `Test/asm/`, ignoring comment lines. It needs a test set:
 
@@ -42,7 +46,7 @@ What a PASS shows:
 | C1 | Every program compiled and ran, and every value it checks equals the expected one | The four skipped programs ([#25](https://github.com/Crypto-TII/FANNG-MPC/issues/25)) |
 | C2, C4, C5 | Every triple of the three types was opened, its MACs were right, C is the convolution of A and B, and the `share` table is empty afterwards | A run of a whole network |
 | C3 | Two containers ran `test_array` together, and player 0's values equal the expected ones | Matrix triples |
-| C6 | Every program compiled and ran to its end; no player stopped with an error | Values that a program only prints: read the output |
+| C6 | Every program compiled and ran to its end, no player stopped with an error, and no library test found a wrong value | Values that a program only prints: read the output |
 | C7, C8, C9 | Every value was right with stored material and each item was taken once. C8: a batch is refused after a player was killed. C9: the triples fail the MAC check under another key | A run of a whole network |
 | C10 | The converter's triples passed the check, every value of the convolution and ReLU was right, and only the unused triple is left in the `share` table | Two separate machines: all secrets are in one container |
 
@@ -50,7 +54,7 @@ With `--corrupt`, C2, C4, C5, C7, C8, C9 and C10 change some material and must f
 
 C2 and C4 to C9 use MySQL: copy `.env.sample` to `.env` and set `MYSQL_ROOT_PASSWORD` first. C2, C4 and C5 also need the check image (below), C5 the converter image, C7 and C8 the strict image of [offline-online.md](offline-online.md), C9 the converter image and the strict image. C10 needs only the [standalone image](#one-container-with-everything-c10), and no password.
 
-The GitHub Actions workflow ([tests.yml](../.github/workflows/tests.yml)) runs C3, C4 and C4 `--corrupt` (which must fail at the triple check, exit code 3) every time. Pull requests add four programs of C1. Pushes to `develop`, the weekly run and runs on demand add all of C1 and C2. The weekly run and runs on demand also run `Scripts/test-mac-keys.sh`, `Scripts/test-mock-material.sh` and `Scripts/test-offline-online.sh` on test sets 1 and 18. C5 to C10 and the converter's own tests run only by hand.
+The GitHub Actions workflow ([tests.yml](../.github/workflows/tests.yml)) runs C3, C4 and C4 `--corrupt` (which must fail at the triple check, exit code 3) every time. Pull requests add four programs of C1, the unit tests and the assembler check. Pushes to `develop`, the weekly run and runs on demand add all of C1 and C2. The weekly run and runs on demand also run `Scripts/test-mac-keys.sh`, `Scripts/test-mock-material.sh` and `Scripts/test-offline-online.sh` on test sets 1 and 18. C5 to C10 and the converter's own tests run only by hand.
 
 C1 also runs a whole small network: `test_lenet_reduced` is the LeNet of `Programs/obliv_nn_lenet` with small layers, from the image to the class. It compares every layer with the same network computed in plain Python, and takes about 1 minute.
 
@@ -66,7 +70,7 @@ The default image returns zero shares and never deletes what it reads from the d
 docker build --build-arg EXTRA_FLAGS="-Dreturn_share_zero=0 -Dignore_share_db_count=0" -t fanng-mpc:check .
 ```
 
-`run-case.sh` uses `fanng-mpc:testmode`, `fanng-mpc:check`, for C7 to C9 `fanng-mpc:strict` and for C10 `fanng-mpc:standalone`; set `FANNG_IMAGE`, `FANNG_CHECK_IMAGE`, `FANNG_STRICT_IMAGE` and `FANNG_STANDALONE_IMAGE` to use other tags.
+`run-case.sh` uses `fanng-mpc:testmode`, `fanng-mpc:check`, for C7 to C9 `fanng-mpc:strict` and for C10 `fanng-mpc:standalone`; set `FANNG_IMAGE`, `FANNG_CHECK_IMAGE`, `FANNG_STRICT_IMAGE` and `FANNG_STANDALONE_IMAGE` to use other tags. With `--build-arg BUILD_TESTS=0` the build leaves out the unit test programs, which the check image does not need.
 
 ### What goes into the images
 

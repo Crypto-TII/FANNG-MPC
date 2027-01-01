@@ -13,6 +13,8 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 /* Tests the FHE code */
 
+int fails= 0; // wrong values that do not stop the program; any makes it exit with 1
+
 extern bigint make_prime(int lg2, int N, const bigint &q= 0,
                          const bigint &x= 0);
 
@@ -320,6 +322,7 @@ void Test_Ring_Element(int num, const FFT_Data &FFTD, bool fast)
       c1[i].change_rep(polynomial);
       if (!c0[i].equals(c1[i]))
         {
+          fails++;
           cout << "Error on addition entry " << i << endl;
           cout << "\t" << c0[i] << " " << c1[i] << endl;
           cout << "\t" << a[i] << " " << b[i] << endl;
@@ -331,6 +334,7 @@ void Test_Ring_Element(int num, const FFT_Data &FFTD, bool fast)
           d1[i].change_rep(polynomial);
           if (!d0[i].equals(d1[i]))
             {
+              fails++;
               cout << "Error on multiplication entry " << i << endl;
               cout << "\t" << d0[i] << " " << d1[i] << endl;
             }
@@ -473,6 +477,7 @@ void Test_2(const Ring &R, const Zp_Data &prD)
     {
       if (!areEqual(a[j], b[j], prD))
         {
+          fails++;
           cout << "Mismatch at position " << j << ":\n";
           to_bigint(ans, a[j], prD);
           cout << "Standard FFT result:    " << ans << endl;
@@ -585,5 +590,6 @@ int main()
   PTD.init(Rg, gfp::get_ZpD());
 
   Test_FHE(Rg, PTD, p0, p1, hwt);
-  return 0;
+  cout << (fails ? "FAIL" : "PASS") << " (" << fails << " failures)" << endl;
+  return fails ? 1 : 0;
 }

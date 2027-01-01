@@ -7,7 +7,7 @@ progs:
 	cd src ; $(MAKE)
 
 test:
-	-cd Test ; $(MAKE)
+	cd Test && $(MAKE)
 
 doc:
 	-cd documentation_legacy ; $(MAKE)

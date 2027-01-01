@@ -46,7 +46,7 @@ Docker, tests and documentation
 - Test cases C1–C6, each one command (`docker/run-case.sh`), with a mock converter and a program that checks its triples; C5 runs the real converter, fed by mock dealers (#19, #24).
 - A demo of the whole chain in one container: test dealers and the FANNG-MPC-Converter make matrix triples, and two players use them in a convolution with ReLU, every value checked. Build its images first (`MD-Files/test-cases-and-converter.md`), then `docker compose run --rm demo-converter`. It is also test case C10 (#17).
 - Image for the FANNG-MPC-Converter, pinned by release tag and commit, built only when asked (#18).
-- GitHub Actions: on pull requests a short set plus C3 and C4; on `develop`, weekly and on demand also C1 and C2 (#21).
+- GitHub Actions: on pull requests a short set, the unit tests and the assembler check, plus C3 and C4; on `develop`, weekly and on demand also C1 and C2; weekly and on demand also the offline and online runs (#21, #77).
 - One install script for a native Ubuntu 20.04 set-up, with the same pinned versions and checksums as the image (#7).
 - Guides for macOS (`MD-Files/macos-docker.md`) and for the test cases and the converter (#9, #23).
 - Architecture page: system design, compile-and-run pipeline, ReLU with batched truncation, known limits and how we develop (#7).
@@ -62,7 +62,9 @@ Docker, tests and documentation
 - OpenSSL 3.5, the long-term release supported until April 2030, in place of 1.1.1 (#7).
 - `Player.x` prints a warning when it is built in test mode, which stays the default (#48).
 - Local keys, certificates, passwords and triple files stay out of the images; a docs change reuses the compiled layers (#53).
-- Test scripts fail when any player fails or a result is wrong (#48).
+- Test scripts fail when any player fails or a result is wrong, also the database and file tests (`test_DB.sh`, `test_FS.sh`). `run_tests.sh` names the test sets that failed and returns an error (#48).
+- `Scripts/test.sh unit` runs every unit test that needs no database, except two heavy ones, and each one fails on a wrong value (#48).
+- `make test` stops on compile errors, and rebuilds the library and the unit tests when a source, a header or a flag changed (#51).
 - The test database keeps no binary log: the bounded randomness test takes 6 minutes instead of over 3 hours (#26).
 
 ### Removed
