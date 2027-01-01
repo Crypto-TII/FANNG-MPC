@@ -8,7 +8,6 @@
 
 #[macro_use]
 extern crate tracing;
-use tracing_subscriber::EnvFilter;
 
 macro_rules! check_type_size {
     ($ident:ident: $ty:ty, $size:expr) => {
@@ -30,18 +29,7 @@ pub mod binary;
 
 pub use compiler::*;
 
+/// Prints the trace output to stderr. `RUST_LOG` selects it, for example `RUST_LOG=scasm=debug`.
 pub fn init_logger() -> Result<(), String> {
-    let layer = tracing_tree::HierarchicalLayer::default()
-        .with_verbose_exit(true)
-        .with_verbose_entry(true)
-        .with_targets(true)
-        .with_indent_lines(true);
-    let filter = EnvFilter::from_default_env();
-    use tracing_subscriber::layer::SubscriberExt;
-    let subscriber = tracing_subscriber::Registry::default()
-        .with(filter)
-        .with(layer);
-    tracing::subscriber::set_global_default(subscriber).unwrap();
-
-    tracing_log::LogTracer::init().map_err(|e| e.to_string())
+    env_logger::try_init().map_err(|e| e.to_string())
 }
