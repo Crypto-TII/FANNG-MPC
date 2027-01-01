@@ -57,7 +57,7 @@ Docker, tests and documentation
 - Memory grows with use: `test_array` needs 0.14 GB per player instead of 3.7 GB. Secret-integer registers are made only when used, and large openings copy no shares (#50, #51).
 - The Python compiler takes about half the time and gives the same assembler (#51).
 - `scasm` takes time in proportion to the size of the program; the speed-up itself does not change the bytecode. `test_sigmoid`, `test_folding_lib` and `test_float` took over 35 minutes each on a busy server and now take less than two (#25).
-- Updated packages: PyTorch 2.13.0, torchvision 0.28.0, IPython 8.39.0 and Matplotlib 3.7.5 for the notebooks, and `regex` 1.5.6 for the assembler. `scasm` and `wasca` no longer need `tracing-subscriber`, `atty` and the packages behind them: the output of `RUST_LOG` is now one plain line per message, without the tree, and the help text has no colours. The bytecode does not change (#102).
+- Updated packages: PyTorch 2.13.0, torchvision 0.28.0, IPython 8.39.0 and Matplotlib 3.7.5 for the notebooks, and `regex` 1.5.6 for the assembler. `scasm` and `wasca` no longer need `tracing-subscriber`, `atty` and the packages behind them: the output of `RUST_LOG` is now one plain line per message, without the tree, and the help text has no colours. The bytecode does not change. The unused `Assembler/Cargo.lock` is deleted: cargo reads the one in the main folder (#102).
 - `compile.sh` rebuilds only the runtime files whose source, headers or flags changed; no `make clean` needed (#51).
 - Players that wait for mod-2 triples or MAC keys continue as soon as they arrive (#51).
 - Connecting waits 10 ms between attempts instead of keeping a core busy (#52).
