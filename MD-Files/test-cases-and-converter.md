@@ -166,8 +166,8 @@ docker compose run --rm demo-converter
 `Scripts/demo-converter.sh` then does this, and stops with an error at the first step that fails:
 
 1. It starts MySQL with a new random password. MySQL listens only inside the container.
-2. `Scripts/mock-dealers.py` makes 14 matrix triples, 7 of each type, and runs the converter, as in C5. The shares go into the `share` table.
-3. Both players run `Programs/test_converter_triples`: they load 12 triples and check each one.
+2. `Scripts/mock-dealers.py` makes 21 matrix triples, 7 of each of the three types, and runs the converter, as in C5. The shares go into the `share` table.
+3. Both players run `Programs/test_converter_triples`: they load 18 triples and check each one.
 4. Both players run `Programs/test_converter_convolution`: a convolution with one more triple, then ReLU. Every value is compared with the same layer in clear. Only the one triple that is not used may be left in the table.
 
 With `--corrupt` the first triple of each type is wrong. The run must stop at the triple check, with exit code 3; any other failure of the run gives 1:
