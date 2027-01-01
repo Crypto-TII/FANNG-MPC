@@ -1,4 +1,5 @@
-from Compiler.matrix_triple_lib import load_matrix_triples_from_db, get_specific_matrix_triple, get_next_matrix_triple, set_ONLY_TYPE
+from Compiler.matrix_triple_lib import load_matrix_triples_from_db, get_specific_matrix_triple, get_next_matrix_triple, \
+    get_next_matrix_triple_as_matrix, set_ONLY_TYPE
 from Compiler.offline_triple_lib import TRIPLE_TYPES
 
 print_ln("----------------------------------- Testing Matrix Triple Access Lib -----------------------------------")
@@ -162,6 +163,19 @@ def test_get_next_matrix_triple_2_types_3_instances():
     test_1_triple(A, B, C, TRIPLE_TYPES.PRUNED_RESNET_TRIPLE)
 
 
+def test_get_next_matrix_triple_as_matrix():
+    load_matrix_triples_from_db(TRIPLE_TYPES.LENET_1_1, 1)
+    set_ONLY_TYPE(TRIPLE_TYPES.LENET_1_1)
+
+    A, B, C = get_next_matrix_triple_as_matrix()
+    test(len(A), TRIPLE_TYPES.LENET_1_1.rows_A)
+    test(len(A[0]), TRIPLE_TYPES.LENET_1_1.columns_A)
+    test(len(B), TRIPLE_TYPES.LENET_1_1.rows_B)
+    test(len(B[0]), TRIPLE_TYPES.LENET_1_1.columns_B)
+    test(len(C), TRIPLE_TYPES.LENET_1_1.rows_A)
+    test(len(C[0]), TRIPLE_TYPES.LENET_1_1.columns_C)
+
+
 test_get_specific_matrix_triple_1_type()
 test_get_specific_matrix_triple_1_type_3_instances()
 test_get_specific_matrix_triple_2_types()
@@ -171,6 +185,7 @@ test_get_next_matrix_triple_1_type()
 test_get_next_matrix_triple_1_type_3_instances()
 test_get_next_matrix_triple_2_types()
 test_get_next_matrix_triple_2_types_3_instances()
+test_get_next_matrix_triple_as_matrix()
 
 print_str(
     "\n \n TESTS:" + bcolors.OKGREEN + " %s" + bcolors.ENDC + "/" + bcolors.FAIL + "%s failed" + bcolors.ENDC + "\n \n",

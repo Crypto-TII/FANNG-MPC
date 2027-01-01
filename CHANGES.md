@@ -17,6 +17,7 @@ This file lists what each release brings to users. From 0.2.1 on, each release i
 - Architecture page: system design, compile-and-run pipeline, ReLU with batched truncation, how to run, known limits and how we develop.
 - Guide to how the project is built, `architecture/software-factory/`: what `fix`, `feat` and the other keywords mean, branches, merges, version numbers and this changelog (#15).
 - The table files load on your own MySQL server: `database/setup-mpclib-database.sh` stopped at the first line of `schema-gc.sql` and made no garbled-circuit tables (#41).
+- `get_next_matrix_triple_as_matrix` in `matrix_triple_lib.py` works; any program that called it did not compile (#41).
 
 ## 0.2.1 (to be released)
 
