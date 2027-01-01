@@ -13,7 +13,7 @@ This repository includes (currently we only recommend experimentation):
 ## Installation and Configuration
 1. Download and configure `tii-mpclib`.
    
-2. **That's it** the Dijkstra algorithm over arithmetic circuits (without depending on ORAM) are included in the [`mpc_graph_lib.py`](../Compiler/rabbit_lib.py):
+2. **That's it** the Dijkstra algorithm over arithmetic circuits (without depending on ORAM) are included in the [`mpc_graph_lib.py`](../Compiler/mpc_graph_lib.py):
 1. You can now run them and check all tests are in <span style='color:green'>green.</span> (NOT in <span style='color:red'>red.</span>)
 
 ## Roadmap

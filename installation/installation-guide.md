@@ -37,7 +37,7 @@ __NOTE:__ Please take into consideration that those instructions are only presen
 
 ## Docker (recommended)
 
-The tested way to build and run FANNG-MPC is the Docker image; see "Run with Docker" in the [README](../README.md). It needs an x86-64 machine with AES-NI, AVX and BMI2 (on a Mac, see [docker/MACOS.md](../docker/MACOS.md)).
+The tested way to build and run FANNG-MPC is the Docker image; see "Run with Docker" in the [README](../README.md). It needs an x86-64 machine with AES-NI, PCLMUL, SSE4.1, AVX and BMI2 (on a Mac, see [macos-docker.md](../MD-Files/macos-docker.md)).
 
 ## Quick Installation Script
 

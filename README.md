@@ -6,7 +6,7 @@
 * Technology Innovation Institute Abu Dhabi*                  : TII 
 * Framework for Artificial Neural Networks and General - MPC* : FANNG-MPC.  
 
-We focus on the usability/deployability aspects of legacy **SCALE-MAMBA**. The new additions target Mamba rather than the rust compiler. We dedicate time to implement missing functionality and new libraries to manage ML related operations.
+We focus on the usability/deployability aspects of legacy **SCALE-MAMBA**. The new additions target Mamba rather than the rust compiler: `compile.sh` runs the Mamba compiler, then the `scasm` assembler from **SCALE-MAMBA**, which we do not develop further. We dedicate time to implement missing functionality and new libraries to manage ML related operations.
 
 Remember, **this is a completely independent** fork from version 1.13, If you want to revise the original documentation of ```SCALE-MAMBA```, you can do so [here](https://nigelsmart.github.io/SCALE/Documentation.pdf).
 
@@ -56,7 +56,7 @@ We appreciate your inputs. If you have find some issues and wish to report them,
 If you want to have a chat or have questions, you can also find us on this [Slack Channel](https://fanng-mpc.slack.com). If you are ol'school and would like to mail us, you can do so at [fanngs-mpc@tii.ae](fanng-mpc@tii.ae). 
 
 ## How to Cite it?
-This work is under submission, until then we recommend you cite us as follows:
+Please cite us as follows:
 
 ```bibtex 
 @article{AAGMMPSSSSS23,
@@ -98,7 +98,7 @@ We support DB's now. Hence, we have added a **new configuration file** to the Da
 Learn more about storage config files [here](MD-Files/storage-config-file.md). 
 
 ### Run with Docker
-The tested way to build and run FANNG-MPC. It needs Docker with BuildKit (the default since Docker 23) and an x86-64 CPU with AES-NI, PCLMULQDQ, SSE4.1, AVX and BMI2; the image checks them when it starts. On a Mac, see [docker/MACOS.md](docker/MACOS.md).
+The tested way to build and run FANNG-MPC. It needs Docker with BuildKit (the default since Docker 23) and an x86-64 CPU with AES-NI, PCLMULQDQ, SSE4.1, AVX and BMI2; the image checks them when it starts. On a Mac, see [macos-docker.md](MD-Files/macos-docker.md). For the test cases and the converter, see [test-cases-and-converter.md](MD-Files/test-cases-and-converter.md).
 
 > **Test mode.** The image is built with the test switches of `src/config.h` on (zero triples, daBits and shares; reused garbled circuits) and uses the test certificates of `Auto-Test-Data`, whose CA key is in this repository. It is not secure: never use it with real data. It says so every time it starts.
 
@@ -138,7 +138,7 @@ Learn how to set the databases up [here](MD-Files/database-setup.md).
 ## The New Features (Release Notes):
 This list includes some new features and solving some old problems:
 ### __Updated Input/output System__
-We have added file and DB support to the default I/O. In this library, the default Input/Output system is now `input_output_db.cpp`. This is thought for legacy users who are used to work with channels and would like to use DB's. Note that all our new functionalities manage DB's differently. 
+We have added file and DB support to the default I/O. The default Input/Output system is the file system (`Input_Output_FS.cpp`); the database one is `Input_Output_DB.cpp`. This is thought for legacy users who are used to work with channels and would like to use DB's. Note that all our new functionalities manage DB's differently. 
 
 You can learn more about the new Input/Output features [here](MD-Files/input-output.md).
 
@@ -151,7 +151,7 @@ You can learn more about Offline Garbling [here](MD-Files/offline-garbling.md).
 To ease their use, we have also incorporated a new bash [Script](Scripts/gc-gen.sh) to generate and store Garbled circuits into our DB. It uses the instructions above. you can invoke the script via:
 
 ```bash
-./Script/gc-gen.sh
+./Scripts/gc-gen.sh
 ```
 
 ### __Optimizations for Big Vectors__
