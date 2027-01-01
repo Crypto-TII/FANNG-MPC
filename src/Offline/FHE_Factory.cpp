@@ -198,6 +198,8 @@ int FHE_Industry::Next_Off_Production_Line(Plaintext &mess, Ciphertext &ctx,
 bool FHE_Industry::is_finished(unsigned int num, Player &P, const offline_control_data &OCD, bool main)
 {
   bool finished= false, wait= true;
+  // The proof of the encrypted MAC keys always runs to its end, also when nothing needs them any more
+  const bool mac_proof= num == 0 && !ready;
   // Triples, squares, bits, input masks, and in an offline run also the thread for daBits and circuits
   const int threads_per_online= material_run.wants_bits() ? 5 : 4;
   // Loop if we are waiting and not finished
@@ -215,6 +217,10 @@ bool FHE_Industry::is_finished(unsigned int num, Player &P, const offline_contro
             }
           OCD.OCD_mutex[i].unlock();
           //printf("Released sacrifice lock %d %d B\n",num,i); fflush(stdout);
+        }
+      if (mac_proof)
+        {
+          finished= false;
         }
       // We want to sleep if the factory list is getting too big the amount
       // and trigger for sleep depending on whether we are using HighGear
@@ -248,9 +254,18 @@ bool FHE_Industry::is_finished(unsigned int num, Player &P, const offline_contro
       if (main)
 	{ printf("\nis_finished B : %d %s %lu\n",num,o[P.whoami()].c_str(),Factory[num].size()); }
       */
+      if (mac_proof && zkc[0] > 0) // the first round is complete
+        {
+          tamper(o[P.whoami()], "mac_proof", P.whoami(), 'Y');
+        }
       P.Broadcast_Receive(o, false, 0);
       for (unsigned int p= 0; p < P.nplayers(); p++)
         {
+          if (mac_proof && o[p].compare("Y") == 0)
+            {
+              // Each round gives only part of the soundness: a shorter proof would accept a wrong ciphertext
+              throw runtime_error("player " + to_string(p) + " ended the proof of the encrypted MAC keys early");
+            }
           /*
 	  if (main && p!=P.whoami())
             { printf("\tis_finished R : %d %d %s\n",num,p,o[p].c_str()); }
