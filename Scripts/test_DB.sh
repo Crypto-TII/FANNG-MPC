@@ -11,9 +11,9 @@ make -s -C Test Test-GC_Storage.x > /dev/null || exit 1
 
 # Run test_matrix_lib in a non interactive way
 $ROOT/compile.sh -O3 Programs/test_matrix_lib || exit 1
-./Scripts/run-online-interactive-with-answers.sh "o out.txt i out.txt" Programs/test_matrix_lib || exit 1
+./Scripts/run-checked.sh Programs/test_matrix_lib "o out.txt i out.txt" || exit 1
 $ROOT/compile.sh -O3 Programs/test_IO_floats_and_negatives || exit 1
-./Scripts/run-online-interactive-with-answers.sh "o out.txt i out.txt o out.txt i out.txt o out.txt i out.txt o out.txt i out.txt" Programs/test_IO_floats_and_negatives || exit 1
+./Scripts/run-checked.sh Programs/test_IO_floats_and_negatives "o out.txt i out.txt o out.txt i out.txt o out.txt i out.txt o out.txt i out.txt" || exit 1
 
 # test_matrix_triple_lib needs matrix triples in the database: docker/run-case.sh C2 runs it with mock ones.
 
@@ -22,7 +22,7 @@ $ROOT/compile.sh -O3 Programs/test_IO_floats_and_negatives || exit 1
 sed -i 's/MySQL_insert_batch_size=100/MySQL_insert_batch_size=5000/' Data/StorageConfig-P*
 
 EXTRA_FLAGS="-Dignore_share_db_count=0 -Dreturn_share_zero=0" $ROOT/compile.sh -O1 Programs/test_bounded_randomness_lib || exit 1
-./Scripts/run-online.sh Programs/test_bounded_randomness_lib || exit 1
+./Scripts/run-checked.sh Programs/test_bounded_randomness_lib || exit 1
 
 sed -i 's/MySQL_insert_batch_size=5000/MySQL_insert_batch_size=100/' Data/StorageConfig-P*
 
@@ -30,7 +30,7 @@ sed -i 's/MySQL_insert_batch_size=5000/MySQL_insert_batch_size=100/' Data/Storag
 sed -i 's/MySQL_insert_batch_size=100/MySQL_insert_batch_size=5000/' Data/StorageConfig-P*
 
 EXTRA_FLAGS="-Dignore_triple_db_count=0 -Dreturn_triple_zero=0" $ROOT/compile.sh -O1 Programs/test_triple_lib || exit 1
-./Scripts/run-online.sh Programs/test_triple_lib || exit 1
+./Scripts/run-checked.sh Programs/test_triple_lib || exit 1
 
 sed -i 's/MySQL_insert_batch_size=5000/MySQL_insert_batch_size=100/' Data/StorageConfig-P*
 
@@ -39,11 +39,11 @@ sed -i 's/MySQL_insert_batch_size=5000/MySQL_insert_batch_size=100/' Data/Storag
 sed -i 's/MySQL_insert_batch_size=100/MySQL_insert_batch_size=1000/' Data/StorageConfig-P*
 
 EXTRA_FLAGS="-Dignore_dabit_db_count=0 -Dreturn_dabit_zero=0" $ROOT/compile.sh -O1 Programs/test_dabit_lib || exit 1
-./Scripts/run-online.sh Programs/test_dabit_lib || exit 1
+./Scripts/run-checked.sh Programs/test_dabit_lib || exit 1
 
 sed -i 's/MySQL_insert_batch_size=1000/MySQL_insert_batch_size=100/' Data/StorageConfig-P*
 
 make clean
-make progs -j"$(nproc)"
+make progs -j"$(nproc)" || exit 1
 
 printf "\n\n\n\n\n\n\n\n\n\n"

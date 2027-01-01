@@ -19,7 +19,8 @@ This file lists what each release brings to users. From 0.2.1 on, each release i
 - Less memory and less work at run time: memory grows with use, secret-integer registers are made only when used, large openings copy no shares.
 - `compile.sh` rebuilds only the runtime files whose source, headers or flags changed; no `make clean` needed.
 - `Player.x` and `Setup.x` stop at start if the CPU lacks AES-NI, PCLMUL, SSE4.1, AVX or BMI2.
-- Test scripts fail when any player fails or a result is wrong. `test_32.sh`, `test-n-10.sh` and `run_unit_tests.sh` are now `Scripts/test.sh 32`, `Scripts/test.sh n-10` and `Scripts/test.sh unit`.
+- Test scripts fail when any player fails or a result is wrong, also the database and file tests (`test_DB.sh`, `test_FS.sh`). `run_tests.sh` names the test sets that failed and returns an error. `test_32.sh`, `test-n-10.sh` and `run_unit_tests.sh` are now `Scripts/test.sh 32`, `Scripts/test.sh n-10` and `Scripts/test.sh unit`.
+- `Scripts/test.sh unit` runs every unit test that needs no database, except two heavy ones, and each one fails on a wrong value.
 - `make test` stops on compile errors, and rebuilds the library and the unit tests when a source, a header or a flag changed.
 - The test database keeps no binary log.
 - Compiler modules that could not be imported are gone (`oram`, `path_oram`, `circuit_oram`, `gs`, `dijkstra`, `machine`, `permutation`, `NotUsed`, `GC`).

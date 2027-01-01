@@ -15,9 +15,13 @@ Run them from the repository root. Each prints `CASE <name> PASSED` and exits wi
 | C5 | Two containers, test set 18: matrix triples from the real converter, fed by mock dealers | `docker/run-case.sh C5` |
 | C6 | One container and MySQL: `Scripts/test_DB.sh`, which starts with the unit test `Test-GC_Storage` | `docker/run-case.sh C6` |
 
-A program fails when any player stops with an error. In C1, a program of `Scripts/test.sh` also fails when `Scripts/test-result.py` finds a wrong value or when a library test prints `FAILURE`; C1 prints the last 30 lines of each failed program. C6 fails only on exit codes. C2, C4 and C5 fail when the triple check finds a wrong value.
+A program fails when any player stops with an error. In C1 and C6, a program also fails when a library test prints `FAILURE` in the output of any player. In C1, it fails as well when `Scripts/test-result.py` finds a wrong value; C1 prints the last 30 lines of each failed program. C2, C4 and C5 fail when the triple check finds a wrong value.
 
 `Scripts/test.sh` with no argument runs the unit tests and the assembler check first, then every program. `Scripts/test.sh unit` runs only the unit tests; `Scripts/test.sh asm` runs only the assembler check.
+
+The unit tests are the C++ programs in `Test/` that check their results and need no database. Each one exits with an error when a value is wrong. `Scripts/test.sh unit` first rebuilds what changed: the library, when a source, a header or a flag in `src/` changed, and then the test programs. `Test-Adv-FHE` (more than 14 GB of memory) and `Test-Simplify` (more than 10 minutes) are not in the list: run them by hand (`make -C Test Test-Adv-FHE.x && Test/Test-Adv-FHE.x`; `Test-Simplify.x` asks for 0 or 1 first). `Test-GC_Storage` runs in C6. The other two that need MySQL, `Test-GC-Threads` and `Test-Converter-Threads`, run by hand on a test database. `make test` builds all programs in `Test/` and fails when one does not compile.
+
+`./run_tests.sh` runs `Scripts/test.sh` on the test sets 1 to 27. It runs all of them, names the sets that failed, and then exits with an error.
 
 The assembler check compiles five programs with the Python compiler only and compares the `.asm` files with the copies in `Test/asm/`, ignoring comment lines. It needs a test set:
 
@@ -38,7 +42,7 @@ What a PASS shows:
 | C1 | Every program compiled and ran, and every value it checks equals the expected one | The four skipped programs ([#25](https://github.com/Crypto-TII/FANNG-MPC/issues/25)) |
 | C2, C4, C5 | Every triple of the three types was opened, its MACs were right, C is the convolution of A and B, and the `share` table is empty afterwards | A run of a whole network |
 | C3 | Two containers ran `test_array` together, and player 0's values equal the expected ones | Matrix triples |
-| C6 | Every program compiled and ran to its end; no player stopped with an error | Values that a program only prints: read the output |
+| C6 | Every program compiled and ran to its end, no player stopped with an error, and no library test found a wrong value | Values that a program only prints: read the output |
 
 C2, C4, C5 and C6 use MySQL: copy `.env.sample` to `.env` and set `MYSQL_ROOT_PASSWORD` first. C2, C4 and C5 also need the check image (below), and C5 the converter image.
 

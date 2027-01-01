@@ -23,14 +23,17 @@ done
 FIRST=${1:-1}
 LAST=${2:-27}
 
+failed=
 for i in $(seq $FIRST $LAST); do
   case $i in
     20|21|26|27) script=$TEST_SCRIPT_32 ;;
     25) script=$TEST_SCRIPT_n10 ;;
     *) script=$TEST_SCRIPT ;;
   esac
-  cp -R Auto-Test-Data/$i/* Data/
+  cp -R Auto-Test-Data/$i/* Data/ || { failed+=" $i"; continue; }
   echo Running testscript on set $i
   set -- $script # "test 32" is Scripts/test.sh 32
-  ./Scripts/$1.sh $2
+  ./Scripts/$1.sh $2 || failed+=" $i"
 done
+[ -z "$failed" ] || { echo "FAILED test sets:$failed"; exit 1; }
+echo "All test sets passed"

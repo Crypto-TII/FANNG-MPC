@@ -2,7 +2,7 @@
  * too short, a schedule file cut short, a program name without a slash, and the
  * max_mod_sz_too_small message. Old code: undefined behaviour, a crash or an endless loop
  * (an alarm stops it after 10 seconds).
- * Build and run: make -C Test Test-Bounds.x && cd Test && ./Test-Bounds.x */
+ * Build and run: make -C Test Test-Bounds.x && Test/Test-Bounds.x */
 
 #include "Exceptions/Exceptions.h"
 #include "LSSS/Share.h"
@@ -72,6 +72,10 @@ int main()
   Schedule ok;
   check(!throws([&]() { ok.Load_Programs("bounds"); }) && ok.name == "bounds" && ok.Sch.size() == 1,
         "well-formed schedule, program name without a slash");
+
+  remove("bounds/bounds-0.bc");
+  remove("bounds/bounds.sch");
+  rmdir("bounds");
 
   cout << (fails ? "FAILED" : "PASS") << endl;
   return fails != 0;

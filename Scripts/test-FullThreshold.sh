@@ -7,6 +7,6 @@ ROOT=$HERE/..
 
 for test in test_OGC_LOADGC_EGC test_OGC_LOADGC_EGC_float test_gc_gen; do
 	$ROOT/compile.sh -O1 Programs/$test || exit 1
-  Scripts/run-online.sh Programs/$test || exit 1
+  Scripts/run-checked.sh Programs/$test || exit 1
 done
 
