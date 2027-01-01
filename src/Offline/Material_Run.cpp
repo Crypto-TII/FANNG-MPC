@@ -399,7 +399,7 @@ void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsign
         {
           throw runtime_error("the program needs " + to_string(threads) + " threads, batch " + batch + " was made for " + to_string(stored));
         }
-      s << "mode online\n"
+      s << "mode online\nmemory " << memory << "\n"
         << header << "program " << hex(Hash(program)) << "\nleft " << store->positions() << "\n";
     }
   settings= s.str();

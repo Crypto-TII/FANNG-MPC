@@ -27,6 +27,7 @@ Planned as 0.3.0: runs from a Docker image, separate offline and online runs, le
 Offline and online runs ([#64](https://github.com/Crypto-TII/FANNG-MPC/issues/64), guide `MD-Files/offline-online.md`)
 
 - `Player.x -mode offline` makes a batch of material; `-mode online` only uses it and never starts the offline engine. `-mode all`, the default, works as before, except for the rules about old keys on full threshold sets (see *Security*) (#68, #70–#74).
+- Before an offline or online run uses any material, the players compare their options, `-memory` included, and stop when something differs (#68).
 - All material is covered: triples, squares, bits, input masks, mod-2 triples, daBits (primes of at least 64 bits), shared bits, AND triples and garbled circuits (#70–#74).
 - Storage in MySQL or in files. Each block is encrypted, with a key that stays in `Data/`, taken once and erased before use. A block that was changed or moved is refused, and `Player.x` warns when the MySQL binary log is on (#66, #67).
 - After a run that did not end cleanly, the batch is refused, and on sets with MACs or OT the keys too (#68).

@@ -74,6 +74,8 @@ batch=$full; online || bad "a run on the first batch again"
 first=$(left bits); online && [ "$(left bits)" != "$first" ] && ok "a second run goes on where the first ended" || { bad "second run on the same batch"; tail -n 3 Scripts/logs/t-*; }
 
 FIRST="-max 1,1,1" refused "has other settings" "players that want different amounts" -mode offline -max 1000,1000,1000
+FIRST="-memory old" refused "has other settings: 'memory" "players with other -memory options" -mode online -batch "$batch"
+if ls Data/MaterialKey-*.in-use > /dev/null 2>&1; then bad "other -memory options: the keys are marked"; fi
 refused "no stored batch" "an unknown batch" -mode online -batch 00ff
 if [ $((macs + ot)) != 0 ]; then
     exec 9> Data/MaterialKey-0.lock; flock 9 # as a run that is going on

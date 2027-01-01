@@ -10,7 +10,7 @@ How it works inside: [offline-online-design.md](offline-online-design.md).
 | `-mode offline` | only makes material and stores it as one batch |
 | `-mode online -batch <id>` | only uses that batch. No thread that makes material is started |
 
-All players use the same mode, amounts, batch and, online, the same compiled program. In the offline and online modes they compare these first and stop with a message if something differs. `-mode all` does that only on sets with MACs, for the mode, the threads, the compiled program and the option `-memory`. On other sets, when a player is started with `-mode all` by mistake, the others stop with an error or after 5 minutes, and that player must be stopped by hand.
+All players use the same mode, amounts, batch and, online, the same compiled program and option `-memory`. In the offline and online modes they compare these first and stop with a message if something differs. `-mode all` does that only on sets with MACs, for the mode, the threads, the compiled program and the option `-memory`. On other sets, when a player is started with `-mode all` by mistake, the others stop with an error or after 5 minutes, and that player must be stopped by hand.
 
 ## Example
 Build with every test switch of `src/config.h` at 0, otherwise both modes refuse to start:

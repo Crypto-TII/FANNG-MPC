@@ -44,7 +44,7 @@ Every block is encrypted with AES-256-GCM. Its key is made from `Data/MaterialKe
 | The same for the MAC keys and the choice bits, for every batch made with them. On sets with MACs also for `-mode all` | The same attack, with another batch or in the normal mode |
 | Tags of the keys of failed runs are kept for ever | The old keys are put back later |
 | One run at a time per player on such keys (a file lock) | A second run starts before the first one fails |
-| All players must have the same mode, threads, amounts, header, program and number of blocks left. They compare this first, with a checked broadcast and a time limit | Players use different items at the same place, or wait for ever |
+| All players must have the same mode, threads, amounts, header, program, option `-memory` and number of blocks left. They compare this first, with a checked broadcast and a time limit | Players use different items at the same place, or wait for ever |
 | Both modes need a build with every test switch at 0. Mock material needs `-mock-material` | Zeros or public values instead of secret ones, without a word |
 | An online run starts no thread that makes material | Material is made during the online run and nobody notices |
 
