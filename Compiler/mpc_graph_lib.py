@@ -48,6 +48,7 @@ def dijkstra_optimized(weights, source):
     """ For every vertex the one before it on a shortest path from source, or T if there is none (and for source).
 
     weights[i][j] is the secret weight from i to j, from 0 to T, where T means no edge; source is public.
+    The caller must check this range for weights that a player enters: other weights can show weights of other players.
     Each step opens which position is visited next. All positions are in one fresh secret order (Aly et al.), and
     vertices at the same distance are visited by their number, never by their position. So the opened positions are
     uniform, whatever the weights are. """

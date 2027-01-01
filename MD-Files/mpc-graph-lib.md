@@ -31,7 +31,7 @@ The number of vertices and the source are public. The program also opens, in eve
 So the weight table (rows and columns alike), the first distances and the numbers of the vertices are first put in one secret random order, with a new [`Shuffle`](permutation-lib.md) for every call. Nobody knows this order.
 
 - Which vertex comes next depends only on the distances and the numbers of the vertices, never on their positions. This also holds for vertices at the same distance and for those that cannot be reached.
-- No position is opened twice. So each opened position is uniform among those that are left, for all weights.
+- No position is opened twice. So each opened position is uniform among those that are left, for all weights from 0 to `T`. Other weights break this: see [Limits](#limits).
 - The result goes back to the original order without opening anything.
 
 If the positions decided between equal distances, the opened values would show that two distances are equal.
@@ -42,8 +42,8 @@ The order is uniform up to the statistical error of one `Shuffle`, below 2^-39 (
 
 ## Limits
 
-- The limits of the [permutation library](permutation-lib.md#limits) hold: a long prime (97 bits for 16 vertices), and only in the main thread.
-- The comparisons are for 64-bit numbers, so do not use weights outside 0 to `T`.
+- The limits of the [permutation library](permutation-lib.md#limits) hold, so it runs only in the main thread. The comparisons need a prime of 107 bits or more, and the shuffle of a large graph can need a longer one: the compiler says so.
+- **The program must make sure that every weight is from 0 to `T`.** `dijkstra_optimized` does not check it. A player that enters one very large weight can read from the opened positions whether a weight of another player is above a number of its choice. The MAC check does not see this, because nothing is forged. A comparison such as `weight < T` has the same problem and is no check. Let the players enter their weights as bits, and check the bits first ([how](revealing-values.md#what-no-check-finds-values-out-of-range)).
 
 ## Cost
 
