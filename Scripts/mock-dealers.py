@@ -16,6 +16,8 @@
 # 3. Checks that client + model owner shares give back the dealers' values, their MACs and the key.
 # 4. Writes the client's (player 0) and the model owner's (player 1) shares as SQL for FANNG's
 #    `share` table, in order, values in [0, p).
+# With --shares FOLDER step 1 falls away: the values are the matrix triples for LeNet that three FANNG players made
+# (Programs/matrix_triples_generation). FOLDER/dealer-<i>/ holds MKey-<i>.key and one file per triple type.
 # Test data only: the MAC key comes from the test set, or is new with --new-key; no share or key is printed.
 import argparse
 import functools
@@ -39,7 +41,6 @@ MYSQL = conf.db_engine.mysql.value
 # The converter reads the dimensions from the name: w, h, s, kh, kw, s_, stride, padding for PRUNEDRESNET.
 NAMES = {777777: 'LENET11_25_2_9_4_9_2', 777778: 'PRUNEDRESNET_5_5_2_3_3_2_1_0',  # 104 values each
          777779: 'PRUNEDRESNET_6_4_2_2_3_3_1_0'}  # 120 values
-
 
 def use_password(password):
     """The converter's scripts connect without a password, its programs read theirs from config.yaml."""
@@ -65,8 +66,8 @@ def split(x, n, rng):
     return parts + [(x - sum(parts)) % P]
 
 
-def load_mock(path):
-    spec = importlib.util.spec_from_file_location('mock_converter', path)
+def load_module(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -87,17 +88,47 @@ def plain_values(mock, count, corrupt, rng):
     return per_batch
 
 
-def write_dealer_files(per_batch, alpha, rng):
-    ids = conf.dealer_ids
-    rows = {d: [] for d in ids}
+def split_values(per_batch, alpha, rng):
+    """For each dealer its rows (share, MAC share)."""
+    n = len(conf.dealer_ids)
+    rows = [[] for _ in range(n)]
     for b in conf.batch:
         for x in per_batch[b['batch_id']]:
-            s, m = split(x, len(ids), rng), split(alpha * x, len(ids), rng)
-            for i, d in enumerate(ids):
-                rows[d].append((s[i], m[i]))
-    for d in ids:
+            for i, row in enumerate(zip(split(x, n, rng), split(alpha * x, n, rng))):
+                rows[i].append(row)
+    return rows
+
+
+def lenet_names(network):
+    """The same names for TRIPLE_TYPES.LENET: rows and columns of A, B and C."""
+    lib = load_module('offline_triple_lib', os.path.join(os.path.dirname(os.path.abspath(__file__)), '../Compiler/offline_triple_lib.py'))
+    return {t.triple_type_id: 'LENET11_%d_%d_%d_%d_%d_%d' % (t.rows_A, t.columns_A, t.rows_B, t.columns_B, t.rows_C, t.columns_C)
+            for t in lib.TRIPLE_TYPES.LENET[network]}
+
+
+def read_shares(folder, names, corrupt):
+    """The rows and the MAC key share of each dealer, as FANNG wrote them: player, share, MAC share."""
+    rows, keys = [], []
+    for i in range(len(conf.dealer_ids)):
+        mine = []
+        for t in sorted(names):
+            with open(os.path.join(folder, 'dealer-%d' % i, '%d.txt' % t)) as f:
+                words = [int(w) for w in f.read().split()]
+            assert len(words) == 3 * conf.get_material_size(names[t], 1) and set(words[::3]) == {i}, 'dealer %d, type %d' % (i, t)
+            part = list(zip(words[1::3], words[2::3]))
+            if corrupt and i == 0:
+                part[-1] = (part[-1][0] + 1, part[-1][1])  # one C is wrong, and its MAC does not fit any more
+            mine += part
+        rows.append(mine)
+        with open(os.path.join(folder, 'dealer-%d' % i, 'MKey-%d.key' % i)) as f:
+            keys.append(int(f.read()))
+    return rows, keys
+
+
+def write_dealer_files(rows):
+    for i, d in enumerate(conf.dealer_ids):
         with open('../unittest/%s_test/dealer_%d_shares.txt' % (conf.test_mode, d), 'w') as f:
-            for r, (s, m) in enumerate(rows[d], 1):
+            for r, (s, m) in enumerate(rows[i], 1):
                 f.write('%d\t%d\t%d\n' % (r, signed(s), signed(m)))
 
 
@@ -119,7 +150,10 @@ def run_converter():
     e2e.model_owner_process = e2e.launch_model_owner()
     e2e.sleep(2)
     client = e2e.launch_client()
-    rc = client.wait(timeout=300)
+    rc = client.wait(timeout=900)
+    # wait_for_mo asks without a pause and keeps its connections open: too many of them when there is much data
+    while int(query(conf.actor.model_owner.value, 'SELECT * FROM batch')[0][3]) != 1:
+        e2e.sleep(1)
     e2e.wait_for_mo(MYSQL)
     e2e.handle_exit()
     if rc != 0:
@@ -134,29 +168,40 @@ def main():
     ap.add_argument('--corrupt', action='store_true', help='one wrong C per type (negative test)')
     ap.add_argument('--new-key', metavar='FOLDER', help='the dealers use a fresh random MAC key; the two shares of it that the '
                                                         'converter gives out go there, for Scripts/install-mac-key.py')
+    ap.add_argument('--shares', metavar='FOLDER', help='use the LeNet triples that FANNG players made; --count has no effect')
+    ap.add_argument('--network', default='full', help='with --shares: full or small')
     args = ap.parse_args()
     if os.environ.get('MYSQL_ROOT_PASSWORD'):
         use_password(os.environ['MYSQL_ROOT_PASSWORD'])
 
     here = os.path.dirname(os.path.abspath(__file__))
-    mock = load_mock(os.path.join(here, 'mock-converter.py'))
+    mock = load_module('mock_converter', os.path.join(here, 'mock-converter.py'))
     assert mock.read_int(os.path.join(args.set, 'SharingData.txt')) == P, 'set and converter primes differ'
     rng = random.SystemRandom()
     alpha = rng.randrange(P) if args.new_key else sum(
         mock.read_int(os.path.join(args.set, 'MKey-%d.key' % i)) for i in (0, 1)) % P
 
     # Only the convolution types, for the model the client asks for (model 1).
-    conf.types_per_model[:] = [{'model_id': 1, 'num_materials': args.count, 'material_type_id': t,
-                                'material_type': NAMES[t]} for t in sorted(NAMES)]
-    per_batch = plain_values(mock, args.count, args.corrupt, rng)
-    fill_db.generate_dummy_materials = lambda: write_dealer_files(per_batch, alpha, rng)
+    names, count = (lenet_names(args.network), 1) if args.shares else (NAMES, args.count)
+    conf.types_per_model[:] = [{'model_id': 1, 'num_materials': count, 'material_type_id': t,
+                                'material_type': names[t]} for t in sorted(names)]
+    if args.shares:
+        # One batch. Its number is the model's: the super dealer of v0.1.0 answers with the model number
+        conf.batch[:] = [b for b in conf.batch if b['batch_id'] == '1']
+        conf.batch_sd[:] = [{'batch_id': '1', 'model_id': 1, 'used': '0'}]
+        rows, keys = read_shares(args.shares, names, args.corrupt)
+        alpha = sum(keys) % P
+        want = [(sum(s for s, _ in row) % P, sum(m for _, m in row) % P) for row in zip(*rows)]
+    else:
+        per_batch = plain_values(mock, args.count, args.corrupt, rng)
+        rows, keys = split_values(per_batch, alpha, rng), split(alpha, len(conf.dealer_ids), rng)
+    fill_db.generate_dummy_materials = lambda: write_dealer_files(rows)
 
     conn, cur = get_connection(conf.actor.dealer.value, MYSQL)
     conf.run_sql('../db_scripts/schema_files/dealer_db_schema_mysql.sql', cur, conn)
     conn.close()
     create_all_keys(conf.build_dir)
     fill_db.create_and_fill_db(MYSQL)
-    keys = split(alpha, len(conf.dealer_ids), rng)
     for d, k in zip(conf.dealer_ids, keys):
         conn, cur = get_connection(conf.actor.dealer.value, MYSQL)
         cur.execute('UPDATE `dealer_%d`.batch SET mac_key_share = %%s' % d, (str(signed(k)),))
@@ -176,11 +221,12 @@ def main():
                 f.write('%d\n' % int(k))  # as the converter gives it, in (-p/2, p/2]
     mo_rows = query(mo, 'SELECT share, mac_share FROM share ORDER BY share_id')
     cl_rows = query(cl, 'SELECT share, mac_share FROM share ORDER BY share_id')
-    want = per_batch[str(batch_id)]
+    if not args.shares:
+        want = [(x, alpha * x % P) for x in per_batch[str(batch_id)]]
     assert len(mo_rows) == len(cl_rows) == len(want), 'row counts differ'
-    for x, (s0, m0), (s1, m1) in zip(want, cl_rows, mo_rows):
+    for (x, mac), (s0, m0), (s1, m1) in zip(want, cl_rows, mo_rows):
         assert (int(s0) + int(s1)) % P == x, 'a value does not reconstruct'
-        assert (int(m0) + int(m1)) % P == alpha * x % P, 'a MAC does not reconstruct'
+        assert (int(m0) + int(m1)) % P == mac, 'a MAC does not reconstruct'
     print('CONVERTER-RUN-OK batch %s: %d values and their MACs reconstruct' % (batch_id, len(want)))
 
     # Rows for FANNG, per type in batch order.

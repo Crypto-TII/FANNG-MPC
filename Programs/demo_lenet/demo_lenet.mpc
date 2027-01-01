@@ -1,0 +1,57 @@
+# Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
+#
+# LeNet (Programs/obliv_nn_lenet) on one picture, for Scripts/demo-lenet.sh. Player 0 gives the picture, player 1 the
+# weights, and the matrix triples come from the share table (LOADCT). Only player 0 learns the ten scores, after the
+# MAC check; nothing else is opened. All numbers are integers in units of 2^-12, in the order of Scripts/lenet-demo.py.
+# The environment variable LENET selects the network: full (the default) or small.
+import imp
+import os
+from Compiler.matrix_triple_lib import load_matrix_triples_from_db
+from Compiler.offline_triple_lib import TRIPLE_TYPES
+
+ovlenet = imp.load_source('ovlenet', 'Programs/obliv_nn_lenet/obliv_nn_lenet.mpc')
+sfix.set_precision(12, 41)
+cfix.set_precision(12, 41)
+
+PICTURE, WEIGHTS = 90000, 100000  # channels
+layers = TRIPLE_TYPES.LENET[os.environ.get('LENET', 'full')]
+
+
+# Returns the address. Use it with Matrix(rows, columns, sfix, address): sfix.Matrix ignores an address
+def private_input(player, channel, count):
+    address = sfix.Array(count).address
+    vstms(count, sint.get_private_input_from(player, channel, size=count), address)
+    return address
+
+
+open_channel_with_return(0)
+open_channel_with_return(PICTURE)
+open_channel_with_return(WEIGHTS)
+width, height = layers[0].convolution[:2]
+picture = [Matrix(height, width, sfix, private_input(0, PICTURE, height * width))]
+
+kernels = []
+for t in layers:
+    start = private_input(1, WEIGHTS, t.rows_B * t.columns_B)
+    if hasattr(t, 'convolution'):
+        _, _, inputs, kh, kw, outputs = t.convolution
+        kernels.append([[Matrix(kh, kw, sfix, start + kh * kw * (o * inputs + i)) for i in range(inputs)] for o in range(outputs)])
+    else:
+        kernels.append(Matrix(t.rows_B, t.columns_B, sfix, start))
+
+biases = []
+for t in layers:
+    bias = sint.load_mem(private_input(1, WEIGHTS, t.columns_C), size=t.columns_C)
+    biases.append(sfix.Matrix(t.rows_C, t.columns_C))
+    for row in range(t.rows_C):
+        vstms(t.columns_C, bias, biases[-1].address + row * t.columns_C)
+close_channel(PICTURE)
+close_channel(WEIGHTS)
+
+for t in layers:
+    load_matrix_triples_from_db(t, 1)
+scores = ovlenet.oblivious_lenet(picture, kernels, biases, [t.triple_type_id for t in layers])[0]
+for digit in range(10):
+    print_str('\nSCORE %s ', digit)
+    scores[digit].v.reveal_to(0)
+print_ln('\nLENET-END')

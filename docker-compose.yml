@@ -35,6 +35,24 @@ services:
     sysctls: [net.ipv6.conf.all.disable_ipv6=0]  # the converter's servers listen on IPv6
     tmpfs: [/tmp]  # MySQL's data and the converter's shares stay in memory
 
+  # LeNet on a picture: three dealers, the converter, MySQL and both players in one container, with no network. Only for a demo
+  # and tests: docker compose run --rm demo-lenet <picture in this folder>   (build it first: MD-Files/lenet-demo.md)
+  demo-lenet:
+    profiles: [demo-lenet]
+    image: ${FANNG_LENET_IMAGE:-fanng-mpc:lenet}
+    build:
+      context: docker
+      dockerfile: standalone.Dockerfile
+      args:
+        FANNG_CHECK_IMAGE: ${FANNG_STRICT_IMAGE:-fanng-mpc:strict}
+        CONVERTER_IMAGE: ${CONVERTER_IMAGE:-fanng-converter:v0.1.0}
+    platform: linux/amd64
+    entrypoint: ['Scripts/demo-lenet.sh']
+    network_mode: none
+    sysctls: [net.ipv6.conf.all.disable_ipv6=0]
+    tmpfs: [/tmp]
+    volumes: ['${LENET_PICTURES:-.}:/pictures:ro']
+
   db:
     profiles: [db]
     image: mysql:8.4@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378

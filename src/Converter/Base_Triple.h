@@ -22,6 +22,7 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
  *   * 777777 LENET_1_1
  *   * 777778 PRUNED_RESNET_TRIPLE
  *   * 777779 NON_SQUARE_TRIPLE
+ *   * 777780 to 777789 LENET, full and small, five layers each
  */
 class Base_Triple {
 public:

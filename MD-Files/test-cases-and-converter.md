@@ -176,4 +176,6 @@ With `--corrupt` the first triple of each type is wrong. The run must stop at th
 docker compose run --rm demo-converter --corrupt   # must fail
 ```
 
+For a whole network, with triples that FANNG-MPC makes itself instead of `Scripts/mock-dealers.py`, see [lenet-demo.md](lenet-demo.md).
+
 `docker/run-case.sh C10` runs the same command. On a 32-core machine that also ran other jobs, a run took about 12 minutes, most of it for the players' own offline material, and a run with `--corrupt` less than one. The image is 3.9 GB; with the other two images there, it builds in about one minute.
