@@ -2,6 +2,8 @@
 
 How it works inside: [offline-online-design.md](offline-online-design.md).
 
+**`-mode offline` and `-mode online` are experimental. Do not rely on them to protect real data.** On sets with OT, garbled circuits are opened before the inputs are known, and all of them share one key (`Delta`). We have no written security argument for that yet, see [the open questions](offline-online-design.md#7-questions-for-the-reviewer).
+
 `Player.x` normally makes offline material (triples, squares, bits, input masks) and uses it in the same run. It can also do the two apart:
 
 | Option | What runs |
