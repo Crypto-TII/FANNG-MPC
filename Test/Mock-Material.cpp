@@ -12,9 +12,11 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
  * keys and the storage settings of all players. -corrupt <type> changes the share of player 0 in the first item of each
  * block of that type and leaves its MAC: triples, squares, bits, masks, mod2, dabits, abits, aands or circuits.
  * For triples, mod2 and aands that is the product; add -a or -b for a factor. dabits is the half mod p, dabits-2 the bit.
+ * dpfs changes a correction word of all DPF items for both players, dpfs-0 the one of the first item for player 0 only.
  */
 #include "GC/Base_Circuits.h"
 #include "GC/Garbled.h"
+#include "Offline/DPF.h"
 #include "Offline/Material_Run.h"
 #include "Offline/offline_subroutines.h"
 #include "config.h"
@@ -255,6 +257,46 @@ vector<string> deal_circuit(const Circuit &C, bool wrong)
   return all;
 }
 
+// A DPF in key form for a random place: share i of the place and key i to player i
+vector<string> deal_dpf(unsigned int bits, bool wrong_0, bool wrong_1)
+{
+  DPF_Item items[2];
+  uint8_t seeds[2][16];
+  G.get_random_bytes(seeds[0], sizeof(seeds));
+  const int place= G.get_uint() & ((1U << bits) - 1);
+  gfp r, one;
+  r.assign(place);
+  one.assign_one();
+  vector<gfp> values= {one};
+  values.insert(values.end(), mac_keys.begin(), mac_keys.end());
+  const vector<Share> s= deal(r);
+  items[0].n= items[1].n= bits;
+  DPF_Item::make_keys(items, place, values, seeds);
+  vector<string> all(2);
+  for (unsigned int i= 0; i < 2; i++)
+    {
+      items[i].r= s[i];
+      items[i].common[1]^= i == 0 ? wrong_0 : wrong_1; // in the correction of the seed at the root
+      items[i].output(all[i]);
+    }
+  return all;
+}
+
+vector<string> deal_dpf_mask()
+{
+  gfp x;
+  x.assign((word)(G.get_word() >> (64 - DPF_Mask::bits)));
+  const vector<Share> t= deal(bit_gfp(random_bit())), s= deal(x);
+  string id(16, 0);
+  G.get_random_bytes((uint8_t *) &id[0], id.size());
+  vector<string> all(2);
+  for (unsigned int i= 0; i < 2; i++)
+    {
+      DPF_Mask{t[i], s[i], id}.output(all[i]);
+    }
+  return all;
+}
+
 // Calls make(items) until amount items are made
 template<class F>
 void in_steps(unsigned int amount, F make)
@@ -425,18 +467,41 @@ void deal_all(vector<Material_Run> &runs, unsigned int t, const unsigned int *am
             }
         }
     }
+  auto deal_dpfs= [&](unsigned int type, unsigned int bits, unsigned int amount) {
+    in_steps(amount, [&](unsigned int items) {
+      vector<vector<string>> all(n);
+      for (unsigned int l= 0; l < items; l++)
+        {
+          const bool both= corrupt == "dpfs";
+          const vector<string> s= type == MATERIAL_DPF ? deal_dpf(bits, both || (corrupt == "dpfs-0" && l == 0), both) : deal_dpf_mask();
+          for (unsigned int i= 0; i < n; i++)
+            {
+              all[i].push_back(s[i]);
+            }
+        }
+      for (unsigned int i= 0; i < n; i++)
+        {
+          runs[i].put_dpfs(type, bits, t, all[i]);
+        }
+    });
+  };
+  for (const auto &d : runs[0].dpfs)
+    {
+      deal_dpfs(MATERIAL_DPF, d.first, d.second);
+    }
+  deal_dpfs(MATERIAL_DPF_MASK, 0, runs[0].dpf_masks);
 }
 } // namespace
 
 int main(int argc, char **argv)
 {
-  unsigned int threads= 1, amounts[8]= {0, 0, 0, 0, 0, 0, 0, 0};
-  map<unsigned int, unsigned int> circuits;
+  unsigned int threads= 1, amounts[8]= {0, 0, 0, 0, 0, 0, 0, 0}, dpf_masks= 0;
+  map<unsigned int, unsigned int> circuits, dpfs;
   bool good= argc > 1 && argc % 2 == 1;
   for (int a= 1; good && a < argc; a+= 2)
     {
       const string name= argv[a], value= argv[a + 1];
-      const map<string, unsigned int *> numbers= {{"-threads", &threads}, {"-maxI", amounts + 3}, {"-mod2", amounts + 4}, {"-dabits", amounts + 5}, {"-abits", amounts + 6}, {"-aands", amounts + 7}};
+      const map<string, unsigned int *> numbers= {{"-threads", &threads}, {"-maxI", amounts + 3}, {"-mod2", amounts + 4}, {"-dabits", amounts + 5}, {"-abits", amounts + 6}, {"-aands", amounts + 7}, {"-dpf-masks", &dpf_masks}};
       if (value.empty() || (name != "-corrupt" && value.find('-') != string::npos))
         {
           good= false;
@@ -449,7 +514,7 @@ int main(int argc, char **argv)
         {
           good= sscanf(value.c_str(), "%u,%u,%u", amounts, amounts + 1, amounts + 2) == 3;
         }
-      else if (name == "-circuits")
+      else if (name == "-circuits" || name == "-dpfs")
         {
           istringstream items(value);
           for (string item; getline(items, item, ',');)
@@ -458,14 +523,14 @@ int main(int argc, char **argv)
               good= good && sscanf(item.c_str(), "%u:%u", &number, &amount) == 2;
               if (good)
                 {
-                  circuits[number]= amount;
+                  (name == "-dpfs" ? dpfs : circuits)[number]= amount;
                 }
             }
         }
       else if (name == "-corrupt")
         {
           corrupt= value;
-          good= string(" triples triples-a triples-b squares bits masks mod2 mod2-a mod2-b dabits dabits-2 abits aands aands-a aands-b circuits ").find(" " + value + " ") != string::npos;
+          good= string(" triples triples-a triples-b squares bits masks mod2 mod2-a mod2-b dabits dabits-2 abits aands aands-a aands-b circuits dpfs dpfs-0 ").find(" " + value + " ") != string::npos;
         }
       else
         {
@@ -495,6 +560,14 @@ int main(int argc, char **argv)
   if (OT ? amounts[4] > 0 : amounts[6] + amounts[7] > 0 || !circuits.empty())
     {
       throw runtime_error("-mod2 is for sets without OT, -abits, -aands and -circuits are for sets with OT");
+    }
+  if ((dpf_masks > 0 || !dpfs.empty()) && (n != 2 || ShD.type != Full))
+    {
+      throw runtime_error("-dpfs and -dpf-masks are for two players with full threshold");
+    }
+  if (!dpfs.empty() && (dpfs.begin()->first < 1 || dpfs.rbegin()->first > DPF_Item::max_n))
+    {
+      throw runtime_error("-dpfs: 1 to 20 bits");
     }
   if (!OT)
     {
@@ -544,6 +617,8 @@ int main(int argc, char **argv)
           throw file_error(name);
         }
       runs[i].start_mock(i, SD, share, threads, id);
+      runs[i].dpfs= dpfs;
+      runs[i].dpf_masks= dpf_masks;
       if (OT)
         {
           Delta.push_back(aBit::get_Delta()); // start_mock set the one of player i

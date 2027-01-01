@@ -38,6 +38,12 @@ Offline and online runs ([#64](https://github.com/Crypto-TII/FANNG-MPC/issues/64
 - `Mock-Material`, a test program that writes mock material of every type, right or with one wrong share (#69).
 - Test cases C7, C8 and C9, and a design page with the sizes of stored material (#65, #77, #78).
 
+Secret indexes ([#99](https://github.com/Crypto-TII/FANNG-MPC/issues/99))
+
+- Two instructions for distributed point functions (DPFs), `MASKDPF` and `EVALDPF`, experimental: local shares of 1 at a secret place and 0 elsewhere. For two players with full threshold only (#99).
+- A switch `return_dpf_zero` in `src/config.h`, on by default like the other test switches: then nothing hides the numbers that they open. `-mode offline` and `-mode online` need it at 0, so add `-Dreturn_dpf_zero=0` to the flags of such a build (#99).
+- `Mock-Material`, as a test dealer, makes DPF items of up to 20 bits (#99).
+
 Docker, tests and documentation
 
 - Docker image for x86-64 (Ubuntu 20.04, pinned toolchains) that builds the whole stack in test mode, with a CPU-flag check at start-up (#7).

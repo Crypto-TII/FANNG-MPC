@@ -334,7 +334,7 @@ void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsign
       return;
     }
   if (return_share_zero || return_triple_zero || return_dabit_zero || ignore_share_db_count || ignore_dabit_db_count ||
-      ignore_triple_db_count || reuse_circuit_zero)
+      ignore_triple_db_count || reuse_circuit_zero || return_dpf_zero)
     {
       throw runtime_error("-mode offline and -mode online need a build with every test switch of src/config.h set to 0");
     }
@@ -553,9 +553,9 @@ Material_Block Material_Run::next_block(unsigned int type, unsigned int part, un
   if (!store->take({type, part, thread}, block))
     {
       throw runtime_error("batch " + batch + " has no more " + material_name(type) + " for thread " + to_string(thread) +
-                          (type == MATERIAL_MASK ? ", player " + to_string(part) : type == MATERIAL_CIRCUIT ? ", circuit " + to_string(part) : "") + ": make a larger one with -mode offline");
+                          (type == MATERIAL_MASK ? ", player " + to_string(part) : type == MATERIAL_CIRCUIT ? ", circuit " + to_string(part) : type == MATERIAL_DPF ? ", " + to_string(part) + " bits" : "") + ": make a larger one with -mode offline");
     }
-  if (block.data.size() != block.items * item_size)
+  if (item_size != 0 && block.data.size() != block.items * item_size) // 0: the caller checks it
     {
       throw runtime_error("a stored block has the wrong length");
     }
@@ -790,6 +790,32 @@ string Material_Run::take_circuit(unsigned int thread, unsigned int number, size
   string garbled= block.data.substr(block.data.size() - size);
   block.data.resize(block.data.size() - size);
   return garbled;
+}
+
+void Material_Run::put_dpfs(unsigned int type, unsigned int n, unsigned int thread, const vector<string> &items)
+{
+  const size_t limit= min(circuits_block_size, store->max_block_size());
+  Material_Block block= {0, ""};
+  for (const string &item : items)
+    {
+      if (block.items == items_per_block || (block.items > 0 && block.data.size() + item.size() > limit))
+        {
+          store->put({type, n, thread}, block);
+          block= {0, ""};
+        }
+      block.data+= item;
+      block.items++;
+    }
+  if (block.items > 0)
+    {
+      store->put({type, n, thread}, block);
+    }
+  store->put_done();
+}
+
+string Material_Run::take_dpfs(unsigned int type, unsigned int n, unsigned int thread)
+{
+  return next_block(type, n, thread, 0).data;
 }
 
 void Material_Run::take_triples(unsigned int thread, list<Share> &a, list<Share> &b, list<Share> &c)

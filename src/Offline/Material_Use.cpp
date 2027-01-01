@@ -25,7 +25,7 @@ void Material_Use::print()
 {
   // An offline run makes the same amount for every thread, and masks for every player
   map<unsigned int, unsigned long> most;
-  map<unsigned int, unsigned long> circuits;
+  map<unsigned int, unsigned long> circuits, dpfs; // by part
   cout << "Material used, per thread:" << endl;
   for (const auto &r : reports)
     {
@@ -33,16 +33,16 @@ void Material_Use::print()
         {
           const unsigned int type= t.first.first, part= t.first.second;
           cout << "  thread " << r.first << ": " << t.second << " " << material_name(type) << material_part(type, part) << endl;
-          unsigned long &m= type == MATERIAL_CIRCUIT ? circuits[part] : most[type];
+          unsigned long &m= type == MATERIAL_CIRCUIT ? circuits[part] : type == MATERIAL_DPF ? dpfs[part] : most[type];
           m= max(m, t.second);
         }
     }
-  if (most.empty() && circuits.empty())
+  if (most.empty() && circuits.empty() && dpfs.empty())
     {
       cout << "  none" << endl;
       return;
     }
-  if (return_share_zero || return_triple_zero || return_dabit_zero || reuse_circuit_zero)
+  if (return_share_zero || return_triple_zero || return_dabit_zero || reuse_circuit_zero || return_dpf_zero)
     {
       cout << "This test build uses zeros or repeated circuits in some places, which are not counted: a real run can need more" << endl;
       return;
@@ -50,18 +50,21 @@ void Material_Use::print()
   cout << "Offline run for this program: -mode offline -max " << most[MATERIAL_TRIPLE] << "," << most[MATERIAL_SQUARE] << ","
        << most[MATERIAL_BIT] << " -maxI " << most[MATERIAL_MASK];
   for (const auto &o : {make_pair(MATERIAL_MOD2, "-mod2"), make_pair(MATERIAL_DABIT, "-dabits"),
-                        make_pair(MATERIAL_ABIT, "-abits"), make_pair(MATERIAL_AAND, "-aands")})
+                        make_pair(MATERIAL_ABIT, "-abits"), make_pair(MATERIAL_AAND, "-aands"), make_pair(MATERIAL_DPF_MASK, "-dpf-masks")})
     {
       if (most[o.first] > 0)
         {
           cout << " " << o.second << " " << most[o.first];
         }
     }
-  const char *before= " -circuits ";
-  for (const auto &c : circuits)
+  for (const auto &o : {make_pair(" -circuits ", &circuits), make_pair(" -dpfs ", &dpfs)})
     {
-      cout << before << c.first << ":" << c.second;
-      before= ",";
+      const char *before= o.first;
+      for (const auto &c : *o.second)
+        {
+          cout << before << c.first << ":" << c.second;
+          before= ",";
+        }
     }
   cout << endl;
 }

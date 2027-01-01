@@ -32,6 +32,7 @@ Kasteelpark Arenberg 10, bus 2452, B-3001 Leuven-Heverlee, Belgium.
 #include "OT/aAND.h"
 #include "OT/aBitVector.h"
 #include "Offline/DABitGenerator.h"
+#include "Offline/DPF.h"
 #include "Processor_IO.h"
 #include "Processor_exceptions.h"
 #include "Program.h"
@@ -65,6 +66,7 @@ template <class SRegint, class SBit> class Processor
     vector<SBit> stack_sbit;
     map<unsigned int, deque<Base_Garbled_Circuit>> circuits; // garbled circuits ready to evaluate, per circuit number
     vector<Dabit<SBit>> dabits;
+    DPF_Handles dpf;
     bool is_dabits_mem_announced = false;
     shared_ptr<Garbled_Circuit_Storage> gc_storage;
 
@@ -726,6 +728,45 @@ template <class SRegint, class SBit> class Processor
         }
 
         std::cout << number_of_times << " random Beaver triple(s) have been correctly loaded to the memory\n";
+    }
+
+    // MASKDPF: sint r[0]= sint r[3] + the mask, sint r[1]= its bit t, regint r[2]= the handle
+    void mask_dpf(const int *r, unsigned int n, unsigned int d, unsigned int size, Player &P)
+    {
+        vector<Share> x; // first, as the results can have the registers of the input
+        for (unsigned int i = 0; i < size; i++)
+        {
+            x.push_back(read_Sp(r[3] + i));
+        }
+        Share R, t;
+        for (unsigned int i = 0; i < size; i++)
+        {
+            write_Ri(r[2] + i, dpf.mask(R, t, r[2] + i, n, d, online_thread_num, P));
+            x[i].add(R);
+            write_Sp(r[0] + i, x[i]);
+            write_Sp(r[1] + i, t);
+        }
+    }
+
+    // EVALDPF: count values for each of the size handles; value j of handle i goes to sint r[0] + i + j * size
+    void eval_dpf(const int *r, unsigned int digit, unsigned int count, unsigned int size, const Player &P)
+    {
+        const unsigned int width = DPF_Item::width();
+        vector<gfp> values;
+        Share s(P.whoami());
+        for (unsigned int i = 0; i < size; i++)
+        {
+            dpf.evaluate(values, read_Ri(r[1] + i), digit, read_Ri(r[2] + i), read_Ri(r[3] + i), count, P);
+            for (unsigned int j = 0; j < count; j++)
+            {
+                s.set_share(0, values[(size_t)j * width]);
+                for (unsigned int k = 1; k < width; k++)
+                {
+                    s.set_mac(k - 1, values[(size_t)j * width + k]);
+                }
+                write_Sp(r[0] + i + j * size, s);
+            }
+        }
     }
 
     vector<Share> obtain_beaver_triples(const unsigned int &number_of_times, const Player &P)

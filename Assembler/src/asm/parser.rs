@@ -87,7 +87,7 @@ impl<'a> Statement<'a> {
             | "newint" | "newsint" | "deletec" | "deletes" | "deleteint" | "deletesint"
             | "maddc" | "madds" | "maddm" | "msubc" | "msubs" | "msubml" | "msubmr" | "mmulc"
             | "mmulm" | "mdivc" | "mmodc" | "mrevc" | "mrevs" | "mevalcc" | "mevalsc"
-            | "mbitdecc" | "mbitdecint" | "sums" | "sumc" => {
+            | "mbitdecc" | "mbitdecint" | "sums" | "sumc" | "maskdpf" | "evaldpf" => {
                 let instr = name2instr(instruction).expect("unknown instruction");
                 if instr.args.len() == args.elem.len() {
                     let num_destinations = instr

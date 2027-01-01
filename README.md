@@ -100,7 +100,7 @@ Learn more about storage config files [here](MD-Files/storage-config-file.md).
 ### Run with Docker
 The tested way to build and run FANNG-MPC. It needs Docker with BuildKit (the default since Docker 23) and an x86-64 CPU with AES-NI, PCLMULQDQ, SSE4.1, AVX and BMI2; the image checks them when it starts. On a Mac, see [macos-docker.md](MD-Files/macos-docker.md). For the test cases and the converter, see [test-cases-and-converter.md](MD-Files/test-cases-and-converter.md).
 
-> **Test mode.** The image is built with the test switches of `src/config.h` on (zero triples, daBits and shares; reused garbled circuits) and uses the test certificates of `Auto-Test-Data`, whose CA key is in this repository. It is not secure: never use it with real data. It says so every time it starts.
+> **Test mode.** The image is built with the test switches of `src/config.h` on (zero triples, daBits and shares; reused garbled circuits; no mask on secret indexes) and uses the test certificates of `Auto-Test-Data`, whose CA key is in this repository. It is not secure: never use it with real data. It says so every time it starts.
 
 Get the code. Its history holds old data sets, so take only the last version:
 ```bash

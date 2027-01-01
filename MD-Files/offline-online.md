@@ -17,7 +17,7 @@ All players use the same mode, amounts, batch and, online, the same compiled pro
 ## Example
 Build with every test switch of `src/config.h` at 0 and without `-DDETERMINISTIC`, otherwise both modes refuse to start:
 ```bash
-docker build --build-arg EXTRA_FLAGS="-Dreturn_share_zero=0 -Dreturn_triple_zero=0 -Dreturn_dabit_zero=0 -Dignore_share_db_count=0 -Dignore_dabit_db_count=0 -Dignore_triple_db_count=0 -Dreuse_circuit_zero=0" -t fanng-mpc:strict .
+docker build --build-arg EXTRA_FLAGS="-Dreturn_share_zero=0 -Dreturn_triple_zero=0 -Dreturn_dabit_zero=0 -Dignore_share_db_count=0 -Dignore_dabit_db_count=0 -Dignore_triple_db_count=0 -Dreuse_circuit_zero=0 -Dreturn_dpf_zero=0" -t fanng-mpc:strict .
 ```
 In a container of that image, with a test set loaded (`-e FANNG_SET=1`):
 ```bash
@@ -73,7 +73,7 @@ make -C Test Mock-Material.x
 ./Test/Mock-Material.x -max 24000,100,37000
 ./Player.x -mode online -batch <id> -mock-material 0 Programs/test_sfix
 ```
-It takes the options of an offline run, and `-threads n`. The batch is marked as mock: without `-mock-material` the players refuse it. `-corrupt <type>` makes one wrong share per block, to test the checks. `Scripts/test-mock-material.sh` runs programs on good and wrong material.
+It takes the options of an offline run, and `-threads n`. With `-dpfs bits:n,bits:n` and `-dpf-masks n` it makes items for the instructions `MASKDPF` and `EVALDPF`, of up to 20 bits. The batch is marked as mock: without `-mock-material` the players refuse it. `-corrupt <type>` makes one wrong share per block, to test the checks. `Scripts/test-mock-material.sh` runs programs on good and wrong material.
 
 ## Where it is stored
 Where `Data/StorageConfig-P<i>.txt` says (see [storage-config-file.md](storage-config-file.md)):
@@ -82,7 +82,7 @@ Where `Data/StorageConfig-P<i>.txt` says (see [storage-config-file.md](storage-c
 
 | Material | MySQL | Files |
 |---|---|---|
-| triples (101), squares (102), bits (103), input masks (104), mod-2 triples (105), daBits (106), shared random bits (107), AND triples (108), garbled circuits (109) | `authenticated_material`, the number is in `MATERIAL_TYPE` | one file per block: `<number>-<part>-<thread>-<block>-<items>` |
+| triples (101), squares (102), bits (103), input masks (104), mod-2 triples (105), daBits (106), shared random bits (107), AND triples (108), garbled circuits (109), DPF items (111), DPF masks (112) | `authenticated_material`, the number is in `MATERIAL_TYPE` | one file per block: `<number>-<part>-<thread>-<block>-<items>` |
 | state of a batch | `material_batch` | `batch` and `state` |
 | matrix triples | `share` | not possible: `LOADCT` needs MySQL |
 
