@@ -6,7 +6,7 @@ During a run, the players open values. `reveal()` opens a result to all players.
 
 Before 0.2.2 the check came late: after about 100,000 opened values and at the end of a tape. A cheating player could change an opened value and read a secret from a later opening, before the check ran. The example below shows how.
 
-> **Turn testing mode off before you use secret data.** By default `src/config.h` is set for tests: triples, daBits and other shares are all zero, and one garbled circuit is used again and again. Then there is no mask, and a multiplication shows its inputs to all players. Set `return_share_zero`, `return_triple_zero`, `return_dabit_zero` and `reuse_circuit_zero` to 0, and also `ignore_share_db_count`, `ignore_dabit_db_count` and `ignore_triple_db_count`, so that stored material is used only once. Then build again.
+> **Turn testing mode off before you use secret data.** By default `src/config.h` is set for tests: triples, daBits and other shares are all zero, and one garbled circuit is used again and again. Then there is no mask, and a multiplication shows its inputs to all players. Set `return_share_zero`, `return_triple_zero`, `return_dabit_zero`, `return_dpf_zero` and `reuse_circuit_zero` to 0, and also `ignore_share_db_count`, `ignore_dabit_db_count` and `ignore_triple_db_count`, so that stored material is used only once. Then build again.
 
 ## Example
 

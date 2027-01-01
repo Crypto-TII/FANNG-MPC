@@ -16,12 +16,20 @@ MASK_BITS = 40  # how much longer the mask is than the number it hides. Not prog
 PRODUCTS = 200000  # in one opening: the runtime can open 600,000 numbers at once
 
 
+def _only_main_thread(what):
+    """ For code with memory at fixed addresses: two threads in the same code would mix their values """
+    if Program.prog.curr_tape is not Program.prog.tapes[0]:
+        raise CompilerError('dpf_lib: %s works only in the main thread' % what)
+
+
 def _check_setting(bits):
     """ bits: of the part of the mask that the DPF items make """
     with open('Data/SharingData.txt') as f:
         setting = f.read().split()
     if setting[1] != '0' or setting[4] != '2':  # type of the sharing, number of players
         raise CompilerError('dpf_lib is for two players with full threshold, and Data/SharingData.txt has another sharing')
+    if Program.prog.security > MASK_BITS:
+        raise CompilerError('dpf_lib: the masks give %d bits of statistical security, not %d' % (MASK_BITS, Program.prog.security))
     need, have = bits + MASK_BITS + 3, Program.prog.P.bit_length()
     if have < need:
         raise CompilerError('dpf_lib: this needs a prime of %d bits, and the one in Data/SharingData.txt has %d' % (need, have))
@@ -108,6 +116,7 @@ def _copy(to, array):
 
 def _load(array):
     if isinstance(array.address, Tape.Register):  # a vector instruction needs an address that the compiler knows
+        _only_main_thread('a table at an address that the compiler does not know')
         known = Array(len(array), array.value_type)
         _copy(known, array)
         array = known
@@ -165,6 +174,7 @@ def write(array, x, v):
     """ array[x] = v for a secret x with 0 <= x < len(array). array: an Array of sint. Every place is written again, so x stays secret. """
     if not _is_array(array, sint):
         raise CompilerError('dpf_lib: write is for an Array of sint')
+    _only_main_thread('write')
     length = len(array)
     n = _index_bits(length)
     if _sint(x, 'the index').size != 1:

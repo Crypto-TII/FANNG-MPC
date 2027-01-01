@@ -24,6 +24,8 @@ from Compiler.dpf_lib import one_hot, lookup, write, equal, less_than
 - **The inputs must be in range. Otherwise bits of them can show.** An index x must have |x| < 2^n, where 2^n is the size of the table, rounded up to a power of two. For numbers, |x - y| < 2^k; if k is not given, it is `program.bit_length` (64 for large primes). `<` on `sint` has the same kind of rule.
 - An index that is in range but behind the end of the table gives 0, and `write` then changes nothing.
 - The prime needs n + 43 bits for an index, and k + 43 bits for a comparison, with k rounded up to whole digits: 107 bits for k = 64. The compiler checks it. The mask is always 40 bits longer than the number it hides.
+- `write`, and a table at an address that the compiler does not know (a row `rows[i]`), work only in the main thread: they use memory that two threads would share. The compiler refuses them elsewhere.
+- The mask gives 40 bits of statistical security for each opened number. The compiler refuses a program that sets `program.security` higher.
 - A public table has at most 2^20 places. A secret one, in `lookup` or `write`, has at most 200,000.
 - Every opened number passes its MAC check before the program uses it, unless you raise `open_check_gap` in `src/config.h`, see [revealing-values.md](revealing-values.md).
 
@@ -80,7 +82,7 @@ There are two ways to make items:
 
 - The players use 2^n - n - 1 triples and n random bits for an item of n bits, and 41 random bits for a mask.
 - **Items of more than 10 bits are for tests only**, because only the test dealer makes them.
-- The players compare numbers that belong to the items before they open anything with them. If they differ, the run stops.
+- The players compare numbers that belong to the items before they open anything with them. If they differ, the run stops. This finds mix-ups; the MAC check finds a player who cheats.
 - An item is erased from the storage before it is used. After a failed check, throw away all items under the same MAC key, used or not. `Player.x` refuses them.
 
 ## Costs
@@ -119,12 +121,12 @@ The batch is stored where `Data/StorageConfig-P<i>.txt` says. On a slow disk, er
 ## How it works
 An item hides a random place r and gives each player a share, with its MAC, of f(v) for every v, without messages: f(v) is 1 if v = r and 0 otherwise. In **table form**, from the players, the item is the list of these shares. In **key form**, from a dealer, it is a tree of AES values ([Boyle, Gilboa, Ishai, 2016](https://eprint.iacr.org/2018/707)).
 
-- **Index.** The players open C = x + r + 2^n (random bits). C tells nothing about x, and place j belongs to f(C - j mod 2^n).
+- **Index.** The players open C = x + r + 2^n (random bits). C tells almost nothing about x (the distance to uniform is at most 2^-40), and place j belongs to f(C - j mod 2^n).
 - **Comparison.** They open C = x - y + 2^K + R, where the lowest K bits of R are d items of w bits, and the next one is a random bit t. For every digit c of C, the sum of f(v) for v > c says if c is smaller than the hidden digit, and f(c) says if they are equal. Products join the digits. This gives the borrow of C - R, and with it and t the sign of x - y.
 
-No branch and no memory address depends on a secret in the evaluation of an item. The time of an addition modulo p can still depend on its values.
+No memory address depends on a secret in the evaluation of an item, and no branch of its tree does. The time of the arithmetic modulo p can still depend on its values.
 
-Two instructions do this: `MASKDPF` adds the mask to a `sint` and gives a handle, and `EVALDPF` evaluates an item at a public place. One handle can be evaluated for one opened number only; a second one stops the program.
+Two instructions do this: `MASKDPF` adds the mask to a `sint` and gives a handle, and `EVALDPF` evaluates an item at a public place. Never open two numbers under one mask: their difference shows. A second place for the same item stops the program, but only after the opening.
 
 ## Tests
 ```bash

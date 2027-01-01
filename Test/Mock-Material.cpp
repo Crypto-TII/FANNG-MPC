@@ -258,7 +258,7 @@ vector<string> deal_circuit(const Circuit &C, bool wrong)
 }
 
 // A DPF in key form for a random place: share i of the place and key i to player i
-vector<string> deal_dpf(unsigned int bits, bool wrong_0, bool wrong_1)
+vector<string> deal_dpf(unsigned int bits, bool wrong_0, bool wrong_1, bool wrong_r, bool wrong_seed)
 {
   DPF_Item items[2];
   uint8_t seeds[2][16];
@@ -269,7 +269,7 @@ vector<string> deal_dpf(unsigned int bits, bool wrong_0, bool wrong_1)
   one.assign_one();
   vector<gfp> values= {one};
   values.insert(values.end(), mac_keys.begin(), mac_keys.end());
-  const vector<Share> s= deal(r);
+  const vector<Share> s= deal(r, wrong_r);
   items[0].n= items[1].n= bits;
   DPF_Item::make_keys(items, place, values, seeds);
   vector<string> all(2);
@@ -277,16 +277,17 @@ vector<string> deal_dpf(unsigned int bits, bool wrong_0, bool wrong_1)
     {
       items[i].r= s[i];
       items[i].common[1]^= i == 0 ? wrong_0 : wrong_1; // in the correction of the seed at the root
+      items[0].seed[1]^= i == 0 && wrong_seed;
       items[i].output(all[i]);
     }
   return all;
 }
 
-vector<string> deal_dpf_mask()
+vector<string> deal_dpf_mask(bool wrong)
 {
   gfp x;
   x.assign((word)(G.get_word() >> (64 - DPF_Mask::bits)));
-  const vector<Share> t= deal(bit_gfp(random_bit())), s= deal(x);
+  const vector<Share> t= deal(bit_gfp(random_bit())), s= deal(x, wrong);
   string id(16, 0);
   G.get_random_bytes((uint8_t *) &id[0], id.size());
   vector<string> all(2);
@@ -473,7 +474,7 @@ void deal_all(vector<Material_Run> &runs, unsigned int t, const unsigned int *am
       for (unsigned int l= 0; l < items; l++)
         {
           const bool both= corrupt == "dpfs";
-          const vector<string> s= type == MATERIAL_DPF ? deal_dpf(bits, both || (corrupt == "dpfs-0" && l == 0), both) : deal_dpf_mask();
+          const vector<string> s= type == MATERIAL_DPF ? deal_dpf(bits, both || (corrupt == "dpfs-0" && l == 0), both, corrupt == "dpfs-place" && l == 0, corrupt == "dpfs-seed" && l == 0) : deal_dpf_mask(corrupt == "dpf-masks" && l == 0);
           for (unsigned int i= 0; i < n; i++)
             {
               all[i].push_back(s[i]);

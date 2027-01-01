@@ -4,7 +4,7 @@
 # Scripts/test-mock-material.sh runs it on right and wrong items of a test dealer, Scripts/test-offline-online.sh on items of the players.
 import random
 
-from Compiler.dpf_lib import one_hot, lookup, write, equal, less_than
+from Compiler.dpf_lib import one_hot, lookup, write, equal, less_than, _open_masked
 
 random.seed(18)  # both players compile the same program
 wrong = Array(2, cint)
@@ -96,6 +96,11 @@ for a, b in (5, 7), (7, 7), (9, 7):
     check('less_than, a public number', less_than(sint(a), b), [int(a < b)])
     check('less_than, a public number first', less_than(cint(b), sint(a)), [int(b < a)])
 
+# With real material an opened number has a mask of 45 bits here: both are below 2^20 in one of 2^50 runs
+if_then(regint(_open_masked(sint(3), 4, 1)[0]) + regint(_open_masked(sint(3), 4, 1)[0]) > 2 ** 20)
+print_ln('DPF: the opened numbers are masked')
+end_if()
+
 # In a loop the same registers get new items each time. And in a second thread
 squares = [j * j for j in range(16)]
 total = MemValue(sint(0))
@@ -110,8 +115,19 @@ check('sum of lookups in a loop', total.read(), [sum(squares) + sum(squares[:4])
 
 
 def other_thread():
+    refused_in_thread()
     check('lookup in a second thread', lookup(squares, sint(11)), [121], 1)
     check('less_than in a second thread', less_than(sint(3), sint(4)), [1], 1)
+
+
+def refused_in_thread():
+    for what, use in [('write', lambda: write(rows[0], sint(2), sint(77))), ('lookup', lambda: lookup(rows[row.read()], sint(2)))]:
+        try:
+            use()
+        except CompilerError as error:
+            if 'main thread' in str(error):
+                continue
+        raise CompilerError(what + ' in a second thread must be refused: threads would share its memory')
 
 
 thread = MPCThread(other_thread, 'other')
