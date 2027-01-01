@@ -77,6 +77,7 @@ Docker, tests and documentation
 
 ### Fixed
 
+- `sfix.Matrix(rows, columns, address)` uses the memory at `address`. Before, it ignored the address without an error, so a program could read other values (#105).
 - Matrix triples are loaded and deleted in one transaction (#75, #40).
 - `run-lenet.sh` and `run-pruned-resnet.sh` make empty input files for the other players, which stopped before (#19).
 - With `-D`, the compiler keeps the code that writes registers used as one vector (#52).

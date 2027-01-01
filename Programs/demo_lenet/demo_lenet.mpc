@@ -17,7 +17,7 @@ PICTURE, WEIGHTS = 90000, 100000  # channels
 layers = TRIPLE_TYPES.LENET[os.environ.get('LENET', 'full')]
 
 
-# Returns the address. Use it with Matrix(rows, columns, sfix, address): sfix.Matrix ignores an address
+# Returns the address
 def private_input(player, channel, count):
     address = sfix.Array(count).address
     vstms(count, sint.get_private_input_from(player, channel, size=count), address)
