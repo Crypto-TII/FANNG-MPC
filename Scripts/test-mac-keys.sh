@@ -89,7 +89,7 @@ if [ $guarded = 1 ]; then
     rm -f Data/MaterialKey-*.in-use # for tests only, as in MD-Files/offline-online.md
     run && kept 0 && ok "a clean run after the marks are deleted" || bad "a clean run after the marks are deleted"
     mv Scripts/logs/marks/* Data/ # the checks below need them
-    if [ $macs = 0 ]; then new_keys $all; else for i in $all; do echo $((1000000 + RANDOM)) | python2 Scripts/install-mac-key.py $i --replace > Scripts/logs/new-keys || { cat Scripts/logs/new-keys; exit 1; }; done; fi
+    if [ $macs = 0 ] || [ "$(wc -w < Data/MKey-0.key)" != 1 ]; then new_keys $all; else for i in $all; do echo $((1000000 + RANDOM)) | python2 Scripts/install-mac-key.py $i --replace > Scripts/logs/new-keys || { cat Scripts/logs/new-keys; exit 1; }; done; fi
     exec 9> Data/MaterialKey-0.lock; flock 9 # as a run that is going on
     if run; then bad "two runs at the same time"; elif grep -aq "another run of this player" Scripts/logs/t-0; then ok "a second run at the same time is refused"; else bad "two runs at the same time: other error"; fi
     exec 9>&-
