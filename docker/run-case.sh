@@ -13,7 +13,7 @@
 #                           (or the mock one: FANNG_MOCK_CONVERTER=1), all under a fresh dealer key
 #   docker/run-case.sh C10  one container with everything (docker/standalone.Dockerfile), set 18: triples from the real converter,
 #                           the triple check, then a convolution with ReLU (Scripts/demo-converter.sh)
-#   docker/run-case.sh C11  one container, set 18: a player that changes its keys between two runs learns no secret of the first
+#   docker/run-case.sh C11  one container, set 18, in part also 19 and 20: a player that changes its keys between two runs learns no secret of the first
 #                           one; the demo of ePrint 2026/2533 and more (Scripts/test-one-mac-key.sh), the last part with MySQL
 # C1 runs only the programs you name: docker/run-case.sh C1 "test_array test_sfix unit asm"
 # Add --corrupt to C2, C4, C5, C9 or C10 to make the first triple of each type wrong, to C7 or C8 to change stored material:
@@ -268,6 +268,7 @@ case "$CASE" in
   C10) dc run --rm -T demo-converter $MOCK_ARGS < /dev/null ;;
   C11) export FANNG_IMAGE=${FANNG_FAULT_IMAGE:-fanng-mpc:fault}
       docker run --rm -e FANNG_SET=18 "$FANNG_IMAGE" Scripts/test-one-mac-key.sh 2>&1 | tee "$LOG"
+      for s in 19 20; do docker run --rm -e FANNG_SET=$s "$FANNG_IMAGE" Scripts/test-one-mac-key.sh memory shares 2>&1 | tee -a "$LOG"; done # three players, and several MAC keys
       dc --profile db run --rm -T -e FANNG_SET=18 -e FANNG_STORAGE=mysql fanng Scripts/test-one-mac-key.sh bounded < /dev/null 2>&1 | tee -a "$LOG" ;;
   *) echo "unknown case $CASE"; exit 2 ;;
 esac

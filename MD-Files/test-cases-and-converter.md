@@ -18,7 +18,7 @@ Run them from the repository root. Each prints `CASE <name> PASSED` and exits wi
 | C8 | Two containers, test set 18: an offline run, then online runs in new containers, MySQL and files; one player is killed. Then one container: `Scripts/test-mac-keys.sh`, the [keys after a failed run](offline-online.md#new-keys-after-a-failed-run) in the normal mode | `docker/run-case.sh C8` |
 | C9 | Two containers, test set 18: an offline run, then an online run of a convolution and ReLU, with matrix triples from the real converter under a fresh dealer key | `docker/run-case.sh C9` |
 | C10 | One container with everything, test set 18: test dealers, the real converter, MySQL and both players; the triple check, then a convolution and ReLU | `docker/run-case.sh C10` |
-| C11 | One container, test set 18: player 1 changes its MAC key or its choice bits between two runs, and must learn no secret of the first run ([keys between runs](keys-between-runs.md)). The last part, bounded random values, uses MySQL | `docker/run-case.sh C11` |
+| C11 | One container, test set 18: player 1 changes its MAC key or its choice bits between two runs, and must learn no secret of the first run ([keys between runs](keys-between-runs.md)). The parts with the memory file and with shares in a file also run on sets 19 (three players) and 20 (several MAC keys). The last part, bounded random values, uses MySQL | `docker/run-case.sh C11` |
 
 A program fails when any player stops with an error. In C1 and C6, a program also fails when a library test prints `FAILURE` in the output of any player. In C1, it fails as well when `Scripts/test-result.py` finds a wrong value; C1 prints the last 30 lines of each failed program. C2, C4, C5 and C10 fail when the triple check finds a wrong value.
 
@@ -50,7 +50,7 @@ What a PASS shows:
 | C6 | Every program compiled and ran to its end, no player stopped with an error, and no library test found a wrong value | Values that a program only prints: read the output |
 | C7, C8, C9 | Every value was right with stored material and each item was taken once. C8: a batch is refused after a player was killed. C9: the triples fail the MAC check under another key | A run of a whole network |
 | C10 | The converter's triples passed the check, every value of the convolution and ReLU was right, and only the unused triple is left in the `share` table | Two separate machines: all secrets are in one container |
-| C11 | The four attacks that it tries show nothing, and wrong or missing key files stop the run before anything is opened | Other attacks |
+| C11 | The five attacks that it tries show nothing, and wrong or missing key files stop the run before anything is opened | Other attacks |
 
 With `--corrupt`, C2, C4, C5, C7, C8, C9 and C10 change some material and must fail with exit code 3.
 
@@ -82,7 +82,7 @@ C11 needs real shares and the code that lets a player cheat (`src/Tools/Fault.h`
 docker build --build-arg EXTRA_FLAGS="-Dreturn_share_zero=0 -Dreturn_triple_zero=0 -Dreturn_dabit_zero=0 -Dignore_share_db_count=0 -Dignore_dabit_db_count=0 -Dignore_triple_db_count=0 -Dreuse_circuit_zero=0 -DFANNG_FAULT_INJECTION" -t fanng-mpc:fault .
 ```
 
-`Scripts/test-one-mac-key.sh` in this image also runs on test set 19 (three players) and 20 (several MAC keys), with `FANNG_SET=19` or `FANNG_SET=20`. Its part `circuits` also runs on set 4 (OT, no MACs). `Scripts/test-faults.sh` uses the same image.
+`Scripts/test-one-mac-key.sh` in this image also runs by hand on test sets 18, 19 and 20, with `FANNG_SET=19` for example. Its part `circuits` also runs on set 4 (OT, no MACs). `Scripts/test-faults.sh` uses the same image.
 
 ### What goes into the images
 

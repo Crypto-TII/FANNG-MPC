@@ -3,10 +3,10 @@
 # (MD-Files/keys-between-runs.md). Here player 1 does that, and the faults of src/Tools/Fault.h print what it could read.
 # Needs test set 18 in Data/ (FANNG_SET=18), or 19 (three players) or 20 (several MAC keys), and a build with every test switch of src/config.h at 0 and with
 # -DFANNG_FAULT_INJECTION. Each run takes some minutes, as it makes real offline material.
-#   Scripts/test-one-mac-key.sh [memory] [circuits] [files] [bounded]     default: the first three
+#   Scripts/test-one-mac-key.sh [memory] [shares] [circuits] [files] [bounded]     default: all but bounded
 # Sets with OT but no MACs (4) run only the part circuits.
-# memory: the demo of the paper. bounded needs MySQL (FANNG_STORAGE=mysql).
-# On a version without the fix, memory, circuits and bounded fail: player 1 then reads secrets.
+# memory: the demo of the paper. shares: the same with shares in a file. bounded needs MySQL (FANNG_STORAGE=mysql).
+# On a version without the fix, memory, shares, circuits and bounded fail: player 1 then reads secrets.
 set -u
 cd "$(dirname "$0")/.."
 fails=0
@@ -14,17 +14,25 @@ logs=Scripts/logs
 ok() { echo "ok: $1"; }
 bad() { echo "FAIL: $1"; fails=$((fails + 1)); tail -n 4 $logs/t-*; }
 
-# run <program> <options>: all players. rc is not 0 when one of them fails
+# run <program> <options>: all players. Each opens a channel for direction $io with a file of its own. rc is not 0 when one of them fails
 run() {
     local prog=Programs/$1 pids=() rc=0 i; shift
     rm -f $logs/t-*
-    for i in $all; do timeout -k 5 "${LIMIT:-1800}" ./Player.x "$@" $i $prog > $logs/t-$i 2>&1 & pids+=($!); done
+    for i in $all; do timeout -k 5 "${LIMIT:-1800}" ./Player.x "$@" $i $prog <<< "${io:-i} shares-P$i" > $logs/t-$i 2>&1 & pids+=($!); done
     for i in "${pids[@]}"; do wait "$i" || rc=1; done
     return $rc
 }
 # cheat <fault> <program> <options>: the same, and player 1 has the fault
 cheat() { local f=$1; shift; FANNG_FAULT=$f FANNG_FAULT_PLAYER=1 run "$@"; }
 says() { grep -aq -- "$1" $logs/t-${2:-*}; }
+# caught <pattern>: the last run failed, but not before all players were connected, and the check of the protocol stopped it
+caught() {
+    local i
+    for i in $all; do says "All connections now done" $i || return 1; done
+    says "$1"
+}
+mac_fail="Mac Fail"
+ot_fail="Problem in OT generation\|Some value is wrong"
 # refused <text> <what> <program> <options>: the players stop before the keys are in use, and one gives the reason
 refused() {
     local text=$1 what=$2; shift 2
@@ -33,7 +41,7 @@ refused() {
 }
 fresh() { # as in a new container: these are test keys
     local i
-    rm -f Data/MaterialKey-* Data/MacBinding-* Data/Memory-P* Data/*ircuit*P[0-9]*
+    rm -f Data/MaterialKey-* Data/MacBinding-* Data/Memory-P* Data/*ircuit*P[0-9]* Data/shares-P*
     cp $set/MKey-*.key Data/
     for i in $all; do : > Data/choicebits-P$i; done # empty: the first run fills them
 }
@@ -49,15 +57,38 @@ memory() {
 
     cp -a Data $logs/Data.first
     other_key
-    cheat show_mac_error test_kept_secret_hidden -memory old && bad "a changed MAC key (it ran)"
+    if cheat show_mac_error test_kept_secret_hidden -memory old; then bad "a changed MAC key (it ran)"
+    elif caught "$mac_fail"; then ok "a changed MAC key stops the run at the MAC check"; else bad "a changed MAC key (other error)"; fi
     if says "shown by the MAC check: 42$" 1; then bad "player 1 reads the secret of the first run from the MAC check"
     else ok "player 1 does not read the secret from the MAC check"; fi
     for guess in 42 43; do
         rm -rf Data; cp -a $logs/Data.first Data; other_key
-        if FANNG_GUESS=$guess cheat guess_mac_error test_kept_secret_hidden -memory old; then echo "guess $guess: the run ends well"; else echo "guess $guess: the run stops"; fi
+        if FANNG_GUESS=$guess cheat guess_mac_error test_kept_secret_hidden -memory old; then echo "guess $guess: the run ends well"
+        elif caught "$mac_fail"; then echo "guess $guess: the run stops"; else echo "guess $guess: other error"; tail -n 4 $logs/t-*; fi
     done > $logs/guesses
-    if grep -q well $logs/guesses; then bad "player 1 sees if its guess of the secret is right"; cat $logs/guesses
+    if grep -q "well\|other error" $logs/guesses; then bad "player 1 sees if its guess of the secret is right"; cat $logs/guesses
     else ok "a right and a wrong guess of the secret end in the same way"; fi
+    rm -rf Data; cp -a $logs/Data.first Data; rm -rf $logs/Data.first
+}
+
+# A file with shares of the first run must not be opened under other keys, also when all traces of these are gone
+shares() {
+    local i
+    fresh; io=o run test_store_shares && run test_load_shares && says "stored secret 42$" 0 && ok "shares in a file of an earlier run" || { bad "shares in a file of an earlier run"; return; }
+    cp -a Data $logs/Data.first
+
+    other_key; rm -f Data/MacBinding-* Data/MaterialKey-*.bound; for i in $all; do : > Data/choicebits-P$i; done
+    if cheat show_mac_error test_load_shares_hidden; then bad "shares of other MAC keys (it ran)"
+    elif says "shown by the MAC check: 42$" 1; then bad "player 1 reads the stored secret from the MAC check"
+    elif caught "were stored under other MAC keys" && ! says "$mac_fail"; then ok "shares of other MAC keys are refused before they are opened"
+    else bad "shares of other MAC keys (other error)"; fi
+
+    rm -rf Data; cp -a $logs/Data.first Data; rm -f Data/MacBinding-*; for i in $all; do : > Data/choicebits-P$i; done
+    refused "is missing, but the keys in Data/ were used" "no second MacBinding for the same keys" test_kept_secret -memory empty
+
+    rm -rf Data; cp -a $logs/Data.first Data; sed -i '/^MAC-keys/d' Data/shares-P0
+    if run test_load_shares; then bad "shares without a mark (it ran)"
+    elif caught "were stored under other MAC keys"; then ok "shares without a mark are refused"; else bad "shares without a mark (other error)"; fi
     rm -rf Data; cp -a $logs/Data.first Data; rm -rf $logs/Data.first
 }
 
@@ -76,7 +107,7 @@ for name in glob.glob("Data/Garbled-Circuits-*-P1"):
     if ";" + old in text:
         open(name, "wb").write(text.replace(";" + old, ";" + new)); n += 1
 assert n > 0, "no stored circuits with the choice bits"' || { bad "the stored circuits"; return; }
-    if FANNG_OLD_BITS=$logs/old-bits cheat show_bits test_loaded_circuit; then echo "the run with other choice bits ended well"; else echo "the run with other choice bits stopped"; fi
+    if FANNG_OLD_BITS=$logs/old-bits cheat show_bits test_loaded_circuit; then echo "the run with other choice bits ended well"; else echo "the run with other choice bits stopped"; caught "$ot_fail" || { bad "other choice bits (other error)"; return; }; fi
     if says "shown by the MACs of bits" 1; then bad "player 1 reads shares of player 0: $(grep -a 'shown by' $logs/t-1 | head -1)"
     elif says "loaded circuits"; then bad "the run with other choice bits went on"
     else ok "other choice bits show no share"; fi
@@ -105,7 +136,7 @@ files() {
 
     cp Data/MacBinding-1 $logs/; mkdir -p $logs/memory; cp Data/Memory-P* $logs/memory/
     python2 Scripts/install-mac-key.py 1 --new > /dev/null
-    refused "has other settings: 'encrypted MAC keys\|is missing, but the choice bits" "one player with a new key" test_kept_secret -memory empty
+    refused "has other settings: 'encrypted MAC keys\|is missing, but the keys" "one player with a new key" test_kept_secret -memory empty
     for i in $all; do [ $i = 1 ] || python2 Scripts/install-mac-key.py $i --new > /dev/null; done
     refused "was made under other MAC keys" "a memory file of other keys" test_kept_secret -memory old
     run test_kept_secret -memory empty && says "kept secret 0$" 0 && ok "new keys for all players" || bad "new keys for all players"
@@ -129,13 +160,19 @@ bounded() { # the shares in the database stand for shares of dealers, made under
     local shown i
     fresh; run test_store_bounded && run test_load_bounded && says "bounded value 1$" 0 && ok "bounded values of an earlier run" || { bad "bounded values of an earlier run"; return; }
     run test_store_bounded || { bad "bounded values are stored"; return; }
-    other_key; rm -f Data/MacBinding-*; for i in $all; do : > Data/choicebits-P$i; done
+    other_key; rm -f Data/MacBinding-* Data/MaterialKey-*.bound; for i in $all; do : > Data/choicebits-P$i; done
     if cheat show_mac_error test_load_bounded; then bad "bounded values under another key (it ran)"; return; fi
     shown=$(sed -n 's/^shown by the MAC check: //p' $logs/t-1 | head -1)
     if ! says "shares made with another MAC key"; then bad "bounded values under another key: other error"
     elif [ "$(wc -w < Data/MKey-0.key)" -gt 1 ]; then ok "bounded values under another key stop the run" # several values in one check: the fault shows none
     elif [ -z "$shown" ]; then bad "bounded values under another key: no failed check of one value"
     elif [ ${#shown} -lt 10 ]; then bad "player 1 reads a bounded value: $shown"; else ok "the failed check shows a uniform value only"; fi
+
+    # That run used the test values up, and the bounded value is still there. New test values must not be put in front of it
+    fresh
+    if run test_store_bounded; then bad "new bounded values behind values without test values (it ran)"
+    elif caught "OSRAND: the stored random values with bound 20 have no test values"; then ok "no new bounded values behind values without test values"
+    else bad "new bounded values behind values without test values (other error)"; fi
 }
 
 [ "$(sed -n 2p Data/SharingData.txt)" = 0 ] || [ "$*" = circuits ] || { echo "load test set 18 (FANNG_SET=18)"; exit 2; }
@@ -143,9 +180,9 @@ set=Auto-Test-Data/${FANNG_SET:-18}
 players=$(sed -n 2p Data/NetworkData.txt); all=$(seq 0 $((players - 1)))
 if ls Data/MaterialKey-* Data/MacBinding-* > /dev/null 2>&1; then echo "Data/ has keys of earlier runs, and this test would delete them: use a fresh container"; exit 2; fi
 mkdir -p $logs
-for p in test_kept_secret test_kept_secret_hidden test_store_circuit test_loaded_circuit test_store_bounded test_load_bounded; do
+for p in test_kept_secret test_kept_secret_hidden test_store_shares test_load_shares test_load_shares_hidden test_store_circuit test_loaded_circuit test_store_bounded test_load_bounded; do
     ./compile.sh Programs/$p > $logs/compile 2>&1 || { tail $logs/compile; exit 2; }
 done
-for part in ${@:-memory circuits files}; do $part; done
+for part in ${@:-memory shares circuits files}; do $part; done
 [ $fails = 0 ] && echo "one MAC key: all passed"
 exit $((fails > 0))
