@@ -10,12 +10,13 @@ ROOT=$HERE/..
 export PYTHONPATH=$ROOT:$PYTHONPATH
 export NEW_KEYS=1 # see run-common.sh
 
-# C++ unit tests: Scripts/test.sh unit (built here: make does not build Test/)
+# Unit tests: Scripts/test.sh unit (the C++ ones are built here: make does not build Test/)
 unit_tests() {
     for t in Test-Serialization Test-Choicebits Test-Storage-Config Test-Material-Store Test-Broadcast; do
         make -s -C Test $t.x > /dev/null || exit 1
         ./Test/$t.x || { echo "FAIL $t"; exit 1; }
     done
+    Scripts/test-install-mac-key.sh || exit 1
 }
 
 #Run SM tests

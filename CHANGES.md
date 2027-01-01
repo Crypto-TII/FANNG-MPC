@@ -32,7 +32,7 @@ Offline and online runs ([#64](https://github.com/Crypto-TII/FANNG-MPC/issues/64
 - All material is covered: triples, squares, bits, input masks, mod-2 triples, daBits (primes of at least 64 bits), shared bits, AND triples and garbled circuits (#70–#74).
 - Storage in MySQL or in files. Each block is encrypted, with a key that stays in `Data/`, taken once and erased before use. A block that was changed or moved is refused, and `Player.x` warns when the MySQL binary log is on (#66, #67).
 - After a run that did not end cleanly, the batch is refused, and on sets with MACs or OT the keys too (#68).
-- Online runs can use the matrix triples of the FANNG-MPC-Converter; `Scripts/install-mac-key.py` installs its MAC keys (#75).
+- Online runs can use the matrix triples of the FANNG-MPC-Converter; `Scripts/install-mac-key.py` installs its MAC keys, and refuses sets that do not have exactly one MAC key (#75).
 - A run prints how much offline material it used, as options for the next `-mode offline` run (#76).
 - `Mock-Material`, a test program that writes mock material of every type, right or with one wrong share (#69).
 - Test cases C7, C8 and C9, and a design page with the sizes of stored material (#65, #77, #78).
