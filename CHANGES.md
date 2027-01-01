@@ -31,9 +31,11 @@ One MAC key for everything saved between runs. The attack is described in [Off-K
 - Sets with OT (full threshold, Q2, Shamir with many players), runs that load garbled circuits or daBits of an earlier run (`LOADGC`, `LOADDABIT`): a player that changed its choice bits between two runs could read single shares when bits of both runs were added and opened. Only its own check saw it, not the one of the other players. Now the base OTs of the first run are kept with the choice bits in `Data/choicebits-P<i>`, and every later run makes its seeds from them and a fresh random value of all players (#93).
 - Sets with OT but no MACs (Q2, and Shamir with many players): a normal run that failed, was killed or lost a connection now ends the choice bits too, as it already ended the MAC keys on full threshold sets (#95).
 - Full threshold sets, every run: a player could end the proof of the encrypted MAC keys after its first round, and the others went on with a proof of 16 bits instead of 128. Now the run stops (#93).
+- Programs that use `dijkstra_optimized` of the graph library, on every set: the players saw the order in which the vertices were visited, which depends on the secret weights. The permutation that should hide it was an empty placeholder. Now every call puts the graph in a new secret order first. Compile such programs again. They now need a prime of 97 bits or more (for 16 vertices) and run only in the main thread.
 
 ### Fixed
 
+- `dijkstra_optimized` gave wrong results for most graphs, also symmetric ones: when two vertices changed places, their columns and results stayed behind. The result is now a list of `sint` only, and the weights that go in are not changed.
 - Shares stored in MySQL on sets with several MAC keys keep all their MACs; only the last one was stored (#93).
 - Sets with a small prime (20, for example) no longer spend many minutes at every start on the parameters for daBits (#96).
 
