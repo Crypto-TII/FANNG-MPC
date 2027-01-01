@@ -44,6 +44,8 @@ All amounts are **per online thread**. What `sbit` and `sregint` need depends on
 | `-abits n` | shared random bits | random `sbit` and `sregint` | with OT |
 | `-aands n` | AND triples | AND of two `sbit` (one each) or `sregint` (64 each) | with OT |
 | `-circuits number:n,number:n` | garbled circuits | `sregint` arithmetic, conversions, the `GC` instruction | with OT |
+| `-dpfs bits:n,bits:n` | DPF items of 1 to 10 bits | secret indexes and comparisons with DPFs | two players with full threshold |
+| `-dpf-masks n` | DPF masks | the same: one for each opening | two players with full threshold |
 
 The numbers of the circuits:
 
@@ -73,7 +75,7 @@ make -C Test Mock-Material.x
 ./Test/Mock-Material.x -max 24000,100,37000
 ./Player.x -mode online -batch <id> -mock-material 0 Programs/test_sfix
 ```
-It takes the options of an offline run, and `-threads n`. With `-dpfs bits:n,bits:n` and `-dpf-masks n` it makes items for the instructions `MASKDPF` and `EVALDPF`, of up to 20 bits. The batch is marked as mock: without `-mock-material` the players refuse it. `-corrupt <type>` makes one wrong share per block, to test the checks. `Scripts/test-mock-material.sh` runs programs on good and wrong material.
+It takes the options of an offline run, and `-threads n`. It can make DPF items of up to 20 bits. The batch is marked as mock: without `-mock-material` the players refuse it. `-corrupt <type>` makes one wrong share per block, to test the checks. `Scripts/test-mock-material.sh` runs programs on good and wrong material.
 
 ## Where it is stored
 Where `Data/StorageConfig-P<i>.txt` says (see [storage-config-file.md](storage-config-file.md)):
@@ -87,7 +89,7 @@ Where `Data/StorageConfig-P<i>.txt` says (see [storage-config-file.md](storage-c
 | matrix triples | `share` | not possible: `LOADCT` needs MySQL |
 
 ## What works online
-`sint`, `sfix`, `sbit`, `sregint`, comparisons, conversions, circuits (`GC`, or `LOADGC` and `EGC`), ReLU, private input and output.
+`sint`, `sfix`, `sbit`, `sregint`, comparisons, conversions, circuits (`GC`, or `LOADGC` and `EGC`), ReLU, DPFs, private input and output.
 
 Refused with an error: the instructions that store or load single materials (`OTRIPLE`, `LOADTRIPLE`, `OSRAND`, `LOADSRAND`, `ODABIT`, `LOADDABIT`, `OGC`).
 

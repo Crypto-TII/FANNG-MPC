@@ -242,6 +242,21 @@ int main(int argc, const char *argv[])
             "\t  thread, as number:how many,number:how many. Example: -circuits 66001:100,7:20",
             "-circuits" // Flag token.
     );
+    opt.add("",  // Default.
+            0,   // Required?
+            1,   // Number of args expected.
+            0,   // Delimiter if expecting multiple args.
+            "For -mode offline, two players with full threshold: how many DPF items to make per online thread, as\n"
+            "\t  bits:how many,bits:how many. Up to 10 bits. Example: -dpfs 4:16000,8:100",
+            "-dpfs" // Flag token.
+    );
+    opt.add("0", // Default.
+            0,   // Required?
+            1,   // Number of args expected.
+            0,   // Delimiter if expecting multiple args.
+            "For -mode offline: how many DPF masks to make per online thread, one per lookup or comparison",
+            "-dpf-masks" // Flag token.
+    );
     opt.add("0", // Default.
             0,   // Required?
             0,   // Number of args expected.
@@ -329,21 +344,26 @@ int main(int argc, const char *argv[])
     int abits, aands;
     opt.get("-abits")->getInt(abits);
     opt.get("-aands")->getInt(aands);
-    string circuits;
-    opt.get("-circuits")->getString(circuits);
-    istringstream list(circuits);
-    for (string item; getline(list, item, ',');)
+    for (const auto &o : {make_pair("-circuits", &material_run.circuits), make_pair("-dpfs", &material_run.dpfs)})
     {
-        unsigned int number, amount;
-        int end = 0;
-        if (sscanf(item.c_str(), "%u:%u%n", &number, &amount, &end) != 2 || (size_t)end != item.size() || amount == 0 ||
-            item.find('-') != string::npos || material_run.circuits.count(number) != 0)
+        string amounts;
+        opt.get(o.first)->getString(amounts);
+        istringstream list(amounts);
+        for (string item; getline(list, item, ',');)
         {
-            cerr << "ERROR: -circuits needs number:how many,number:how many, each number once" << endl;
-            return 1;
+            unsigned int number, amount;
+            int end = 0;
+            if (sscanf(item.c_str(), "%u:%u%n", &number, &amount, &end) != 2 || (size_t)end != item.size() || amount == 0 ||
+                item.find('-') != string::npos || o.second->count(number) != 0)
+            {
+                cerr << "ERROR: " << o.first << " needs number:how many,number:how many, each number once" << endl;
+                return 1;
+            }
+            (*o.second)[number] = amount;
         }
-        material_run.circuits[number] = amount;
     }
+    int dpf_masks;
+    opt.get("-dpf-masks")->getInt(dpf_masks);
 
     string mode;
     opt.get("-mode")->getString(mode);
@@ -353,10 +373,10 @@ int main(int argc, const char *argv[])
     {
         material_run.mode = Run_Mode::offline;
         if (maximums.size() != 3 || *min_element(maximums.begin(), maximums.end()) < 0 || maxI < 0 ||
-            mod2 < 0 || dabits < 0 || abits < 0 || aands < 0 || (maximums[0] == 0 && maximums[1] == 0 && maximums[2] == 0 && maxI == 0 && mod2 == 0 && dabits == 0 &&
-              abits == 0 && aands == 0 && material_run.circuits.empty()))
+            mod2 < 0 || dabits < 0 || abits < 0 || aands < 0 || dpf_masks < 0 || (maximums[0] == 0 && maximums[1] == 0 && maximums[2] == 0 && maxI == 0 && mod2 == 0 && dabits == 0 &&
+              abits == 0 && aands == 0 && material_run.circuits.empty() && material_run.dpfs.empty() && dpf_masks == 0))
         {
-            cerr << "ERROR: -mode offline needs -max m,s,b, -maxI, -mod2, -dabits, -abits, -aands or -circuits to say how much to make" << endl;
+            cerr << "ERROR: -mode offline needs -max m,s,b, -maxI, -mod2, -dabits, -abits, -aands, -circuits, -dpfs or -dpf-masks to say how much to make" << endl;
             return 1;
         }
         copy(maximums.begin(), maximums.end(), material_run.amounts);
@@ -365,6 +385,7 @@ int main(int argc, const char *argv[])
         material_run.amounts[5] = dabits;
         material_run.amounts[6] = abits;
         material_run.amounts[7] = aands;
+        material_run.dpf_masks = dpf_masks;
     }
     else if (mode == "online")
     {
@@ -376,9 +397,9 @@ int main(int argc, const char *argv[])
         return 1;
     }
     if ((mode == "online") != (opt.isSet("-batch") != 0) || (mode == "all" && material_run.mock) ||
-        (mode != "offline" && (opt.isSet("-mod2") || opt.isSet("-dabits") || opt.isSet("-abits") || opt.isSet("-aands") || opt.isSet("-circuits"))))
+        (mode != "offline" && (opt.isSet("-mod2") || opt.isSet("-dabits") || opt.isSet("-abits") || opt.isSet("-aands") || opt.isSet("-circuits") || opt.isSet("-dpfs") || opt.isSet("-dpf-masks"))))
     {
-        cerr << "ERROR: -batch goes with -mode online, -mod2, -dabits, -abits, -aands and -circuits with -mode offline, -mock-material with either" << endl;
+        cerr << "ERROR: -batch goes with -mode online, -mod2, -dabits, -abits, -aands, -circuits, -dpfs and -dpf-masks with -mode offline, -mock-material with either" << endl;
         return 1;
     }
     main_logic(pns, minimums, maximums, maxI, my_number, verbose, fhefacts, progname, memtype, portnumbase, OT_disable,

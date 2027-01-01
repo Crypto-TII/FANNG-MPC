@@ -3,6 +3,7 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
 */
 
 #include "Material_Run.h"
+#include "DPF.h"
 #include "Material_Use.h"
 #include "GC/Base_Circuits.h"
 #include "GC/Garbled.h"
@@ -362,6 +363,15 @@ void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsign
         }
     }
 
+  if (wants_dpfs() && (SD.n != 2 || Share::SD.type != Full))
+    {
+      throw runtime_error("-dpfs and -dpf-masks are for two players with full threshold");
+    }
+  if (!dpfs.empty() && (dpfs.begin()->first < 1 || dpfs.rbegin()->first > DPF_Item::max_table_n))
+    {
+      throw runtime_error("-dpfs: the players can make items of 1 to " + to_string(DPF_Item::max_table_n) + " bits");
+    }
+
   ostringstream s;
   s << "threads " << threads << "\n";
   if (mode == Run_Mode::offline)
@@ -373,6 +383,11 @@ void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsign
           s << " " << a;
         }
       for (const auto &c : circuits)
+        {
+          s << " " << c.first << ":" << c.second;
+        }
+      s << "\nDPF " << dpf_masks;
+      for (const auto &c : dpfs)
         {
           s << " " << c.first << ":" << c.second;
         }

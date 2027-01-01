@@ -175,8 +175,8 @@ void Run_Scale(unsigned int my_number, unsigned int no_online_threads,
   vector<int> thread_nums;
   for (unsigned int i= 0; i < 5 * no_online_threads; i++)
     {
-      // In an offline run the place of the online thread makes daBits
-      if (i % 5 == 4 ? use || material_run.wants_bits() : make)
+      // In an offline run the place of the online thread makes daBits and DPF items
+      if (i % 5 == 4 ? use || material_run.wants_bits() || material_run.wants_dpfs() : make)
         {
           thread_nums.push_back(i);
         }

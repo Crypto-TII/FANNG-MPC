@@ -12,6 +12,8 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
 #include <map>
 #include <memory>
 
+class offline_control_data;
+
 /* Distributed point functions with MACs, for two players with full threshold (MD-Files/dpf.md).
  *
  * An item hides a random r in [0, 2^n). For a public v each player computes from its item alone its
@@ -92,5 +94,8 @@ public:
   // Shares of f((place - start - j) mod 2^n), for j < count, of one digit of a handle
   void evaluate(vector<gfp> &out, long handle, unsigned int digit, long place, long start, unsigned int count, const Player &P);
 };
+
+// Offline run: makes the DPF items, in table form, and the masks that material_run asks for
+void make_and_store_dpfs(int thread, Player &P, offline_control_data &OCD);
 
 #endif

@@ -3,12 +3,16 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
 */
 
 #include "DPF.h"
+#include "LSSS/Open_Protocol.h"
 #include "Material_Run.h"
 #include "Material_Use.h"
 #include "Tools/Crypto.h"
 #include "Tools/aes.h"
 #include "config.h"
+#include "offline_data.h"
 #include <cstring>
+
+extern vector<sacrificed_data> SacrificeD;
 
 namespace
 {
@@ -516,5 +520,159 @@ void DPF_Handles::evaluate(vector<gfp> &out, long handle, unsigned int digit, lo
         }
       done+= now;
       top= size - 1;
+    }
+}
+
+// --- Offline: the two players make items in table form
+
+// z[i]= x[i] * y[i] with triples. Opens on connection 0; the caller runs the MAC check
+static vector<Share> multiply(const vector<Share> &x, const vector<Share> &y, int thread, Player &P, offline_control_data &OCD)
+{
+  const size_t count= x.size();
+  Wait_For_Preproc(DATA_TRIPLE, count, thread, OCD);
+  triples_data &T= SacrificeD[thread].TD;
+  vector<Share> z(count), masked(2 * count);
+  vector<gfp> opened;
+  auto a= T.ta.begin(), b= T.tb.begin();
+  for (size_t i= 0; i < count; i++, ++a, ++b)
+    {
+      masked[2 * i].sub(x[i], *a);
+      masked[2 * i + 1].sub(y[i], *b);
+    }
+  P.OP->Open_To_All_Begin(opened, masked, P, 0);
+  P.OP->Open_To_All_End(opened, masked, P, 0);
+  Share s;
+  gfp product;
+  for (size_t i= 0; i < count; i++)
+    { // c + e b + d a + e d
+      const gfp &e= opened[2 * i], &d= opened[2 * i + 1];
+      z[i]= T.tc.front();
+      s.mul(T.tb.front(), e);
+      z[i].add(s);
+      s.mul(T.ta.front(), d);
+      z[i].add(s);
+      product.mul(e, d);
+      z[i].add(z[i], product, P.get_mac_keys());
+      T.ta.pop_front();
+      T.tb.pop_front();
+      T.tc.pop_front();
+    }
+  return z;
+}
+
+static Share take_bit(int thread, offline_control_data &OCD)
+{
+  Wait_For_Preproc(DATA_BIT, 1, thread, OCD);
+  list<Share> &bits= SacrificeD[thread].BD.bb;
+  const Share b= bits.front();
+  bits.pop_front();
+  return b;
+}
+
+/* For each item n random bits and the product of every choice of them: 2^n - n - 1 triples in n - 1 rounds.
+ * all[i * 2^n + v] is a share of 1 if item i hides v, else of 0
+ */
+static void make_tables(vector<Share> &r, vector<Share> &all, unsigned int n, unsigned int items, int thread, Player &P, offline_control_data &OCD)
+{
+  const Share zero(P.whoami());
+  gfp one;
+  one.assign_one();
+  r.assign(items, zero);
+  all.assign(items, zero);
+  for (Share &x : all)
+    {
+      x.add(x, one, P.get_mac_keys());
+    }
+  for (unsigned int l= 0; l < n; l++)
+    {
+      const unsigned int size= 1U << l;
+      vector<Share> x, y, bits;
+      for (unsigned int i= 0; i < items; i++)
+        {
+          bits.push_back(take_bit(thread, OCD));
+          r[i].add(r[i]);
+          r[i].add(bits[i]);
+          for (unsigned int v= 0; v + 1 < size; v++)
+            {
+              x.push_back(all[(size_t) i * size + v]);
+              y.push_back(bits[i]);
+            }
+        }
+      const vector<Share> z= x.empty() ? x : multiply(x, y, thread, P, OCD);
+      vector<Share> next(2 * all.size());
+      size_t at= 0;
+      for (unsigned int i= 0; i < items; i++)
+        {
+          Share left= bits[i]; // the products of an item add up to its bit, so the last one is free
+          for (unsigned int v= 0; v < size; v++)
+            {
+              const size_t from= (size_t) i * size + v;
+              next[2 * from + 1]= v + 1 < size ? z[at++] : left;
+              left.sub(left, next[2 * from + 1]);
+              next[2 * from].sub(all[from], next[2 * from + 1]);
+            }
+        }
+      all.swap(next);
+    }
+}
+
+// A number that both players get for each item: it shows that they use the same items at the same time
+static string common_id(const uint8_t *seed, size_t seed_size, unsigned int i)
+{
+  return Hash(string((const char *) seed, seed_size) + to_string(i)).substr(0, random_id_size);
+}
+
+void make_and_store_dpfs(int thread, Player &P, offline_control_data &OCD)
+{
+  uint8_t seed[16];
+  for (const auto &d : material_run.dpfs)
+    {
+      const unsigned int n= d.first, at_once= 65536 >> n; // less than 100000 openings in a round
+      for (unsigned int made= 0; made < d.second;)
+        {
+          const unsigned int items= min(at_once, d.second - made);
+          vector<Share> r, all;
+          make_tables(r, all, n, items, thread, P, OCD);
+          Create_Random_Seed(seed, sizeof(seed), P, 0);
+          P.OP->RunOpenCheck(P, "", 0); // nothing is stored before every opened value passed its MAC check
+          vector<string> stored(items);
+          for (unsigned int i= 0; i < items; i++)
+            {
+              DPF_Item item;
+              item.n= n;
+              item.r= r[i];
+              item.common= common_id(seed, sizeof(seed), i);
+              for (size_t v= (size_t) i << n; v < ((size_t) i + 1) << n; v++)
+                {
+                  item.table.push_back(all[v].get_share(0));
+                  for (unsigned int k= 0; k < Share::SD.nmacs; k++)
+                    {
+                      item.table.push_back(all[v].get_mac(k));
+                    }
+                }
+              item.output(stored[i]);
+            }
+          material_run.put_dpfs(MATERIAL_DPF, n, thread, stored);
+          made+= items;
+        }
+    }
+  for (unsigned int made= 0; made < material_run.dpf_masks;)
+    {
+      const unsigned int items= min(4096U, material_run.dpf_masks - made);
+      Create_Random_Seed(seed, sizeof(seed), P, 0);
+      vector<string> stored(items);
+      for (unsigned int i= 0; i < items; i++)
+        {
+          DPF_Mask mask= {take_bit(thread, OCD), Share(P.whoami()), common_id(seed, sizeof(seed), i)};
+          for (unsigned int b= 0; b < DPF_Mask::bits; b++)
+            {
+              mask.s.add(mask.s);
+              mask.s.add(take_bit(thread, OCD));
+            }
+          mask.output(stored[i]);
+        }
+      P.OP->RunOpenCheck(P, "", 0);
+      material_run.put_dpfs(MATERIAL_DPF_MASK, 0, thread, stored);
+      made+= items;
     }
 }

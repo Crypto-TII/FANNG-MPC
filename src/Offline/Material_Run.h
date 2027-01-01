@@ -68,6 +68,10 @@ public:
   {
     return amounts[5] + amounts[6] + amounts[7] > 0 || !circuits.empty();
   }
+  bool wants_dpfs() const
+  {
+    return !dpfs.empty() || dpf_masks > 0;
+  }
 
   // Does nothing in mode all on sets without MACs and OT. Compares the settings of all players over a connection of its own.
   // program: what must be equal on all players in a run that uses material. In the other modes a time limit runs until connected()

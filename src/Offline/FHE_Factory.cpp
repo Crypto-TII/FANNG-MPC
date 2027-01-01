@@ -198,8 +198,8 @@ int FHE_Industry::Next_Off_Production_Line(Plaintext &mess, Ciphertext &ctx,
 bool FHE_Industry::is_finished(unsigned int num, Player &P, const offline_control_data &OCD, bool main)
 {
   bool finished= false, wait= true;
-  // Triples, squares, bits, input masks, and in an offline run also the thread for daBits and circuits
-  const int threads_per_online= material_run.wants_bits() ? 5 : 4;
+  // Triples, squares, bits, input masks, and in an offline run also the thread for daBits, circuits and DPF items
+  const int threads_per_online= material_run.wants_bits() || material_run.wants_dpfs() ? 5 : 4;
   // Loop if we are waiting and not finished
   while (wait && !finished)
     {

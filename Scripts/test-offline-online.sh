@@ -192,5 +192,23 @@ else
     [ "$(wc -l < Data/choicebits-P0)" = 128 ] && ok "an offline run makes choice bits when there are none" || bad "choice bits were not made"
     refused "has no more garbled circuits" "sregint without stored circuits" -mode online -batch "$batch"
 fi
+# DPF items that the players make
+if [ "$(sed -n 2p Data/SharingData.txt)" = 0 ] && [ $players = 2 ]; then
+    prog=Programs/test_dpf # two threads
+    new_keys # the check before this stopped a run with the old ones
+    ./compile.sh $prog > Scripts/logs/compile 2>&1 || { tail Scripts/logs/compile; exit 1; }
+    right() { grep -aqE 'DPF: 0 wrong of [1-9]' Scripts/logs/t-0 && ! grep -aq FAILURE Scripts/logs/t-0; }
+    dpfs="-dpfs 1:150,2:10,3:350,4:2700,5:20,7:30,8:130,10:10"
+    refused "the players can make items of 1 to 10 bits" "DPF items of 11 bits" -mode offline -dpfs 11:1
+    FIRST="-dpf-masks 2" refused "has other settings" "players that want different numbers of DPF masks" -mode offline -dpf-masks 1
+    LIMIT=2700 make_batch 20000,1,1 0 "$dpfs -dpf-masks 700" # the players need about 70,000 triples for these items
+    online && right && ok "lookups, writes and comparisons with DPF items of the players" || { bad "test_dpf"; tail -n 5 Scripts/logs/t-*; }
+    enough=$(sed -n 's/^Offline run for this program: //p' Scripts/logs/t-0)
+    LIMIT=2700 run $enough && batch=$(sed -n 's/^Batch \([0-9a-f]*\) is ready.*/\1/p' Scripts/logs/t-0) && online && right && ok "the printed options make enough: $enough" || { bad "the printed options: $enough"; tail -n 5 Scripts/logs/t-*; }
+    make_batch 20000,1,1 0 "-dpfs 1:1 -dpf-masks 700"
+    refused "has no more DPF items" "too few DPF items" -mode online -batch "$batch"
+else
+    refused "are for two players with full threshold" "DPF items on this set" -mode offline -dpfs 4:1
+fi
 [ $fails = 0 ] && echo "offline and online: all passed"
 exit $((fails > 0))
