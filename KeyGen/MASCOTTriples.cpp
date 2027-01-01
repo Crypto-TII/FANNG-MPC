@@ -13,7 +13,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "Tools/Crypto.h"
 #include "Tools/Fault.h"
 #include "config.h"
-#include "cryptopp/osrng.h"
+#include <chrono>
 #include <unistd.h>
 
 using namespace std::chrono;
@@ -269,8 +269,6 @@ void MASCOTTriples::Multiply()
 
   //2nd step of MASCOT
   unsigned int whoami= P.whoami();
-  // Seeded from the OS; a plain RandomPool is seeded only from the clock
-  CryptoPP::AutoSeededRandomPool RNG;
 
   //Extract nbOTs bits from triples[0] (which represents a)
   bigint tmp;
@@ -305,11 +303,11 @@ void MASCOTTriples::Multiply()
         {
           if (i < whoami)
             {
-              ROTS[i].init(P, i, RNG, choicebits, 1);
+              ROTS[i].init(P, i, choicebits, 1);
             }
           else if (i > whoami)
             {
-              ROTR[i].init(P, i, RNG, 1);
+              ROTR[i].init(P, i, 1);
             }
         }
 
@@ -318,11 +316,11 @@ void MASCOTTriples::Multiply()
         {
           if (i > whoami)
             {
-              ROTS[i].init(P, i, RNG, choicebits, 1);
+              ROTS[i].init(P, i, choicebits, 1);
             }
           else if (i < whoami)
             {
-              ROTR[i].init(P, i, RNG, 1);
+              ROTR[i].init(P, i, 1);
             }
         }
     }
@@ -526,7 +524,6 @@ void MASCOTTriples::Authenticate()
   unsigned int whoami= P.whoami();
   /*Create authenticated shares from the output of Combine*/
   /*Init MAC key and COPE OT*/
-  CryptoPP::AutoSeededRandomPool RNG;
 
   if (Delta == 0)
     {
@@ -540,11 +537,11 @@ void MASCOTTriples::Authenticate()
         {
           if (i < whoami)
             {
-              COPE_R[i].init(P, i, bit_size_field, Delta, RNG, 1);
+              COPE_R[i].init(P, i, bit_size_field, Delta, 1);
             }
           else if (i > whoami)
             {
-              COPE_S[i].init(P, i, bit_size_field, RNG, 1);
+              COPE_S[i].init(P, i, bit_size_field, 1);
             }
         }
 
@@ -552,11 +549,11 @@ void MASCOTTriples::Authenticate()
         {
           if (i > whoami)
             {
-              COPE_R[i].init(P, i, bit_size_field, Delta, RNG, 1);
+              COPE_R[i].init(P, i, bit_size_field, Delta, 1);
             }
           else if (i < whoami)
             {
-              COPE_S[i].init(P, i, bit_size_field, RNG, 1);
+              COPE_S[i].init(P, i, bit_size_field, 1);
             }
         }
       cout << "[MASCOTTriples - Authenticate] Finished Base-OTs" << endl;

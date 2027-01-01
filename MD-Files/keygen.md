@@ -24,7 +24,7 @@ The threads make triples, by default one in each field. It writes, in `Data/`:
 | `FHE-Key-<player>.key` | the public key and this player's share of the secret key |
 | `MKey-<player>.key` | this player's share of the MAC key, chosen by the player alone |
 
-It overwrites these files. Only the owner of the key files can read them (mode 0600). For a prime of more than 64 bits, `Player.x` also needs the conversion circuit for that prime: run `./Setup.x 3`. The 128-bit prime that `PlayerKeyGen.x` picks is the one of test set 18, so set 18's circuit fits.
+It overwrites these files, deletes `MacBinding-<player>` and empties `choicebits-P<player>`, which belong to the old keys. What was stored under the old keys is refused, see [keys-between-runs.md](keys-between-runs.md). Only the owner of the key files can read them (mode 0600). For a prime of more than 64 bits, `Player.x` also needs the conversion circuit for that prime: run `./Setup.x 3`. The 128-bit prime that `PlayerKeyGen.x` picks is the one of test set 18, so set 18's circuit fits.
 
 Example with two players on one machine, with the test certificates (never use them with real data):
 ```bash

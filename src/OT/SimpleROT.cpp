@@ -8,16 +8,14 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "SimpleROT.h"
 #include "Tools/Crypto.h"
 
-void SimpleOT_Sender::init(string &output, CryptoPP::RandomPool &RNG)
+void SimpleOT_Sender::init(string &output)
 {
   complete= false;
 
   // Sender Inputs
-  y.Randomize(RNG, crs.FieldSize().BitCount());
-  S= crs.Multiply(y, crs.Get_G(0));
+  y= crs.Random_Scalar();
+  S= crs.Multiply_Generator(y);
   T= crs.Multiply(y, S);
-
-  //cout << "i:" <<  y << endl << S.x << endl << T.x << endl;
 
   PRG.resize(2);
 
@@ -34,33 +32,18 @@ void SimpleOT_Receiver::init(const string &input, int choicebit)
   // Choice bit
   b= choicebit;
 
-  int len= crs.EncodedPointSize();
-  if (input.size() != (size_t) len)
-    {
-      throw OT_error();
-    }
-  const unsigned char *data= (const unsigned char *) input.c_str();
-  crs.DecodePoint(S, data, len);
-
-  // Abort if the public key is invalid
-  if (S.identity == true)
-    {
-      throw OT_error();
-    }
+  S= crs.DecodePoint(input);
 }
 
-void SimpleOT_Receiver::message(string &output, unsigned int domain,
-                                CryptoPP::RandomPool &RNG)
+void SimpleOT_Receiver::message(string &output, unsigned int domain)
 {
   if (complete)
     {
       return;
     }
 
-  CryptoPP::Integer x;
-  CryptoPP::ECPPoint R, V;
-  x.Randomize(RNG, crs.FieldSize().BitCount());
-  R= crs.Multiply(x, crs.Get_G(0));
+  CRS::Scalar x= crs.Random_Scalar();
+  CRS::Point R= crs.Multiply_Generator(x);
   if (b == 1)
     {
       R= crs.Add(R, S);
@@ -73,7 +56,7 @@ void SimpleOT_Receiver::message(string &output, unsigned int domain,
 
   complete= true;
 
-  V= crs.Multiply(x, S);
+  CRS::Point V= crs.Multiply(x, S);
   crs.EncodePoint(data.data(), S);
   crs.EncodePoint(data.data() + len, R);
   crs.EncodePoint(data.data() + 2 * len, V);
@@ -87,27 +70,12 @@ void SimpleOT_Sender::message(const string &input, unsigned int domain)
     {
       return;
     }
-  //cout << "m:" << y << endl << S.x << endl << T.x << endl;
-
-  CryptoPP::ECPPoint R, V0, V1, Tm;
   int len= crs.EncodedPointSize();
-  if (input.size() != (size_t) len)
-    {
-      throw OT_error();
-    }
-  const unsigned char *odata= (const unsigned char *) input.c_str();
-  crs.DecodePoint(R, odata, len);
-
-  // Abort if the public key is invalid
-  if (R.identity == true)
-    {
-      throw OT_error();
-    }
+  CRS::Point R= crs.DecodePoint(input);
 
   complete= true;
-  V0= crs.Multiply(y, R);
-  Tm= crs.Inverse(T);
-  V1= crs.Add(V0, Tm);
+  CRS::Point V0= crs.Multiply(y, R);
+  CRS::Point V1= crs.Subtract(V0, T);
 
   vector<unsigned char> data(3 * len + 4);
   INT_TO_BYTES(data.data() + 3 * len, domain);

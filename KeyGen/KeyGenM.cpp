@@ -6,6 +6,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 */
 
+#include <chrono>
 #include <fstream>
 #include <iostream>
 #include <mutex>

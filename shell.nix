@@ -3,16 +3,11 @@ let
   pkgs = import sources.nixpkgs { config = import ./nix/config.nix; };
   unstable = import sources.unstable { config = { allowUnfree = true; }; };
 in pkgs.mkShell {
-  # this env var can be removed when
-  # https://github.com/wbhart/mpir/issues/288
-  # gets fixed
-  LIBMPIR_PATH = "${pkgs.mpir}/lib";
-  LIBCRYPTO_PATH = "${pkgs.cryptopp}/lib";
+  LIBGMP_PATH = "${pkgs.gmpxx.out}/lib";
   MYSQL_CONNECTOR_PATH = "${pkgs.libmysqlconnectorcpp}";
   buildInputs = with pkgs; [
     gnumake
-    mpir
-    cryptopp
+    gmpxx
     zlib
     gcc10
     openssl

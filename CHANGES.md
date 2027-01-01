@@ -52,6 +52,7 @@ Planned as 0.3.0: runs from a Docker image, separate offline and online runs, le
 
 ### Upgrade notes
 
+- GMP takes the place of MPIR. On a native set-up, run `installation/setup-project.sh` again, load `installation/export-variables.txt` in a new shell, then run `make clean` and build again.
 - A database made before this version needs `database/upgrade-material.sql` once.
 - Sets with MACs or OT: runs that failed before this version left no mark. If you are not sure that every earlier run ended well, make new keys once (`MD-Files/offline-online.md`).
 - `-min` and `-max` need three values each, for example `-max 10,10,10`.
@@ -102,6 +103,8 @@ Docker, tests and documentation
 
 ### Changed
 
+- GMP 6.3.0 replaces MPIR 3.0.0, which is no longer maintained. `yasm` is no longer needed. Programs and material do not change.
+- The base OTs use the P-256 curve of OpenSSL. The time of its multiplication does not depend on the secret number, as it could with Crypto++, which is no longer needed. Players of an older version cannot run together with this one.
 - Memory grows with use: `test_array` needs 0.14 GB per player instead of 3.7 GB. Secret-integer registers are made only when used, and large openings copy no shares (#50, #51).
 - The Python compiler takes about half the time and gives the same assembler (#51).
 - `scasm` takes time in proportion to the size of the program; the speed-up itself does not change the bytecode. `test_sigmoid`, `test_folding_lib` and `test_float` took over 35 minutes each on a busy server and now take less than two (#25).

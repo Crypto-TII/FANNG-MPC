@@ -315,7 +315,7 @@ void convert_from_float(mpf_class &res,
 {
   bigint aa, aa2;
   to_bigint(aa, v);
-  // MPIR can't handle more precision in exponent
+  // GMP can't handle more precision in exponent
   to_signed_bigint(aa2, p, 31);
   long exp= aa2.get_si();
   res= aa;

@@ -23,6 +23,7 @@ using namespace std;
 #include "KeyGenM.h"
 #include "MASCOTTriples.h"
 #include "Math/bigint.h"
+#include "OT/Choicebits.h"
 #include "System/Networking.h"
 #include "System/RunTime.h"
 #include "config.h"
@@ -150,5 +151,9 @@ int main(int argc, const char *argv[])
     }
   outk << endl;
   outk.close();
+
+  // What belongs to the old keys, as in Setup.x: the encrypted MAC keys, and the choice bits with their base OTs
+  remove(("Data/MacBinding-" + to_string(my_number)).c_str());
+  ofstream choicebits(Choicebits::get_config_file_name(my_number));
   exit(0);
 }

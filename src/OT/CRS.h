@@ -9,78 +9,40 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #ifndef _CRS
 #define _CRS
 
-/* This is the CRS for the ECC based DualModeEncryption
- * scheme
+/* The elliptic curve of the base OTs: P-256, with the code of OpenSSL. Its
+ * multiplication takes the same time for every scalar
  */
 
 #include "Exceptions/Exceptions.h"
 
-#include "cryptopp/eccrypto.h"
+#include <memory>
+#include <openssl/ec.h>
 using namespace std;
 
 class CRS
 {
-  vector<CryptoPP::ECPPoint> G, H;
-  CryptoPP::DL_GroupParameters_EC<CryptoPP::ECP> params;
-  CryptoPP::ECP curve;
-
 public:
-  CRS();
+  // Neither changes after it is made, so copies can share it
+  typedef shared_ptr<const EC_POINT> Point;
+  typedef shared_ptr<const BIGNUM> Scalar;
 
-  CryptoPP::ECPPoint Get_G(int i) const
-  {
-    return G[i];
-  }
-  CryptoPP::ECPPoint Get_H(int i) const
-  {
-    return H[i];
-  }
+  // Uniform, from 1 to the order of the curve minus 1
+  Scalar Random_Scalar() const;
 
-  /* Curve operations. Put here to avoid overkill in friending */
-  CryptoPP::Integer FieldSize() const
-  {
-    return curve.FieldSize();
-  }
-  CryptoPP::ECPPoint Multiply(const CryptoPP::Integer &x, const CryptoPP::ECPPoint &P) const
-  {
-    CryptoPP::ECPPoint T= curve.Multiply(x, P);
-    return T;
-  }
-  CryptoPP::ECPPoint CascadeMultiply(const CryptoPP::Integer &x, const CryptoPP::ECPPoint &P,
-                                     const CryptoPP::Integer &y, const CryptoPP::ECPPoint &Q) const
-  {
-    CryptoPP::ECPPoint T= curve.CascadeMultiply(x, P, y, Q);
-    return T;
-  }
+  Point Multiply_Generator(const Scalar &x) const;
+  Point Multiply(const Scalar &x, const Point &P) const;
+  Point Add(const Point &P, const Point &Q) const;
+  Point Subtract(const Point &P, const Point &Q) const;
 
-  CryptoPP::ECPPoint Add(const CryptoPP::ECPPoint &P, const CryptoPP::ECPPoint &Q) const
-  {
-    CryptoPP::ECPPoint T= curve.Add(P, Q);
-    return T;
-  }
-  CryptoPP::ECPPoint Inverse(const CryptoPP::ECPPoint &P) const
-  {
-    CryptoPP::ECPPoint T= curve.Inverse(P);
-    return T;
-  }
-
+  // Compressed points
   unsigned int EncodedPointSize() const
   {
-    return curve.EncodedPointSize(true);
+    return 33;
   }
-
-  void EncodePoint(unsigned char *encodedPoint, const CryptoPP::ECPPoint &P) const
-  {
-    curve.EncodePoint(encodedPoint, P, true);
-  }
-
-  void DecodePoint(CryptoPP::ECPPoint &P, const unsigned char *encodedPoint, int len) const
-  {
-    if (!curve.DecodePoint(P, encodedPoint, len))
-      {
-        throw bad_value();
-      }
-  }
+  // The point at infinity gives zeros
+  void EncodePoint(unsigned char *encodedPoint, const Point &P) const;
+  // Throws if this is not a point on the curve, or the point at infinity
+  Point DecodePoint(const string &encodedPoint) const;
 };
 
 #endif

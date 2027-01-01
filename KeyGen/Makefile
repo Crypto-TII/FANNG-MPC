@@ -14,7 +14,7 @@ ARCH = -mtune=native -maes -mpclmul -msse4.1 -mavx -mbmi2 -march=core2
 endif
 KEYGEN_FLAGS = $(filter-out -DMAX_GFP_SZ=%,$(FLAGS)) -DMAX_GFP_SZ=$(KEYGEN_GFP)
 CFLAGS = -Wall -std=c++14 -pedantic -Wextra -pthread -I$(ROOT)/src $(ARCH) $(KEYGEN_FLAGS) $(OPT) -I$(OSSL)/include -I$(MYSQL_CONNECTOR_PATH)/include/jdbc/ $(EXTRA_FLAGS)
-LDLIBS = -L/$(OSSL)/lib -lm -lssl -lcrypto -lmpirxx -lmpir -lcryptopp -lmysqlcppconn $(LDFLAGS)
+LDLIBS = -L/$(OSSL)/lib -lm -lssl -lcrypto -lgmpxx -lgmp -lmysqlcppconn $(LDFLAGS)
 
 OBJ = PlayerKeyGen.o KeyGenM.o MASCOTTriples.o
 LIBOBJ = $(patsubst ../src/%.cpp,lib/%.o,$(wildcard ../src/*/*.cpp))
