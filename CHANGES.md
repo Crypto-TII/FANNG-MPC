@@ -30,6 +30,7 @@ One MAC key for everything saved between runs. The attack is described in [Off-K
 ### Fixed
 
 - Shares stored in MySQL on sets with several MAC keys keep all their MACs; only the last one was stored (#93).
+- Sets with a small prime (20, for example) no longer spend many minutes at every start on the parameters for daBits (#96).
 
 ## [Unreleased]
 
