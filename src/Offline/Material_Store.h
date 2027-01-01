@@ -79,6 +79,7 @@ protected:
   virtual void lock(bool create)= 0;
   virtual void write_batch(const string &header, const string &tag, const string &state)= 0;
   virtual bool read_batch(string &header, string &tag, string &state)= 0;
+  virtual void write_tag(const string &tag)= 0;
   virtual void write_state(const string &state)= 0;
   virtual void write_block(const Material_Slot &slot, unsigned long number, const Material_Block &block)= 0;
   // Called after every group of write_block: other users of the storage do not wait longer
@@ -107,6 +108,7 @@ public:
 
   // Offline run
   void begin_batch(const string &batch_id, const string &header, const string &tag);
+  void set_tag(const string &tag); // replaces the one of begin_batch
   void put(const Material_Slot &slot, const Material_Block &block);
   void put_done();
 

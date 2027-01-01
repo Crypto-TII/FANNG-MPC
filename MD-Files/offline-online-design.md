@@ -30,7 +30,7 @@ One offline run makes one batch. Its header holds:
 - whether it is mock material
 - a hash of `Data/SharingData.txt`
 
-Next to the header is a **tag**: HMAC-SHA256 over the header, the player number, its shares of the MAC keys and its choice bits. The key of the HMAC is 32 random bytes in `Data/MaterialKey-<i>.key`. So a batch made under other keys is refused, and a reader of the storage learns nothing about the keys from the tag.
+Next to the header is a **tag**: HMAC-SHA256 over the header, the player number, its shares of the MAC keys and its choice bits, and a second HMAC over the first and the hash of the encrypted MAC keys in `Data/MacBinding-<i>`. The key of the HMAC is 32 random bytes in `Data/MaterialKey-<i>.key`. So a batch made under other keys is refused, and a reader of the storage learns nothing about the keys from the tag.
 
 Items are in blocks of at most 1,024 items, or 4 MB of garbled circuits. A block has a type, a part (the owner of an input mask, or the number of a circuit), a thread and a number. An input mask of the owner holds the share and the clear value in one record.
 
@@ -39,7 +39,7 @@ Items are in blocks of at most 1,024 items, or 4 MB of garbled circuits. A block
 |---|---|
 | A block is erased, on disk too, before its items are used | After a crash an item comes back and is used twice. A mask or triple that is used twice reveals a private value |
 | A batch is "in use" from the start of a run. Only a run that ends with all checks passed makes it "ready" again | A cheater forces a failed check, learns the MAC key from it, and drops the connection so that it looks like a crash. The next run on this material could be forged |
-| The same for the MAC keys and the choice bits, for every batch made with them. On sets with MACs also for `-mode all` | The same attack, with another batch or in the normal mode |
+| The same for the MAC keys and the choice bits, for every batch made with them. Also for `-mode all` | The same attack, with another batch or in the normal mode |
 | Tags of the keys of failed runs are kept for ever | The old keys are put back later |
 | One run at a time per player on such keys (a file lock) | A second run starts before the first one fails |
 | All players must have the same mode, threads, amounts, header, program and number of blocks left. They compare this first, with a checked broadcast and a time limit | Players use different items at the same place, or wait for ever |
@@ -86,5 +86,5 @@ For one prediction, computed from the layer sizes with one circuit per ReLU:
 So today this is practical for small networks. A circuit that holds only what the evaluation needs would take about 60 KB (computed, not built).
 
 ## 9. Limits and future work
-- **MAC keys after a failed check.** In the normal mode a run keeps no state. When a MAC check fails, `Player.x` says that part of the MAC key may be known: make new MAC keys and throw away all material made with the old ones. Doing this automatically, for every mode and every store, is future work.
+- **MAC keys after a failed check.** After a run that did not end cleanly, `Player.x` refuses the old keys in every mode. The memory file and batches made with them are refused too. Rows of the table `share` carry no such mark: delete them by hand.
 - **The same machine.** The time of an addition on shares depends a little on the value, as in SCALE-MAMBA. An attacker who runs code on a player's machine is not covered.

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Checks what -mode all does with the keys in Data/ after a run that did not end cleanly.
-#   Sets with MACs (18): the next start refuses the keys, until every player has new ones.
+#   Sets with MACs (18) or OT (4): the next start refuses the keys, until every player has new ones.
 #   Other sets (1): nothing is refused.
 # Needs a test set in Data/ (FANNG_SET); any build will do. It switches to the fake offline phase, which takes seconds:
 # with REAL_OFFLINE=1 every run on set 18 takes minutes.
@@ -10,6 +10,7 @@ fails=0
 players=$(sed -n 2p Data/NetworkData.txt); last=$((players - 1))
 prog=Programs/test_kept_secret
 if grep -q '[1-9]' Data/MKey-0.key; then macs=1; else macs=0; fi
+if [ -e Data/SharingData2.txt ]; then keys=0; else keys=1; fi # without this file the set has OT, and choice bits
 ok() { echo "ok: $1"; }
 bad() { echo "FAIL: $1"; fails=$((fails + 1)); tail -n 4 Scripts/logs/t-*; }
 
@@ -53,7 +54,7 @@ run && kept 0 && ok "a first run" || bad "a first run"
 cp Data/MKey-0.key Scripts/logs/first.key
 run -memory old && kept 42 && cmp -s Data/MKey-0.key Scripts/logs/first.key && ok "a second run with the same keys" || bad "a second run with the same keys"
 if ls Data/MaterialKey-*.in-use > /dev/null 2>&1; then bad "a clean run left a mark"; fi
-if [ $macs = 1 ]; then
+if [ $keys = 1 ]; then
     other=Programs/test_kept_secret_other; mkdir -p $other
     (cat $prog/*.mpc; echo "print_ln('one more line')") > $other/test_kept_secret_other.mpc
     ./compile.sh $other > Scripts/logs/compile 2>&1 || { tail Scripts/logs/compile; exit 1; }
@@ -62,11 +63,12 @@ if [ $macs = 1 ]; then
     FIRST="-memory old" differs "other -memory options" memory
 fi
 
-# Player 0 changes its MAC share, or its share, of the secret: the last bytes of the file
-python2 -c 'f = open("Data/Memory-P0", "r+b"); f.seek(-8, 2); b = ord(f.read(1)); f.seek(-8, 2); f.write(chr(b ^ 1))'
+# Player 0 changes its MAC share, or its share, of the secret: the last bytes of the shares. With MACs a line follows them
+python2 -c 'f = open("Data/Memory-P0", "r+b"); f.seek(-200, 2); t = f.read(); n = t.rfind("MAC keys "); at = (n - len(t) if n >= 0 else 0) - 8
+f.seek(at, 2); b = ord(f.read(1)); f.seek(at, 2); f.write(chr(b ^ 1))'
 if run -memory old; then bad "a changed share was accepted"
-elif grep -aq "Mac Fail\|Hash Fail" Scripts/logs/t-*; then ok "a changed share stops the run"; else bad "a changed share: other error"; fi
-if [ $macs = 1 ]; then
+elif grep -aq "Mac Fail\|Hash Fail$([ $macs = 1 ] || echo '\|Some value is wrong')" Scripts/logs/t-*; then ok "a changed share stops the run"; else bad "a changed share: other error"; fi
+if [ $keys = 1 ]; then
     refused "after a failed check no player starts with the old keys" $all
     new_keys 0
     refused "one player without new keys stops all" $(seq 1 $last)
@@ -80,23 +82,24 @@ LIMIT=300 run & runs=$!
 until grep -aqs "All connections now done" Scripts/logs/t-1; do sleep 0.05; kill -0 $runs 2> /dev/null || break; done
 pkill -9 -f "PlayerBinary.x 1 $prog"
 wait $runs && bad "a player was killed, but the run ended well"
-if [ $macs = 1 ]; then
+if [ $keys = 1 ]; then
     refused "after a killed run no player starts with the old keys" $all
     mkdir -p Scripts/logs/marks; cp Data/MaterialKey-*.in-use Scripts/logs/marks/
     rm -f Data/MaterialKey-*.in-use # for tests only, as in MD-Files/offline-online.md
     run && kept 0 && ok "a clean run after the marks are deleted" || bad "a clean run after the marks are deleted"
     mv Scripts/logs/marks/* Data/ # the checks below need them
-    for i in $all; do echo $((1000000 + RANDOM)) | python2 Scripts/install-mac-key.py $i --replace > Scripts/logs/new-keys || { cat Scripts/logs/new-keys; exit 1; }; done
+    [ $macs = 1 ] || new_keys $all
+    [ $macs = 0 ] || for i in $all; do echo $((1000000 + RANDOM)) | python2 Scripts/install-mac-key.py $i --replace > Scripts/logs/new-keys || { cat Scripts/logs/new-keys; exit 1; }; done
     exec 9> Data/MaterialKey-0.lock; flock 9 # as a run that is going on
     if run; then bad "two runs at the same time"; elif grep -aq "another run of this player" Scripts/logs/t-0; then ok "a second run at the same time is refused"; else bad "two runs at the same time: other error"; fi
     exec 9>&-
 fi
-run && kept 0 && ok "a run after it$([ $macs = 0 ] || echo ", with new shares from dealers")" || bad "a run after it"
+run && kept 0 && ok "a run after it$([ $keys = 0 ] || echo " with new keys")" || bad "a run after it"
 if [ $macs = 1 ]; then
     cp Data/MKey-0.key Scripts/logs/now.key; cp Scripts/logs/first.key Data/MKey-0.key
     if run; then bad "old keys that are put back were accepted"; elif grep -aq "were used by an earlier run that did not end cleanly" Scripts/logs/t-0; then ok "old keys that are put back are refused"; else bad "old keys that are put back: other error"; fi
     cp Scripts/logs/now.key Data/MKey-0.key
-elif ls Data/MaterialKey-* > /dev/null 2>&1; then bad "files about keys on a set without MACs"
+elif [ $keys = 0 ] && ls Data/MaterialKey-* > /dev/null 2>&1; then bad "files about keys on a set without MACs and OT"
 fi
 rm -f Scripts/logs/*.key
 [ $fails = 0 ] && echo "MAC keys: all passed"

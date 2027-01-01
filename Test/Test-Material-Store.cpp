@@ -75,13 +75,14 @@ int main(int argc, char **argv)
         s->put(triples, {i + 1, raw + to_string(i)});
       }
     s->put(masks, {7, "m"});
+    s->set_tag("final tag");
     s->end_clean();
   }
   Material_Block b;
   string before;
   {
     auto s= make();
-    check(s->open_batch(id2, tag) == "header\nline 2\n" && tag == "tag", "header and tag come back");
+    check(s->open_batch(id2, tag) == "header\nline 2\n" && tag == "final tag", "header and tag come back");
     check(throws([&] { s->take(triples, b); }, "in use"), "nothing is taken before the batch is marked");
     s->begin_use();
     bool ok= true;

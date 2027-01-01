@@ -35,13 +35,14 @@ class Material_Run
   Material_Block next_block(unsigned int type, unsigned int part, unsigned int thread, size_t item_size);
   string make_header(const string &batch_id, unsigned int players, unsigned int threads, bool is_mock) const;
   string choicebits; // of this player, on sets with OT
+  string batch_tag;  // offline: completed when the encrypted MAC keys exist
 
   void prepare_choicebits();
-  bool guards_keys() const; // a run that does not end cleanly ends the keys in Data/
   string key_tags(const vector<gfp> &MacK, bool new_secret) const;
   void mark_key(const vector<gfp> &MacK) const;
   void check_key(const vector<gfp> &MacK) const;
   string make_tag(const string &header, const vector<gfp> &MacK, const string &choicebits, bool new_secret) const;
+  string add_binding(const string &tag) const;
   template<class SBit>
   void put_pairs(unsigned int thread, const vector<Share> &bp, const vector<SBit> &b2, size_t size2);
   template<class SBit>
@@ -54,6 +55,7 @@ public:
   string batch;            // the batch to use, for online
   bool mock= false;        // -mock-material given
   string memory;           // old or empty: where the memory comes from
+  string memory_keys;      // old memory: the keys it was made under, as Key_Binding::mac_id
   // per thread, for offline: triples, squares, bits, input masks per player, words of mod-2 triples, daBits,
   // shared random bits (OT), AND triples (OT)
   unsigned int amounts[8]= {0, 0, 0, 0, 0, 0, 0, 0};
@@ -68,7 +70,10 @@ public:
     return amounts[5] + amounts[6] + amounts[7] > 0 || !circuits.empty();
   }
 
-  // Does nothing in mode all on sets without MACs. Compares the settings of all players over a connection of its own.
+  // A run that does not end cleanly ends the keys in Data/
+  bool guards_keys() const;
+
+  // Does nothing in mode all on sets without MACs and OT. Compares the settings of all players over a connection of its own.
   // program: what must be equal on all players in a run that uses material. In the other modes a time limit runs until connected()
   void start(unsigned int my_number, const SystemData &SD, SSL_CTX *ctx, const vector<unsigned int> &portnum,
              const vector<gfp> &MacK, unsigned int threads, const string &program);

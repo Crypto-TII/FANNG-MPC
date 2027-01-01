@@ -128,9 +128,15 @@ string Material_Run::make_tag(const string &header, const vector<gfp> &MacK, con
   return hex(string((char *) tag, length));
 }
 
+// The tag of a batch also covers the encrypted MAC keys. The first offline run makes them after the batch is opened
+string Material_Run::add_binding(const string &tag) const
+{
+  return make_tag(tag + "\nencrypted MAC keys " + keys.mac_id() + "\n", {}, "", false);
+}
+
 bool Material_Run::guards_keys() const
 {
-  return Share::SD.nmacs > 0 || (mode != Run_Mode::all && Share::SD.Etype == HSS);
+  return Share::SD.nmacs > 0 || Share::SD.Etype == HSS;
 }
 
 /* A failed MAC check shows a cheater the MAC key, and a dropped connection can hide it as a crash.
@@ -254,6 +260,11 @@ void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsign
 {
   const bool fake= SD.fake_offline || SD.fake_sacrifice;
   keys.open(me, mode == Run_Mode::online ? mock : fake, fhe_key_hash);
+  if (memory == "old" && Share::SD.nmacs > 0 && (memory_keys != keys.mac_id() || memory_keys == "none"))
+    {
+      throw runtime_error("Data/Memory-P" + to_string(me) + " was made under other MAC keys, or by a version that did not keep them: a player "
+                          "that changed its key could read the secrets in it. Start with -memory empty (MD-Files/keys-between-runs.md)");
+    }
   const string bindings= "encrypted MAC keys " + keys.mac_id() + "\n";
   if (mode == Run_Mode::all)
     {
@@ -314,14 +325,14 @@ void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsign
         {
           throw runtime_error("batch " + batch + " was made for other players or another Data/SharingData.txt");
         }
-      string expected= make_tag(header, MacK, choicebits, false);
-      if (tag.size() != expected.size() || CRYPTO_memcmp(tag.data(), expected.data(), tag.size()) != 0)
-        {
-          throw runtime_error("batch " + batch + " was not made by this player with the MAC keys now in Data/");
-        }
       if (stored_mock != mock)
         {
           throw runtime_error(stored_mock ? "batch " + batch + " is mock material, which protects nothing. For a test, add -mock-material" : "-mock-material given, but batch " + batch + " is not mock material");
+        }
+      string expected= add_binding(make_tag(header, MacK, choicebits, false));
+      if (tag.size() != expected.size() || CRYPTO_memcmp(tag.data(), expected.data(), tag.size()) != 0)
+        {
+          throw runtime_error("batch " + batch + " was not made by this player with the MAC keys now in Data/");
         }
       if (threads > stored)
         {
@@ -394,7 +405,8 @@ void Material_Run::start(unsigned int my_number, const SystemData &SD, SSL_CTX *
         Create_Random_Seed(id, sizeof(id), P, 0);
         batch= hex(string((char *) id, sizeof(id)));
         string header= make_header(batch, SD.n, threads, mock);
-        store->begin_batch(batch, header, make_tag(header, MacK, choicebits, true));
+        batch_tag= make_tag(header, MacK, choicebits, true);
+        store->begin_batch(batch, header, batch_tag);
       }
     if (mode != Run_Mode::all)
       {
@@ -420,7 +432,8 @@ void Material_Run::start_mock(unsigned int player, const SystemData &SD, const v
   check_key(MacK);
   store= Material_Store::create_from_config_file(me);
   const string header= make_header(batch, SD.n, threads, mock);
-  store->begin_batch(batch, header, make_tag(header, MacK, choicebits, true));
+  batch_tag= make_tag(header, MacK, choicebits, true);
+  store->begin_batch(batch, header, batch_tag);
   mark_key(MacK);
 }
 
@@ -757,6 +770,10 @@ void Material_Run::finish()
       if (Share::SD.Etype == HSS && aBit::get_Delta() != Delta_from_choicebits(Choicebits::read_from_config_file(me)->to_vector()))
         {
           throw runtime_error("the OT set-up used other choice bits than Data/ holds: this batch cannot be used");
+        }
+      if (mode == Run_Mode::offline)
+        {
+          store->set_tag(add_binding(batch_tag));
         }
       store->end_clean();
     }
