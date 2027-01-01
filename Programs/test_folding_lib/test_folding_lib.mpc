@@ -1,6 +1,7 @@
 from Compiler import matrix_lib
 from Compiler import folding_lib
 from Compiler import mpc_math
+from Compiler.exceptions import CompilerError
 
 
 class bcolors:
@@ -311,6 +312,14 @@ def test_max_pooling_layer(timers = 1):
     test(result3_mp, 1)
     test(result5_mp, 1)
     test(result6_mp, 1)
+
+    # max pooling never truncates, so it must refuse mode OFF
+    try:
+        folding_lib.folding(M1_multi, kh, kw, stride, "max_pool", mode=folding_lib.Trunc_Mode.OFF)
+    except CompilerError:
+        pass
+    else:
+        raise CompilerError('max_pool accepted Trunc_Mode.OFF')
 
 
 def test_max_pooling_layer_with_padding(padding, timers = 1):
