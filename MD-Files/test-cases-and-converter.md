@@ -4,7 +4,7 @@ FANNG-MPC is tested in Docker. This page lists the test cases, how to run each o
 
 ## The test cases
 
-Run them from the repository root. Each prints `CASE <name> PASSED` and exits with 0 when it passes. The log of a case is `${TMPDIR:-/tmp}/fanng-<name>.log`. C1 keeps one log for each program that fails, `fanng-C1-<program>.log`, and the output of its players in `fanng-C1-<program>-players/`. To run only some programs of C1, name them: `docker/run-case.sh C1 "test_array test_sfix"`.
+Run them from the repository root. Each prints `CASE <name> PASSED` and exits with 0 when it passes. The log of a case is `${TMPDIR:-/tmp}/fanng-<name>.log`. C1 keeps one log for each program that fails, `fanng-C1-<program>.log`, and the output of its players in `fanng-C1-<program>-players/`. To run only some programs of C1, name them: `docker/run-case.sh C1 "test_array test_sfix"`. The unit tests and the assembler check have the names `unit` and `asm`.
 
 | Case | What it runs | Command |
 |---|---|---|
@@ -42,7 +42,7 @@ What a PASS shows:
 
 C2, C4, C5 and C6 use MySQL: copy `.env.sample` to `.env` and set `MYSQL_ROOT_PASSWORD` first. C2, C4 and C5 also need the check image (below), and C5 the converter image.
 
-The GitHub Actions workflow ([tests.yml](../.github/workflows/tests.yml)) runs C3, C4 and C4 `--corrupt` (which must fail at the triple check, exit code 3) every time. Pull requests add four programs of C1. Pushes to `develop`, the weekly run and runs on demand add all of C1 and C2. C5, C6 and the converter's own tests run only by hand.
+The GitHub Actions workflow ([tests.yml](../.github/workflows/tests.yml)) runs C3, C4 and C4 `--corrupt` (which must fail at the triple check, exit code 3) every time. Pull requests add four programs of C1, the unit tests and the assembler check. Pushes to `develop`, the weekly run and runs on demand add all of C1 and C2. C5, C6 and the converter's own tests run only by hand.
 
 C1 skips `test_float`, `test_sigmoid`, `test_folding_lib` and `test_math`: the assembler takes too long on them ([#25](https://github.com/Crypto-TII/FANNG-MPC/issues/25)). C6 took about 10 minutes in our test, 6 of them for `test_bounded_randomness_lib`.
 
@@ -56,7 +56,7 @@ The default image returns zero shares and never deletes what it reads from the d
 docker build --build-arg EXTRA_FLAGS="-Dreturn_share_zero=0 -Dignore_share_db_count=0" -t fanng-mpc:check .
 ```
 
-`run-case.sh` uses `fanng-mpc:testmode` and `fanng-mpc:check`; set `FANNG_IMAGE` and `FANNG_CHECK_IMAGE` to use other tags.
+`run-case.sh` uses `fanng-mpc:testmode` and `fanng-mpc:check`; set `FANNG_IMAGE` and `FANNG_CHECK_IMAGE` to use other tags. With `--build-arg BUILD_TESTS=0` the build leaves out the unit test programs, which the check image does not need.
 
 ### What goes into the images
 

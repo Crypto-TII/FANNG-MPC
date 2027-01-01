@@ -54,7 +54,10 @@ jobs:
           context: .
           load: true
           tags: fanng-mpc:check
-          build-args: EXTRA_FLAGS=-Dreturn_share_zero=0 -Dignore_share_db_count=0
+          # no unit test programs: they run from the test-mode image only
+          build-args: |
+            EXTRA_FLAGS=-Dreturn_share_zero=0 -Dignore_share_db_count=0
+            BUILD_TESTS=0
           cache-from: |
             type=gha,scope=check
             type=gha,scope=testmode
@@ -63,9 +66,9 @@ jobs:
       - name: MySQL password for this run only
         run: echo "MYSQL_ROOT_PASSWORD=$(openssl rand -hex 16)" > .env
 
-      - name: Short one-container set (set 1)
+      - name: Short one-container set (set 1), unit tests and assembler check
         if: github.event_name == 'pull_request'
-        run: docker/run-case.sh C1 "test_array test_branch test_function test_sfix"
+        run: docker/run-case.sh C1 "test_array test_branch test_function test_sfix unit asm"
 
       - name: C3 two containers
         run: docker/run-case.sh C3

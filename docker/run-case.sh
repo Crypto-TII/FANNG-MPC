@@ -1,12 +1,12 @@
 #!/bin/bash
 # FANNG-MPC test cases, one command each (run from the repository root, Docker only):
-#   docker/run-case.sh C1   one container, set 1 (3 parties, Shamir): the test programs of Scripts/test.sh
+#   docker/run-case.sh C1   one container, set 1 (3 parties, Shamir): the test programs of Scripts/test.sh, then unit and asm
 #   docker/run-case.sh C2   one container, set 18 (2 parties): matrix triples from the mock converter
 #   docker/run-case.sh C3   two containers, set 18: test_array
 #   docker/run-case.sh C4   two containers, set 18: matrix triples from the mock converter
 #   docker/run-case.sh C5   two containers, set 18: matrix triples from the real converter (docker/converter.Dockerfile)
 #   docker/run-case.sh C6   one container + MySQL: Scripts/test_DB.sh
-# C1 runs only the programs you name: docker/run-case.sh C1 "test_array test_sfix"
+# C1 runs only the programs you name: docker/run-case.sh C1 "test_array test_sfix unit asm"
 # Add --corrupt to C2, C4 or C5 to make the first triple of each type wrong. The case must then fail at the triple check:
 # it exits with 3 if the check found wrong values, and with 1 for any other reason.
 # The log of a case, and of each program of C1 that fails, stays in ${TMPDIR:-/tmp}/fanng-<case>*.
@@ -78,6 +78,7 @@ case "$CASE" in
       awk '/for test in/ {l=$0; sub(/.*for test in /,"",l); sub(/;.*/,"",l); next}
            l && /run_test \$test/ {o=$0; sub(/.*run_test \$test */,"",o); print o "|" l; l=""}
            /^[ \t]*run_test test_/ {print $3 "|" $2}' Scripts/test.sh > "$c1list"
+      echo "|unit asm" >> "$c1list"  # the unit tests and the assembler check, as Scripts/test.sh unit and asm
       for p in $only; do grep -Eq "[| ]$p( |\$)" "$c1list" || { echo "Scripts/test.sh does not run $p"; exit 1; }; done
       while IFS='|' read -r opts list; do for p in $list; do
         case "$only" in "  " | *" $p "*) ;; *) continue ;; esac
@@ -90,11 +91,6 @@ case "$CASE" in
         fi
         docker rm -f "$n" > /dev/null 2>&1 || true
       done; done < "$c1list"
-      for t in unit asm; do
-        case "$only" in "  ") ;; *) continue ;; esac
-        c1log=${LOG%.log}-$t.log
-        if docker run --rm -e FANNG_SET=1 "$FANNG_IMAGE" Scripts/test.sh $t > "$c1log" 2>&1; then echo "PASS $t"; else echo "FAIL $t"; tail -30 "$c1log"; fails=$((fails + 1)); fi
-      done
       [ "$fails" = 0 ] ;;
   C2) load_mock
       FANNG_IMAGE=$CHECK_IMAGE dc --profile db run --rm -e FANNG_SET=18 fanng bash -c \

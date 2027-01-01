@@ -10,7 +10,7 @@ This file lists what each release brings to users. From 0.2.1 on, each release i
 - Test cases C1–C6, each one command (`docker/run-case.sh`), with a mock converter that writes matrix triples and a program that checks them; C5 runs the real converter, fed by mock dealers.
 - Image for the FANNG-MPC-Converter, pinned by release tag and commit, built only when asked.
 - Local keys, certificates, passwords and triple files stay out of the images; a docs change reuses the compiled layers.
-- GitHub Actions: on pull requests a short set plus C3 and C4; on `develop`, weekly and on demand also C1 and C2.
+- GitHub Actions: on pull requests a short set, the unit tests and the assembler check, plus C3 and C4; on `develop`, weekly and on demand also C1 and C2.
 - One install script for a native Ubuntu 20.04 set-up, with the same pinned versions and checksums as the image.
 - OpenSSL 3.5, the long-term release supported until April 2030, in place of 1.1.1. On a native set-up, run `installation/setup-project.sh` again. Certificates with RSA keys below 2048 bits or SHA-1 signatures are now refused; the test certificates are fine.
 - Datasets are downloaded by a script with checksums instead of being kept in the repository.
