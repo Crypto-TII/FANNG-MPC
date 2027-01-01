@@ -6,6 +6,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 */
 
+#include <fcntl.h>
 #include <fstream>
 using namespace std;
 
@@ -14,6 +15,10 @@ using namespace std;
 #include "LSSS/Share.h"
 #include "Mod2Engine/aBitVector2.h"
 #include "OT/aBitVector.h"
+#include "Offline/Material_Run.h"
+
+// On sets with MACs the memory file ends with this and the identity of the encrypted MAC keys
+static const string memory_mark= "MAC keys ";
 
 template<class SRegint, class SBit>
 void Machine<SRegint, SBit>::SetUp_Memory(unsigned int whoami, const string &memtype)
@@ -41,6 +46,12 @@ void Machine<SRegint, SBit>::SetUp_Memory(unsigned int whoami, const string &mem
         }
       // See below for ordering here
       inpf >> Mc >> Mr >> Ms;
+      string mark;
+      getline(inpf, mark);
+      if (mark.find(memory_mark) == 0)
+        {
+          material_run.memory_keys= mark.substr(memory_mark.size()); // compared before the run opens anything
+        }
       inpf.close();
     }
   else if (!(memtype.compare("empty") == 0))
@@ -56,7 +67,10 @@ void Machine<SRegint, SBit>::Dump_Memory(unsigned int whoami)
   // Write out the memory to use next time
   char filename[2048];
   sprintf(filename, "Data/Memory-P%d", whoami);
-  ofstream outf(filename, ios::out | ios::binary);
+  // Written to a new file that takes the place of the old one when it is complete. Not as one string: it can be large
+  const string new_file= string(filename) + ".new";
+  write_synced(new_file, "", O_TRUNC); // readable by this user only
+  ofstream outf(new_file, ios::out | ios::binary);
   if (outf.fail())
     {
       throw file_error(filename);
@@ -64,7 +78,16 @@ void Machine<SRegint, SBit>::Dump_Memory(unsigned int whoami)
   // We do it in this order as this is needed by Script/test_result.py
   // and we do not want that Script to worry about sizes of Shares
   outf << Mc << Mr << Ms;
+  if (Share::SD.nmacs > 0)
+    {
+      outf << memory_mark << material_run.keys.mac_id() << "\n";
+    }
   outf.close();
+  if (outf.fail())
+    {
+      throw file_error(new_file);
+    }
+  rename_synced(filename);
 }
 
 template<class SRegint, class SBit>

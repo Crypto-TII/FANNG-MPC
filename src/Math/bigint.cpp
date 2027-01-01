@@ -153,16 +153,9 @@ void inputBigint(const string &s, unsigned long &pos, bigint &x)
 
 bigint compute_binomial(int n, int k)
 {
-  // compute ((k+1) * ... * (n-1) * n) / (n-k)!
-  bigint denom= 1; // Compute factorial[n-k]
-  for (int i= 1; i <= n - k; i++)
-    denom*= i;
-
-  bigint nominator= 1;
-  for (int i= k + 1; i <= n; i++)
-    nominator*= i;
-
-  return nominator / denom;
+  bigint ans;
+  mpz_bin_uiui(ans.get_mpz_t(), n, k);
+  return ans;
 }
 
 void bigint_to_bits(vector<int> &bits, const bigint &x)

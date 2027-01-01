@@ -2,7 +2,7 @@
 # Input output system
 The default input/output system is the file system (`Input_Output_FS.cpp`). 
 
-Check how to set the databases up in the section [_Input/Output database system_](#inputoutput-database-system--mysql-) below.
+Check how to set the databases up in the section [_Input/Output database system_](#inputoutput-database-system-mysql) below.
 
 Check how to change between the available Input/Output systems in the section [_Switching between the available Input/Output systems_](#switching-between-the-available-inputoutput-systems) below.
 
@@ -18,6 +18,8 @@ The channels are unidirectional, so a channel can only be used as either input o
 Whether a channel is going to be used for input or output is defined when the channel is opened, as well as the name of the file that will be associated to it. The input and output files are stored in `Data` folder by default.
 
 A file that cannot be opened, or a read or write on a channel that is not open, stops the program with an error. Output channels the program never closes are written and closed when it ends.
+
+On full threshold sets, `output_shares` writes a line `MAC-keys <id>` in front of the first share on a channel, and `input_shares` needs this line. Shares that were stored under other MAC keys, or by an older version, stop the program, see [keys between runs](keys-between-runs.md). Read a file in the same order as it was written. The database version below does not write this line.
 
 The default channel, channel 0, won't use filesystem input/output because it is used for **debugging** purposes. This
 channel will still be bidirectional and use the standard input/output system.

@@ -13,6 +13,8 @@ using namespace std;
 
 #include "Math/Matrix.h"
 #include "Open_Protocol2.h"
+#include "OT/COT.h"
+#include "OT/Choicebits.h"
 #include "Tools/Crypto.h"
 #include "config.h"
 
@@ -584,6 +586,16 @@ void Open_Protocol2::Open_Bits(vector<word> &dv, const vector<aBit> &v, Player &
       dv[t]= v[t].get_value();
     }
 
+#ifdef FANNG_FAULT_INJECTION
+  // For a player that changed its choice bits after an earlier run. FANNG_OLD_BITS is a copy of its old file
+  const bool show= fault("show_bits", P.whoami());
+  unsigned int shown= 0;
+  gf2n change;
+  if (show)
+    {
+      change.add(aBit::get_Delta(), Delta_from_choicebits(Choicebits::read_from_file(getenv("FANNG_OLD_BITS"))->to_vector()));
+    }
+#endif
   gf2n M;
   for (unsigned int i= 0; i < P.nplayers(); i++)
     {
@@ -606,6 +618,15 @@ void Open_Protocol2::Open_Bits(vector<word> &dv, const vector<aBit> &v, Player &
                 {
                   M.add(aBit::get_Delta());
                 }
+#ifdef FANNG_FAULT_INJECTION
+              // The MAC is off by this only if the old one of the two added shares was 1. It goes on without a word
+              if (show && M != v[t].get_Key(i))
+                {
+                  M.add(change);
+                  shown+= (M == v[t].get_Key(i));
+                  continue;
+                }
+#endif
               if (M != v[t].get_Key(i))
                 {
                   throw OT_error();
@@ -613,4 +634,10 @@ void Open_Protocol2::Open_Bits(vector<word> &dv, const vector<aBit> &v, Player &
             }
         }
     }
+#ifdef FANNG_FAULT_INJECTION
+  if (shown != 0)
+    {
+      cerr << "shown by the MACs of bits: " << shown << " shares" << endl;
+    }
+#endif
 }

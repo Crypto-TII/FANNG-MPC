@@ -60,6 +60,12 @@ public:
 
   void message(const string &input, unsigned int domain);
 
+  /* The seeds of both PRGs, to keep after message. start_run gives the PRGs new seeds for one run, made of the
+   * kept ones and a nonce: the same seeds in two runs would show the sender's secret bits. It needs no init
+   */
+  string get_seeds() const;
+  void start_run(const string &seeds, const string &nonce);
+
   /* Returns M.size() random bits from PRG and assigns them to given row */
   void get_random_bits(unsigned int i, unsigned int row, BitMatrix &M);
   void get_random_bits(unsigned int i, gfp &a);
@@ -88,6 +94,10 @@ public:
   }
 
   void message(string &output, unsigned int domain, CryptoPP::RandomPool &RNG);
+
+  /* The same for the one seed that the receiver knows */
+  string get_seed() const;
+  void start_run(const string &seed, const string &nonce, int choicebit);
 
   /* Returns M.size() random bits from PRG and assigns them to given row */
   void get_random_bits(unsigned int row, BitMatrix &M);

@@ -24,6 +24,7 @@ using namespace std;
 #include "OT/aBitVector.h"
 #include "System/Networking.h"
 #include "System/RunTime.h"
+#include "Tools/Crypto.h"
 #include "Tools/cpu-support.h"
 #include "config.h"
 
@@ -623,6 +624,9 @@ void main_logic(vector<int> pns, vector<int> minimums, vector<int> maximums, uns
         } while (ch != ':');
         inp >> pk >> sk;
         inp.close();
+        stringstream public_key;
+        public_key << pk;
+        material_run.fhe_key_hash = Hash(public_key.str());
     }
 
     /* Initialize SSL */
@@ -684,11 +688,6 @@ void main_logic(vector<int> pns, vector<int> minimums, vector<int> maximums, uns
 
         Run_Scale(my_number, no_online_threads, PTD, pk, sk, MacK, ctx, portnum, SD, machine, OCD, number_FHE_threads,
                   OT_disable, verbose);
-
-        if (material_run.mode != Run_Mode::offline)
-        {
-            machine.Dump_Memory(my_number);
-        }
     }
     else
     {
@@ -708,11 +707,6 @@ void main_logic(vector<int> pns, vector<int> minimums, vector<int> maximums, uns
 
         Run_Scale(my_number, no_online_threads, PTD, pk, sk, MacK, ctx, portnum, SD, machine, OCD, number_FHE_threads,
                   OT_disable, verbose);
-
-        if (material_run.mode != Run_Mode::offline)
-        {
-            machine.Dump_Memory(my_number);
-        }
     }
 
     Destroy_SSL_CTX(ctx);

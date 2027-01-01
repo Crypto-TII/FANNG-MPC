@@ -22,6 +22,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "Online/Online.h"
 #include "System/Networking.h"
 #include "Tools/Crypto.h"
+#include "Tools/Fault.h"
 #include "Tools/Timer.h"
 
 #include <algorithm>
@@ -138,8 +139,8 @@ void Run_Scale(unsigned int my_number, unsigned int no_online_threads,
       OCD.minm= OCD.mins= OCD.minb= 0; // no thread adds to the queues before they are used
     }
   string program= OT_wanted ? "with OT" : "without OT";
-  if (!make || Share::SD.nmacs > 0 || HSS_set)
-    { // players with other programs would lose the batch, the MAC keys or the choice bits
+  if (!make || material_run.guards_keys())
+    { // players with other programs would lose the batch or the keys
       for (const stringstream &tape : machine.schedule.progs)
         {
           program+= Hash(tape.str());
@@ -253,6 +254,15 @@ void Run_Scale(unsigned int my_number, unsigned int no_online_threads,
     }
 
   Close_Connections(ssocket, csockets, my_number);
+  if (use)
+    {
+      // First: when this fails or is cut off, the keys stay marked, and no later run reads an older memory with them
+      machine.Dump_Memory(my_number);
+    }
+  if (fault("stop_after_memory", my_number))
+    {
+      _exit(1);
+    }
   material_run.finish(); // a failed check has ended the process before this line
 
   global_time.stop();

@@ -1,0 +1,3 @@
+# Makes the two circuits that Programs/test_loaded_circuit loads. Used by Scripts/test-one-mac-key.sh
+OGC(66001, 2)
+print_ln("circuits stored")

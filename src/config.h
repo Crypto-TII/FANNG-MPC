@@ -31,7 +31,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #define amortize 512
 
 /* Number of openings between a OpenCheck call */
-#define open_check_gap 100000
+#define open_check_gap 0 // secure: check every opening before the program uses it (raise it only if you trust the players)
 
 /****************************
  * Stat security parameters *
@@ -233,6 +233,11 @@ extern struct timespec time_s;
  * available for the batch
  */
 #define bounded_randomness_batch_size 1000
+/* Bounded values are stored in the channel of their bound, and uniform
+ * test values for them (see load_bounded_randomness) in this channel
+ * plus the bound
+ */
+#define bounded_randomness_test_channel 900000000
 
 /* Batch size used in POpen_Start_Batched and POpen_Stop_Batched
  * IMPORTANT: The vector size limit for the different setups is not clear

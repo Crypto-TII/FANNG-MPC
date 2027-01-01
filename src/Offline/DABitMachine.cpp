@@ -45,9 +45,6 @@ void MaliciousDABitMachine<SBit>::Initialize(uint nparties, offline_control_data
     }
   else
     {
-      pre_cnc_params[make_pair(40, 8192)]= make_pair(2, 3);
-      pre_cnc_params[make_pair(64, 8192)]= make_pair(5, 4);
-      pre_cnc_params[make_pair(80, 8192)]= make_pair(5, 5);
       find_cnc_params();
     }
 }
@@ -55,25 +52,21 @@ void MaliciousDABitMachine<SBit>::Initialize(uint nparties, offline_control_data
 template<class SBit>
 void MaliciousDABitMachine<SBit>::find_cnc_params()
 {
-  //check if bounds are already computed
-  pair<int, int> param_check= make_pair(sec, nBitsPerLoop);
-  if (pre_cnc_params.find(param_check) != pre_cnc_params.end())
-    {
-      // job done: assign parameters and then quit function
-      cnc_param= pre_cnc_params[param_check].first;
-      bucket_size= pre_cnc_params[param_check].second;
-      return;
-    }
-  // otherwise need to compute cnc parameters using binomial
-  // First step: Compute 2^sec
+  // A bad daBit survives when it is never opened and all the others in its bucket
+  // are bad too: probability at most
+  //    nBitsPerLoop / ( c^b * binomial(b * nBitsPerLoop, b) )
+  // where the factor nBitsPerLoop is there as any of the buckets will do
+  // First step: Compute 2^sec * nBitsPerLoop
   bigint sec_bound;
   bigint two= 2;
   mpz_pow_ui(sec_bound.get_mpz_t(), two.get_mpz_t(), sec);
+  sec_bound*= nBitsPerLoop;
 
   int max_c= 10; // maximum size of c for bucketing
   int max_b= 10; // maximum size of bucket
 
   double min_preproc_cost= 1 << 20; // set a big number for triple cost
+  cnc_param= 0;
 
   // assuming input production in Fp is ~15 times faster than
   // producing triples
@@ -101,6 +94,10 @@ void MaliciousDABitMachine<SBit>::find_cnc_params()
                 }
             }
         }
+    }
+  if (cnc_param == 0)
+    {
+      throw invalid_params();
     }
   //cout << "Selected for bucketing: C = " << cnc_param << " B = " << bucket_size << endl;
 }

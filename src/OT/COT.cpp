@@ -55,6 +55,49 @@ void Receiver_COT::init(Player &P, int i, CryptoPP::RandomPool &RNG, vector<int>
   compute_Delta();
 }
 
+string Sender_COT::get_seeds() const
+{
+  string seeds;
+  for (const SimpleOT_Sender &S : ROT_S)
+    {
+      seeds+= S.get_seeds();
+    }
+  return seeds;
+}
+
+string Receiver_COT::get_seeds() const
+{
+  string seeds;
+  for (const SimpleOT_Receiver &R : ROT_R)
+    {
+      seeds+= R.get_seed();
+    }
+  return seeds;
+}
+
+void Sender_COT::start_run(int i, const string &seeds, const string &nonce, unsigned int connectionNb)
+{
+  pair= i;
+  connection= connectionNb;
+  ROT_S.resize(OT_comp_sec);
+  for (unsigned int j= 0; j < OT_comp_sec; j++)
+    {
+      ROT_S[j].start_run(seeds.substr(j * 2 * SEED_SIZE, 2 * SEED_SIZE), nonce);
+    }
+}
+
+void Receiver_COT::start_run(int i, const string &seeds, const string &nonce, const vector<int> &choicebits, unsigned int connectionNb)
+{
+  pair= i;
+  connection= connectionNb;
+  ROT_R.resize(OT_comp_sec);
+  for (unsigned int j= 0; j < OT_comp_sec; j++)
+    {
+      ROT_R[j].start_run(seeds.substr(j * SEED_SIZE, SEED_SIZE), nonce, choicebits.at(j));
+    }
+  compute_Delta();
+}
+
 void Sender_COT::next_iteration(Player &P,
                                 unsigned int sz_aB, vector<aBit> &aB,
                                 const BitVector &x)

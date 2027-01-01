@@ -21,9 +21,9 @@ The parameters files are used to set up the parameters of the different layers i
 Moreover, the input and output files are used to run the same executions in the pytorch implementation and in the oblivious
 LeNet implementation and to ensure we obtain the same results in both implementations.
 
-1. This project requires the use of Python 3, pip and Jupyter Notebook. All the processes have been tested using Python 3.8.15. Check the
+1. This project requires the use of Python 3, pip and Jupyter Notebook. The pinned packages need Python 3.10 or 3.11. Check the
 [LeNet pytorch implementation Readme.md](../pytorch-implementations/Lenet/README.md) for further information.
-These prerequisites can be installed in an Ubuntu 20.04 machine by applying the following commands:
+These prerequisites can be installed in an Ubuntu 22.04 machine (Python 3.10) by applying the following commands:
    ```bash
       sudo apt install python3
       sudo apt install pip

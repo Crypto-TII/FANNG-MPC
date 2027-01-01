@@ -160,8 +160,21 @@ void Commit_And_Open(vector<string> &data, Player &P, bool check, int connection
 
   Commit(Comm_data[P.whoami()], Open_data[P.whoami()], data[P.whoami()], P.whoami(), P.G);
 
+#ifdef FANNG_FAULT_INJECTION
+  string comm, open;
+  if (connection == 0 && fault("two_commitments", P.whoami()))
+    {
+      Commit(comm, open, data[P.whoami()], P.whoami(), P.G);
+    }
+  for_last_player()= comm;
+  P.Broadcast_Receive(Comm_data, check, connection);
+  for_last_player()= open;
+  P.Broadcast_Receive(Open_data, check, connection);
+  for_last_player()= "";
+#else
   P.Broadcast_Receive(Comm_data, check, connection);
   P.Broadcast_Receive(Open_data, check, connection);
+#endif
 
   for (unsigned int i= 0; i < P.nplayers(); i++)
     {

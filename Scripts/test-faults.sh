@@ -14,7 +14,7 @@ faults="old_tls equal_commitments short_committed_data short_message value_out_o
   bad_finish_proposal bad_input_proposal short_private_input large_private_input
   wrong_control_bit"
 if [ "$type" = 0 ]; then
-  faults+=" wrong_mac_check bit_not_0_or_1 short_opened_bit short_opened_bits
+  faults+=" bad_mac_proof wrong_mac_check bit_not_0_or_1 short_opened_bit short_opened_bits
     bad_abit_batch short_abit_queues short_aand_queues short_abit_check_share short_abit_check_sum
     short_haand_bits bad_haand_bits short_laand_bits bad_laand_bits short_laand_keys long_laand_keys
     short_garbling long_garbling short_input_labels long_input_labels
@@ -41,6 +41,7 @@ for fault in ${@:-$faults}; do
     equal_commitments) error="Invalid Commitment"; cheater=1 ;;  # sends what player 0 sent
     short_committed_data) error="Invalid Commitment" ;;
     wrong_control_bit) error="a control bit is not 0 or 1" ;;
+    bad_mac_proof) error="ended the proof of the encrypted MAC keys early"; cheater=1 ;;  # after the first round
     wrong_mac_check) error="Mac Fail" ;;
     bit_not_0_or_1 | bad_haand_bits | bad_laand_bits) error="Problem in OT generation" ;;
     long_reshare_share) error="Invalid length"; cheater=1 ;;     # player 0 only receives these
@@ -49,7 +50,8 @@ for fault in ${@:-$faults}; do
     *) echo "unknown fault: $fault"; exit 2 ;;
   esac
   # The case before stopped the players, and with MACs the next start then refuses the keys. These are test keys
-  rm -f Data/MaterialKey-*.in-use Data/MaterialKey-*.burned
+  rm -f Data/MaterialKey-*.in-use Data/MaterialKey-*.burned Data/MaterialKey-*.bound Data/MacBinding-*
+  for f in Data/choicebits-P*; do [ ! -e "$f" ] || : > "$f"; done
   pids=()
   for ((i = 0; i < players; i++)); do
     FANNG_FAULT=$fault FANNG_FAULT_PLAYER=$cheater timeout -s KILL 900 ./Player.x $i $program \

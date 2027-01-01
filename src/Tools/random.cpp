@@ -19,6 +19,9 @@ using namespace std;
 // Runs before main, in every program that links the library
 static const int warned= fprintf(stderr, "WARNING: built with -DDETERMINISTIC: no randomness, nothing is secret. For debugging only.\n");
 #endif
+#ifdef FANNG_FAULT_INJECTION
+static const int warned_faults= fprintf(stderr, "WARNING: built with -DFANNG_FAULT_INJECTION: a player can cheat on purpose and print secrets. For tests only.\n");
+#endif
 
 void PRNG::ReSeed(int thread)
 {
