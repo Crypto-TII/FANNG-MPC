@@ -1,0 +1,13 @@
+# Opens 64 daBits in both fields: the two halves must be the same bit, and not all bits equal
+from Compiler.dabit_lib import get_next_dabit
+bad = regint(0)
+ones = regint(0)
+for i in range(64):
+    bp, b2 = get_next_dabit()
+    x = bp.reveal()
+    y = b2.reveal()
+    x = regint(x)
+    y = regint(y)
+    bad = bad + (x != y)
+    ones = ones + x
+print_ln("wrong pairs %s, ones %s", bad, ones)

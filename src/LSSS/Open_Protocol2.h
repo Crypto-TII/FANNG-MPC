@@ -108,6 +108,12 @@ public:
   // yourself (e.g. before an open/end of protocol)
   // Takes in some auxillary string which is also checked
   void RunOpenCheck(Player &P, const string &aux, int connection, bool verbose= false);
+
+  // True if a Share2 was opened on connection since its last check (an aBit is checked at once)
+  bool needs_check(int connection) const
+  {
+    return open_cnt[connection] > 0;
+  }
 };
 
 #endif
