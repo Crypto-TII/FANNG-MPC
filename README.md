@@ -1,6 +1,7 @@
 [![forthebadge](https://forthebadge.com/images/badges/built-by-codebabes.svg)](https://www.tii.ae/cryptography)
 [<img src="https://img.shields.io/badge/slack-@fanngmpc-blue.svg?logo=slack">](https://join.slack.com/t/fanng-mpc/shared_invite/zt-1v7c59129-B5Im3WXZ_rturvVV~MEEUA) 
 [![contributions welcome](https://img.shields.io/badge/contributions-welcome-brightgreen.svg?style=flat)](https://github.com/Crypto-TII/FANNG-MPC/issues)
+[![tests on develop](https://github.com/Crypto-TII/FANNG-MPC/actions/workflows/tests.yml/badge.svg?branch=develop)](https://github.com/Crypto-TII/FANNG-MPC/actions/workflows/tests.yml?query=branch%3Adevelop)
 
 # WELCOME to FANNG-MPC - a SCALE-MAMBA FORK made by TII.
 * Technology Innovation Institute Abu Dhabi*                  : TII 
