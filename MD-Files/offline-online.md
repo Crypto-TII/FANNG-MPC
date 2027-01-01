@@ -44,7 +44,7 @@ All amounts are **per online thread**. What `sbit` and `sregint` need depends on
 | `-abits n` | shared random bits | random `sbit` and `sregint` | with OT |
 | `-aands n` | AND triples | AND of two `sbit` (one each) or `sregint` (64 each) | with OT |
 | `-circuits number:n,number:n` | garbled circuits | `sregint` arithmetic, conversions, the `GC` instruction | with OT |
-| `-dpfs bits:n,bits:n` | DPF items of 1 to 10 bits | secret indexes and comparisons with DPFs | two players with full threshold |
+| `-dpfs bits:n,bits:n` | DPF items of 1 to 10 bits | secret indexes and comparisons with [DPFs](dpf.md) | two players with full threshold |
 | `-dpf-masks n` | DPF masks | the same: one for each opening | two players with full threshold |
 
 The numbers of the circuits:
@@ -89,7 +89,7 @@ Where `Data/StorageConfig-P<i>.txt` says (see [storage-config-file.md](storage-c
 | matrix triples | `share` | not possible: `LOADCT` needs MySQL |
 
 ## What works online
-`sint`, `sfix`, `sbit`, `sregint`, comparisons, conversions, circuits (`GC`, or `LOADGC` and `EGC`), ReLU, DPFs, private input and output.
+`sint`, `sfix`, `sbit`, `sregint`, comparisons, conversions, circuits (`GC`, or `LOADGC` and `EGC`), ReLU, [DPFs](dpf.md), private input and output.
 
 Refused with an error: the instructions that store or load single materials (`OTRIPLE`, `LOADTRIPLE`, `OSRAND`, `LOADSRAND`, `ODABIT`, `LOADDABIT`, `OGC`).
 

@@ -208,6 +208,9 @@ We are using a specialized circuit, compiled for Less Than Equal in 2 versions:
 
 You can learn more about our ReLUs [here](MD-Files/relu-lib.md).
 
+### __Secret Indexes__
+For two players with full threshold, `dpf_lib` reads and writes tables at secret places and compares `sint`, with distributed point functions. It is experimental. See [the guide](MD-Files/dpf.md).
+
 
 ### __Means to Load Preprocessed Materials From DBs__
 RAM Memory has its limitations, but here's the good part: parties can actually pre-compute the stuff they need and save it in their own DB. Protect that DB like the keys, and never restore a copy of it. This approach allows parties to load only the specific material they need into the RAM, resulting in improved performance.

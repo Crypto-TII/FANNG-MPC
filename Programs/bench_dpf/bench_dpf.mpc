@@ -1,0 +1,72 @@
+# Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
+#
+# The time of Compiler/dpf_lib.py and of the same work without DPFs: the numbers in MD-Files/dpf.md, which says how to run it.
+from Compiler.dpf_lib import lookup, write, equal, less_than
+
+timers = []
+
+
+def measure(name, size, times, work, expected):
+    """ work() gives a sint, or a vector of them that are all equal. times: one after the other """
+    timer = len(timers) + 1
+    timers.append(name)
+    result = Array(size if 'lookup' not in name and 'write' not in name else 1, sint)
+    start_timer(timer)
+
+    @for_range(times)
+    def f(i):
+        work().store_in_mem(result.address)
+    stop_timer(timer)
+    value = result[0].reveal()
+    if_then(value != expected)
+    print_ln('FAILURE: ' + name + ', size %s: %s', size, value)
+    end_if()
+    print_ln('timer %s: ' + name + ', size %s, %s times', timer, size, times)
+
+
+def places_from_bits(x, n):
+    """ the one-hot vector from the bits of x, in a list """
+    bits = x.bit_decompose(n)
+    places = [1 - bits[n - 1], bits[n - 1]]
+    for bit in reversed(bits[:n - 1]):
+        ones = [p * bit for p in places]
+        places = [z for p, one in zip(places, ones) for z in (p - one, one)]
+    return places
+
+
+for size, times in (1, 200), (1000, 5):
+    x, y = Array(size, sint), Array(size, sint)
+    x.assign_all(5)
+    y.assign_all(7)
+    load = lambda a: sint.load_mem(a.address, size=size)
+    measure('less_than with a DPF', size, times, lambda: less_than(load(x), load(y), 64), 1)
+    measure('less_than with a DPF, digits of 8 bits', size, times, lambda: less_than(load(x), load(y), 64, 8), 1)
+    measure('x < y', size, times, lambda: load(x).less_than(load(y), 65), 1)
+    measure('equal with a DPF', size, times, lambda: equal(load(x), load(y), 64), 0)
+    measure('x == y', size, times, lambda: load(x).equal(load(y), 64), 0)
+
+for n, times in (4, 200), (8, 50), (10, 20):
+    size = 2 ** n
+    public, secret = Array(size, cint), Array(size, sint)
+    public.assign_all(3)
+    secret.assign_all(3)
+    place = Array(1, sint)
+    place[0] = sint(1)
+
+    def write_from_bits():
+        v = sint(3)
+        places = places_from_bits(place[0], n)
+        new = [secret[j] + places[j] * (v - secret[j]) for j in range(size)]
+        for j in range(size):
+            secret[j] = new[j]
+        return new[0]
+
+    def write_with_dpf():
+        write(secret, place[0], sint(3))
+        return secret[1]
+    measure('lookup in a public table with a DPF', size, times, lambda: lookup(public, place[0]), 3)
+    measure('lookup in a public table from the bits', size, times, lambda: sum(p * public[j] for j, p in enumerate(places_from_bits(place[0], n))), 3)
+    measure('lookup in a secret table with a DPF', size, times, lambda: lookup(secret, place[0]), 3)
+    measure('lookup in a secret table from the bits', size, times, lambda: sum(p * secret[j] for j, p in enumerate(places_from_bits(place[0], n))), 3)
+    measure('write with a DPF', size, times, write_with_dpf, 3)
+    measure('write from the bits', size, times, write_from_bits, 3)

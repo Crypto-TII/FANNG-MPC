@@ -38,7 +38,7 @@ Offline and online runs ([#64](https://github.com/Crypto-TII/FANNG-MPC/issues/64
 - `Mock-Material`, a test program that writes mock material of every type, right or with one wrong share (#69).
 - Test cases C7, C8 and C9, and a design page with the sizes of stored material (#65, #77, #78).
 
-Secret indexes ([#99](https://github.com/Crypto-TII/FANNG-MPC/issues/99))
+Secret indexes ([#99](https://github.com/Crypto-TII/FANNG-MPC/issues/99), guide `MD-Files/dpf.md`)
 
 - `Compiler/dpf_lib.py`, experimental: table lookup and array write at a secret place, equality and comparison of `sint`, with distributed point functions (DPFs). For two players with full threshold only (#99).
 - Two instructions for it, `MASKDPF` and `EVALDPF` (#99).
