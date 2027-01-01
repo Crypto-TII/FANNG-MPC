@@ -10,6 +10,9 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "System/Player.h"
 #include <functional>
 
+// Makes the file empty and readable by its owner only, before a key is written to it
+void make_private_file(const string &name);
+
 class KeyGenM
 {
 public:

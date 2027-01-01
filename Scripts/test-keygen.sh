@@ -12,6 +12,7 @@ for p in "${pids[@]}"; do wait $p || { echo "FAIL: PlayerKeyGen.x stopped, see $
 echo "keys made in $SECONDS seconds"
 diff "$logs/SharingData.before" Data/SharingData.txt || { echo "FAIL: not the sharing data of set 18"; exit 1; }
 for i in 0 1; do [ -s Data/FHE-Key-$i.key ] && [ -s Data/MKey-$i.key ] || { echo "FAIL: player $i has no keys"; exit 1; }; done
+[ "$(stat -c %a Data/*.key | sort -u)" = 600 ] || { echo "FAIL: others can read the key files"; exit 1; }
 export PYTHONPATH=$PWD:$PYTHONPATH
 for program in ${@:-test_array test_sfix}; do
   ./compile.sh Programs/$program > "$logs/compile.$program" 2>&1 || { echo "FAIL $program: does not compile, see $logs"; exit 1; }

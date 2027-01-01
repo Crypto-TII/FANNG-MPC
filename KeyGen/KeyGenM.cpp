@@ -26,8 +26,32 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "Tools/Crypto.h"
 #include "Tools/Fault.h"
 #include "config.h"
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 using namespace std::chrono;
+
+void make_private_file(const string &name)
+{
+  int fd= open(name.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600);
+  // fchmod: a file that was there before keeps its old mode
+  if (fd < 0 || fchmod(fd, 0600) != 0 || close(fd) != 0)
+    {
+      throw file_error(name);
+    }
+}
+
+// n uniform numbers of sec bits. They are the same in both fields, which are longer
+static vector<bigint> random_coefficients(PRNG &G, unsigned int n, int sec)
+{
+  vector<bigint> r(n);
+  for (unsigned int i= 0; i < n; i++)
+    {
+      r[i]= randomBnd(G, bigint(1) << sec);
+    }
+  return r;
+}
 
 KeyGenM::KeyGenM(Player &Pl) : P(Pl)
 {
@@ -287,6 +311,8 @@ void KeyGenM::genKey(unsigned int N, bigint fsize1, bigint fsize2, bigint pMPC, 
       mt2.Open(u_w2[i], mac_u_w2[i], u_w2_opened[i]);
     }
 
+  P.Check_Broadcast(1);
+
   //Compute b and b' in both worlds
   //First in world 1
   gfp::init_field(fsize1);
@@ -510,6 +536,8 @@ void KeyGenM::genKey(unsigned int N, bigint fsize1, bigint fsize2, bigint pMPC, 
       mt2.Open(b_w2_local_prime[i], b_w2_local_prime_mac[i], b0_prime_w2_opened[i]);
     }
 
+  P.Check_Broadcast(1);
+
   //Output secret key to P0
   //First in world 1
   gfp::init_field(fsize1);
@@ -701,6 +729,7 @@ void KeyGenM::genKey(unsigned int N, bigint fsize1, bigint fsize2, bigint pMPC, 
   cout << "[KeyGenM - genKey] Writing to file" << endl;
   stringstream ss;
   ss << "Data/FHE-Key-" << whoami << ".key";
+  make_private_file(ss.str());
   ofstream outk(ss.str().c_str());
   outk << N << " " << fsize1 << " " << fsize2 << " " << pMPC << " " << (unsigned int) h << endl
        << ":";
@@ -715,6 +744,19 @@ void KeyGenM::RandomMaBit(int M, int sec, MASCOTTriples &mt1, MASCOTTriples &mt2
   unsigned int nbPlayers= P.nplayers();
   unsigned int whoami= P.whoami();
 
+  // The last step opens one number: a sum of the bits with random factors of sec bits, below M * 2^sec. It hides the M
+  // bits we keep behind a random number that is sec bits longer, made of extra bits that are thrown away
+  int mask= 2 * sec;
+  while ((1 << (mask - 2 * sec)) < M)
+    {
+      mask++;
+    }
+  const int n= M + mask;
+  if (min(fsize1, fsize2) >> (mask + 1) == 0)
+    {
+      throw runtime_error("the primes of the FHE keys are too short for the check of the random bits");
+    }
+
   /*Step 1*/
   //Sample random bits
 
@@ -726,17 +768,17 @@ void KeyGenM::RandomMaBit(int M, int sec, MASCOTTriples &mt1, MASCOTTriples &mt2
   vector<vector<gfp>> b_shared_w2;
   vector<vector<gfp>> mac_b_shared_w2;
 
-  b_mine_w2.resize(M + sec);
+  b_mine_w2.resize(n);
   b_shared_w2.resize(nbPlayers);
   mac_b_shared_w2.resize(nbPlayers);
   for (unsigned int i= 0; i < nbPlayers; i++)
     {
-      b_shared_w2[i].resize(M + sec);
-      mac_b_shared_w2[i].resize(M + sec);
+      b_shared_w2[i].resize(n);
+      mac_b_shared_w2[i].resize(n);
     }
 
   //Sample uniform random from Fp
-  for (int i= 0; i < M + sec; i++)
+  for (int i= 0; i < n; i++)
     {
       b_mine_w2[i].randomize(G);
     }
@@ -755,9 +797,9 @@ void KeyGenM::RandomMaBit(int M, int sec, MASCOTTriples &mt1, MASCOTTriples &mt2
 
   cout << "[1] Input all to w2" << endl;
   //Sum the inputs from all parties
-  vector<gfp> x_w2(M + sec);
-  vector<gfp> mac_x_w2(M + sec);
-  for (int i= 0; i < M + sec; i++)
+  vector<gfp> x_w2(n);
+  vector<gfp> mac_x_w2(n);
+  for (int i= 0; i < n; i++)
     {
       x_w2[i]= b_shared_w2[0][i];
       mac_x_w2[i]= mac_b_shared_w2[0][i];
@@ -769,19 +811,20 @@ void KeyGenM::RandomMaBit(int M, int sec, MASCOTTriples &mt1, MASCOTTriples &mt2
     }
 
   //Comput the square of all the inputs
-  vector<gfp> y_w2(M + sec);
-  vector<gfp> mac_y_w2(M + sec);
+  vector<gfp> y_w2(n);
+  vector<gfp> mac_y_w2(n);
   mt2.Multiplication(x_w2, mac_x_w2, x_w2, mac_x_w2, y_w2, mac_y_w2, u_triples_w2, mac_u_triples_w2, mtx2);
 
   //Open the squares to everyone
-  vector<gfp> open_y_w2(M + sec);
-  for (int i= 0; i < M + sec; i++)
+  vector<gfp> open_y_w2(n);
+  for (int i= 0; i < n; i++)
     {
       mt2.Open(y_w2[i], mac_y_w2[i], open_y_w2[i]);
     }
+  P.Check_Broadcast(1);
   //Check and keep in memory those that are not equal to zero
   vector<unsigned int> non_zero_index;
-  for (int i= 0; i < M + sec; i++)
+  for (int i= 0; i < n; i++)
     {
       if (!open_y_w2[i].is_zero())
         {
@@ -837,6 +880,10 @@ void KeyGenM::RandomMaBit(int M, int sec, MASCOTTriples &mt1, MASCOTTriples &mt2
   //Send local_h to P0
   /*convert bigint to gfp for easier IO functionalities*/
   unsigned int curr_size= non_zero_index.size();
+  if (curr_size != (unsigned) n)
+    {
+      throw bad_value(); // a random number was 0: this does not happen with primes of this size
+    }
   gfp::init_field(fsize1);
   vector<gfp> bits_w1(curr_size);
   vector<gfp> mac_bits_w1(curr_size);
@@ -999,29 +1046,13 @@ void KeyGenM::RandomMaBit(int M, int sec, MASCOTTriples &mt1, MASCOTTriples &mt2
   //Initialize Frand
   uint8_t seed[SEED_SIZE];
   PRNG G2;
-  AgreeRandom(P, seed, SEED_SIZE, 1);
+  agree_seed(P, seed);
   G2.SetSeedFromRandom(seed);
 
-  //Generate curr_size (m + gamma ideally) random number in [0,...,2^sec]
-  vector<BitVector> r;
-  r.resize(curr_size);
-
-  for (unsigned int i= 0; i < curr_size; i++)
+  vector<bigint> r= random_coefficients(G2, M, sec);
+  for (int i= 0; i < mask; i++)
     {
-      r[i].resize(sec);
-      r[i].randomize(G2);
-    }
-
-  vector<ostringstream> os;
-  os.resize(curr_size);
-
-  for (unsigned int i= 0; i < curr_size; i++)
-    {
-      for (unsigned int j= 0; j < r[0].size_bytes(); j++)
-        {
-          os[i] << int((r[i].get_ptr())[j]);
-        }
-      os[i] << endl;
+      r.push_back(bigint(1) << i);
     }
 
   //Translate r into w2
@@ -1030,8 +1061,7 @@ void KeyGenM::RandomMaBit(int M, int sec, MASCOTTriples &mt1, MASCOTTriples &mt2
 
   for (unsigned int i= 0; i < curr_size; i++)
     {
-      istringstream is(os[i].str());
-      r_w2[i].input(is, true);
+      to_gfp(r_w2[i], r[i]);
     }
 
   //Compute linear combination of bits in w1
@@ -1054,8 +1084,7 @@ void KeyGenM::RandomMaBit(int M, int sec, MASCOTTriples &mt1, MASCOTTriples &mt2
 
   for (unsigned int i= 0; i < curr_size; i++)
     {
-      istringstream is(os[i].str());
-      r_w1[i].input(is, true);
+      to_gfp(r_w1[i], r[i]);
     }
 
   //Compute linear combination of bits in w2
@@ -1084,6 +1113,8 @@ void KeyGenM::RandomMaBit(int M, int sec, MASCOTTriples &mt1, MASCOTTriples &mt2
   gfp::init_field(fsize1);
   gfp open_S_w1;
   mt1.Open(S_w1, mac_S_w1, open_S_w1);
+
+  P.Check_Broadcast(1);
 
   gfp open_S_w2_in_w1;
   to_gfp(open_S_w2_in_w1, open_S_w2_bigint);
@@ -1305,7 +1336,7 @@ void KeyGenM::RandomBit(int M, int sec, MASCOTTriples &mt1, MASCOTTriples &mt2, 
   //Get random elements in both worlds and compute t0 and t1
   uint8_t seed[SEED_SIZE];
   PRNG G2;
-  AgreeRandom(P, seed, SEED_SIZE, 1);
+  agree_seed(P, seed);
   G2.SetSeedFromRandom(seed);
 
   //World 1
@@ -1411,27 +1442,7 @@ void KeyGenM::RandomBit(int M, int sec, MASCOTTriples &mt1, MASCOTTriples &mt2, 
     }
 
   /*Step 6, generate random s in [0,...,2^sec] */
-  vector<BitVector> s;
-
-  s.resize(M + sec);
-
-  for (int i= 0; i < M + sec; i++)
-    {
-      s[i].resize(sec);
-      s[i].randomize(G2);
-    }
-
-  vector<ostringstream> os;
-  os.resize(M + sec);
-
-  for (int i= 0; i < M + sec; i++)
-    {
-      for (unsigned int j= 0; j < s[0].size_bytes(); j++)
-        {
-          os[i] << int((s[i].get_ptr())[j]);
-        }
-      os[i] << endl;
-    }
+  vector<bigint> s= random_coefficients(G2, M + sec, sec);
 
   //Translate s into w1
   gfp::init_field(fsize1);
@@ -1440,8 +1451,7 @@ void KeyGenM::RandomBit(int M, int sec, MASCOTTriples &mt1, MASCOTTriples &mt2, 
 
   for (int i= 0; i < M + sec; i++)
     {
-      istringstream is(os[i].str());
-      s_w1[i].input(is, true);
+      to_gfp(s_w1[i], s[i]);
     }
 
   //Compute v0
@@ -1463,8 +1473,7 @@ void KeyGenM::RandomBit(int M, int sec, MASCOTTriples &mt1, MASCOTTriples &mt2, 
 
   for (int i= 0; i < M + sec; i++)
     {
-      istringstream is(os[i].str());
-      s_w2[i].input(is, true);
+      to_gfp(s_w2[i], s[i]);
     }
 
   //Compute v1
@@ -1499,6 +1508,8 @@ void KeyGenM::RandomBit(int M, int sec, MASCOTTriples &mt1, MASCOTTriples &mt2, 
   gfp open_v_w2;
   mt2.Open(t_w2, mac_t_w2, open_t_w2);
   mt2.Open(v_w2, mac_v_w2, open_v_w2);
+
+  P.Check_Broadcast(1);
 
   bigint open_v_w2_bigint;
   to_bigint(open_v_w2_bigint, open_v_w2, true);
@@ -2036,7 +2047,7 @@ void KeyGenM::Input_self(vector<gfp> &in, vector<gfp> &out, vector<gfp> &mac_out
   PRNG G2;
   vector<gfp> r;
 
-  AgreeRandom(P, seed, SEED_SIZE, 1);
+  agree_seed(P, seed);
   G2.SetSeedFromRandom(seed);
 
   r.resize(nbElements + 1);
@@ -2118,7 +2129,7 @@ void KeyGenM::Input_other(int nbP_Input, vector<gfp> &out, vector<gfp> &mac_out,
   PRNG G2;
   vector<gfp> r;
 
-  AgreeRandom(P, seed, SEED_SIZE, 1);
+  agree_seed(P, seed);
   G2.SetSeedFromRandom(seed);
 
   r.resize(nbElements + 1);
@@ -2159,6 +2170,7 @@ void KeyGenM::MacCheck(gfp y, gfp m, bigint p, MASCOTTriples &mt)
 
   sigma[P.whoami()]= m - (y * mt.Delta);
   Commit_And_Open(sigma, P, true, 1);
+  P.Check_Broadcast(1);
   check.assign(0);
 
   for (unsigned int i= 0; i < P.nplayers(); i++)

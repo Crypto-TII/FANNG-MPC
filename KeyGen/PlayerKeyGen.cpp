@@ -136,6 +136,7 @@ int main(int argc, const char *argv[])
   G.ReSeed(0);
   stringstream ss;
   ss << "Data/MKey-" << my_number << ".key";
+  make_private_file(ss.str());
   ofstream outk(ss.str().c_str());
   if (outk.fail())
     {

@@ -10,6 +10,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <sys/stat.h>
 using namespace std;
 
 #include "openssl/err.h"
@@ -98,7 +99,7 @@ void init_FHE(bigint &pr, int lg2p, unsigned int n)
       stringstream ss;
       ss << "Data/FHE-Key-" << i << ".key";
       ofstream outk(ss.str().c_str());
-      if (outk.fail())
+      if (outk.fail() || chmod(ss.str().c_str(), 0600) != 0) // only the owner may read it
         {
           throw file_error(ss.str());
         }

@@ -73,10 +73,6 @@ MASCOTTriples::MASCOTTriples(Player &Pl, bigint fsize, gfp delta, unsigned int c
   //Initialize every PRG
   G.ReSeed(myThreadNb + 1);
 
-  uint8_t seed[SEED_SIZE];
-  AgreeRandom(P, seed, SEED_SIZE, 1);
-  G2.SetSeedFromRandom(seed);
-
   isInit= false;
   Delta= delta;
 }
@@ -137,18 +133,57 @@ MASCOTTriples::MASCOTTriples(Player &Pl, bigint fsize, unsigned int connection) 
   //Initialize every PRG
   G.ReSeed(0);
 
-  uint8_t seed[SEED_SIZE];
-  AgreeRandom(P, seed, SEED_SIZE, 1);
-  G2.SetSeedFromRandom(seed);
-
   isInit= false;
+}
+
+void agree_seed(Player &P, uint8_t *seed)
+{
+  unsigned int n= P.nplayers(), me= P.whoami();
+  P.G.get_random_bytes(seed, SEED_SIZE);
+
+  // Test only: a cheater agrees on one seed with the last player and on another one with the others, and
+  // answers each player with that player's own hash
+  if (fault("keygen_two_seeds", me))
+    {
+      vector<string> comm(n), open(n);
+      for (unsigned int i= 0; i < n; i++)
+        {
+          string mine((char *) seed, SEED_SIZE);
+          mine[0]^= (i == n - 1);
+          Commit(comm[i], open[i], mine, me, P.G);
+        }
+      P.Send_Distinct_And_Receive(comm, 1);
+      P.Send_Distinct_And_Receive(open, 1);
+      for (unsigned int i= 0; i < n; i++)
+        {
+          if (i != me)
+            {
+              string hash;
+              P.receive_from_player(i, hash, 1);
+              P.send_to_player(i, hash, 1);
+            }
+        }
+      return;
+    }
+
+  vector<string> seeds(n);
+  seeds[me]= string((char *) seed, SEED_SIZE);
+  Commit_And_Open(seeds, P, true, 1);
+  P.Check_Broadcast(1);
+  for (unsigned int i= 0; i < n; i++)
+    {
+      for (unsigned int j= 0; j < SEED_SIZE && i != me; j++)
+        {
+          seed[j]^= seeds[i][j];
+        }
+    }
 }
 
 // A new seed for the coefficients of a check, agreed only after the values it checks are fixed
 void MASCOTTriples::new_challenge()
 {
   uint8_t seed[SEED_SIZE];
-  AgreeRandom(P, seed, SEED_SIZE, 1);
+  agree_seed(P, seed);
   G2.SetSeedFromRandom(seed);
 }
 
@@ -660,6 +695,8 @@ void MASCOTTriples::Authenticate()
         }
     }
 
+  P.Check_Broadcast(1);
+
   // put shares of mac in mac_combined_triples nicely
 
   for (unsigned int i= 0; i < nbTriples; i++)
@@ -711,7 +748,7 @@ void MASCOTTriples::Sacrifice()
       rho[i][whoami].output(os, false);
       str_rho_bcast[whoami]= os.str();
 
-      P.Broadcast_Receive(str_rho_bcast, false, 1);
+      P.Broadcast_Receive(str_rho_bcast, true, 1);
       rho_opened[i].assign(0);
       for (unsigned int j= 0; j < nbPlayers; j++)
         {
@@ -720,6 +757,8 @@ void MASCOTTriples::Sacrifice()
           rho_opened[i]+= rho[i][j];
         }
     }
+
+  P.Check_Broadcast(1);
 
   //4 - Linear comb to get theta
   for (unsigned int i= 0; i < nbTriples; i++)
@@ -755,6 +794,8 @@ void MASCOTTriples::Sacrifice()
           throw bad_value();
         }
     }
+
+  P.Check_Broadcast(1);
 
   //Push this batch of triples into usable ones
   for (unsigned int i= 0; i < nbTriples; i++)
@@ -852,7 +893,7 @@ void MASCOTTriples::Multiplication(vector<gfp> &a, vector<gfp> &mac_a, vector<gf
       str_rho_bcast.resize(P.nplayers());
       rho[i].output(os, false);
       str_rho_bcast[P.whoami()]= os.str();
-      P.Broadcast_Receive(str_rho_bcast, false, 1);
+      P.Broadcast_Receive(str_rho_bcast, true, 1);
 
       opened_rho[i].assign(0);
 
@@ -872,7 +913,7 @@ void MASCOTTriples::Multiplication(vector<gfp> &a, vector<gfp> &mac_a, vector<gf
       str_epsilon_bcast.resize(P.nplayers());
       epsilon[i].output(os, false);
       str_epsilon_bcast[P.whoami()]= os.str();
-      P.Broadcast_Receive(str_epsilon_bcast, false, 1);
+      P.Broadcast_Receive(str_epsilon_bcast, true, 1);
 
       opened_epsilon[i].assign(0);
 
@@ -883,6 +924,8 @@ void MASCOTTriples::Multiplication(vector<gfp> &a, vector<gfp> &mac_a, vector<gf
           opened_epsilon[i]+= tmp;
         }
     }
+
+  P.Check_Broadcast(1);
 
   //Put epsilon, rho and their macs to list for check later
   for (unsigned int i= 0; i < nbMults; i++)
@@ -939,6 +982,7 @@ void MASCOTTriples::Check()
 
   sigma[P.whoami()]= mac_y - y * Delta;
   Commit_And_Open(sigma, P, true, 1);
+  P.Check_Broadcast(1);
 
   check.assign(0);
 
@@ -963,7 +1007,7 @@ void MASCOTTriples::Open(gfp &a, gfp &mac_a, gfp &out)
   str_a_bcast.resize(P.nplayers());
   a.output(os, false);
   str_a_bcast[P.whoami()]= os.str();
-  P.Broadcast_Receive(str_a_bcast, false, 1);
+  P.Broadcast_Receive(str_a_bcast, true, 1);
 
   out.assign(0);
   for (unsigned int i= 0; i < P.nplayers(); i++)
