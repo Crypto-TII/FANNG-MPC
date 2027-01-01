@@ -153,7 +153,7 @@ rm -f Data/MaterialKey-*.in-use Data/MaterialKey-*.bound Data/MacBinding-* Data/
 ```
 - **Never do this with real data.** The failed run may have shown the MAC key to another player, and then wrong results can pass the MAC check. Make new keys instead, as above. With new keys you do not need to delete the files.
 - A batch of the failed run stays refused. Make a new one.
-- A new container starts without this file, unless its `Data/` is a folder of the host.
+- A new container starts without these files, unless its `Data/` is a folder of the host.
 
 To check this on test set 18, which takes about 3 minutes:
 ```bash

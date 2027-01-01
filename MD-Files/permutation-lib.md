@@ -65,7 +65,7 @@ More examples are in [`test_permutation_lib`](../Programs/test_permutation_lib/t
 
 **Security.** A player who cheats learns nothing and is caught when opened values are checked before the program uses them. This is the case with `open_check_gap 0` in `src/config.h`, the default. If you raise the gap, this statement does not hold.
 
-What remains is statistical. Keys have 40 + 2·log2(n) bits, rounded up: equal keys would make the order not uniform, and happen with probability below 2^-40. Each comparison hides its value with 40 bits more than the value has, plus the bit length of the number of swaps (6 bits for 16 elements, 15 for 1024), so that all comparisons of a shuffle together also stay below 2^-40. One `Shuffle` is below 2^-39 in all. Several shuffles add up: 1000 of them are below 2^-29. `random_permutation`, `apply_permutation`, `apply_inverse`, `inverse` and `compose` each make one `Shuffle`. Moving data with a `Shuffle` adds nothing.
+What remains is statistical. Keys have 40 + 2t bits, where t is log2(n) rounded up: equal keys would make the order not uniform, and happen with probability below 2^-40. Each comparison hides its value with 40 bits more than the value has, plus the bit length of the number of swaps (6 bits for 16 elements, 15 for 1024), so that all comparisons of a shuffle together also stay below 2^-40. One `Shuffle` is below 2^-39 in all. Several shuffles add up: 1000 of them are below 2^-29. `random_permutation`, `apply_permutation`, `apply_inverse`, `inverse` and `compose` each make one `Shuffle`. Moving data with a `Shuffle` adds nothing.
 
 ## Limits
 
@@ -76,7 +76,7 @@ What remains is statistical. Keys have 40 + 2·log2(n) bits, rounded up: equal k
 
 ## Cost
 
-With n elements the network has t(t+1)/2 layers, where t is log2(n) rounded up. Making a `Shuffle` takes 8 rounds per layer, and more above 4096 elements, because large layers are split. `apply` and `undo` take one round per layer and one multiplication per swap and column. `apply_both` does this twice. A secret permutation costs one new shuffle, two such moves and one opening.
+With n elements the network has t(t+1)/2 layers, where t is log2(n) rounded up. Making a `Shuffle` takes 8 rounds per layer, and more above 4096 elements, because large layers are split. `apply` and `undo` take one round per layer (more when a layer has over 131072 products) and one multiplication per swap and column. `apply_both` does this twice. A secret permutation costs one new shuffle, two such moves and one opening.
 
 Measured with three parties on one busy machine (test set 4, `open_check_gap 0`, no test switches, a first stock of material made before the timer starts):
 

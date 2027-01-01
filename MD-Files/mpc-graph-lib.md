@@ -43,7 +43,7 @@ The order is uniform up to the statistical error of one `Shuffle`, below 2^-39 (
 ## Limits
 
 - The limits of the [permutation library](permutation-lib.md#limits) hold, so it runs only in the main thread. The comparisons need a prime of 107 bits or more, and the shuffle of a large graph can need a longer one: the compiler says so.
-- **The program must make sure that every weight is from 0 to `T`.** `dijkstra_optimized` does not check it. A player that enters one very large weight can read from the opened positions whether a weight of another player is above a number of its choice. The MAC check does not see this, because nothing is forged. A comparison such as `weight < T` has the same problem and is no check. Let the players enter their weights as bits, and check the bits first ([how](revealing-values.md#what-no-check-finds-values-out-of-range)).
+- **The program must make sure that every weight is from 0 to `T`.** `dijkstra_optimized` does not check it. A player that enters one very large weight can read from the opened positions whether a weight of another player is above a number of its choice. The MAC check does not see this, because nothing is forged. A comparison such as `weight < T` has the same problem and is no check. Let the players enter each weight as 17 bits and check the bits. 17 bits reach 131071, so then also check that `weight > T` opens to 0 ([how](revealing-values.md#what-no-check-finds-values-out-of-range)).
 
 ## Cost
 

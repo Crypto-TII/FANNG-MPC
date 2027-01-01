@@ -131,7 +131,7 @@ docker compose --profile two-party up --abort-on-container-exit --exit-code-from
 
 **A player refuses to start after a run that failed or was stopped?** On sets with MACs or OT (4, 5, 13 to 21 and 25 of the test sets), such a run leaves the file `Data/MaterialKey-<player>.in-use`, and the old keys are refused. For a clean new run with test keys, delete these files, for every player, while no run is going on:
 ```bash
-rm -f Data/MaterialKey-*.in-use Data/MacBinding-* Data/choicebits-P*
+rm -f Data/MaterialKey-*.in-use Data/MaterialKey-*.bound Data/MacBinding-* Data/choicebits-P*
 ```
 Never do this with real data: [make new keys](MD-Files/offline-online.md#new-keys-after-a-failed-run) instead. New containers start without this file.
 

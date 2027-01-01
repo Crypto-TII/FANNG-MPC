@@ -13,7 +13,7 @@ What `Data/` keeps from one run to the next, what you must delete, and how to st
 |---|---|---|
 | `Data/MKey-<i>.key` | The player's share of the MAC key. Secret | `Setup.x`, or `Scripts/install-mac-key.py` |
 | `Data/MacBinding-<i>` | The encrypted MAC key shares of all players, with a hash. Only on full threshold sets | The first run with these keys |
-| `Data/choicebits-P<i>` | The player's choice bits, and after them the seeds of the base OTs with the other players. Only on sets with OT (full threshold, Q2, Shamir with many players). Secret | The first run that finds the file empty |
+| `Data/choicebits-P<i>` | The player's choice bits, and after them the seeds of the base OTs with the other players. Only on sets with OT (full threshold, Q2, Shamir with many players). Secret | The first run that finds no base OTs in the file |
 | `Data/Memory-P<i>` | The player's shares of the memory. On full threshold sets its last line names the `MacBinding` it was made under. Secret | Every run; the next one reads it with `-memory old` |
 | Files of `output_shares`, in `Data/` under the name given to the program | The player's shares. On full threshold sets a line `MAC-keys` in front of the first one names the `MacBinding` they were made under. Secret | A program with `output_shares`; `input_shares` reads them |
 | `Data/MaterialKey-<i>.key`, `.in-use`, `.burned`, `.bound` | Which keys may still be used, and which MAC key shares had a `MacBinding`, see [offline-online.md](offline-online.md#rules-that-keep-it-safe) | `Player.x` |
@@ -54,7 +54,7 @@ python2 Scripts/install-mac-key.py 0 --new
 ```
 It makes a new random key share, deletes `Data/MacBinding-0` and empties `Data/choicebits-P0`. With a key from dealers, use `--replace`, see [offline-online.md](offline-online.md#new-keys-after-a-failed-run). Then delete what was saved under the old keys, and start with `-memory empty`.
 
-Never write a number into `Data/MKey-<i>.key` by hand: the encrypted keys would stay the old ones, and every run would stop with `Mac Fail`.
+Never write a number into `Data/MKey-<i>.key` by hand: the encrypted keys would stay the old ones, the next run would stop with `Mac Fail`, and then all players need new keys.
 
 ## Messages
 | Message | What to do |

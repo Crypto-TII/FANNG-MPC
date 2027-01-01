@@ -2,7 +2,7 @@
 # Input output system
 The default input/output system is the file system (`Input_Output_FS.cpp`). 
 
-Check how to set the databases up in the section [_Input/Output database system_](#inputoutput-database-system--mysql-) below.
+Check how to set the databases up in the section [_Input/Output database system_](#inputoutput-database-system-mysql) below.
 
 Check how to change between the available Input/Output systems in the section [_Switching between the available Input/Output systems_](#switching-between-the-available-inputoutput-systems) below.
 

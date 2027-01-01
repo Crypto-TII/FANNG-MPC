@@ -22,6 +22,9 @@ One MAC key for everything saved between runs. The attack is described in [Off-K
 
 ### Security
 
+- Every program, on sets with active security: opened values were checked only after about 100,000 openings and at the end of a tape. A player that changed an opened value could read a secret from a later opening, also in comparisons, truncations (every `sfix` product has one) and conversions. Now every opening is checked before the program uses it. Compile and build again ([details](MD-Files/revealing-values.md)).
+- Sets with a prime below 64 bits, programs that convert between `sint` and `sbit` or `sregint`: making the daBits also opened them, so every player could read the converted values. Now only the values that are checked are opened. Delete stored daBits and make new ones.
+- daBits by cut and choose: the parameters left out that any bucket can be the bad one, and gave 2^-37 instead of 2^-40 in one case. They are corrected, the shuffles are uniform, and all checks run before the daBits are used. Delete stored daBits and make new ones.
 - Full threshold sets, stored shares that were made by dealers or under another MAC key: when the check of the loaded rows failed, it showed a sum of them, which says something about bounded random values. Now the key is tested first on uniform values stored for that purpose, and sets with several MAC keys get one test per key (#93).
 - Full threshold sets, runs that use secrets of an earlier run (`-memory old`, stored triples, daBits or batches): a player that changed its share of the MAC key between two runs could read such a secret from the MAC check. Every run encrypted the MAC keys again. Now the first run keeps them in `Data/MacBinding-<i>`, and every later run uses this copy. New keys (`Scripts/install-mac-key.py`, `Setup.x`) delete it, so all players need new keys together (#94).
 - The same sets: when `Data/MacBinding-<i>` is lost, no new one is made for the same key share: all players need new keys (#94).
@@ -32,6 +35,10 @@ One MAC key for everything saved between runs. The attack is described in [Off-K
 - Sets with OT but no MACs (Q2, and Shamir with many players): a normal run that failed, was killed or lost a connection now ends the choice bits too, as it already ended the MAC keys on full threshold sets (#95).
 - Full threshold sets, every run: a player could end the proof of the encrypted MAC keys after its first round, and the others went on with a proof of 16 bits instead of 128. Now the run stops (#93).
 - Programs that use `dijkstra_optimized` of the graph library, on every set: the players saw the order in which the vertices were visited, which depends on the secret weights. The permutation that should hide it was an empty placeholder. Now every call puts the graph in a new secret order first. Compile such programs again. They now need a prime of 107 bits or more and run only in the main thread. The program must still check that weights which a player enters are from 0 to 99999 ([why](MD-Files/mpc-graph-lib.md#limits)).
+
+### Added
+
+- `Compiler/permutation_lib.py` shuffles secret vectors and matrices in an order that no player knows, and applies, inverts and combines secret permutations. It needs a long prime: 97 bits for 16 elements, 118 for 1024. Guide: `MD-Files/permutation-lib.md` (#98).
 
 ### Fixed
 
@@ -69,10 +76,6 @@ Offline and online runs ([#64](https://github.com/Crypto-TII/FANNG-MPC/issues/64
 - A run prints how much offline material it used, as options for the next `-mode offline` run (#76).
 - `Mock-Material`, a test program that writes mock material of every type, right or with one wrong share (#69).
 - Test cases C7, C8 and C9, and a design page with the sizes of stored material (#65, #77, #78).
-
-Compiler
-
-- `Compiler/permutation_lib.py` shuffles secret vectors and matrices in an order that no player knows, and applies, inverts and combines secret permutations. It needs a long prime: 97 bits for 16 elements, 118 for 1024. Guide: `MD-Files/permutation-lib.md` (#98).
 
 Docker, tests and documentation
 
