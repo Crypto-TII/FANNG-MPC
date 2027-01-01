@@ -70,7 +70,7 @@ TEST_CASE("Storage config using the filesystem should")
         file.close();
         remove(path.c_str());
 
-        string circuit_as_json = Garbled_Circuit_Serializer::serialize_to_base64(a_garbled_circuit);
+        string circuit_as_json = Garbled_Circuit_Serializer<aBit>::serialize_garbled_circuit_to_base64(a_garbled_circuit);
         circuit_as_json.erase(std::remove(circuit_as_json.begin(), circuit_as_json.end(), '\n'),circuit_as_json.end());
         circuit_as_json.erase(std::remove(circuit_as_json.begin(), circuit_as_json.end(), ' '),circuit_as_json.end());
 
@@ -142,7 +142,7 @@ TEST_CASE("Storage config with a mysql database should") {
         REQUIRE(result->next());
         REQUIRE(result->getInt(1) == a_player_number);
         REQUIRE(result->getInt(2) == a_circuit_number);
-        REQUIRE(result->getString(3) == Garbled_Circuit_Serializer::serialize_to_base64(a_garbled_circuit));
+        REQUIRE(result->getString(3) == Garbled_Circuit_Serializer<aBit>::serialize_garbled_circuit_to_base64(a_garbled_circuit));
         REQUIRE(result->getString(4) == some_choicebits.to_string());
     }
 
