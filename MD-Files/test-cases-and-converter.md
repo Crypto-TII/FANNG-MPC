@@ -50,7 +50,7 @@ What a PASS shows:
 | C6 | Every program compiled and ran to its end, no player stopped with an error, and no library test found a wrong value | Values that a program only prints: read the output |
 | C7, C8, C9 | Every value was right with stored material and each item was taken once. C8: a batch is refused after a player was killed. C9: the triples fail the MAC check under another key | A run of a whole network |
 | C10 | The converter's triples passed the check, every value of the convolution and ReLU was right, and only the unused triple is left in the `share` table | Two separate machines: all secrets are in one container |
-| C11 | The five attacks that it tries show nothing, and wrong or missing key files stop the run before anything is opened | Other attacks |
+| C11 | The attacks that it tries show nothing, and wrong or missing key files stop the run before anything is opened | Other attacks |
 
 With `--corrupt`, C2, C4, C5, C7, C8, C9 and C10 change some material and must fail with exit code 3.
 

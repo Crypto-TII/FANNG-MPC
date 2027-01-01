@@ -93,6 +93,15 @@ void Open_Protocol::Open_To_All_Begin(vector<gfp> &values,
       for (unsigned int i= 0; i < S.size(); i++)
         {
           values[i]= S[i].a[0];
+#ifdef FANNG_FAULT_INJECTION
+          // The first value that is opened alone becomes 1 larger for all players
+          static bool added= false;
+          if (!added && S.size() == 1 && connection == 0 && fault("add_to_opening", P.whoami()))
+            {
+              added= true;
+              values[i].add(gfp(1));
+            }
+#endif
           length+= values[i].output(buff.get_buffer() + length);
         }
       inject_faults(buff.get_buffer(), length, P.whoami());

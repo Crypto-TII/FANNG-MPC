@@ -3,10 +3,10 @@
 # (MD-Files/keys-between-runs.md). Here player 1 does that, and the faults of src/Tools/Fault.h print what it could read.
 # Needs test set 18 in Data/ (FANNG_SET=18), or 19 (three players) or 20 (several MAC keys), and a build with every test switch of src/config.h at 0 and with
 # -DFANNG_FAULT_INJECTION. Each run takes some minutes, as it makes real offline material.
-#   Scripts/test-one-mac-key.sh [memory] [shares] [circuits] [files] [bounded]     default: all but bounded
+#   Scripts/test-one-mac-key.sh [memory] [shares] [circuits] [files] [opening] [broadcast] [bounded]     default: all but broadcast and bounded
 # Sets with OT but no MACs (4) run only the part circuits.
-# memory: the demo of the paper. shares: the same with shares in a file. bounded needs MySQL (FANNG_STORAGE=mysql).
-# On a version without the fix, memory, shares, circuits and bounded fail: player 1 then reads secrets.
+# broadcast needs three players (19). memory: the demo of the paper. shares: the same with shares in a file. bounded needs MySQL (FANNG_STORAGE=mysql).
+# On a version without the fix, memory, shares, circuits, opening and bounded fail: player 1 then reads secrets.
 set -u
 cd "$(dirname "$0")/.."
 fails=0
@@ -159,6 +159,36 @@ files() {
     if run test_kept_secret; then bad "a start after a kill while the files are written (it ran)"; else ok "no start after a kill while the files are written"; fi
     for i in $all; do python2 Scripts/install-mac-key.py $i --new > /dev/null; done
     run test_kept_secret -memory empty && ok "new keys after the kill" || bad "new keys after the kill"
+
+    # The memory is written, and the run does not end: the keys must stay marked as in use
+    fresh; cheat stop_after_memory test_kept_secret && bad "a stop after the memory is written (it ended well)"
+    if ! says "FAULT stop_after_memory injected" 1; then bad "a stop after the memory is written (no stop)"
+    elif [ ! -e Data/MaterialKey-1.in-use ]; then bad "a stop after the memory is written (the keys are not marked)"
+    elif run test_kept_secret -memory old; then bad "a start after a stop after the memory is written (it ran)"
+    elif says "kept secret 42"; then bad "a start after a stop after the memory is written (it opened the secret)"
+    elif says "did not end cleanly"; then ok "no start after a stop between the memory and the end of the run"
+    else bad "a start after a stop after the memory is written (other error)"; fi
+}
+
+# A player that changes one opened value must not see what the program computes from it (open_check_gap in src/config.h). Only player 0 prints, what it sees player 1 sees too
+opening() {
+    fresh
+    if cheat add_to_opening test_early_opening; then bad "a changed opening (it ran)"
+    elif ! says "FAULT add_to_opening injected" 1 || ! says "before the first opening" 0; then bad "a changed opening (not injected in the program)"
+    elif says "second opening 42" 0; then bad "player 1 reads a secret after it changed an opening"
+    elif caught "$mac_fail"; then ok "a changed opening stops the run before the next one"; else bad "a changed opening (other error)"; fi
+}
+
+# Player 1 gives the last player another commitment to its encrypted MAC key than the others. Each opens well: only
+# the comparison of all broadcasts sees it. With two players there is nobody to compare with
+broadcast() {
+    [ "$players" -ge 3 ] || { echo "broadcast: needs three players"; return; }
+    fresh
+    if cheat two_commitments test_kept_secret; then bad "two commitments (it ran)"
+    elif ! says "FAULT two_commitments injected" 1; then bad "two commitments (not injected)"
+    elif ls Data/MacBinding-* > /dev/null 2>&1; then bad "two commitments (the encrypted keys were kept)"
+    elif says "Hash Fail" 0 || says "Hash Fail" 2; then ok "two commitments stop the run before the encrypted keys are kept"
+    else bad "two commitments (other error)"; fi
 }
 
 bounded() { # the shares in the database stand for shares of dealers, made under a key that is not the one of the second run
@@ -185,9 +215,9 @@ set=Auto-Test-Data/${FANNG_SET:-18}
 players=$(sed -n 2p Data/NetworkData.txt); all=$(seq 0 $((players - 1)))
 if ls Data/MaterialKey-* Data/MacBinding-* > /dev/null 2>&1; then echo "Data/ has keys of earlier runs, and this test would delete them: use a fresh container"; exit 2; fi
 mkdir -p $logs
-for p in test_kept_secret test_kept_secret_hidden test_store_shares test_load_shares test_load_shares_hidden test_load_shares_both_ways test_store_circuit test_loaded_circuit test_store_bounded test_load_bounded; do
+for p in test_kept_secret test_kept_secret_hidden test_store_shares test_load_shares test_load_shares_hidden test_load_shares_both_ways test_store_circuit test_loaded_circuit test_store_bounded test_load_bounded test_early_opening; do
     ./compile.sh Programs/$p > $logs/compile 2>&1 || { tail $logs/compile; exit 2; }
 done
-for part in ${@:-memory shares circuits files}; do $part; done
+for part in ${@:-memory shares circuits files opening}; do $part; done
 [ $fails = 0 ] && echo "one MAC key: all passed"
 exit $((fails > 0))

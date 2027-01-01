@@ -72,4 +72,4 @@ Never write a number into `Data/MKey-<i>.key` by hand: the encrypted keys would 
 The first run with new keys does the proof and the base OTs. Later runs skip both. On test set 18, a whole run of a program that needs almost nothing took 320 seconds the first time (312 before this fix), and then 152 and 172 seconds (before this fix 355). This was on a busy server with 6 CPUs for both players; most of the rest is offline material that every run makes.
 
 ## How it is tested
-`docker/run-case.sh C11` runs the demo of the paper in a small form of our own, the same attack on a file with shares, and the other three cases, on test set 18. See [test-cases-and-converter.md](test-cases-and-converter.md).
+`docker/run-case.sh C11` runs the demo of the paper in a small form of our own, the same attack on a file with shares, and the other cases, on test set 18; in part also with three players (19) and several MAC keys (20). See [test-cases-and-converter.md](test-cases-and-converter.md).

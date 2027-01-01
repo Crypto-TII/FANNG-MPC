@@ -1,0 +1,5 @@
+# Opens 0, and then a secret times the opened value: 0 again. A player that makes the first value 1 larger would read the
+# secret in the second one, unless the first opening is checked before. Used by Scripts/test-one-mac-key.sh
+print_ln('before the first opening')
+zero = sint(0).reveal()
+print_ln('second opening %s', (sint(42) * zero).reveal())
