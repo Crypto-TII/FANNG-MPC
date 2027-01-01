@@ -5,6 +5,7 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
 #ifndef MATERIAL_RUN_H
 #define MATERIAL_RUN_H
 
+#include "Key_Binding.h"
 #include "LSSS/Share.h"
 #include "LSSS/Share2.h"
 #include "Material_Store.h"
@@ -58,6 +59,8 @@ public:
   unsigned int amounts[8]= {0, 0, 0, 0, 0, 0, 0, 0};
   map<unsigned int, unsigned int> circuits; // number of a circuit -> how many garbled ones per thread, for offline
   unsigned int fhe_factories= 0;
+  string fhe_key_hash; // of the public key, on full threshold sets
+  Key_Binding keys;
 
   // Offline run that makes daBits, or the material of the OT based sharing mod 2
   bool wants_bits() const

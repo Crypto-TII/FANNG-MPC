@@ -45,30 +45,6 @@ size_t share2_size(unsigned int player)
   return 1 + Share2::SD.M.shares_per_player(player) * sizeof(word);
 }
 
-string hex(const string &bytes)
-{
-  const char digits[]= "0123456789abcdef";
-  string s;
-  for (unsigned char c : bytes)
-    {
-      s+= digits[c >> 4];
-      s+= digits[c & 15];
-    }
-  return s;
-}
-
-string read_all(const string &name)
-{
-  ifstream f(name, ios::binary);
-  if (!f)
-    {
-      throw file_error(name);
-    }
-  ostringstream s;
-  s << f.rdbuf();
-  return s.str();
-}
-
 string key_mark(unsigned int player)
 {
   return "Data/MaterialKey-" + to_string(player) + ".in-use";
@@ -78,38 +54,6 @@ string key_mark(unsigned int player)
 string burned_keys(unsigned int player)
 {
   return "Data/MaterialKey-" + to_string(player) + ".burned";
-}
-
-void sync_data_folder()
-{
-  int fd= open("Data", O_RDONLY | O_DIRECTORY);
-  if (fd < 0 || fsync(fd) != 0)
-    {
-      throw file_error("Data");
-    }
-  close(fd);
-}
-
-// Writes text and waits until it is on the disk
-void write_synced(const string &name, const string &text, int flags)
-{
-  int fd= open(name.c_str(), O_WRONLY | O_CREAT | flags, 0600);
-  if (fd < 0 || write(fd, text.data(), text.size()) != (ssize_t) text.size() || fsync(fd) != 0)
-    {
-      throw file_error(name);
-    }
-  close(fd);
-}
-
-// The file is renamed when it is complete, so it is never half written
-void replace_synced(const string &name, const string &text)
-{
-  write_synced(name + ".new", text, O_TRUNC);
-  if (rename((name + ".new").c_str(), name.c_str()) != 0)
-    {
-      throw file_error(name);
-    }
-  sync_data_folder();
 }
 
 // The number in the header line "<name> <number>"
@@ -308,11 +252,14 @@ void Material_Run::prepare_choicebits()
 // Everything that one player can check alone. settings: what must be equal on all players
 void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsigned int threads, const string &program, string &settings)
 {
+  const bool fake= SD.fake_offline || SD.fake_sacrifice;
+  keys.open(me, mode == Run_Mode::online ? mock : fake, fhe_key_hash);
+  const string bindings= "encrypted MAC keys " + keys.mac_id() + "\n";
   if (mode == Run_Mode::all)
     {
       prepare_choicebits();
       check_key(MacK);
-      settings= "threads " + to_string(threads) + "\nmode all\nmemory " + memory + "\nprogram " + hex(Hash(program)) + "\n";
+      settings= "threads " + to_string(threads) + "\nmode all\nmemory " + memory + "\nprogram " + hex(Hash(program)) + "\n" + bindings;
       return;
     }
   if (return_share_zero || return_triple_zero || return_dabit_zero || ignore_share_db_count || ignore_dabit_db_count ||
@@ -320,7 +267,6 @@ void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsign
     {
       throw runtime_error("-mode offline and -mode online need a build with every test switch of src/config.h set to 0");
     }
-  const bool fake= SD.fake_offline || SD.fake_sacrifice;
   if (mode == Run_Mode::offline && fake && !mock)
     {
       throw runtime_error("Data/NetworkData.txt asks for a fake offline phase: material that protects nothing. "
@@ -356,6 +302,7 @@ void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsign
           s << " " << c.first << ":" << c.second;
         }
       s << "\nFHE factories " << fhe_factories << "\n"
+        << bindings
         << make_header("0", SD.n, threads, mock);
     }
   else
@@ -435,7 +382,9 @@ void Material_Run::start(unsigned int my_number, const SystemData &SD, SSL_CTX *
             while (getline(mine, a) && getline(other, b) && a == b)
               {
               }
-            throw runtime_error("player " + to_string(i) + " has other settings: '" + b + "', here '" + a + "'");
+            const bool other_keys= a.find("encrypted MAC keys") == 0;
+            throw runtime_error("player " + to_string(i) + " has other settings: '" + b + "', here '" + a + "'" +
+                                (other_keys ? ". The keys do not belong together: all players need new ones (MD-Files/keys-between-runs.md)" : ""));
           }
       }
 
@@ -466,6 +415,7 @@ void Material_Run::start_mock(unsigned int player, const SystemData &SD, const v
   mode= Run_Mode::offline;
   mock= true;
   batch= batch_id;
+  keys.open(me, true, "");
   prepare_choicebits();
   check_key(MacK);
   store= Material_Store::create_from_config_file(me);

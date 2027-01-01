@@ -125,13 +125,13 @@ On full threshold sets (18 to 21 of the test sets) a failed MAC check can show a
 ```
 Player 0 cannot start: a run with the MAC keys or choice bits in Data/ did not end cleanly. A failed check can reveal them. Make new ones: python2 Scripts/install-mac-key.py 0 --new, or --replace with a new share from the dealers (MD-Files/offline-online.md, "New keys after a failed run")
 ```
-The other players stop too and say which player refused. Each player that refused makes new keys on its own machine, here player 0:
+The other players stop too and say which player refused. Then **every** player makes new keys on its own machine, here player 0:
 ```bash
 python2 Scripts/install-mac-key.py 0 --new
 ```
-It writes a new random share of the MAC key to `Data/MKey-0.key`, without printing it, and empties `Data/choicebits-P0`, which the next run fills. No other set-up is needed. When dealers made the MAC key, install a new share from them with `--replace` instead, see [above](#matrix-triples-from-the-converter).
+It writes a new random share of the MAC key to `Data/MKey-0.key`, without printing it, deletes `Data/MacBinding-0` (see [keys between runs](keys-between-runs.md)) and empties `Data/choicebits-P0`, which the next run fills. No other set-up is needed. When dealers made the MAC key, install a new share from them with `--replace` instead, see [above](#matrix-triples-from-the-converter).
 
-- A player whose run ends with `End of prog` keeps its keys.
+- A player whose run ends with `End of prog` can go on with its keys only if the run ended so for all players. If not, this player needs new keys too: the next start says that the encrypted MAC keys differ.
 - What was stored under the old keys cannot be used any more. Delete it: batches, stored triples and shares, garbled circuits, matrix triples from the converter (table `share`), and `Data/Memory-P<i>` (the option `-memory old` reads it). A run that opens old shares stops with `Mac Fail`, and then the new keys are lost too.
 - The test scripts `test.sh`, `test-FullThreshold.sh`, `test_FS.sh` and `test_DB.sh` make new keys by themselves when an earlier test was stopped. `Scripts/run-online.sh` alone does not.
 - Runs that failed before this version left no mark. If you are not sure that every earlier run ended well, make new keys once.
@@ -139,11 +139,11 @@ It writes a new random share of the MAC key to `Data/MKey-0.key`, without printi
 - Someone without a certificate who takes the place of a player's connection stops the run, and that also ends the keys. Open the ports only to the other players.
 
 ### A clean new run with the same test keys
-In tests the keys are not secret, so new ones are not needed. Delete the file that a stopped or failed run left behind, if it exists, then start again. Do this for every player, and only while no run is going on:
+In tests the keys are not secret, so new ones are not needed. Delete the mark that a stopped or failed run left behind, and the encrypted MAC keys, then start again. Do this for every player, and only while no run is going on:
 ```bash
-rm -f Data/MaterialKey-*.in-use
+rm -f Data/MaterialKey-*.in-use Data/MacBinding-*
 ```
-- **Never do this with real data.** The failed run may have shown the MAC key to another player, and then wrong results can pass the MAC check. Make new keys instead, as above. With new keys you do not need to delete the file.
+- **Never do this with real data.** The failed run may have shown the MAC key to another player, and then wrong results can pass the MAC check. Make new keys instead, as above. With new keys you do not need to delete the files.
 - A batch of the failed run stays refused. Make a new one.
 - A new container starts without this file, unless its `Data/` is a folder of the host.
 

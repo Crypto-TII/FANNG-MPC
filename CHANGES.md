@@ -14,6 +14,7 @@ One MAC key for everything saved between runs. The attack is described in [Off-K
 
 ### Security
 
+- Full threshold sets, runs that use secrets of an earlier run (`-memory old`, stored triples, daBits or batches): a player that changed its share of the MAC key between two runs could read such a secret from the MAC check. Every run encrypted the MAC keys again. Now the first run keeps them in `Data/MacBinding-<i>`, and every later run uses this copy. New keys (`Scripts/install-mac-key.py`, `Setup.x`) delete it, so all players need new keys together (#94).
 - Full threshold sets, every run: a player could end the proof of the encrypted MAC keys after its first round, and the others went on with a proof of 16 bits instead of 128. Now the run stops (#93).
 
 ## [Unreleased]

@@ -48,7 +48,7 @@ for fault in ${@:-$faults}; do
     *) echo "unknown fault: $fault"; exit 2 ;;
   esac
   # The case before stopped the players, and with MACs the next start then refuses the keys. These are test keys
-  rm -f Data/MaterialKey-*.in-use Data/MaterialKey-*.burned
+  rm -f Data/MaterialKey-*.in-use Data/MaterialKey-*.burned Data/MacBinding-*
   pids=()
   for ((i = 0; i < players; i++)); do
     FANNG_FAULT=$fault FANNG_FAULT_PLAYER=$cheater timeout -s KILL 900 ./Player.x $i $program \

@@ -10,6 +10,8 @@
 #       The share of the dealers' MAC key, one whole number from standard input. The converter writes shares in
 #       (-p/2, p/2]; FANNG needs [0, p). --replace is needed when there is another key.
 #
+# A new key also deletes Data/MacBinding-<i>, the encrypted MAC keys that all runs with the old key shared. So all players
+# need a new key, not only one: the next run proves and keeps the new ones.
 # Both --new and --replace also empty Data/choicebits-P<i>, on sets that have it: the next run makes new choice bits.
 # Material made under the old keys cannot be used any more. Runs with Python 2 (inside the image) and Python 3.
 from __future__ import print_function
@@ -46,17 +48,26 @@ def empty_choicebits(choicebits):
         print('%s: emptied, the next run makes new choice bits' % choicebits)
 
 
+def install_key(player, path, text):
+    """First the binding: when this stops half way, the old key has none and the players see that it is missing."""
+    binding = 'Data/MacBinding-%d' % player
+    if os.path.exists(binding):
+        os.remove(binding)
+        print('%s: deleted, the next run makes it again. All players need a new key' % binding)
+    install(path, text)
+
+
 def delete_old():
     print('Delete what was stored under the old keys: rows of the table share, batches and other stored material '
           '(MD-Files/offline-online.md, "New keys after a failed run")')
 
 
-def new_keys(path, choicebits, p):
+def new_keys(player, path, choicebits, p):
     old = read_numbers(path)  # sets with a small prime have several MAC keys; sets without MACs have none
     if not old and not os.path.exists(choicebits):
         sys.exit('no MAC key in %s and no %s: nothing to replace' % (path, choicebits))
     if old:
-        install(path, ' '.join('%d' % (int(binascii.hexlify(os.urandom(p.bit_length() // 8 + 17)), 16) % p) for _ in old) + '\n')
+        install_key(player, path, ' '.join('%d' % (int(binascii.hexlify(os.urandom(p.bit_length() // 8 + 17)), 16) % p) for _ in old) + '\n')
         print('%s: new share' % path)
     empty_choicebits(choicebits)
     delete_old()
@@ -78,7 +89,7 @@ def main():
     except (IOError, OSError):
         sys.exit('a run of this player uses the keys in Data/: wait until it ends')
     if options == ['--new']:
-        new_keys(path, choicebits, p)
+        new_keys(player, path, choicebits, p)
         return
     try:
         share = int(sys.stdin.read())
@@ -95,7 +106,7 @@ def main():
         sys.exit('%s holds another key: use --replace if nothing made under it is needed any more' % path)
     if options:
         empty_choicebits(choicebits)  # first: when this stops half way, the old share is still there and is replaced next time
-    install(path, text)
+    install_key(player, path, text)
     print('%s installed' % path)
     if options:
         delete_old()
