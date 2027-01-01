@@ -2,17 +2,42 @@
 #
 # Compiler/permutation_lib.py against plain Python, and a chi-square test of the shuffles (#98).
 
+import itertools
 import random
+from Compiler import permutation_lib
+from Compiler.exceptions import CompilerError
 from Compiler.permutation_lib import Shuffle, random_permutation, apply_permutation, apply_inverse, inverse, compose, \
-    _open_and_count
+    _open_and_count, _network, _key_bits
 
 random.seed(98)
-SHUFFLES = 1200  # of 3 elements, for the chi-square test; more take long on sets with FHE
+# Sets with FHE (0 in the second line of the sharing data) make bits slowly: less work there, so that one batch is enough
+FHE = int(file('Data/SharingData.txt').readlines()[1]) == 0
+SHUFFLES = 60 if FHE else 6000  # of 3 elements, for the chi-square test
+
+
+def expect(name, right):
+    """ A check that is done when compiling """
+    if not right:
+        raise CompilerError('FAILURE: ' + name)
+    print 'TEST (compiler): ' + name
+
+
+def expect_error(name, text, function, *args):
+    try:
+        function(*args)
+    except CompilerError as e:
+        expect(name, text in str(e))
+    else:
+        expect(name, False)
+
+
+failures = MemValue(regint(0))
 
 
 def check(name, wrong):
     """ wrong: 0 if all is right """
     wrong = regint(wrong)
+    failures.write(failures.read() + (wrong != 0))
     if_then(wrong != 0)
     print_ln('FAILURE: ' + name + ': %s wrong', wrong)
     else_then()
@@ -105,7 +130,90 @@ def count_missing(order, n):
     return missing.read()
 
 
-for n in 1, 2, 3, 5, 8, 16, 100:
+# the network in plain Python: it sorts all inputs of 0 and 1, and so all inputs (Knuth, 5.3.4, theorem Z)
+def network_sorts(n, values):
+    offset = 0
+    for p, r, d, start, m in _network(n):
+        low = [i for i in range(n - d) if i & p == r][:m]
+        if len(low) != m or start != offset or len(set(low + [i + d for i in low])) != 2 * m:
+            return False
+        for i in low:
+            if values[i + d] < values[i]:
+                values[i], values[i + d] = values[i + d], values[i]
+        offset += m
+    return values == sorted(values)
+
+
+for n in range(1, 13):
+    expect('the network sorts %d elements' % n,
+           all(network_sorts(n, list(bits)) for bits in itertools.product((0, 1), repeat=n)))
+for n in 16, 17, 31, 33, 100, 128, 1000, 1024:
+    # few different values, so that many are equal, and many
+    expect('the network sorts %d elements' % n,
+           all(network_sorts(n, [random.randrange(size) for i in range(n)]) for size in (2, 5, 2 ** 40) * 10))
+
+# length of the keys and security of a comparison; 63, 1471 and 24063 swaps
+for n, expected in [(1, (40, 40)), (2, (42, 41)), (16, (48, 46)), (128, (54, 51)), (1024, (60, 55))]:
+    expect('keys and masks of %d elements are long enough' % n, _key_bits(n) == expected)
+prime = get_program().P
+get_program().P = 2 ** 116 + 1  # any number of 117 bits: one less than 1024 elements need
+expect_error('a short prime is refused', 'needs a prime of 118 bits', _key_bits, 1024)
+get_program().P = prime
+
+# data at a place that is known only at run time
+expect_error('a row picked at run time is refused', 'known when compiling', Shuffle(3).apply,
+             sint.Matrix(2, 3)[regint(1)])
+
+
+class KnownKeys(Shuffle):
+    """ A shuffle with public keys: it sorts """
+    def __init__(self, keys):
+        self.known = keys
+        Shuffle.__init__(self, len(keys))
+
+    def _new_keys(self, bits):
+        return secret_array(self.known)
+
+
+def test_sort(name, keys):
+    s = KnownKeys(keys)
+    check(name + 'the keys are sorted', count_wrong(s._keys, sorted(keys)))
+    check(name + 'the swap bits sort too', count_wrong(s.apply(secret_array(keys)), sorted(keys)))
+    rows = [[x, -x, 1] for x in keys]
+    check(name + 'rows follow the keys', count_wrong(s.apply(secret_matrix(rows)), flat(sorted(rows))))
+    if len(set(keys)) == len(keys):
+        check(name + 'rows go back', count_wrong(s.undo(secret_matrix(sorted(rows))), flat(rows)))
+
+
+for n in (5, 8, 16) if FHE else (5, 8, 16, 100):
+    largest = 2 ** _key_bits(n)[0] - 1
+    keys = [0, largest] + [random.randrange(largest) for i in range(n - 2)]
+    random.shuffle(keys)
+    test_sort('n = %d: ' % n, keys)
+    test_sort('n = %d, equal keys: ' % n, [random.randrange(n / 2) for i in range(n)])
+
+# the same with layers in several pieces, which otherwise needs more than 4096 elements
+limits = permutation_lib.MAX_COMPARISONS, permutation_lib.MAX_MULTIPLICATIONS
+permutation_lib.MAX_COMPARISONS, permutation_lib.MAX_MULTIPLICATIONS = 3, 5
+test_sort('in pieces: ', random.sample(range(1000), 16))
+permutation_lib.MAX_COMPARISONS, permutation_lib.MAX_MULTIPLICATIONS = limits
+
+# the random keys use their whole length: all 16 miss the upper 10 bits with probability 2^-160
+bits = _key_bits(16)[0]
+keys = open_all(Shuffle(16)._keys, 16)
+long_keys, too_long = MemValue(regint(0)), MemValue(regint(0))
+
+
+@for_range(16)
+def f(i):
+    long_keys.write(long_keys.read() + (regint(keys[i]) >= 2 ** (bits - 10)))
+    too_long.write(too_long.read() + (regint(keys[i]) >= 2 ** bits))
+
+
+check('random keys are long', long_keys.read() == 0)
+check('random keys are not too long', too_long.read())
+
+for n in (1, 2, 3, 5, 8, 16) if FHE else (1, 2, 3, 5, 8, 16, 100):
     name = 'n = %d: ' % n
     values = [random.randrange(-2 ** 40, 2 ** 40) for i in range(n)]
     rows = [[random.randrange(-1000, 1000) for j in range(3)] for i in range(n)]
@@ -133,8 +241,8 @@ for n in 1, 2, 3, 5, 8, 16, 100:
         moved[p[i]], moved_rows[p[i]], inv[p[i]] = values[i], rows[i], i
     check(name + 'apply to rows', count_wrong(apply_permutation(sp, m), flat(moved_rows)))
     check(name + 'apply the inverse to rows', count_wrong(apply_inverse(sp, m), flat(rows[i] for i in p)))
-    if n == 100:
-        continue  # the rest differs only in the number of columns, and takes long on sets with FHE
+    if n == 100 or FHE and n == 16:
+        continue  # the rest differs only in the number of columns
     check(name + 'apply to a vector', count_wrong(apply_permutation(sp, v), moved))
     check(name + 'apply the inverse to a vector', count_wrong(apply_inverse(sp, v), [values[i] for i in p]))
     check(name + 'inverse', count_wrong(inverse(sp), inv))
@@ -199,3 +307,9 @@ for a, b, c in [(0, 1, 2), (0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0)
 check('uniform: only the 6 orders', others)
 # 5 degrees of freedom: a right shuffle is above 40 about once in 7 million runs
 check('uniform: chi-square', chi > 40 * (SHUFFLES / 6))
+
+# other output can cut a FAILURE line in the log, so a wrong value also stops the run
+if_then(failures.read() != 0)
+runtime_error('%s checks failed', failures.read())
+end_if()
+print_ln('ALL CHECKS DONE')

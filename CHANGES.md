@@ -40,7 +40,7 @@ Offline and online runs ([#64](https://github.com/Crypto-TII/FANNG-MPC/issues/64
 
 Compiler
 
-- `Compiler/permutation_lib.py` shuffles secret vectors and matrices in an order that no player knows, and applies, inverts and combines secret permutations. It needs a prime of at least 83 + 2·log2(n) bits. Guide: `MD-Files/permutation-lib.md` (#98).
+- `Compiler/permutation_lib.py` shuffles secret vectors and matrices in an order that no player knows, and applies, inverts and combines secret permutations. It needs a long prime: 97 bits for 16 elements, 118 for 1024. Guide: `MD-Files/permutation-lib.md` (#98).
 
 Docker, tests and documentation
 

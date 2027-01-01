@@ -63,11 +63,14 @@ More examples are in [`test_permutation_lib`](../Programs/test_permutation_lib/t
 
 **Secret permutation.** The positions are shuffled with a new `Shuffle`, then opened. What the players see is a uniformly random order. The data is moved in the clear, before or after the same shuffle (Hamada et al. 2014, Asharov et al. 2022). Every call makes its own shuffle.
 
-**Security.** As secure as the comparison of `sint`, which hides each compared value with the statistical security of the compiler (`program.security`, 40 bits by default). Keys have 40 + 2·log2(n) bits, rounded up. Two equal keys would make the order not uniform; this happens with probability below 2^-40.
+**Security.** A player who cheats learns nothing and is caught when opened values are checked before the program uses them. This is the case with `open_check_gap 0` in `src/config.h`, the default. If you raise the gap, this statement does not hold.
+
+What remains is statistical. Keys have 40 + 2·log2(n) bits, rounded up: equal keys would make the order not uniform, and happen with probability below 2^-40. Each comparison hides its value with 40 bits more than the value has, plus the bit length of the number of swaps (6 bits for 16 elements, 15 for 1024), so that all comparisons of a shuffle together also stay below 2^-40. One `Shuffle` is below 2^-39 in all. Several shuffles add up: 1000 of them are below 2^-29. `random_permutation`, `apply_permutation`, `apply_inverse`, `inverse` and `compose` each make one `Shuffle`. Moving data with a `Shuffle` adds nothing.
 
 ## Limits
 
-- The prime must be long enough to compare the keys: at least 83 + 2·log2(n) bits, 103 bits for 1024 elements. A shorter prime is a compiler error, so the test sets with a 32-bit prime cannot use this library.
+- The prime must be long enough to compare the keys: 97 bits for 16 elements, 108 for 128 and 118 for 1024. A shorter prime is a compiler error, so the test sets with a 32-bit prime cannot use this library. The 128-bit primes of the other test sets allow up to 8192 elements.
+- The place of the data must be known when compiling. To permute a row that is picked at run time, copy it to an `Array` first.
 - Only in the main thread; in other threads it is a compiler error.
 - Compiling takes about a minute for a shuffle of 1024 elements.
 
@@ -75,12 +78,12 @@ More examples are in [`test_permutation_lib`](../Programs/test_permutation_lib/t
 
 With n elements the network has t(t+1)/2 layers, where t is log2(n) rounded up. Making a `Shuffle` takes 8 rounds per layer, and more above 4096 elements, because large layers are split. `apply` and `undo` take one round per layer and one multiplication per swap and column. `apply_both` does this twice. A secret permutation costs one new shuffle, two such moves and one opening.
 
-Measured with three parties on one machine (test set 4, no test switches, material made before the timer starts):
+Measured with three parties on one busy machine (test set 4, `open_check_gap 0`, no test switches, a first stock of material made before the timer starts):
 
 | n | layers | rounds | triples | bits | time |
 |--|--|--|--|--|--|
-| 16 | 10 | 80 | 5,607 | 6,375 | 0.1 to 0.2 s |
-| 128 | 28 | 224 | 148,571 | 146,657 | 2.3 s |
-| 1024 | 55 | 440 | 2,719,119 | 2,491,803 | 22 s |
+| 16 | 10 | 80 | 5,607 | 6,753 | 0.6 s |
+| 128 | 28 | 224 | 148,571 | 162,838 | 2.9 s |
+| 1024 | 55 | 440 | 2,719,119 | 2,852,748 | 33 s |
 
-This is for making the `Shuffle`. Moving one column with it takes 63, 1,471 or 24,063 triples more. `apply_permutation` on one column takes 101, 281 or 551 rounds in all. Making the material takes longer than using it, above all with two parties and FHE (test set 18): for 128 elements the run took 13 minutes on a busy server, 3 seconds of them for the shuffle.
+This is for making the `Shuffle`. Moving one column with it takes 63, 1,471 or 24,063 triples more. `apply_permutation` on one column takes 101, 281 or 551 rounds in all. Making the material takes longer than using it, above all with two parties and FHE (test set 18): for 128 elements the run took 12 minutes, 3 seconds of them for the shuffle.

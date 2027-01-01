@@ -12,8 +12,8 @@ from Compiler.exceptions import CompilerError
 from Compiler.library import for_range, get_program, get_tape, if_then, end_if, runtime_error
 from Compiler.types import Array, Matrix, MemValue, regint, sfix, sint
 
-# Two equal keys make a shuffle not uniform: this happens with probability below 2^-KEY_SECURITY
-KEY_SECURITY = 40
+# Equal keys in a shuffle, and all its comparisons together: each goes wrong with probability below 2^-SECURITY
+SECURITY = 40
 # Largest vectors of one step. An opening has at most 600000 values (MD-Files/open-huge-vectors-workaround.md):
 # a multiplication opens 2 per element, the widest round of a comparison about 130.
 MAX_MULTIPLICATIONS = 2 ** 17
@@ -27,13 +27,16 @@ def _only_main_thread():
 
 
 def _key_bits(n):
-    """ Bits of the keys of n elements; a compiler error if the prime is too short to compare them. """
-    bits = KEY_SECURITY + 2 * (n - 1).bit_length()
+    """ Bits of the keys of n elements, and statistical security of each comparison, so that a whole shuffle has
+    SECURITY bits. A compiler error if the prime is too short. """
+    bits = SECURITY + 2 * (n - 1).bit_length()
+    swaps = sum(layer[4] for layer in _network(n))
+    security = max(SECURITY, get_program().security) + swaps.bit_length()
     # the comparison opens a (bits + 1)-bit difference under a mask that is `security` bits longer
-    needed = bits + 1 + max(get_program().security, 40) + 2
+    needed = bits + 1 + security + 2
     if get_program().P.bit_length() < needed:
         raise CompilerError('A shuffle of %d elements needs a prime of %d bits or more' % (n, needed))
-    return bits
+    return bits, security
 
 
 def _network(n):
@@ -58,6 +61,9 @@ def _network(n):
 def _shape(data):
     """ Rows and columns of an Array or Matrix; the values are in secret memory from data.address on. """
     if isinstance(data, (Array, Matrix)) and data.value_type in (sint, sfix):
+        if not isinstance(data.address, (int, long)):
+            raise CompilerError('The place of the data must be known when compiling: '
+                                'copy a row that is picked at run time to an Array first')
         return (data.rows, data.columns) if isinstance(data, Matrix) else (data.length, 1)
     raise CompilerError('Expected an Array or a Matrix of sint or sfix')
 
@@ -114,23 +120,28 @@ class Shuffle(object):
 
     def __init__(self, n):
         _only_main_thread()
-        bits = _key_bits(n)
+        bits, security = _key_bits(n)
         self.n = n
         self.layers = _network(n)
         self.swaps = sint.Array(max(sum(layer[4] for layer in self.layers), 1))
-        keys = sint.Array(n)
-        sint.get_random_int(bits, size=n).store_in_mem(keys.address)
+        keys = self._keys = self._new_keys(bits)
         counter = _counter(n)
 
         def sort_layer(p, r, d, offset, m):
             for j in _pieces(counter, m, MAX_COMPARISONS):
                 low = keys.address + j + j / p(j) * p(j) + r(j)
-                swap = _load(low + d(j)).less_than(_load(low), bits + 1)
+                swap = _load(low + d(j)).less_than(_load(low), bits + 1, security)
                 swap.store_in_mem(self.swaps.address + offset(j) + j)
                 _end_block()
             self._swap_layer(keys, 1, counter, p, r, d, offset, m)
 
         self._each_layer(sort_layer)
+
+    def _new_keys(self, bits):
+        """ Secret random keys: the order depends on nothing else. Only a test may replace this. """
+        keys = sint.Array(self.n)
+        sint.get_random_int(bits, size=self.n).store_in_mem(keys.address)
+        return keys
 
     def _each_layer(self, body, backwards=False):
         """ body(p, r, d, offset, m) for every layer. The layers are a loop at run time, where all layers with
