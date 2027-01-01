@@ -8,6 +8,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 #include "COT.h"
 #include "LSSS/PRSS.h"
+#include "Tools/Fault.h"
 #include "config.h"
 
 using namespace std::chrono;
@@ -74,6 +75,15 @@ void Sender_COT::next_iteration(Player &P,
   for (unsigned int j= 0; j < OT_comp_sec; j++)
     {
       xMatrix.set_row_up_to(j, x);
+    }
+
+  // Test only: a cheating player uses other choice bits in half of the rows, for the first OT
+  if (fault("ot_inconsistent_rows", P.whoami()))
+    {
+      for (unsigned int j= 0; j < OT_comp_sec / 2; j++)
+        {
+          xMatrix.squares[0].bytes[j][0]^= 1;
+        }
     }
 
   // Do x+tt[0]+tt[1]

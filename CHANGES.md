@@ -45,6 +45,7 @@ Docker, tests and documentation
 - Docker Compose profiles: MySQL 8.4 for the storage tests, and two parties in two containers (#7, #8).
 - Test cases C1–C6, each one command (`docker/run-case.sh`), with a mock converter and a program that checks its triples; C5 runs the real converter, fed by mock dealers (#19, #24).
 - A demo of the whole chain in one container: test dealers and the FANNG-MPC-Converter make matrix triples, and two players use them in a convolution with ReLU, every value checked. Build its images first (`MD-Files/test-cases-and-converter.md`), then `docker compose run --rm demo-converter`. It is also test case C10 (#17).
+- `PlayerKeyGen.x` builds again, with `make keygen`: the players of a full threshold set make their FHE and MAC keys with MPC, without a dealer that sees them all. The oblivious transfers and triples of the key generation are checked, and a failed check stops the run with an error. Experimental, tested with two players (`MD-Files/keygen.md`, #101).
 - Image for the FANNG-MPC-Converter, pinned by release tag and commit, built only when asked (#18).
 - GitHub Actions: on pull requests a short set, the unit tests and the assembler check, plus C3 and C4; on `develop`, weekly and on demand also C1 and C2; weekly and on demand also the offline and online runs (#21, #77).
 - One install script for a native Ubuntu 20.04 set-up, with the same pinned versions and checksums as the image (#7).

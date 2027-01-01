@@ -11,7 +11,9 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "Math/gfp.h"
 #include "OT/SimpleROT.h"
 #include "Tools/Crypto.h"
+#include "Tools/Fault.h"
 #include "config.h"
+#include "cryptopp/osrng.h"
 #include <unistd.h>
 
 using namespace std::chrono;
@@ -142,6 +144,14 @@ MASCOTTriples::MASCOTTriples(Player &Pl, bigint fsize, unsigned int connection) 
   isInit= false;
 }
 
+// A new seed for the coefficients of a check, agreed only after the values it checks are fixed
+void MASCOTTriples::new_challenge()
+{
+  uint8_t seed[SEED_SIZE];
+  AgreeRandom(P, seed, SEED_SIZE, 1);
+  G2.SetSeedFromRandom(seed);
+}
+
 //Player 0 says if we should stop triple generation
 int check_exit(const Player &P, int myThreadNb, bool kg)
 {
@@ -224,7 +234,8 @@ void MASCOTTriples::Multiply()
 
   //2nd step of MASCOT
   unsigned int whoami= P.whoami();
-  CryptoPP::RandomPool RNG;
+  // Seeded from the OS; a plain RandomPool is seeded only from the clock
+  CryptoPP::AutoSeededRandomPool RNG;
 
   //Extract nbOTs bits from triples[0] (which represents a)
   bigint tmp;
@@ -438,6 +449,7 @@ void MASCOTTriples::Multiply()
 void MASCOTTriples::Combine()
 {
   /*(1) sampling r, \hat{r}*/
+  new_challenge();
   int currIndex;
 
   /*(2) combine from multiply to a,c,\hat{a},\hat{c}*/
@@ -464,6 +476,12 @@ void MASCOTTriples::Combine()
 
   //b is already of the right form
   combined_triples[1]= triples[1];
+
+  // Test only: a cheater adds 1 to its share of c in the first output triple
+  if (fault("mascot_wrong_c", P.whoami()))
+    {
+      combined_triples[2][0]+= gfp(1);
+    }
 }
 
 void MASCOTTriples::Authenticate()
@@ -473,7 +491,7 @@ void MASCOTTriples::Authenticate()
   unsigned int whoami= P.whoami();
   /*Create authenticated shares from the output of Combine*/
   /*Init MAC key and COPE OT*/
-  CryptoPP::RandomPool RNG;
+  CryptoPP::AutoSeededRandomPool RNG;
 
   if (Delta == 0)
     {
@@ -574,6 +592,7 @@ void MASCOTTriples::Authenticate()
     }
 
   //6 - Parties sample random vector for linear combination
+  new_challenge();
 
   //7 - Compute y and broadcast it
   gfp tmp_gfp;
@@ -637,7 +656,7 @@ void MASCOTTriples::Authenticate()
       if (check != 0)
         {
           cout << "ABORT CHECK" << endl;
-          exit(0);
+          throw bad_value();
         }
     }
 
@@ -664,7 +683,8 @@ void MASCOTTriples::Sacrifice()
 
   unsigned int whoami= P.whoami();
   unsigned int nbPlayers= P.nplayers();
-  //2 - Linear comb to get rho
+  //2 - Linear comb to get rho, with a random challenge t per triple
+  new_challenge();
   gfp tmp_gfp;
   vector<vector<gfp>> rho(nbTriples, vector<gfp>(nbPlayers));
   vector<gfp> mac_rho(nbTriples);
@@ -672,7 +692,7 @@ void MASCOTTriples::Sacrifice()
   vector<gfp> mac_theta(nbTriples);
   for (unsigned int i= 0; i < nbTriples; i++)
     {
-
+      tmp_gfp.randomize(G2);
       rho[i][whoami]= (tmp_gfp * combined_triples[0][i]) - combined_triples[3][i];
       mac_rho[i]= (tmp_gfp * mac_combined_triples[0][i]) - mac_combined_triples[3][i];
 
@@ -709,7 +729,7 @@ void MASCOTTriples::Sacrifice()
     }
 
   //5 - Check(rho,theta,rho_opened,0)
-
+  new_challenge();
   for (unsigned int i= 0; i < nbTriples; i++)
     {
       tmp_gfp.randomize(G2);
@@ -732,7 +752,7 @@ void MASCOTTriples::Sacrifice()
       if (check != 0)
         {
           cout << "ABORT CHECK at iteration " << i << endl;
-          exit(0);
+          throw bad_value();
         }
     }
 
@@ -893,6 +913,7 @@ void MASCOTTriples::Check()
   vector<gfp> r;
 
   //Agree on a random r
+  new_challenge();
   r.resize(nbOpened);
   for (unsigned long int i= 0; i < nbOpened; i++)
     {

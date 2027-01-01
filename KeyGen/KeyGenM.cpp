@@ -24,6 +24,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "LSSS/PRSS.h"
 #include "Math/gfp.h"
 #include "Tools/Crypto.h"
+#include "Tools/Fault.h"
 #include "config.h"
 
 using namespace std::chrono;
@@ -254,6 +255,20 @@ void KeyGenM::genKey(unsigned int N, bigint fsize1, bigint fsize2, bigint pMPC, 
     {
       to_gfp(s_prime[i], h_b_w1_modp[i]);
       to_gfp(s_prime_mac[i], h_b_w1_modp_mac[i]);
+    }
+
+  // Test only: a cheater who can predict the coefficients of mt1.Check() changes the
+  // first two opened coefficients of a, so that the errors cancel in that check
+  if (fault("keygen_known_challenge", whoami))
+    {
+      PRNG G3= mt1.G2;
+      vector<gfp> r(mt1.opened_values.size() + 2);
+      for (unsigned int i= 0; i < r.size(); i++)
+        {
+          r[i].randomize(G3);
+        }
+      u_w1[0]+= r[r.size() - 1];
+      u_w1[1]-= r[r.size() - 2];
     }
 
   //Open a and a' in both worlds
@@ -2154,6 +2169,6 @@ void KeyGenM::MacCheck(gfp y, gfp m, bigint p, MASCOTTriples &mt)
   if (check != 0)
     {
       cout << "ABORT CHECK KEYGEN " << endl;
-      exit(0);
+      throw bad_value();
     }
 }

@@ -61,6 +61,8 @@ private:
   vector<gfp> g;
   bool isInit;
   unsigned int last_thread;
+
+  void new_challenge();
 };
 
 #endif

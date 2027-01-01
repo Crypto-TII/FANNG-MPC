@@ -218,6 +218,8 @@ You can learn more about our feature to load preprocessed materials [here](MD-Fi
 
 The offline and the online phase can also be run apart, see [offline-online.md](MD-Files/offline-online.md).
 
+The players of a full threshold set can make their keys without a dealer, see [keygen.md](MD-Files/keygen.md).
+
 >Do not forget, `Trusted Dealers` are not real, no matter what people say. 
 
 ### __Conversion of Preprocessed Materials in the Dealer Model__
