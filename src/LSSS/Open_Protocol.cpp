@@ -256,6 +256,9 @@ void Open_Protocol::RunOpenCheck(Player &P, const string &aux, int connection, b
       vector<gfp> gami(neqs), a(neqs);
 
       gfp r, temp;
+#ifdef FANNG_FAULT_INJECTION
+      vector<gfp> last(neqs);
+#endif
       for (int j= 0; j < neqs; j++)
         {
           a[j].assign_zero();
@@ -276,6 +279,16 @@ void Open_Protocol::RunOpenCheck(Player &P, const string &aux, int connection, b
             {
               tau[j][P.whoami()].add(gfp(1));
             }
+#ifdef FANNG_FAULT_INJECTION
+          last[j]= r;
+          // The check is right only if the one opened value has a MAC that is off by this number
+          if (open_cnt[connection] == 1 && fault("guess_mac_error", P.whoami()))
+            {
+              gfp guess(atoi(getenv("FANNG_GUESS")));
+              guess.mul(r);
+              tau[j][P.whoami()].add(guess);
+            }
+#endif
         }
       vals[connection].erase(vals[connection].begin(), vals[connection].begin() + open_cnt[connection]);
 
@@ -291,6 +304,16 @@ void Open_Protocol::RunOpenCheck(Player &P, const string &aux, int connection, b
             }
           if (!t.is_zero())
             {
+#ifdef FANNG_FAULT_INJECTION
+              // What a player that added 1 to its MAC key can read from a failed check of one value
+              if (open_cnt[connection] == 1 && fault("show_mac_error", P.whoami()))
+                {
+                  last[j].invert();
+                  last[j].negate();
+                  t.mul(last[j]);
+                  cerr << "shown by the MAC check: " << t << endl;
+                }
+#endif
               throw mac_fail();
             }
         }
