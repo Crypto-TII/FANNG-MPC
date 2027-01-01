@@ -36,7 +36,7 @@ stops() {
     else ok "wrong $type stop the run: $why"; fi
 }
 
-sfix="test_sfix -max 24000,100,37000"
+sfix="test_sfix -max 24000,100,42000"
 opened="test_opened_material -max 1,1,1 -dabits 1"
 input="test_private_input -max 100,100,100 -maxI 100"
 try $sfix && python2 Scripts/test-result.py test_sfix > /dev/null && ok "test_sfix" || bad "test_sfix"

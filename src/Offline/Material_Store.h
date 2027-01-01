@@ -19,6 +19,10 @@ using namespace std;
  * Items are kept in blocks. A block is taken whole, and erased in the storage before its items
  * are returned: after a crash an item is lost, never used twice.
  *
+ * Blocks are encrypted with AES-256-GCM, under a key that is never in the storage. The batch, the
+ * player, the slot, the number of the block and the number of items are authenticated with it, so a
+ * block that was changed or put in another place is refused.
+ *
  * States of a batch: "new" while it is written, "ready", "in use" while an online run takes from
  * it. Only a run that ends with all its checks passed sets it back to "ready". Any other state is
  * refused, as a failed check can reveal the MAC key.
@@ -70,6 +74,9 @@ class Material_Store
   mutex mtx; // one connection, used by every online thread
   map<Material_Slot, unsigned long> next;
   bool reading= false;
+  string key; // of the blocks of this batch
+
+  string place(const Material_Slot &slot, unsigned long number, unsigned int items) const;
 
 protected:
   string batch;
@@ -105,6 +112,9 @@ public:
   {
     return SIZE_MAX;
   }
+
+  // 32 bytes, other ones for every batch. Needed before the first put or take
+  void set_key(const string &block_key);
 
   // Offline run
   void begin_batch(const string &batch_id, const string &header, const string &tag);

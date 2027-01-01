@@ -41,6 +41,8 @@ class Material_Run
   string key_tags(const vector<gfp> &MacK, bool new_secret) const;
   void mark_key(const vector<gfp> &MacK) const;
   void check_key(const vector<gfp> &MacK) const;
+  string secret(bool create) const;
+  string block_key() const;
   string make_tag(const string &header, const vector<gfp> &MacK, const string &choicebits, bool new_secret) const;
   string add_binding(const string &tag) const;
   template<class SBit>

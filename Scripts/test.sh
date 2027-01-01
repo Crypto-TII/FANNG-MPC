@@ -11,11 +11,15 @@ export PYTHONPATH=$ROOT:$PYTHONPATH
 export NEW_KEYS=1 # see run-common.sh
 
 # C++ unit tests: Scripts/test.sh unit (built here: make does not build Test/)
+# Not here: programs that need a database, print only, or are too heavy (Test-Adv-FHE, Test-Simplify)
 unit_tests() {
-    for t in Test-Serialization Test-Choicebits Test-Storage-Config Test-Material-Store Test-Broadcast; do
-        make -s -C Test $t.x > /dev/null || exit 1
+    for t in Test-Serialization Test-Choicebits Test-Storage-Config Test-Material-Store Test-Broadcast \
+             Test-Bounds Test-CBC-MAC Test-Circuit Test-Circuit-Sort Test-Convert Test-FHE Test-FHE-fixes Test-FP Test-GC-Fixes \
+             Test-IO-Fixes Test-Memory Test-Merge Test-gf2n-bits Test-gfp Test-gfp-shift Test-modp-random; do
+        make -s -j"$(nproc)" -C Test $t.x > /dev/null || { echo "FAIL $t: does not build"; exit 1; }
         ./Test/$t.x || { echo "FAIL $t"; exit 1; }
     done
+    Scripts/test-install-mac-key.sh || exit 1
 }
 
 #Run SM tests
@@ -27,10 +31,7 @@ run_test() {
     printf "\n\n\n\n\n\n\n\n\n\n"
     echo "$test"
     $ROOT/compile.sh $optimizations Programs/$test || exit 1
-    rm -f Scripts/logs/*  # the players append to these logs
-    Scripts/run-online.sh Programs/$test || exit 1
-    # library tests check their own results and print FAILURE
-    if grep -q FAILURE Scripts/logs/*; then grep FAILURE Scripts/logs/* | head; exit 1; fi
+    Scripts/run-checked.sh Programs/$test || exit 1
     if [ "$local_test" != "-l" ]
     then
       python2 Scripts/test-result.py $test_opts $test || exit 1

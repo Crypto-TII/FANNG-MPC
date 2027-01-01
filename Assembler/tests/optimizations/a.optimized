@@ -16,10 +16,11 @@ stmint r0, 8000
 ldminti r3, r2
 stminti r3, r2
 pushint r3
+popint r4
 ldtn r1
-ldarg r4
+ldarg r5
 reqbl 10
-starg r4
+starg r5
 join_tape 3
 jmpne r1, 0, 1
 crash
@@ -31,8 +32,8 @@ output_clear c1, 1
 input_clear c6, 1
 private_input s5, 1, 10
 private_output s5, 2, 10
-output_int r5, 10
-input_int r6, 10
+output_int r6, 10
+input_int r7, 10
 startopen 4, s1, s2, s3, s4
 stopopen 4, c1, c2, c3, c4
 opensint r1, sr1
@@ -98,15 +99,15 @@ print_int r1
 eqzsint sb1, sr1
 ltzsint sb1, sr1
 andsint sr1, sr2, sr3
-andsintc sr1, sr2, r5
+andsintc sr1, sr2, r6
 orsint sr1, sr2, sr3
-orsintc sr1, sr2, r5
+orsintc sr1, sr2, r6
 xorsint sr1, sr2, s3
-xorsintc sr1, sr2, r5
+xorsintc sr1, sr2, r6
 invsint sr1, sr2
 mul2sint sr1, sr2, sr3, sr4
 bitsint sb1, sr1, 10
-sintbit sr1, sr2, sb3, 10
+sintbit sr1, sr2, sb4, 10
 rand r1, r2
 start_clock 10
 stop_clock 11
@@ -114,23 +115,25 @@ jmp 2
 return
 call -1
 pushint r0 # 3
-getspint r7 # 5
-peekint r4, r7 # 8
-pokeint r7, r2 # 9
+getspint r8 # 5
+peekint r5, r8 # 8
+pokeint r8, r2 # 9
+popint r4 # 10
 pushsint sr0 # 3
-getspsint r7 # 5
-pokesint r7, sr2 # 9
+getspsint r8 # 5
+pokesint r8, sr2 # 9
 popsint sr4 # 10
 pushs s0 # 3
-getsps r7 # 5
-pokes r7, s2 # 9
+getsps r8 # 5
+pokes r8, s2 # 9
 pops s4 # 10
 pushc c0 # 3
-getspc r7 # 5
-peekc c5, r7 # 8
-pokec r7, c2 # 9
+getspc r8 # 5
+peekc c5, r8 # 8
+pokec r8, c2 # 9
 popc c4 # 10
 pushsbit sb0 # 3
-getspsbit r7 # 5
-pokesbit r7, sb2 # 9
+getspsbit r8 # 5
+pokesbit r8, sb2 # 9
+popsbit sb3 # 10
 ldi c0, 3

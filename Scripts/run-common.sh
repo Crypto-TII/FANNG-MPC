@@ -51,7 +51,7 @@ run_player() {
 pkill -9 -u "$(id -u)" -x 'Player(Binary)?\.x' || echo "no previous processes running"
 sleep 0.5
 
-# The test scripts set NEW_KEYS=1. On sets with MACs a test that was stopped has ended its keys; the next test must
+# The test scripts set NEW_KEYS=1. On sets with MACs or OT a test that was stopped has ended its keys; the next test must
 # not fail for that, so all players get new ones. Without NEW_KEYS the players refuse to start and say what to do.
 declare -i players=$(sed -n 2p Data/NetworkData.txt)
 if [ -n "$NEW_KEYS" ] && ls Data/MaterialKey-*.in-use > /dev/null 2>&1; then

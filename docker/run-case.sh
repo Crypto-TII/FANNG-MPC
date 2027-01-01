@@ -1,6 +1,6 @@
 #!/bin/bash
 # FANNG-MPC test cases, one command each (run from the repository root, Docker only):
-#   docker/run-case.sh C1   one container, set 1 (3 parties, Shamir): the test programs of Scripts/test.sh
+#   docker/run-case.sh C1   one container, set 1 (3 parties, Shamir): the test programs of Scripts/test.sh, then unit and asm
 #   docker/run-case.sh C2   one container, set 18 (2 parties): matrix triples from the mock converter
 #   docker/run-case.sh C3   two containers, set 18: test_array
 #   docker/run-case.sh C4   two containers, set 18: matrix triples from the mock converter
@@ -15,7 +15,7 @@
 #                           the triple check, then a convolution with ReLU (Scripts/demo-converter.sh)
 #   docker/run-case.sh C11  one container, set 18: a player that changes its keys between two runs learns no secret of the first
 #                           one; the demo of ePrint 2026/2533 and more (Scripts/test-one-mac-key.sh), the last part with MySQL
-# C1 runs only the programs you name: docker/run-case.sh C1 "test_array test_sfix"
+# C1 runs only the programs you name: docker/run-case.sh C1 "test_array test_sfix unit asm"
 # Add --corrupt to C2, C4, C5, C9 or C10 to make the first triple of each type wrong, to C7 or C8 to change stored material:
 # the case must then fail: it exits with 3 if the right check stopped the run, and with 1 for any other reason.
 # The log of a case, and of each program of C1 that fails, stays in ${TMPDIR:-/tmp}/fanng-<case>*.
@@ -179,7 +179,7 @@ stored_material() { # <function>: with both kinds of storage
     else
       offline "$LAYER"
       in_player0 "python2 -c 'import glob; f = open(glob.glob(\"Data/Material-P0-$batch/101-0-0-0-*\")[0], \"r+b\"); f.seek(3); b = ord(f.read(1)); f.seek(3); f.write(chr(b ^ 1))'"
-      must_fail "Mac Fail" "$LOG" "$(player -mode online -batch $batch)"
+      must_fail "a stored block was changed" "$LOG" "$(player -mode online -batch $batch)"
     fi
     exit 3 # a case with --corrupt fails
   fi
@@ -234,6 +234,7 @@ case "$CASE" in
       awk '/for test in/ {l=$0; sub(/.*for test in /,"",l); sub(/;.*/,"",l); next}
            l && /run_test \$test/ {o=$0; sub(/.*run_test \$test */,"",o); print o "|" l; l=""}
            /^[ \t]*run_test test_/ {print $3 "|" $2}' Scripts/test.sh > "$c1list"
+      echo "|unit asm" >> "$c1list"  # the unit tests and the assembler check, as Scripts/test.sh unit and asm
       for p in $only; do grep -Eq "[| ]$p( |\$)" "$c1list" || { echo "Scripts/test.sh does not run $p"; exit 1; }; done
       while IFS='|' read -r opts list; do for p in $list; do
         case "$only" in "  " | *" $p "*) ;; *) continue ;; esac
@@ -246,11 +247,6 @@ case "$CASE" in
         fi
         docker rm -f "$n" > /dev/null 2>&1 || true
       done; done < "$c1list"
-      for t in unit asm; do
-        case "$only" in "  ") ;; *) continue ;; esac
-        c1log=${LOG%.log}-$t.log
-        if docker run --rm -e FANNG_SET=1 "$FANNG_IMAGE" Scripts/test.sh $t > "$c1log" 2>&1; then echo "PASS $t"; else echo "FAIL $t"; tail -30 "$c1log"; fails=$((fails + 1)); fi
-      done
       [ "$fails" = 0 ] ;;
   C2) load_mock
       FANNG_IMAGE=$CHECK_IMAGE dc --profile db run --rm -e FANNG_SET=18 fanng bash -c \

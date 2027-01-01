@@ -1,0 +1,72 @@
+warning: Write to register is never read
+ --> tests/optimizations/ctriples.asm:3:1
+  |
+3 | ctriple 3, s0, s1, s2
+  | --------------------- register 2 written to but will never be read from again
+  |
+warning: Write to register is never read
+ --> tests/optimizations/ctriples.asm:3:1
+  |
+3 | ctriple 3, s0, s1, s2
+  | --------------------- register 4 written to but will never be read from again
+  |
+warning: Write to register is never read
+ --> tests/optimizations/ctriples.asm:3:1
+  |
+3 | ctriple 3, s0, s1, s2
+  | --------------------- register 5 written to but will never be read from again
+  |
+warning: Write to register is never read
+ --> tests/optimizations/ctriples.asm:8:1
+  |
+8 | ctriple 3, s6, s7, s8
+  | --------------------- register 7 written to but will never be read from again
+  |
+warning: Write to register is never read
+ --> tests/optimizations/ctriples.asm:8:1
+  |
+8 | ctriple 3, s6, s7, s8
+  | --------------------- register 8 written to but will never be read from again
+  |
+warning: Write to register is never read
+  --> tests/optimizations/ctriples.asm:10:1
+   |
+10 | ctriple 2, s9, s10
+   | ------------------ register 10 written to but will never be read from again
+   |
+warning: Write to register is never read
+  --> tests/optimizations/ctriples.asm:11:1
+   |
+11 | ctriple 3, s11, s12, s13
+   | ------------------------ register 12 written to but will never be read from again
+   |
+warning: Write to register is never read
+  --> tests/optimizations/ctriples.asm:11:1
+   |
+11 | ctriple 3, s11, s12, s13
+   | ------------------------ register 13 written to but will never be read from again
+   |
+warning: Write to register is never read
+  --> tests/optimizations/ctriples.asm:13:1
+   |
+13 | ct_dyn 4, 777778, s14, s15, s16
+   | ------------------------------- register 15 written to but will never be read from again
+   |
+warning: Write to register is never read
+  --> tests/optimizations/ctriples.asm:13:1
+   |
+13 | ct_dyn 4, 777778, s14, s15, s16
+   | ------------------------------- register 16 written to but will never be read from again
+   |
+warning: Write to register is never read
+  --> tests/optimizations/ctriples.asm:14:1
+   |
+14 | ctriple 3, s17, s18, s19
+   | ------------------------ register 18 written to but will never be read from again
+   |
+warning: Write to register is never read
+  --> tests/optimizations/ctriples.asm:14:1
+   |
+14 | ctriple 3, s17, s18, s19
+   | ------------------------ register 19 written to but will never be read from again
+   |

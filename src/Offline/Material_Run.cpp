@@ -17,6 +17,7 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
 #include <iostream>
 #include <openssl/crypto.h>
 #include <openssl/hmac.h>
+#include <openssl/rand.h>
 #include <sstream>
 #include <sys/file.h>
 #include <unistd.h>
@@ -43,6 +44,17 @@ void too_late(int)
 size_t share2_size(unsigned int player)
 {
   return 1 + Share2::SD.M.shares_per_player(player) * sizeof(word);
+}
+
+string hmac(const string &secret, const string &text)
+{
+  unsigned char tag[EVP_MAX_MD_SIZE];
+  unsigned int length= 0;
+  if (HMAC(EVP_sha256(), secret.data(), secret.size(), (const unsigned char *) text.data(), text.size(), tag, &length) == NULL)
+    {
+      throw runtime_error("could not compute an HMAC");
+    }
+  return string((char *) tag, length);
 }
 
 string key_mark(unsigned int player)
@@ -87,9 +99,36 @@ vector<string> send_and_collect(Player &P, const string &mine)
 string Material_Run::make_header(const string &batch_id, unsigned int players, unsigned int threads, bool is_mock) const
 {
   ostringstream h;
-  h << "version 1\nbatch " << batch_id << "\nplayers " << players << "\nthreads " << threads << "\nmock " << is_mock
+  h << "version 2\nbatch " << batch_id << "\nplayers " << players << "\nthreads " << threads << "\nmock " << is_mock
     << "\nsharing " << hex(Hash(read_all("Data/SharingData.txt"))) << "\n";
   return h.str();
+}
+
+// The secret of this player that never leaves Data/
+string Material_Run::secret(bool create) const
+{
+  const string name= "Data/MaterialKey-" + to_string(me) + ".key";
+  if (create && access(name.c_str(), F_OK) != 0)
+    {
+      unsigned char random[32];
+      if (RAND_bytes(random, sizeof(random)) != 1)
+        {
+          throw runtime_error("no random bytes for " + name);
+        }
+      replace_synced(name, hex(string((char *) random, sizeof(random))));
+    }
+  string s= read_all(name);
+  if (s.size() != 64)
+    {
+      throw file_error(name + " must hold 64 characters");
+    }
+  return s;
+}
+
+// Encrypts the blocks of this batch. The text is never the start of one that make_tag uses
+string Material_Run::block_key() const
+{
+  return hmac(secret(false), "key of the blocks\nbatch " + batch + "\nplayer " + to_string(me) + "\n");
 }
 
 /* Shows that a batch was made by this player under the MAC keys it has now, without telling
@@ -97,20 +136,6 @@ string Material_Run::make_header(const string &batch_id, unsigned int players, u
  */
 string Material_Run::make_tag(const string &header, const vector<gfp> &MacK, const string &choicebits, bool new_secret) const
 {
-  const string name= "Data/MaterialKey-" + to_string(me) + ".key";
-  if (new_secret && access(name.c_str(), F_OK) != 0)
-    {
-      uint8_t random[32];
-      PRNG G;
-      G.ReSeed(0);
-      G.get_random_bytes(random, sizeof(random));
-      replace_synced(name, hex(string((char *) random, sizeof(random))));
-    }
-  string secret= read_all(name);
-  if (secret.size() != 64)
-    {
-      throw file_error(name + " must hold 64 characters");
-    }
   ostringstream data;
   data << header << "player " << me << "\n";
   for (const gfp &k : MacK)
@@ -118,14 +143,7 @@ string Material_Run::make_tag(const string &header, const vector<gfp> &MacK, con
       data << k << "\n";
     }
   data << choicebits;
-  const string text= data.str();
-  unsigned char tag[EVP_MAX_MD_SIZE];
-  unsigned int length= 0;
-  if (HMAC(EVP_sha256(), secret.data(), secret.size(), (const unsigned char *) text.data(), text.size(), tag, &length) == NULL)
-    {
-      throw runtime_error("could not compute the tag of the batch");
-    }
-  return hex(string((char *) tag, length));
+  return hex(hmac(secret(new_secret), data.str()));
 }
 
 // The tag of a batch also covers the encrypted MAC keys. The first offline run makes them after the batch is opened
@@ -295,6 +313,9 @@ void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsign
     {
       throw runtime_error("-mode offline and -mode online need a build with every test switch of src/config.h set to 0");
     }
+#ifdef DETERMINISTIC
+  throw runtime_error("-mode offline and -mode online need a build without -DDETERMINISTIC: it has no randomness");
+#endif
   if (mode == Run_Mode::offline && fake && !mock)
     {
       throw runtime_error("Data/NetworkData.txt asks for a fake offline phase: material that protects nothing. "
@@ -340,7 +361,7 @@ void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsign
       bool stored_mock= header_number(header, "mock") != 0;
       if (header != make_header(batch, SD.n, stored, stored_mock))
         {
-          throw runtime_error("batch " + batch + " was made for other players or another Data/SharingData.txt");
+          throw runtime_error("batch " + batch + " was made for other players, another Data/SharingData.txt or by another version of Player.x");
         }
       if (stored_mock != mock)
         {
@@ -351,11 +372,12 @@ void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsign
         {
           throw runtime_error("batch " + batch + " was not made by this player with the MAC keys now in Data/");
         }
+      store->set_key(block_key());
       if (threads > stored)
         {
           throw runtime_error("the program needs " + to_string(threads) + " threads, batch " + batch + " was made for " + to_string(stored));
         }
-      s << "mode online\n"
+      s << "mode online\nmemory " << memory << "\n"
         << header << "program " << hex(Hash(program)) << "\nleft " << store->positions() << "\n";
     }
   settings= s.str();
@@ -424,6 +446,7 @@ void Material_Run::start(unsigned int my_number, const SystemData &SD, SSL_CTX *
         string header= make_header(batch, SD.n, threads, mock);
         batch_tag= make_tag(header, MacK, choicebits, true);
         store->begin_batch(batch, header, batch_tag);
+        store->set_key(block_key());
       }
     if (mode != Run_Mode::all)
       {
@@ -451,6 +474,7 @@ void Material_Run::start_mock(unsigned int player, const SystemData &SD, const v
   const string header= make_header(batch, SD.n, threads, mock);
   batch_tag= make_tag(header, MacK, choicebits, true);
   store->begin_batch(batch, header, batch_tag);
+  store->set_key(block_key());
   mark_key(MacK);
 }
 

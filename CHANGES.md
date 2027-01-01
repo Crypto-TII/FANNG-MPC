@@ -39,7 +39,7 @@ Planned as 0.3.0: runs from a Docker image, separate offline and online runs, le
 ### Upgrade notes
 
 - A database made before this version needs `database/upgrade-material.sql` once.
-- Full threshold sets: runs that failed before this version left no mark. If you are not sure that every earlier run ended well, make new MAC keys once (`MD-Files/offline-online.md`).
+- Sets with MACs or OT: runs that failed before this version left no mark. If you are not sure that every earlier run ended well, make new keys once (`MD-Files/offline-online.md`).
 - `-min` and `-max` need three values each, for example `-max 10,10,10`.
 - `Player.x` and `Setup.x` need a CPU with AES-NI, PCLMUL, SSE4.1, AVX and BMI2, and stop at start without them.
 - `test_32.sh`, `test-n-10.sh` and `run_unit_tests.sh` are now `Scripts/test.sh 32`, `Scripts/test.sh n-10` and `Scripts/test.sh unit`.
@@ -50,11 +50,14 @@ Planned as 0.3.0: runs from a Docker image, separate offline and online runs, le
 
 Offline and online runs ([#64](https://github.com/Crypto-TII/FANNG-MPC/issues/64), guide `MD-Files/offline-online.md`)
 
-- `Player.x -mode offline` makes a batch of material; `-mode online` only uses it and never starts the offline engine. `-mode all`, the default, works as before, except for the rules about old keys on full threshold sets (see *Security*) (#68, #70–#74).
+- `Player.x -mode offline` makes a batch of material; `-mode online` only uses it and never starts the offline engine. `-mode all`, the default, works as before, except for the rules about old keys on sets with MACs or OT (see *Security*) (#68, #70–#74).
+- Before an offline or online run uses any material, the players compare their options, `-memory` included, and stop when something differs (#68).
+- Both modes refuse a build with a test switch on or with `-DDETERMINISTIC` (#69).
+- Both modes are experimental: one question about the security of garbled circuits that are made in advance is open, see the design page (#78).
 - All material is covered: triples, squares, bits, input masks, mod-2 triples, daBits (primes of at least 64 bits), shared bits, AND triples and garbled circuits (#70–#74).
-- Storage in MySQL or in files. Each block is taken once and erased before use (#66, #67).
+- Storage in MySQL or in files. Each block is encrypted, with a key that stays in `Data/`, taken once and erased before use. A block that was changed or moved is refused, and `Player.x` warns when the MySQL binary log is on (#66, #67).
 - After a run that did not end cleanly, the batch is refused, and on sets with MACs or OT the keys too (#68).
-- Online runs can use the matrix triples of the FANNG-MPC-Converter; `Scripts/install-mac-key.py` installs its MAC keys (#75).
+- Online runs can use the matrix triples of the FANNG-MPC-Converter; `Scripts/install-mac-key.py` installs its MAC keys, and refuses sets that do not have exactly one MAC key (#75).
 - A run prints how much offline material it used, as options for the next `-mode offline` run (#76).
 - `Mock-Material`, a test program that writes mock material of every type, right or with one wrong share (#69).
 - Test cases C7, C8 and C9, and a design page with the sizes of stored material (#65, #77, #78).
@@ -67,7 +70,7 @@ Docker, tests and documentation
 - Test cases C1–C6, each one command (`docker/run-case.sh`), with a mock converter and a program that checks its triples; C5 runs the real converter, fed by mock dealers (#19, #24).
 - A demo of the whole chain in one container: test dealers and the FANNG-MPC-Converter make matrix triples, and two players use them in a convolution with ReLU, every value checked. Build its images first (`MD-Files/test-cases-and-converter.md`), then `docker compose run --rm demo-converter`. It is also test case C10 (#17).
 - Image for the FANNG-MPC-Converter, pinned by release tag and commit, built only when asked (#18).
-- GitHub Actions: on pull requests a short set plus C3 and C4; on `develop`, weekly and on demand also C1 and C2 (#21).
+- GitHub Actions: on pull requests a short set, the unit tests and the assembler check, plus C3 and C4; on `develop`, weekly and on demand also C1 and C2; weekly and on demand also the offline and online runs (#21, #77).
 - One install script for a native Ubuntu 20.04 set-up, with the same pinned versions and checksums as the image (#7).
 - Guides for macOS (`MD-Files/macos-docker.md`) and for the test cases and the converter (#9, #23).
 - Architecture page: system design, compile-and-run pipeline, ReLU with batched truncation, known limits and how we develop (#7).
@@ -84,7 +87,9 @@ Docker, tests and documentation
 - OpenSSL 3.5, the long-term release supported until April 2030, in place of 1.1.1 (#7).
 - `Player.x` prints a warning when it is built in test mode, which stays the default (#48).
 - Local keys, certificates, passwords and triple files stay out of the images; a docs change reuses the compiled layers (#53).
-- Test scripts fail when any player fails or a result is wrong (#48).
+- Test scripts fail when any player fails or a result is wrong, also the database and file tests (`test_DB.sh`, `test_FS.sh`). `run_tests.sh` names the test sets that failed and returns an error (#48).
+- `Scripts/test.sh unit` runs every unit test that needs no database, except two heavy ones, and each one fails on a wrong value (#48).
+- `make test` stops on compile errors, and rebuilds the library and the unit tests when a source, a header or a flag changed (#51).
 - The test database keeps no binary log: the bounded randomness test takes 6 minutes instead of over 3 hours (#26).
 
 ### Removed
@@ -110,10 +115,14 @@ Docker, tests and documentation
 - `scasm` keeps vectors whole: a move of one element (`movs` from `x[1]`), or a vector used after a jump, could give a wrong result or an error. A conversion whose result is not used no longer removes the first instruction of the program (#27).
 - `scasm` keeps a result in its register if a conditional jump reads it there; it could move the result, and the jump then read a register that nothing had written (#27).
 - `scasm` no longer replaces a copy by its source if the source is written again: in a loop, `old.load_other(x)` before `x.load_other(x + 1)` gave the new `x`. A comparison before a jump had the same fault (#27).
+- `scasm` no longer lets two openings overlap. An opening that used a value from before a `print` could start before another one had ended, and the values got mixed without an error. `scasm` now stops with an error if two openings overlap (#27).
+- `scasm` keeps the order of two stores, and of a load and a store, when their addresses can be the same. After openings were merged, a later store could come first (#27).
+- `scasm` keeps a pop from a stack if its result is not used. Each `while` or `for` loop over registers ends with one, and left a value on the stack that a later `pop` then got (#27). The Python compiler with `-D` does the same.
+- `scasm` merges `ctriple` instructions only if they have the same size and no `loadct` or `ct_dyn` is between them. Before, triples were asked for before they were loaded (#27).
 
 ### Security
 
-- Full threshold sets: after a run that failed a MAC check, crashed or was killed, the normal mode also refuses the old keys, because a failed check can reveal them. `Scripts/install-mac-key.py <player> --new` makes new ones; a second run of the same player at the same time is refused. Players with different programs or `-memory` options stop before the keys are in use (#79).
+- Sets with MACs (full threshold) or OT (Q2, for example): after a run that failed a check, crashed or was killed, the normal mode also refuses the old MAC keys and choice bits, because a failed run can reveal them. `Scripts/install-mac-key.py <player> --new` makes new ones; a second run of the same player at the same time is refused. Players with different programs or `-memory` options stop before the keys are in use (#79).
 - Error messages about the storage configuration name the line and never print its text, which can hold a password (#52).
 - Sent and received shares are no longer dumped by debug code (#52).
 - A missing `/dev/urandom` stops the program (#52).

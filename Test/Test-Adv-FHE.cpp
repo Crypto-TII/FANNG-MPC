@@ -21,6 +21,8 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 using namespace std;
 
+int fails= 0; // wrong values that do not stop the program; any makes it exit with 1
+
 void Gen_FHE_Data(int &n, Ring &Rg, FFT_Data &PTD, FHE_Params &params,
                   FHE_PK *&pk, FHE_SK **&sk, FHE_SK *&Msk, PoKVersion version)
 {
@@ -319,6 +321,7 @@ void Test_All(int n, const Ring &Rg, const FFT_Data &PTD,
     {
       if (!ZK[i].Step3(*pk, PTD, n))
         {
+          fails++;
           cout << "Player " << i << " rejects the ZKPoK" << endl;
         }
       cout << "Soundness Parameter for Player " << i << " is " << ZK[i].get_sound_sec() << endl;
@@ -423,6 +426,7 @@ void Test_All(int n, const Ring &Rg, const FFT_Data &PTD,
     {
       if (!ZK[i].Step3(*pk, PTD, n))
         {
+          fails++;
           cout << "Player " << i << " rejects the ZKPoK" << endl;
         }
       cout << "Soundness Parameter for Player " << i << " is " << ZK[i].get_sound_sec() << endl;
@@ -454,5 +458,6 @@ int main()
       delete sk[i];
     }
   delete[] sk;
-  return 0;
+  cout << (fails ? "FAIL" : "PASS") << " (" << fails << " failures)" << endl;
+  return fails ? 1 : 0;
 }

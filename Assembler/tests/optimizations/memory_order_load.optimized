@@ -1,0 +1,11 @@
+ldms s0, 2
+ldms s1, 3
+adds s1, s1, s1
+startopen 2, s0, s1
+ldi c0, 7
+stopopen 2, c1, c2
+convmodp r0, c1, 64
+ldmci c1, r0
+stmc c0, 10
+addc c0, c2, c1
+print_reg c0

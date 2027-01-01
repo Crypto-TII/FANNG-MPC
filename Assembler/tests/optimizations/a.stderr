@@ -118,6 +118,12 @@ error: read from uninitialized register
 179 | pokesbit r3000, sb2 # 9
     | ^^^^^^^^^^^^^^^^^^^^^^^ register 2 was never written to
     |
+warning: Write to register is never read
+   --> tests/optimizations/a.asm:180:1
+    |
+180 | popsbit sb4 # 10
+    | ---------------- register 4 written to but will never be read from again
+    |
 error: expected Register of type SecretRegint as argument 2 to xorsint sr1, sr2, s3, got `s3`
    --> tests/optimizations/a.asm:139:19
     |

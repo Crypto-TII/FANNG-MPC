@@ -8,7 +8,7 @@
 #
 #   python2 Scripts/install-mac-key.py <player> [--replace] < share.txt
 #       The share of the dealers' MAC key, one whole number from standard input. The converter writes shares in
-#       (-p/2, p/2]; FANNG needs [0, p). --replace is needed when there is another key.
+#       (-p/2, p/2]; FANNG needs [0, p). --replace is needed when there is another key. Only for sets with one MAC key.
 #
 # A new key also deletes Data/MacBinding-<i>, the encrypted MAC keys that all runs with the old key shared. So all players
 # need a new key, not only one: the next run proves and keeps the new ones.
@@ -62,12 +62,17 @@ def delete_old():
           '(MD-Files/offline-online.md, "New keys after a failed run")')
 
 
-def new_keys(player, path, choicebits, p):
-    old = read_numbers(path)  # sets with a small prime have several MAC keys; sets without MACs have none
-    if not old and not os.path.exists(choicebits):
-        sys.exit('no MAC key in %s and no %s: nothing to replace' % (path, choicebits))
-    if old:
-        install_key(player, path, ' '.join('%d' % (int(binascii.hexlify(os.urandom(p.bit_length() // 8 + 17)), 16) % p) for _ in old) + '\n')
+def mac_keys(sharing):
+    """How many MAC keys the set has, from the words of Data/SharingData.txt. Some sets have several; only full
+    threshold sets (type 0) have any, and there the number is the last word but one (src/LSSS/ShareData.cpp)."""
+    return int(sharing[-2]) if sharing[1] == '0' else 0
+
+
+def new_keys(player, path, choicebits, p, keys):
+    if not keys and not os.path.exists(choicebits):
+        sys.exit('this set has no MAC keys and there is no %s: nothing to replace' % choicebits)
+    if keys:
+        install_key(player, path, ' '.join('%d' % (int(binascii.hexlify(os.urandom(p.bit_length() // 8 + 17)), 16) % p) for _ in range(keys)) + '\n')
         print('%s: new share' % path)
     empty_choicebits(choicebits)
     delete_old()
@@ -82,15 +87,18 @@ def main():
     path = 'Data/MKey-%d.key' % player
     choicebits = 'Data/choicebits-P%d' % player
     with open('Data/SharingData.txt') as f:
-        p = int(f.read().split()[0])
+        sharing = f.read().split()
+    p, keys = int(sharing[0]), mac_keys(sharing)
     lock = os.open('Data/MaterialKey-%d.lock' % player, os.O_WRONLY | os.O_CREAT, 0o600)  # Player.x holds it while it runs
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except (IOError, OSError):
         sys.exit('a run of this player uses the keys in Data/: wait until it ends')
     if options == ['--new']:
-        new_keys(player, path, choicebits, p)
+        new_keys(player, path, choicebits, p, keys)
         return
+    if keys != 1:
+        sys.exit('this set has %d MAC keys, and this installs exactly one: nothing was changed' % keys)
     try:
         share = int(sys.stdin.read())
     except ValueError:

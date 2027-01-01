@@ -9,6 +9,7 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
 #include <dirent.h>
 #include <fcntl.h>
 #include <openssl/evp.h>
+#include <openssl/rand.h>
 #include <sstream>
 #include <sys/file.h>
 #include <sys/stat.h>
@@ -26,6 +27,56 @@ void check_batch_id(const string &id)
     {
       throw runtime_error("a batch id holds only the characters 0-9 and a-f");
     }
+}
+
+const size_t nonce_size= 12, tag_size= 16;
+
+typedef unique_ptr<EVP_CIPHER_CTX, decltype(&EVP_CIPHER_CTX_free)> Cipher;
+
+const unsigned char *bytes(const string &s)
+{
+  return (const unsigned char *) s.data();
+}
+
+// nonce, encrypted data, tag. The place is not stored: only the same one opens the block
+string seal(const string &key, const string &place, const string &data)
+{
+  string sealed(nonce_size + data.size() + tag_size, 0);
+  unsigned char *out= (unsigned char *) &sealed[0];
+  Cipher c(EVP_CIPHER_CTX_new(), EVP_CIPHER_CTX_free);
+  int n= 0;
+  if (!c || RAND_bytes(out, nonce_size) != 1 ||
+      EVP_EncryptInit_ex(c.get(), EVP_aes_256_gcm(), NULL, bytes(key), out) != 1 ||
+      EVP_EncryptUpdate(c.get(), NULL, &n, bytes(place), place.size()) != 1 ||
+      EVP_EncryptUpdate(c.get(), out + nonce_size, &n, bytes(data), data.size()) != 1 || (size_t) n != data.size() ||
+      EVP_EncryptFinal_ex(c.get(), out + nonce_size + n, &n) != 1 ||
+      EVP_CIPHER_CTX_ctrl(c.get(), EVP_CTRL_GCM_GET_TAG, tag_size, out + nonce_size + data.size()) != 1)
+    {
+      throw runtime_error("could not encrypt a block of material");
+    }
+  return sealed;
+}
+
+string unseal(const string &key, const string &place, const string &sealed)
+{
+  const string refused= "a stored block was changed, or moved from another place";
+  if (sealed.size() < nonce_size + tag_size)
+    {
+      throw runtime_error(refused);
+    }
+  string data(sealed.size() - nonce_size - tag_size, 0), tag= sealed.substr(sealed.size() - tag_size);
+  Cipher c(EVP_CIPHER_CTX_new(), EVP_CIPHER_CTX_free);
+  int n= 0;
+  unsigned char none[16];
+  if (!c || EVP_DecryptInit_ex(c.get(), EVP_aes_256_gcm(), NULL, bytes(key), bytes(sealed)) != 1 ||
+      EVP_DecryptUpdate(c.get(), NULL, &n, bytes(place), place.size()) != 1 ||
+      EVP_DecryptUpdate(c.get(), (unsigned char *) &data[0], &n, bytes(sealed) + nonce_size, data.size()) != 1 ||
+      EVP_CIPHER_CTX_ctrl(c.get(), EVP_CTRL_GCM_SET_TAG, tag_size, &tag[0]) != 1 ||
+      EVP_DecryptFinal_ex(c.get(), none, &n) != 1)
+    {
+      throw runtime_error(refused);
+    }
+  return data;
 }
 } // namespace
 
@@ -73,6 +124,27 @@ string material_part(unsigned int type, unsigned int part)
     }
 }
 
+void Material_Store::set_key(const string &block_key)
+{
+  if (block_key.size() != 32)
+    {
+      throw bad_value();
+    }
+  key= block_key;
+}
+
+string Material_Store::place(const Material_Slot &slot, unsigned long number, unsigned int items) const
+{
+  if (key.empty())
+    {
+      throw runtime_error("the key of the stored blocks is not set");
+    }
+  ostringstream s;
+  s << "batch " << batch << " player " << player << " type " << slot.type << " part " << slot.part << " thread "
+    << slot.thread << " block " << number << " items " << items;
+  return s.str();
+}
+
 void Material_Store::begin_batch(const string &batch_id, const string &header, const string &tag)
 {
   check_batch_id(batch_id);
@@ -90,7 +162,8 @@ void Material_Store::set_tag(const string &tag)
 void Material_Store::put(const Material_Slot &slot, const Material_Block &block)
 {
   lock_guard<mutex> guard(mtx);
-  write_block(slot, next[slot]++, block);
+  const unsigned long number= next[slot]++;
+  write_block(slot, number, {block.items, seal(key, place(slot, number, block.items), block.data)});
 }
 
 void Material_Store::put_done()
@@ -139,6 +212,7 @@ bool Material_Store::take(const Material_Slot &slot, Material_Block &block)
     {
       return false;
     }
+  block.data= unseal(key, place(slot, it->second, block.items), block.data);
   it->second++;
   return true;
 }
@@ -238,6 +312,13 @@ public:
     if (r->getInt(1) != 1)
       {
         throw runtime_error("the MySQL server needs innodb_flush_log_at_trx_commit=1 to store offline material");
+      }
+    r.reset(s->executeQuery("SELECT @@GLOBAL.log_bin"));
+    r->next();
+    if (r->getInt(1) != 0)
+      {
+        cerr << "WARNING: the binary log of the MySQL server is on. It keeps a copy of material that was erased from the tables: "
+                "who reads it and Data/ can read what was used. Switch it off (skip-log-bin), see MD-Files/offline-online.md" << endl;
       }
     r.reset(s->executeQuery("SELECT @@GLOBAL.max_allowed_packet"));
     r->next();

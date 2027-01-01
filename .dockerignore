@@ -8,6 +8,7 @@ target
 **/*.o
 **/*.d
 src/.build-flags
+Test/.build-flags
 **/*.x
 **/*.a
 Scripts/logs

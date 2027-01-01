@@ -9899,31 +9899,32 @@ print_char4 538976288 # 12292
 print_char 10 # 12293
 print_char 10 # 12294
 startopen 1, s0 # 12295
-ldint r0, 0 # 12297
-pushint r0 # 12298
+ldint r1, 0 # 12297
+pushint r1 # 12298
 stopopen 1, c0 # 12296
-popint r0 # 12299
+popint r1 # 12299
 ldsi s0, 0 # 12301
 square 2, s1, s2 # 12303
-convint c1, r0 # 12300
+convint c1, r1 # 12300
 addm s0, s0, c1 # 12302
 subs s1, s0, s1 # 12304
 startopen 1, s1 # 12305
-ldint r1, 8192 # 12312
-ldint r2, 1 # 12315
-ldint r3, 100 # 12318
-addint r1, r0, r1 # 12313
-addint r0, r0, r2 # 12316
-ltint r2, r0, r3 # 12319
+ldint r2, 8192 # 12312
+ldint r3, 1 # 12315
+ldint r4, 100 # 12318
+addint r2, r1, r2 # 12313
+addint r1, r1, r3 # 12316
+ltint r3, r1, r4 # 12319
 stopopen 1, c1 # 12306
 mulc c2, c1, c1 # 12307
 mulm s1, s0, c1 # 12308
 adds s0, s1, s1 # 12309
 adds s1, s2, s0 # 12310
 subml s0, s1, c2 # 12311
-stmsi s0, r1 # 12314
-pushint r0 # 12317
-jmpne r2, 0, -22 # 12320
+stmsi s0, r2 # 12314
+pushint r1 # 12317
+jmpne r3, 0, -22 # 12320
+popint r0 # 12321
 ldms s0, 8291 # 12322
 startopen 1, s0 # 12323
 stopopen 1, c1 # 12324
@@ -9943,8 +9944,8 @@ print_char4 538976288 # 12337
 print_char 10 # 12338
 print_char 10 # 12339
 ldi c1, 0 # 12340
-convmodp r0, c1, 64 # 12341
-jmpeq r0, 0, 3 # 12342
+convmodp r1, c1, 64 # 12341
+jmpeq r1, 0, 3 # 12342
 ldsi s0, 123 # 12343
 stms s0, 8192 # 12344
 jmp 2 # 12345

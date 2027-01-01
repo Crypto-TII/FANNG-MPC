@@ -14,8 +14,8 @@ vmulm 2, s0, s0, c6 # 12
 vsubs 2, s0, s2, s0 # 14
 stopopen 1, c2 # 16
 stmc c2, 1005 # 17
+vstartopen 2, 1, s0 # 18
 reqbl 19 # 21
 reqbl 19 # 22
-vstartopen 2, 1, s0 # 18
 vstopopen 2, 1, c0 # 19
 stmc c0, 1006 # 20

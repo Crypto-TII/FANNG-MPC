@@ -2,6 +2,8 @@
 
 How it works inside: [offline-online-design.md](offline-online-design.md).
 
+**`-mode offline` and `-mode online` are experimental. Do not rely on them to protect real data.** On sets with OT, garbled circuits are opened before the inputs are known, and all of them share one key (`Delta`). We have no written security argument for that yet, see [the open questions](offline-online-design.md#7-questions-for-the-reviewer).
+
 `Player.x` normally makes offline material (triples, squares, bits, input masks) and uses it in the same run. It can also do the two apart:
 
 | Option | What runs |
@@ -10,10 +12,10 @@ How it works inside: [offline-online-design.md](offline-online-design.md).
 | `-mode offline` | only makes material and stores it as one batch |
 | `-mode online -batch <id>` | only uses that batch. No thread that makes material is started |
 
-All players use the same mode, amounts, batch and, online, the same compiled program. In the offline and online modes they compare these first and stop with a message if something differs. `-mode all` does that only on sets with MACs or OT, for the mode, the threads, the compiled program and the option `-memory`. On other sets, when a player is started with `-mode all` by mistake, the others stop with an error or after 5 minutes, and that player must be stopped by hand.
+All players use the same mode, amounts, batch and, online, the same compiled program and option `-memory`. In the offline and online modes they compare these first and stop with a message if something differs. `-mode all` does that only on sets with MACs or OT, for the mode, the threads, the compiled program and the option `-memory`. On other sets, when a player is started with `-mode all` by mistake, the others stop with an error or after 5 minutes, and that player must be stopped by hand.
 
 ## Example
-Build with every test switch of `src/config.h` at 0, otherwise both modes refuse to start:
+Build with every test switch of `src/config.h` at 0 and without `-DDETERMINISTIC`, otherwise both modes refuse to start:
 ```bash
 docker build --build-arg EXTRA_FLAGS="-Dreturn_share_zero=0 -Dreturn_triple_zero=0 -Dreturn_dabit_zero=0 -Dignore_share_db_count=0 -Dignore_dabit_db_count=0 -Dignore_triple_db_count=0 -Dreuse_circuit_zero=0" -t fanng-mpc:strict .
 ```
@@ -99,7 +101,7 @@ Convolutions use matrix triples, which dealers make and the [converter](test-cas
 ```bash
 python2 Scripts/install-mac-key.py <player> < share.txt
 ```
-   It refuses to replace another key unless you add `--replace`, which also empties `Data/choicebits-P<i>`, on sets that have it. Batches made under the old key are then useless.
+   It refuses to replace another key unless you add `--replace`, which also empties `Data/choicebits-P<i>`, on sets that have it. It installs one key, so it refuses sets with more than one MAC key (for example test set 21) and sets without MACs. Batches made under the old key are then useless.
 3. Make a batch with `-mode offline`.
 4. Run the program with `-mode online`.
 
@@ -116,12 +118,18 @@ What to know:
 - **Used once.** Items are taken in blocks. A block is erased in the storage before it is used. The rest of a block that a run does not need is lost.
 - **A batch must end cleanly.** It can be used by several runs, one after the other. After a run that crashed, ran out or failed a check, it is refused for ever, because a failed check can reveal the MAC key.
 - **On sets with MACs or OT, such a run also ends the keys.** These are the MAC keys (full threshold) and the choice bits in `Data/choicebits-P<i>` (all sets with OT), the key of the shared bits. A player cannot tell a crash from a failed check that reveals a key. While a run is going on, and after one that did not end cleanly, `Data/MaterialKey-<i>.in-use` exists, and no run starts with those keys. The next run with new keys adds a tag of the old ones to `Data/MaterialKey-<i>.burned`, so they are refused for ever, also when they are put back later. With real keys, do not delete either file: without them the old keys are accepted again. For tests, see [below](#a-clean-new-run-with-the-same-test-keys). Make [new keys](#new-keys-after-a-failed-run); every batch made with the old ones is then refused too. On these sets a second run of the same player stops at once while one is going on (it holds `Data/MaterialKey-<i>.lock`). `-mode all` follows the same rules.
-- **Tied to the keys.** A batch works only with the MAC keys, their encryption in `Data/MacBinding-<i>` and, on sets with OT, the choice bits it was made with. The proof uses a secret in `Data/MaterialKey-<i>.key`, made by the first run that needs it. Keep that file with the MAC key, and out of the storage.
+- **Tied to the keys.** A batch works only with the MAC keys, their encryption in `Data/MacBinding-<i>` and, on sets with OT, the choice bits it was made with. The proof uses a secret in `Data/MaterialKey-<i>.key`, made by the first run that needs it. The same secret encrypts the blocks: without it a batch cannot be read, and whoever has it can read every copy of the storage. Keep that file with the MAC key, and out of the storage and its backups.
 - **One storage per player. Never copy or restore it.** Whoever reads the shares of all players can compute the secrets; only tests keep them in one database. After a restore the old items come back and are used twice, which reveals private values. The program cannot detect this.
-- Whoever can read a storage can read that player's shares. Protect it like `Data/`. **Garbled circuits, and what `OGC` and `ODABIT` store, also reveal that player's choice bits**, and these stay the same for later batches and for `-mode all`. If someone may have read or copied a storage, delete its batches and, on sets with OT, make new choice bits. Erased data can remain on SSDs, in snapshots and in database logs.
+- **Batches are encrypted.** Who reads only the storage, an old backup of it or a database log sees how much material there is, not what it is. Who also has `Data/MaterialKey-<i>.key` can read that player's shares, its choice bits if there are circuits, and the clear values of its own input masks. Together with what the player sent to the others, these give **its private inputs and private outputs, also of earlier runs**. If someone may have both:
+  1. Delete the batches, and make [new keys](#new-keys-after-a-failed-run).
+  2. Destroy every copy of the old MAC key and choice bits: after step 3 they are no longer refused.
+  3. Delete the files `Data/MaterialKey-<i>.*`. The next run makes a new secret.
+- **A changed or moved block stops the run** (`a stored block was changed, or moved from another place`), and the batch is lost. Who can write to a storage can still put back an old copy of it, see above.
+- **Other stored material is not encrypted:** the matrix triples in the `share` table, and what `OTRIPLE`, `OSRAND`, `ODABIT` and `OGC` store. Protect that database like `Data/`. What `OGC` and `ODABIT` store also reveals the player's choice bits.
+- **Erased data can remain** on SSDs, in snapshots and in database logs. `Player.x` warns when the binary log of the MySQL server is on, which is the MySQL default: it keeps every row that was erased, matrix triples in the clear. Switch it off with `skip-log-bin`.
 
 ## New keys after a failed run
-On full threshold sets (18 to 21 of the test sets) a failed MAC check can show a cheater the MAC key. On every set with OT a failed run can tell it something about the choice bits. It can look like a crash or a lost connection. So after a run that failed a check, crashed, was killed or lost a connection, `Player.x` refuses the old keys in every mode, also in the normal one:
+On full threshold sets (18 to 21 of the test sets) a failed MAC check can show a cheater the MAC key. On all sets with OT (also 4, 5, 13 to 17 and 25) a failed run can tell a cheater something about the choice bits. It can look like a crash or a lost connection. So after a run that failed a check, crashed, was killed or lost a connection, `Player.x` refuses the old keys in every mode, also in the normal one:
 ```
 Player 0 cannot start: a run with the MAC keys or choice bits in Data/ did not end cleanly. A failed check can reveal them. Make new ones: python2 Scripts/install-mac-key.py 0 --new, or --replace with a new share from the dealers (MD-Files/offline-online.md, "New keys after a failed run")
 ```
@@ -129,7 +137,7 @@ The other players stop too and say which player refused. Then **every** player m
 ```bash
 python2 Scripts/install-mac-key.py 0 --new
 ```
-It writes a new random share of the MAC key to `Data/MKey-0.key`, without printing it, deletes `Data/MacBinding-0` (see [keys between runs](keys-between-runs.md)) and empties `Data/choicebits-P0`, which the next run fills. No other set-up is needed. When dealers made the MAC key, install a new share from them with `--replace` instead, see [above](#matrix-triples-from-the-converter).
+It writes a new random share of the MAC key to `Data/MKey-0.key`, without printing it (on sets with MACs), deletes `Data/MacBinding-0` (see [keys between runs](keys-between-runs.md)) and empties `Data/choicebits-P0`, which the next run fills. No other set-up is needed. When dealers made the MAC key, install a new share from them with `--replace` instead, see [above](#matrix-triples-from-the-converter).
 
 - A player whose run ends with `End of prog` can go on with its keys only if the run ended so for all players. If not, this player needs new keys too: the next start says that the encrypted MAC keys or the base OTs differ.
 - What was stored under the old keys cannot be used any more. Delete it: batches, stored triples and shares, garbled circuits, matrix triples from the converter (table `share`), and `Data/Memory-P<i>` (the option `-memory old` reads it). `Player.x` refuses old batches and an old memory file. A run that opens other old shares stops with `Mac Fail`, and then the new keys are lost too.
