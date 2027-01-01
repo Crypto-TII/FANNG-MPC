@@ -20,6 +20,7 @@ This file lists what each release brings to users. From 0.2.1 on, each release i
 - `compile.sh` rebuilds only the runtime files whose source, headers or flags changed; no `make clean` needed.
 - `Player.x` and `Setup.x` stop at start if the CPU lacks AES-NI, PCLMUL, SSE4.1, AVX or BMI2.
 - Test scripts fail when any player fails or a result is wrong. `test_32.sh`, `test-n-10.sh` and `run_unit_tests.sh` are now `Scripts/test.sh 32`, `Scripts/test.sh n-10` and `Scripts/test.sh unit`.
+- `make test` stops on compile errors, and rebuilds the library and the unit tests when a source, a header or a flag changed.
 - The test database keeps no binary log.
 - Compiler modules that could not be imported are gone (`oram`, `path_oram`, `circuit_oram`, `gs`, `dijkstra`, `machine`, `permutation`, `NotUsed`, `GC`).
 
