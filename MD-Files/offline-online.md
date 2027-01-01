@@ -140,9 +140,9 @@ python2 Scripts/install-mac-key.py 0 --new
 It writes a new random share of the MAC key to `Data/MKey-0.key`, without printing it (on sets with MACs), deletes `Data/MacBinding-0` (see [keys between runs](keys-between-runs.md)) and empties `Data/choicebits-P0`, which the next run fills. No other set-up is needed. When dealers made the MAC key, install a new share from them with `--replace` instead, see [above](#matrix-triples-from-the-converter).
 
 - A player whose run ends with `End of prog` can go on with its keys only if the run ended so for all players. If not, this player needs new keys too: the next start says that the encrypted MAC keys or the base OTs differ.
-- What was stored under the old keys cannot be used any more. Delete it: batches, stored triples and shares, garbled circuits, matrix triples from the converter (table `share`), and `Data/Memory-P<i>` (the option `-memory old` reads it). `Player.x` refuses old batches and an old memory file. A run that opens other old shares stops with `Mac Fail`, and then the new keys are lost too.
+- What was stored under the old keys cannot be used any more. Delete it: batches, stored triples and shares, garbled circuits, matrix triples from the converter (table `share`), files with shares (`output_shares`), and `Data/Memory-P<i>` (the option `-memory old` reads it). `Player.x` refuses old batches, an old memory file and old files with shares. A run that opens other old shares stops with `Mac Fail`, and then the new keys are lost too.
 - The test scripts `test.sh`, `test-FullThreshold.sh`, `test_FS.sh` and `test_DB.sh` make new keys by themselves when an earlier test was stopped. `Scripts/run-online.sh` alone does not.
-- Runs that failed before this version left no mark. If you are not sure that every earlier run ended well, make new keys once.
+- Keys that an older version used need to be replaced once, on all players, see [what to do when you upgrade](keys-between-runs.md#what-to-do-when-you-upgrade).
 - Sets with OT but no MACs (Q2, for example) have only choice bits. They are refused in the same way, and `--new` empties them.
 - Someone without a certificate who takes the place of a player's connection stops the run, and that also ends the keys. Open the ports only to the other players.
 

@@ -14,7 +14,8 @@ One MAC key for everything saved between runs. The attack is described in [Off-K
 
 ### Upgrade notes
 
-- Sets with MACs or OT: what an older version stored cannot be used any more: batches, garbled circuits, daBits and, with MACs, `Data/Memory-P<i>` are refused or not found. Delete them and make them again. The first run replaces the old choice bits by new ones.
+- **Sets with MACs or OT: all players must make new keys** with `python2 Scripts/install-mac-key.py <i> --new`, or with `--replace` and a new share from the dealers, also when no run ever failed. `Player.x` cannot see that an older version used a key.
+- The same sets: delete everything that an older version stored: `Data/Memory-P<i>`, files with shares (`output_shares`), batches, garbled circuits, daBits and the rows of the table `share`. Then start with `-memory empty` ([all steps](MD-Files/keys-between-runs.md#what-to-do-when-you-upgrade)).
 - Full threshold sets: a file that `input_shares` reads needs a line that names the MAC keys. `output_shares` writes it; files of an older version are refused.
 - Full threshold sets: bounded random values that `OSRAND` stored with an older version are refused, by `LOADSRAND` and also by `OSRAND`, which does not add to them. Delete them (table `share`, the channel is the bound) and make new ones. `OSRAND` now also takes one fresh triple per MAC key and value.
 - A database for a set with a small prime needs the procedure `InsertBatchData` of `database/schema-io.sql` again.
