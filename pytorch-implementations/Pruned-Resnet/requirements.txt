@@ -1,6 +1,6 @@
 numpy==1.23.2
-torch==1.13.1
-torchvision==0.14.1
-matplotlib==3.6.3
+torch==2.13.0
+torchvision==0.28.0
+matplotlib==3.7.5
 torchsummary==1.5.1
 ptflops==0.6.9

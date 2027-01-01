@@ -49,6 +49,7 @@ Planned as 0.3.0: runs from a Docker image, separate offline and online runs, le
 - `Player.x` and `Setup.x` need a CPU with AES-NI, PCLMUL, SSE4.1, AVX and BMI2, and stop at start without them.
 - `test_32.sh`, `test-n-10.sh` and `run_unit_tests.sh` are now `Scripts/test.sh 32`, `Scripts/test.sh n-10` and `Scripts/test.sh unit`.
 - The datasets are no longer in the repository; a script downloads them.
+- The PyTorch notebooks (LeNet and Pruned ResNet) need Python 3.10 or 3.11, no longer 3.8: run `pip install -r requirements.txt` again in a new environment (#102).
 - OpenSSL 3.5 takes the place of 1.1.1. On a native set-up, run `installation/setup-project.sh` again. Certificates with RSA keys below 2048 bits or SHA-1 signatures are refused; the test certificates are fine.
 
 ### Added
@@ -85,6 +86,7 @@ Docker, tests and documentation
 - Memory grows with use: `test_array` needs 0.14 GB per player instead of 3.7 GB. Secret-integer registers are made only when used, and large openings copy no shares (#50, #51).
 - The Python compiler takes about half the time and gives the same assembler (#51).
 - `scasm` takes time in proportion to the size of the program; the speed-up itself does not change the bytecode. `test_sigmoid`, `test_folding_lib` and `test_float` took over 35 minutes each on a busy server and now take less than two (#25).
+- Updated packages: PyTorch 2.13.0, torchvision 0.28.0, IPython 8.39.0 and Matplotlib 3.7.5 for the notebooks, and `regex` 1.5.6 for the assembler. `scasm` and `wasca` no longer need `tracing-subscriber`, `atty` and the packages behind them: the output of `RUST_LOG` is now one plain line per message, without the tree, and the help text has no colours. The bytecode does not change. The unused `Assembler/Cargo.lock` is deleted: cargo reads the one in the main folder (#102).
 - `compile.sh` rebuilds only the runtime files whose source, headers or flags changed; no `make clean` needed (#51).
 - Players that wait for mod-2 triples or MAC keys continue as soon as they arrive (#51).
 - Connecting waits 10 ms between attempts instead of keeping a core busy (#52).
