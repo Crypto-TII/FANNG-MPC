@@ -1,7 +1,6 @@
 # Graph Report - fanng-code  (2026-12-11)
 
 ## Corpus Check
-- Large corpus: 515 files · ~376,273 words. Semantic extraction will be expensive (many Claude tokens). Consider running on a subfolder.
 
 ## Summary
 - 9498 nodes · 22353 edges · 327 communities (233 shown, 94 thin omitted)
