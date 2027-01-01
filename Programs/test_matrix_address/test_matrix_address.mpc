@@ -1,0 +1,12 @@
+# A matrix with an address shows the memory at that address, and writes to it. sfix.Matrix used to ignore the address
+for secret, clear in ((sint, cint), (sfix, cfix)):
+    for kind in (secret, clear):
+        memory = kind.Array(6)
+        for i in range(6):
+            memory[i] = kind(i + 1)
+        matrix = kind.Matrix(2, 3, memory.address)
+        for i in range(2):
+            for j in range(3):
+                test(matrix[i][j], 3 * i + j + 1)
+        matrix[1][2] = kind(42)
+        test(memory[5], 42)

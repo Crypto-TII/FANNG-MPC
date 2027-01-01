@@ -84,6 +84,7 @@ Docker, tests and documentation
 - Docker Compose profiles: MySQL 8.4 for the storage tests, and two parties in two containers (#7, #8).
 - Test cases C1–C6, each one command (`docker/run-case.sh`), with a mock converter and a program that checks its triples; C5 runs the real converter, fed by mock dealers (#19, #24).
 - A demo of the whole chain in one container: test dealers and the FANNG-MPC-Converter make matrix triples, and two players use them in a convolution with ReLU, every value checked. Build its images first (`MD-Files/test-cases-and-converter.md`), then `docker compose run --rm demo-converter`. It is also test case C10 (#17).
+- A LeNet demo on a picture, the whole flow with one command: three dealers make the matrix triples with FANNG-MPC's own offline phase, the converter turns them into shares, two players run the network, and plain Python checks the scores. In one container (`docker compose run --rm demo-lenet <picture>`) or with each party in its own (`docker/demo-lenet.sh <picture>`), guide `MD-Files/lenet-demo.md` (#100).
 - Image for the FANNG-MPC-Converter, pinned by release tag and commit, built only when asked (#18).
 - GitHub Actions: on pull requests a short set, the unit tests and the assembler check, plus C3 and C4; on `develop`, weekly and on demand also C1 and C2; weekly and on demand also the offline and online runs (#21, #77).
 - One install script for a native Ubuntu 20.04 set-up, with the same pinned versions and checksums as the image (#7).
@@ -116,6 +117,7 @@ Docker, tests and documentation
 
 ### Fixed
 
+- `sfix.Matrix(rows, columns, address)` uses the memory at `address`. Before, it ignored the address without an error, so a program could read other values (#105).
 - Matrix triples are loaded and deleted in one transaction (#75, #40).
 - `run-lenet.sh` and `run-pruned-resnet.sh` make empty input files for the other players, which stopped before (#19).
 - With `-D`, the compiler keeps the code that writes registers used as one vector (#52).

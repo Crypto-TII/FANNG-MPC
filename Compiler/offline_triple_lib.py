@@ -80,6 +80,7 @@ class NNTripleType(TripleType):
     def __init__(self, triple_type_id, w, h, s, kh, kw, s_, stride, padding):
 
         self.triple_type_id = triple_type_id
+        self.convolution = (w, h, s, kh, kw, s_)
 
         A, B, C = get_NN_triple_dimensions(
             w, h, s, kh, kw, s_, stride, padding)
@@ -101,3 +102,16 @@ class TRIPLE_TYPES:
     PRUNED_RESNET_TRIPLE = NNTripleType(777778, 5, 5, 2, 3, 3, 2, 1, 0)
     # Width 6, height 4, kernel 2 high and 3 wide, 2 inputs, 3 outputs: a swap of any two of them shows in the tests
     NON_SQUARE_TRIPLE = NNTripleType(777779, 6, 4, 2, 2, 3, 3, 1, 0)
+    # One type for each layer of Programs/obliv_nn_lenet: three convolutions, two fully connected layers.
+    # full is LeNet for MNIST, small has the same layers with a smaller picture and fewer outputs: its 944 ReLUs
+    # need one batch of daBits (65536, 64 for each ReLU). Both are for Scripts/demo-lenet.sh
+    LENET = {'full': [NNTripleType(777780, 32, 32, 1, 5, 5, 6, 1, 0),
+                      NNTripleType(777781, 14, 14, 6, 5, 5, 16, 1, 0),
+                      NNTripleType(777782, 5, 5, 16, 5, 5, 120, 1, 0),
+                      TripleType(777783, 1, 120, 120, 84, 1, 84),
+                      TripleType(777784, 1, 84, 84, 10, 1, 10)],
+             'small': [NNTripleType(777785, 14, 14, 1, 3, 3, 5, 1, 0),
+                       NNTripleType(777786, 6, 6, 5, 3, 3, 10, 1, 0),
+                       NNTripleType(777787, 2, 2, 10, 2, 2, 40, 1, 0),
+                       TripleType(777788, 1, 40, 40, 24, 1, 24),
+                       TripleType(777789, 1, 24, 24, 10, 1, 10)]}

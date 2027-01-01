@@ -3289,7 +3289,7 @@ class sfixMatrix(_fixMatrix):
     value_type = sfix
 
     def __init__(self, rows, columns, address=None):
-        _fixMatrix.__init__(self, rows, columns, address=None)
+        _fixMatrix.__init__(self, rows, columns, address)
 
 
 ## Specialized types for PPML

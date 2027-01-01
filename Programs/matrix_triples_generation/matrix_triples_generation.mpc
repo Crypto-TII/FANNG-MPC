@@ -1,89 +1,51 @@
+# Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
+#
+# The dealers' program: makes one random matrix triple for each layer of Programs/obliv_nn_lenet, out of the triples of
+# FANNG's own offline phase. Nobody learns A, B or C. Each dealer writes its shares, with the shares of the MACs, to the
+# channel that has the number of the triple type (TRIPLE_TYPES.LENET in Compiler/offline_triple_lib.py): A, then B, then C.
+# The environment variable LENET selects the network: full (the default) or small.
+import os
 from Compiler import matrix_lib
+from Compiler.offline_triple_lib import TRIPLE_TYPES
+from Compiler.util import as_vector
 
 
-def fill_matrix_with_value(A, value):
-
-    h = len(A)
-    w = len(A[0])
-    for i in range(h):
-        for j in range(w):
-            A[i][j] = value
-
-    return A
-
-
-def get_inefficient_convolutional_triple_generalized(w, h, s, kh, kw, s_, value, timers=0):
-
-    A = sint.Matrix(h * w, s)
-    A = fill_matrix_with_value(A, value)
-    #print_str("\n Random Feature \n: ")
-    #print_secret_matrix(A)
-
-    B = sint.Matrix(kh * kw, s * s_)
-    B = fill_matrix_with_value(B, value)
-    #print_str("\n Random Kernel \n: ")
-    #print_secret_matrix(B)
-
-    if timers:
-        start_timer(1)
-
-    A_ = matrix_lib.transform_input_features_generalized(A, h, w, s, kh, kw)
-    B_ = matrix_lib.transform_kernels_generalized(B, kh, kw, s, s_)
-    C  = matrix_lib.mult_matrixes(A_, B_)
-
-    if timers:
-        stop_timer(1)
-
-    #print_str("\n transformed A w random features \n: ")
-    #print_secret_matrix(A_)
-    #print_str("\n transformed B w random kernels \n: ")
-    #print_secret_matrix(B_)
-
-    triple = [A, B, C]
-
-    return triple
+def random_matrix(rows, cols):
+    """The first two values of a triple are random and nobody knows them."""
+    half = (rows * cols + 1) // 2
+    values = sint.Array(2 * half)
+    a, b, c = [sint(size=half) for _ in range(3)]
+    vtriple(half, a, b, c)
+    vstms(half, a, values.address)
+    vstms(half, b, values.address + half)
+    return sint.Matrix(rows, cols, values.address)
 
 
-def get_inefficient_vecmat_triple_generalized(h, w, kh, kw, value, timers=0):
+def product(A, B):
+    """A x B. Each pass of the loop makes one row of the result, with all its products opened together."""
+    inner, cols = len(B), len(B[0])
+    C, result = sint.Matrix(len(A), cols), sint.Array(cols)
 
-    A = sint.Matrix(h, w)
-    A = fill_matrix_with_value(A, value)
-    #print_str("\n Random vector \n: ")
-    #print_secret_matrix(A)
+    @for_range(len(A))
+    def row(i):
+        total = sint(0, size=cols)
+        for k in range(inner):
+            a = as_vector([sint.load_mem(A.address + i * inner + k) for _ in range(cols)])
+            total += a * sint.load_mem(B.address + k * cols, size=cols)
+        vstms(cols, total, result.address)
+        for j in range(cols):
+            C[i][j] = result[j]
 
-    B = sint.Matrix(kh, kw)
-    B = fill_matrix_with_value(B, value)
-    #print_str("\n Random matrix \n: ")
-    #print_secret_matrix(B)
-
-    C  = matrix_lib.mult_matrixes(A, B)
-
-    triple = [A, B, C]
-
-    return triple
-
-
-def generate_triples_for_lenet():
-
-    # --------------------------------------------- (w, h, s, kh, kw, s_, value)
-    T1 = get_inefficient_convolutional_triple_generalized(32, 32, 3, 5, 5, 6, 1)
-    T2 = get_inefficient_convolutional_triple_generalized(14, 14, 6, 5, 5, 16, 1)
-    T3 = get_inefficient_convolutional_triple_generalized(5, 5, 16, 5, 5, 120, 1)
-    # -------------------------------------- (h=1, w, kh, kw, value)
-    T4 = get_inefficient_vecmat_triple_generalized(1, 120, 120, 84, 1)
-    T5 = get_inefficient_vecmat_triple_generalized(1,  84,  84, 10, 1)
-
-    Triple = [T1, T2, T3, T4, T5]
-
-    return Triple
+    return C
 
 
-def output_all(Triples):
-    output_channel = 777777
-    for i in range(len(Triples)):
-        matrix_lib.output_matrix_triple(Triples[i], output_channel)
-        output_channel += 1
-
-
-Triples = generate_triples_for_lenet()
-output_all(Triples)
+for t in TRIPLE_TYPES.LENET[os.environ.get('LENET', 'full')]:
+    A = random_matrix(t.rows_A, t.columns_A)
+    B = random_matrix(t.rows_B, t.columns_B)
+    if hasattr(t, 'convolution'):
+        w, h, s, kh, kw, s_ = t.convolution
+        C = product(matrix_lib.transform_input_features(A, h, w, s, kh, kw), matrix_lib.transform_kernels(B, kh, kw, s, s_))
+    else:
+        C = product(A, B)
+    matrix_lib.output_matrix_triple([A, B, C], t.triple_type_id)
+    print_ln('matrix triple %s is ready', t.triple_type_id)

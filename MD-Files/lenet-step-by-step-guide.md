@@ -8,6 +8,8 @@ For a first look without training and without a dataset, run the same network wi
 docker run --rm -e FANNG_SET=1 fanng-mpc:testmode Scripts/test.sh test_lenet_reduced -O3 -l
 ```
 
+To run the full network on a picture of your own, with trained weights and matrix triples from the converter, see [lenet-demo.md](lenet-demo.md).
+
 ## Running oblivious LeNet by scratch
 
 ### Parameters and input and output files generation
