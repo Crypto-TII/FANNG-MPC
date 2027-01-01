@@ -178,7 +178,9 @@ extern struct timespec time_s;
  * Does not throw an error if stack is empty,
  * creates a token GC and reuses it instead. 
  */
+#ifndef reuse_circuit_zero
 #define reuse_circuit_zero  1
+#endif
 
 
 /* Ignores share counters, deletes and status updates
@@ -187,13 +189,19 @@ extern struct timespec time_s;
  * reuse shares from DB.
  */
 /* LOADCT and LOADSRAND and LOADGC */  
+#ifndef ignore_share_db_count
 #define ignore_share_db_count 1
+#endif
 
 /* LOADDABIT */
+#ifndef ignore_dabit_db_count
 #define ignore_dabit_db_count 1
+#endif
 
 /* LOADTRIPLE */  
+#ifndef ignore_triple_db_count
 #define ignore_triple_db_count 1
+#endif
 
 
 /* Ignores shares in memory for instructions 
@@ -201,11 +209,17 @@ extern struct timespec time_s;
  * It is used for testing to avoid consuming shares in DB.
  */
 /* SRAND, CT_DYN and CTRIPLE */ 
+#ifndef return_share_zero
 #define return_share_zero 1
+#endif
 /* TRIPLE */ 
+#ifndef return_triple_zero
 #define return_triple_zero 1
+#endif
 /* dabits */
+#ifndef return_dabit_zero
 #define return_dabit_zero 1
+#endif
 
 
 /* Defines SCALE precision when reading fixed point

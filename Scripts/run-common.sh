@@ -17,7 +17,8 @@ run_player() {
     >&2 echo Running ../$bin $last_player $params
     ./$bin $last_player $params >> Scripts/logs/$last_player 2>&1 || return 1
 }
-ps -ef| grep -i 'Player' | grep -v grep| awk '{print "kill  -9 "$2}' | sh || echo "no previous processes running"
+# Stop players left over from an earlier run: only this user's Player.x / PlayerBinary.x, never other users' processes.
+pkill -9 -u "$(id -u)" -x 'Player(Binary)?\.x' || echo "no previous processes running"
 sleep 0.5
 
 declare -i players=$(sed -n 2p Data/NetworkData.txt)

@@ -1,0 +1,24 @@
+.git
+pytorch-implementations
+papers
+architecture
+MD-Files
+RustDocumentation
+target
+**/*.o
+**/*.x
+**/*.a
+Scripts/logs
+CONFIG.mine
+graphify-out
+!Player.x
+!Setup.x
+# Keys, certificates, passwords and stored shares of local runs (only the tracked files stay)
+.env
+.env.*
+!.env.sample
+Data/*
+!Data/.gitignore
+!Data/test_matrix_lib_should_compare_a_matrix_with_a_matrix_in_a_file
+Cert-Store/*
+!Cert-Store/.gitignore
