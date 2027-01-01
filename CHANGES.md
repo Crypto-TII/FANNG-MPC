@@ -86,6 +86,10 @@ Docker, tests and documentation
 - `scasm` keeps vectors whole: a move of one element (`movs` from `x[1]`), or a vector used after a jump, could give a wrong result or an error. A conversion whose result is not used no longer removes the first instruction of the program (#27).
 - `scasm` keeps a result in its register if a conditional jump reads it there; it could move the result, and the jump then read a register that nothing had written (#27).
 - `scasm` no longer replaces a copy by its source if the source is written again: in a loop, `old.load_other(x)` before `x.load_other(x + 1)` gave the new `x`. A comparison before a jump had the same fault (#27).
+- `scasm` no longer lets two openings overlap. An opening that used a value from before a `print` could start before another one had ended, and the values got mixed without an error. `scasm` now stops with an error if two openings overlap (#27).
+- `scasm` keeps the order of two stores, and of a load and a store, when their addresses can be the same. After openings were merged, a later store could come first (#27).
+- `scasm` keeps a pop from a stack if its result is not used. Each `while` or `for` loop over registers ends with one, and left a value on the stack that a later `pop` then got (#27).
+- `scasm` merges `ctriple` instructions only if they have the same size and no `loadct` or `ct_dyn` is between them. Before, triples were asked for before they were loaded (#27).
 
 ### Security
 

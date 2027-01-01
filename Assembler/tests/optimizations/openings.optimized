@@ -1,0 +1,12 @@
+ldms s0, 2
+startopen 1, s0
+stopopen 1, c0
+addm s0, s0, c0
+print_char 65
+ldms s1, 4
+startopen 1, s1
+stopopen 1, c0
+startopen 1, s0
+stopopen 1, c1
+stmc c1, 10
+stmc c0, 11

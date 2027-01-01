@@ -1,0 +1,12 @@
+ldint r1, 1
+ldint r2, 3
+pushint r1
+pushint r2
+popint r0
+popint r1
+print_int r1
+ldint r2, 8
+ldsint sr1, 4
+pushsint sr1
+popsint sr0
+print_int r2

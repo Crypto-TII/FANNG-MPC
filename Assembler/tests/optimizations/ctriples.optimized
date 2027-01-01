@@ -1,0 +1,18 @@
+loadct 777777, 2
+ctriple 6, s12, s13, s0, s14, s1, s2
+adds s12, s12, s13
+loadct 777778, 2
+ctriple 3, s13, s3, s4
+ctriple 2, s15, s5
+ctriple 3, s16, s6, s7
+ct_dyn 4, 777778, s17, s8, s9
+ctriple 3, s18, s10, s11
+startopen 7, s12, s14, s13, s15, s16, s17, s18
+stopopen 7, c0, c1, c2, c3, c4, c5, c6
+print_reg c0
+print_reg c1
+print_reg c2
+print_reg c3
+print_reg c4
+print_reg c5
+print_reg c6

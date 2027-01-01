@@ -20,18 +20,18 @@ use std::collections::{BTreeSet, BinaryHeap, HashMap, HashSet};
 #[derive(Default)]
 pub struct Pass;
 
+/// Computes the block, the round depth and the instruction depth of every statement.
+///
+/// The first run visits the statements in their order. Its round depths stay right when openings of the
+/// same round are merged, so the second run gets them in `rounds`. It finds new instruction depths, in an
+/// order that writes every register before it is read.
 #[allow(clippy::cognitive_complexity)]
 pub fn augment_block<'a>(
     block: &Block<'a>,
     cx: &Compiler,
     init_instr_depth: &[Register],
-    init_run: bool,
-    check: bool,
+    rounds: Option<&[i32]>,
 ) -> Result<(AugmentedBlock<'a>, Vec<Register>), ()> {
-    debug!(
-        "augment_block {:?}, {:?}, {:?}",
-        init_instr_depth, init_run, check
-    );
     let mut new_stmts = vec![
         AugmentedStatement {
             instruction_depth: 0,
@@ -56,7 +56,8 @@ pub fn augment_block<'a>(
     let mut depths: HashMap<Register, (i32, i32)> = HashMap::new();
     // Load in the registers we know should be assigned -1 now, if none
     // we assume all unmet read registers have -1 depth
-    let do_loop = !init_run && !check;
+    let do_loop = rounds.is_some();
+    debug!("augment_block {:?}, {}", init_instr_depth, do_loop);
     for &x in init_instr_depth {
         depths.insert(x, (-1, -1));
     }
@@ -84,23 +85,27 @@ pub fn augment_block<'a>(
     let mut this_loop: BinaryHeap<Reverse<usize>> = (0..block.stmts.len()).map(Reverse).collect();
     let mut next_loop: Vec<Reverse<usize>> = Vec::new();
     let mut waiting: HashMap<Register, Vec<usize>> = HashMap::new();
-    // Memory instructions stay behind the first memory write that is not processed
-    let mut memory_writes = (0..block.stmts.len())
+    // We do not know which addresses are the same. So a memory read stays behind all earlier memory
+    // writes, and a memory write stays behind all earlier memory reads and writes.
+    let is_memory = |i: usize| effects[i].memory_write || effects[i].memory_read;
+    let mut memory_writes: BTreeSet<usize> = (0..block.stmts.len())
         .filter(|&i| effects[i].memory_write)
-        .peekable();
+        .collect();
+    let mut memory: BTreeSet<usize> = (0..block.stmts.len()).filter(|&i| is_memory(i)).collect();
     let mut waiting_for_memory: BinaryHeap<Reverse<usize>> = BinaryHeap::new();
     let mut stopopens: BTreeSet<usize> = (0..block.stmts.len())
         .filter(|&i| block.stmts[i].is_stopopen())
         .collect();
+    // These go on in the next loop: what is visited later there must also be sorted later
+    let mut mem_i_depth = -1;
+    let mut mem_r_depth = 0;
     while !this_loop.is_empty() {
-        let mut mem_i_depth = -1;
-        let mut mem_r_depth = 0;
         let mut open_i_depth = -1;
         let mut open_r_depth = -1;
         'stmts: while let Some(Reverse(cnt)) = this_loop.pop() {
             let stmt = &block.stmts[cnt];
             let effect = &effects[cnt];
-            let is_memory = effect.memory_write || effect.memory_read;
+            let is_memory = is_memory(cnt);
             let instruction_depth;
             let round_depth;
 
@@ -108,9 +113,16 @@ pub fn augment_block<'a>(
             if new_stmts[cnt].processed || stmt.is_stopopen() && open_i_depth == -1 {
                 continue;
             }
-            if do_loop && is_memory && memory_writes.peek().map_or(false, |&first| first < cnt) {
-                waiting_for_memory.push(Reverse(cnt));
-                continue;
+            if do_loop && is_memory {
+                let before = if effect.memory_write {
+                    &memory
+                } else {
+                    &memory_writes
+                };
+                if before.iter().next().map_or(false, |&first| first < cnt) {
+                    waiting_for_memory.push(Reverse(cnt));
+                    continue;
+                }
             }
 
             // Test for non SSA format
@@ -199,7 +211,7 @@ pub fn augment_block<'a>(
                 round_depth = 0;
             }
             new_stmts[cnt].instruction_depth = instruction_depth;
-            new_stmts[cnt].round_depth = round_depth;
+            new_stmts[cnt].round_depth = rounds.map_or(round_depth, |rounds| rounds[cnt]);
             new_stmts[cnt].blck = blcks[cnt];
             new_stmts[cnt].processed = true;
 
@@ -216,9 +228,11 @@ pub fn augment_block<'a>(
                     }
                 }
             }
-            if memory_writes.peek() == Some(&cnt) {
-                memory_writes.next();
-                let first = memory_writes.peek().copied().unwrap_or(block.stmts.len());
+            if is_memory {
+                memory.remove(&cnt);
+                memory_writes.remove(&cnt);
+                let first = memory_writes.iter().next().copied();
+                let first = first.unwrap_or(block.stmts.len());
                 while waiting_for_memory.peek().map_or(false, |i| i.0 <= first) {
                     this_loop.extend(waiting_for_memory.pop());
                 }
@@ -283,9 +297,16 @@ impl super::Pass for Pass {
                 continue;
             }
             debug!("\n# Block {}", block_id);
-            let init = Vec::new();
-            let (mut augmented_block, new_init) = match augment_block(block, cx, &init, true, false)
-            {
+            // Everything below needs every stopopen right behind its startopen
+            let stmts = &block.stmts;
+            if (0..=stmts.len()).any(|i| {
+                i.checked_sub(1).map_or(false, |i| stmts[i].is_startopen())
+                    != stmts.get(i).map_or(false, |stmt| stmt.is_stopopen())
+            }) {
+                info!("skipping start/stop open optimization since a stopopen does not follow its startopen");
+                continue 'blocks;
+            }
+            let (mut augmented_block, new_init) = match augment_block(block, cx, &[], None) {
                 Ok(data) => data,
                 Err(()) => continue 'blocks,
             };
@@ -303,12 +324,7 @@ impl super::Pass for Pass {
                     j_stmt.stmt.vectorized.elem,
                 );
                 let i = if j_stmt.stmt.is_startopen() {
-                    let i = *first_startopen.entry(key).or_insert(j);
-                    if !augmented_block.stmts[j + 1].stmt.is_stopopen() {
-                        println!("XXXX For input assembler a stopopen should follow a startopen");
-                        continue;
-                    }
-                    i
+                    *first_startopen.entry(key).or_insert(j)
                 } else if j_stmt.stmt.is_stopopen() {
                     *first_stopopen.entry(key).or_insert(j)
                 } else {
@@ -340,11 +356,32 @@ impl super::Pass for Pass {
             }
 
             // Now recompute the instruction depths
-            let (mut augmented_block1, _) = match augment_block(block, cx, &new_init, false, false)
+            let rounds: Vec<i32> = augmented_block
+                .stmts
+                .iter()
+                .map(|stmt| stmt.round_depth)
+                .collect();
+            let (mut augmented_block1, _) = match augment_block(block, cx, &new_init, Some(&rounds))
             {
                 Ok(data) => data,
                 Err(()) => continue 'blocks,
             };
+            // The runtime has one buffer for openings. An opening that depends on a value from an earlier
+            // blck does not depend on the stopopen of its own round, so it must be told to wait for it.
+            // Only the next round depends on a startopen, so it can go as far back as needed.
+            let mut stopopen_depth = HashMap::new();
+            for stmt in &augmented_block1.stmts {
+                if stmt.stmt.is_stopopen() {
+                    stopopen_depth.insert((stmt.blck, stmt.round_depth), stmt.instruction_depth);
+                }
+            }
+            for stmt in &mut augmented_block1.stmts {
+                if stmt.stmt.is_startopen() {
+                    if let Some(depth) = stopopen_depth.get(&(stmt.blck, stmt.round_depth)) {
+                        stmt.instruction_depth = cmp::max(stmt.instruction_depth, depth + 1);
+                    }
+                }
+            }
             debug!("\tDone new augmentation: Now sorting");
 
             // We go now do the sort mentioned in the Documentation
@@ -359,16 +396,10 @@ impl super::Pass for Pass {
             }
 
             debug!("\tFinished sorting");
-            // Map back to block for next call to augment_block
+            // Map back to block
             for i in 0..augmented_block1.stmts.len() {
                 block.stmts[i] = augmented_block1.stmts[i].stmt.clone();
             }
-
-            // Double check now
-            let (augmented_block2, _) = match augment_block(block, cx, &new_init, false, true) {
-                Ok(data) => data,
-                Err(()) => continue 'blocks,
-            };
 
             if cx.optimization_level < 3 {
                 continue 'blocks;
@@ -383,7 +414,7 @@ impl super::Pass for Pass {
 
             // Now attempt to move instructions between a startopen and stopopen
             debug!("\tMoving statements");
-            for ((blck, rnd_depth), stmts) in augmented_block2.rounds() {
+            for ((blck, rnd_depth), stmts) in augmented_block1.rounds() {
                 trace!("BLCK {}, RND {} : {:?}", blck, rnd_depth, stmts);
                 // Check not two startopens with the same round depth and block
                 // and if one find all registers in the startopen.

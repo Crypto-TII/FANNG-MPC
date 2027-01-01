@@ -62,8 +62,13 @@ impl super::Pass for Pass {
                     match &stmt.instr {
                         Instruction::General { instruction, .. } => match name2instr(instruction) {
                             None => return true,
-                            // Barrier instructions have side effects, do not optimize them away
-                            Some(instr) if instr.barrier || instruction.starts_with("new") => {
+                            // Barrier instructions have side effects, do not optimize them away.
+                            // Neither those that write memory: a pop also moves the stack pointer.
+                            Some(instr)
+                                if instr.barrier
+                                    || instr.mem_write
+                                    || instruction.starts_with("new") =>
+                            {
                                 return true
                             }
                             Some(_) => {}

@@ -1,0 +1,12 @@
+error: expected the `stopopen` of the opening before, got `another startopen`
+ --> tests/broken_asm/openings_overlap.asm:4:1
+  |
+4 | startopen 1, s1
+  | ^^^^^^^^^^^^^^^ for operand here
+  |
+error: expected the `stopopen` of the opening before, got `another startopen`
+ --> tests/broken_asm/openings_overlap.asm:4:1
+  |
+4 | startopen 1, s1
+  | ^^^^^^^^^^^^^^^ for operand here
+  |
