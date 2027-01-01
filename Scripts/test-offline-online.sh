@@ -58,7 +58,7 @@ mkdir -p Scripts/logs/keys; cp Data/MKey-*.key Data/NetworkData.txt $(ls Data/ch
 trap 'cp Scripts/logs/keys/* Data/; rm -rf Scripts/logs/keys Data/MaterialKey-*.in-use Data/MaterialKey-*.burned' EXIT # they are test keys
 online() { run -mode online -batch "$batch" "$@"; }
 
-prog=Programs/test_sfix # takes about 13,000 triples and 37,000 bits
+prog=Programs/test_sfix # takes about 14,000 triples and 42,000 bits
 ./compile.sh $prog > Scripts/logs/compile 2>&1 || { tail Scripts/logs/compile; exit 1; }
 
 make_batch 40000,3000,150000 1000

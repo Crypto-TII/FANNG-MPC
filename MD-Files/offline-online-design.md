@@ -41,7 +41,7 @@ Every block is encrypted with AES-256-GCM. Its key is made from `Data/MaterialKe
 |---|---|
 | A block is erased, on disk too, before its items are used | After a crash an item comes back and is used twice. A mask or triple that is used twice reveals a private value |
 | A batch is "in use" from the start of a run. Only a run that ends with all checks passed makes it "ready" again | A cheater forces a failed check, learns the MAC key from it, and drops the connection so that it looks like a crash. The next run on this material could be forged |
-| The same for the MAC keys and the choice bits, for every batch made with them. On sets with MACs also for `-mode all` | The same attack, with another batch or in the normal mode |
+| The same for the MAC keys and the choice bits, for every batch made with them. Also for `-mode all` | The same attack, with another batch or in the normal mode |
 | Tags of the keys of failed runs are kept for ever | The old keys are put back later |
 | One run at a time per player on such keys (a file lock) | A second run starts before the first one fails |
 | All players must have the same mode, threads, amounts, header, program, option `-memory` and number of blocks left. They compare this first, with a checked broadcast and a time limit | Players use different items at the same place, or wait for ever |
@@ -64,7 +64,6 @@ The dealers choose the MAC key, because their triples are made under it. The ord
 - **An old copy of a storage** that is put back, whole or in part, breaks "used once". The encryption does not help, because the old blocks are real ones, and the program cannot be sure to see it. So whoever can copy a storage and write to it is not covered.
 - **Not encrypted:** what is not in a batch. These are the matrix triples in the `share` table and what `OTRIPLE`, `OSRAND`, `ODABIT` and `OGC` store.
 - **Erased data** can stay on SSDs, in snapshots and in database logs.
-- **`-mode all`** looks at the marks of failed runs only on sets with MACs. On other sets with OT it does not protect the choice bits.
 
 ## 7. Questions for the reviewer
 1. **Open.** Garbled tables are opened offline, long before the inputs are known, and all circuits of all batches share one `Delta`. Does a security proof cover that? We have no written argument and no reference. Until there is one, both modes stay experimental.
@@ -91,5 +90,5 @@ For one prediction, computed from the layer sizes with one circuit per ReLU:
 So today this is practical for small networks. A circuit that holds only what the evaluation needs would take about 60 KB (computed, not built).
 
 ## 9. Limits and future work
-- **Material after a failed run.** On sets with MACs, every mode refuses the old MAC keys after a run that did not end cleanly (sections 3 and 4). Throwing away the material that was made with them is still done by hand.
+- **Material after a failed run.** Every mode refuses the old MAC keys and choice bits after a run that did not end cleanly (sections 3 and 4). Throwing away the material that was made with them is still done by hand.
 - **The same machine.** The time of an addition on shares depends a little on the value, as in SCALE-MAMBA. An attacker who runs code on a player's machine is not covered.
