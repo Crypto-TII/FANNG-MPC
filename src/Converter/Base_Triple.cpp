@@ -33,6 +33,11 @@ void Base_Triple::initialize(const bigint &p)
     Matrix_Triple_Types.insert(make_pair(777778, TT));
     last_retrieved_index_per_channel.insert(make_pair(777778, 0));
 
+    // NON_SQUARE_TRIPLE: width 6, height 4, kernel 2 high and 3 wide, 2 inputs, 3 outputs
+    TT= NN_Triple_Type_DTO(777779, 6, 4, 2, 2, 3, 3, 1, 0);
+    Matrix_Triple_Types.insert(make_pair(777779, TT));
+    last_retrieved_index_per_channel.insert(make_pair(777779, 0));
+
     /* CUSTOM TYPES GO BELOW THIS LINE*/
 
 }
