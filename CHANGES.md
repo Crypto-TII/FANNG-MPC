@@ -8,6 +8,37 @@ All notable changes to FANNG-MPC, release by release. The form is [Keep a Change
 
 Each entry is one effect a user can notice, with its issue. Every release has a tag, a section here and the same text as [release notes on GitHub](https://github.com/Crypto-TII/FANNG-MPC/releases). Security fixes are under *Security* and say who is affected and what to do.
 
+## Security release (to be released)
+
+One MAC key for everything saved between runs. The attack is described in [Off-Key: Inconsistent MAC Keys Compromise Privacy in SPDZ-Family MPC, ePrint 2026/2533](https://eprint.iacr.org/2026/2533) by Marcel Keller, Sela Navot and Nirvan Tyagi, whom we thank for the report ([#93](https://github.com/Crypto-TII/FANNG-MPC/issues/93)).
+
+### Upgrade notes
+
+- **Sets with MACs or OT: all players must make new keys** with `python2 Scripts/install-mac-key.py <i> --new`, or with `--replace` and a new share from the dealers, also when no run ever failed. `Player.x` cannot see that an older version used a key.
+- The same sets: delete everything that an older version stored: `Data/Memory-P<i>`, files with shares (`output_shares`), batches, garbled circuits, daBits and the rows of the table `share`. Then start with `-memory empty` ([all steps](MD-Files/keys-between-runs.md#what-to-do-when-you-upgrade)).
+- Full threshold sets: a file that `input_shares` reads needs a line that names the MAC keys. `output_shares` writes it; files of an older version are refused.
+- Full threshold sets: bounded random values that `OSRAND` stored with an older version are refused, by `LOADSRAND` and also by `OSRAND`, which does not add to them. Delete them (table `share`, the channel is the bound) and make new ones. `OSRAND` now also takes one fresh triple per MAC key and value.
+- A database for a set with a small prime needs the procedure `InsertBatchData` of `database/schema-io.sql` again.
+
+### Security
+
+- Full threshold sets, stored shares that were made by dealers or under another MAC key: when the check of the loaded rows failed, it showed a sum of them, which says something about bounded random values. Now the key is tested first on uniform values stored for that purpose, and sets with several MAC keys get one test per key (#93).
+- Full threshold sets, runs that use secrets of an earlier run (`-memory old`, stored triples, daBits or batches): a player that changed its share of the MAC key between two runs could read such a secret from the MAC check. Every run encrypted the MAC keys again. Now the first run keeps them in `Data/MacBinding-<i>`, and every later run uses this copy. New keys (`Scripts/install-mac-key.py`, `Setup.x`) delete it, so all players need new keys together (#94).
+- The same sets: when `Data/MacBinding-<i>` is lost, no new one is made for the same key share: all players need new keys (#94).
+- The same sets: `Data/Memory-P<i>`, stored batches and files with shares (`output_shares`) now name the encrypted MAC keys they were made under. A run with others, or with files of an older version, refuses them before it opens what they hold. Shares stored through the MySQL or your own I/O version have no such name (#95).
+- The same sets: the players compare the encrypted MAC keys before an online run too (#95). With three or more players, they also check in the first run that all have received the same ones (#93).
+- The memory is saved before a run counts as ended, and a memory file is never half written (#95).
+- Sets with OT (full threshold, Q2, Shamir with many players), runs that load garbled circuits or daBits of an earlier run (`LOADGC`, `LOADDABIT`): a player that changed its choice bits between two runs could read single shares when bits of both runs were added and opened. Only its own check saw it, not the one of the other players. Now the base OTs of the first run are kept with the choice bits in `Data/choicebits-P<i>`, and every later run makes its seeds from them and a fresh random value of all players (#93).
+- Sets with OT but no MACs (Q2, and Shamir with many players): a normal run that failed, was killed or lost a connection now ends the choice bits too, as it already ended the MAC keys on full threshold sets (#95).
+- Full threshold sets, every run: a player could end the proof of the encrypted MAC keys after its first round, and the others went on with a proof of 16 bits instead of 128. Now the run stops (#93).
+- Programs that use `dijkstra_optimized` of the graph library, on every set: the players saw the order in which the vertices were visited, which depends on the secret weights. The permutation that should hide it was an empty placeholder. Now every call puts the graph in a new secret order first. Compile such programs again. They now need a prime of 107 bits or more and run only in the main thread. The program must still check that weights which a player enters are from 0 to 99999 ([why](MD-Files/mpc-graph-lib.md#limits)).
+
+### Fixed
+
+- `dijkstra_optimized` gave wrong results for most graphs, also symmetric ones: when two vertices changed places, their columns and results stayed behind. The result is now a list of `sint` only, and the weights that go in are not changed.
+- Shares stored in MySQL on sets with several MAC keys keep all their MACs; only the last one was stored (#93).
+- Sets with a small prime (20, for example) no longer spend many minutes at every start on the parameters for daBits (#96).
+
 ## [Unreleased]
 
 Planned as 0.3.0: runs from a Docker image, separate offline and online runs, less memory.
@@ -20,6 +51,7 @@ Planned as 0.3.0: runs from a Docker image, separate offline and online runs, le
 - `Player.x` and `Setup.x` need a CPU with AES-NI, PCLMUL, SSE4.1, AVX and BMI2, and stop at start without them.
 - `test_32.sh`, `test-n-10.sh` and `run_unit_tests.sh` are now `Scripts/test.sh 32`, `Scripts/test.sh n-10` and `Scripts/test.sh unit`.
 - The datasets are no longer in the repository; a script downloads them.
+- The PyTorch notebooks (LeNet and Pruned ResNet) need Python 3.10 or 3.11, no longer 3.8: run `pip install -r requirements.txt` again in a new environment (#102).
 - OpenSSL 3.5 takes the place of 1.1.1. On a native set-up, run `installation/setup-project.sh` again. Certificates with RSA keys below 2048 bits or SHA-1 signatures are refused; the test certificates are fine.
 
 ### Added
@@ -37,6 +69,10 @@ Offline and online runs ([#64](https://github.com/Crypto-TII/FANNG-MPC/issues/64
 - A run prints how much offline material it used, as options for the next `-mode offline` run (#76).
 - `Mock-Material`, a test program that writes mock material of every type, right or with one wrong share (#69).
 - Test cases C7, C8 and C9, and a design page with the sizes of stored material (#65, #77, #78).
+
+Compiler
+
+- `Compiler/permutation_lib.py` shuffles secret vectors and matrices in an order that no player knows, and applies, inverts and combines secret permutations. It needs a long prime: 97 bits for 16 elements, 118 for 1024. Guide: `MD-Files/permutation-lib.md` (#98).
 
 Secret indexes ([#99](https://github.com/Crypto-TII/FANNG-MPC/issues/99), guide `MD-Files/dpf.md`)
 
@@ -63,6 +99,7 @@ Docker, tests and documentation
 - Memory grows with use: `test_array` needs 0.14 GB per player instead of 3.7 GB. Secret-integer registers are made only when used, and large openings copy no shares (#50, #51).
 - The Python compiler takes about half the time and gives the same assembler (#51).
 - `scasm` takes time in proportion to the size of the program; the speed-up itself does not change the bytecode. `test_sigmoid`, `test_folding_lib` and `test_float` took over 35 minutes each on a busy server and now take less than two (#25).
+- Updated packages: PyTorch 2.13.0, torchvision 0.28.0, IPython 8.39.0 and Matplotlib 3.7.5 for the notebooks, and `regex` 1.5.6 for the assembler. `scasm` and `wasca` no longer need `tracing-subscriber`, `atty` and the packages behind them: the output of `RUST_LOG` is now one plain line per message, without the tree, and the help text has no colours. The bytecode does not change. The unused `Assembler/Cargo.lock` is deleted: cargo reads the one in the main folder (#102).
 - `compile.sh` rebuilds only the runtime files whose source, headers or flags changed; no `make clean` needed (#51).
 - Players that wait for mod-2 triples or MAC keys continue as soon as they arrive (#51).
 - Connecting waits 10 ms between attempts instead of keeping a core busy (#52).

@@ -120,7 +120,7 @@ What to know:
 - **Used once.** Items are taken in blocks. A block is erased in the storage before it is used. The rest of a block that a run does not need is lost.
 - **A batch must end cleanly.** It can be used by several runs, one after the other. After a run that crashed, ran out or failed a check, it is refused for ever, because a failed check can reveal the MAC key.
 - **On sets with MACs or OT, such a run also ends the keys.** These are the MAC keys (full threshold) and the choice bits in `Data/choicebits-P<i>` (all sets with OT), the key of the shared bits. A player cannot tell a crash from a failed check that reveals a key. While a run is going on, and after one that did not end cleanly, `Data/MaterialKey-<i>.in-use` exists, and no run starts with those keys. The next run with new keys adds a tag of the old ones to `Data/MaterialKey-<i>.burned`, so they are refused for ever, also when they are put back later. With real keys, do not delete either file: without them the old keys are accepted again. For tests, see [below](#a-clean-new-run-with-the-same-test-keys). Make [new keys](#new-keys-after-a-failed-run); every batch made with the old ones is then refused too. On these sets a second run of the same player stops at once while one is going on (it holds `Data/MaterialKey-<i>.lock`). `-mode all` follows the same rules.
-- **Tied to the keys.** A batch works only with the MAC keys and, on sets with OT, the choice bits it was made with. The proof uses a secret in `Data/MaterialKey-<i>.key`, made by the first run that needs it. The same secret encrypts the blocks: without it a batch cannot be read, and whoever has it can read every copy of the storage. Keep that file with the MAC key, and out of the storage and its backups.
+- **Tied to the keys.** A batch works only with the MAC keys, their encryption in `Data/MacBinding-<i>` and, on sets with OT, the choice bits it was made with. The proof uses a secret in `Data/MaterialKey-<i>.key`, made by the first run that needs it. The same secret encrypts the blocks: without it a batch cannot be read, and whoever has it can read every copy of the storage. Keep that file with the MAC key, and out of the storage and its backups.
 - **One storage per player. Never copy or restore it.** Whoever reads the shares of all players can compute the secrets; only tests keep them in one database. After a restore the old items come back and are used twice, which reveals private values. The program cannot detect this.
 - **Batches are encrypted.** Who reads only the storage, an old backup of it or a database log sees how much material there is, not what it is. Who also has `Data/MaterialKey-<i>.key` can read that player's shares, its choice bits if there are circuits, and the clear values of its own input masks. Together with what the player sent to the others, these give **its private inputs and private outputs, also of earlier runs**. If someone may have both:
   1. Delete the batches, and make [new keys](#new-keys-after-a-failed-run).
@@ -135,25 +135,25 @@ On full threshold sets (18 to 21 of the test sets) a failed MAC check can show a
 ```
 Player 0 cannot start: a run with the MAC keys or choice bits in Data/ did not end cleanly. A failed check can reveal them. Make new ones: python2 Scripts/install-mac-key.py 0 --new, or --replace with a new share from the dealers (MD-Files/offline-online.md, "New keys after a failed run")
 ```
-The other players stop too and say which player refused. Each player that refused makes new keys on its own machine, here player 0:
+The other players stop too and say which player refused. Then **every** player makes new keys on its own machine, here player 0:
 ```bash
 python2 Scripts/install-mac-key.py 0 --new
 ```
-It writes a new random share of the MAC key to `Data/MKey-0.key`, without printing it (on sets with MACs), and empties `Data/choicebits-P0`, which the next run fills. No other set-up is needed. When dealers made the MAC key, install a new share from them with `--replace` instead, see [above](#matrix-triples-from-the-converter).
+It writes a new random share of the MAC key to `Data/MKey-0.key`, without printing it (on sets with MACs), deletes `Data/MacBinding-0` (see [keys between runs](keys-between-runs.md)) and empties `Data/choicebits-P0`, which the next run fills. No other set-up is needed. When dealers made the MAC key, install a new share from them with `--replace` instead, see [above](#matrix-triples-from-the-converter).
 
-- A player whose run ends with `End of prog` keeps its keys.
-- What was stored under the old keys cannot be used any more. Delete it: batches, stored triples and shares, garbled circuits, matrix triples from the converter (table `share`), and `Data/Memory-P<i>` (the option `-memory old` reads it). A run that opens old shares stops with `Mac Fail`, and then the new keys are lost too.
+- A player whose run ends with `End of prog` can go on with its keys only if the run ended so for all players. If not, this player needs new keys too: the next start says that the encrypted MAC keys or the base OTs differ.
+- What was stored under the old keys cannot be used any more. Delete it: batches, stored triples and shares, garbled circuits, matrix triples from the converter (table `share`), files with shares (`output_shares`), and `Data/Memory-P<i>` (the option `-memory old` reads it). `Player.x` refuses old batches, an old memory file and old files with shares. A run that opens other old shares stops with `Mac Fail`, and then the new keys are lost too.
 - The test scripts `test.sh`, `test-FullThreshold.sh`, `test_FS.sh` and `test_DB.sh` make new keys by themselves when an earlier test was stopped. `Scripts/run-online.sh` alone does not.
-- Runs that failed before this version left no mark. If you are not sure that every earlier run ended well, make new keys once.
-- On sets with choice bits but no MACs (Q2, for example), a failed normal run leaves no mark. Empty `Data/choicebits-P<i>` yourself.
+- Keys that an older version used need to be replaced once, on all players, see [what to do when you upgrade](keys-between-runs.md#what-to-do-when-you-upgrade).
+- Sets with OT but no MACs (Q2, for example) have only choice bits. They are refused in the same way, and `--new` empties them.
 - Someone without a certificate who takes the place of a player's connection stops the run, and that also ends the keys. Open the ports only to the other players.
 
 ### A clean new run with the same test keys
-In tests the keys are not secret, so new ones are not needed. Delete the file that a stopped or failed run left behind, if it exists, then start again. Do this for every player, and only while no run is going on:
+In tests the keys are not secret, so new ones are not needed. Delete the mark that a stopped or failed run left behind, the encrypted MAC keys, the note that there were any (`.bound`), and the choice bits, then start again. Do this for every player, and only while no run is going on:
 ```bash
-rm -f Data/MaterialKey-*.in-use
+rm -f Data/MaterialKey-*.in-use Data/MaterialKey-*.bound Data/MacBinding-* Data/choicebits-P*
 ```
-- **Never do this with real data.** The failed run may have shown the MAC key to another player, and then wrong results can pass the MAC check. Make new keys instead, as above. With new keys you do not need to delete the file.
+- **Never do this with real data.** The failed run may have shown the MAC key to another player, and then wrong results can pass the MAC check. Make new keys instead, as above. With new keys you do not need to delete the files.
 - A batch of the failed run stays refused. Make a new one.
 - A new container starts without this file, unless its `Data/` is a folder of the host.
 

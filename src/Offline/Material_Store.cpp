@@ -159,6 +159,12 @@ void Material_Store::begin_batch(const string &batch_id, const string &header, c
   write_batch(header, tag, STATE_NEW);
 }
 
+void Material_Store::set_tag(const string &tag)
+{
+  lock_guard<mutex> guard(mtx);
+  write_tag(tag);
+}
+
 void Material_Store::put(const Material_Slot &slot, const Material_Block &block)
 {
   lock_guard<mutex> guard(mtx);
@@ -371,15 +377,25 @@ protected:
     return true;
   }
 
+  void write_tag(const string &tag) override
+  {
+    write_column("TAG", tag);
+  }
+
   void write_state(const string &state) override
   {
-    auto s= prepare("UPDATE material_batch SET STATE = ? WHERE BATCH = ? AND PLAYER = ?");
-    s->setString(1, state);
+    write_column("STATE", state);
+  }
+
+  void write_column(const string &column, const string &value)
+  {
+    auto s= prepare("UPDATE material_batch SET " + column + " = ? WHERE BATCH = ? AND PLAYER = ?");
+    s->setString(1, value);
     s->setString(2, batch);
     s->setInt(3, player);
     if (s->executeUpdate() != 1)
       {
-        throw runtime_error("could not change the state of batch " + batch);
+        throw runtime_error("could not change the " + column + " of batch " + batch);
       }
   }
 
@@ -613,6 +629,16 @@ protected:
     tag= text.substr(0, line);
     header= text.substr(line + 1);
     return true;
+  }
+
+  void write_tag(const string &tag) override
+  {
+    string header, old, state;
+    if (!read_batch(header, old, state))
+      {
+        fail("read the header");
+      }
+    write_file("batch", tag + "\n" + header);
   }
 
   void write_state(const string &state) override

@@ -47,18 +47,6 @@ size_t share2_size(unsigned int player)
   return 1 + Share2::SD.M.shares_per_player(player) * sizeof(word);
 }
 
-string hex(const string &bytes)
-{
-  const char digits[]= "0123456789abcdef";
-  string s;
-  for (unsigned char c : bytes)
-    {
-      s+= digits[c >> 4];
-      s+= digits[c & 15];
-    }
-  return s;
-}
-
 string hmac(const string &secret, const string &text)
 {
   unsigned char tag[EVP_MAX_MD_SIZE];
@@ -68,18 +56,6 @@ string hmac(const string &secret, const string &text)
       throw runtime_error("could not compute an HMAC");
     }
   return string((char *) tag, length);
-}
-
-string read_all(const string &name)
-{
-  ifstream f(name, ios::binary);
-  if (!f)
-    {
-      throw file_error(name);
-    }
-  ostringstream s;
-  s << f.rdbuf();
-  return s.str();
 }
 
 string key_mark(unsigned int player)
@@ -93,36 +69,10 @@ string burned_keys(unsigned int player)
   return "Data/MaterialKey-" + to_string(player) + ".burned";
 }
 
-void sync_data_folder()
+// The MAC key shares that had a Data/MacBinding-<i>, for ever
+string bound_keys(unsigned int player)
 {
-  int fd= open("Data", O_RDONLY | O_DIRECTORY);
-  if (fd < 0 || fsync(fd) != 0)
-    {
-      throw file_error("Data");
-    }
-  close(fd);
-}
-
-// Writes text and waits until it is on the disk
-void write_synced(const string &name, const string &text, int flags)
-{
-  int fd= open(name.c_str(), O_WRONLY | O_CREAT | flags, 0600);
-  if (fd < 0 || write(fd, text.data(), text.size()) != (ssize_t) text.size() || fsync(fd) != 0)
-    {
-      throw file_error(name);
-    }
-  close(fd);
-}
-
-// The file is renamed when it is complete, so it is never half written
-void replace_synced(const string &name, const string &text)
-{
-  write_synced(name + ".new", text, O_TRUNC);
-  if (rename((name + ".new").c_str(), name.c_str()) != 0)
-    {
-      throw file_error(name);
-    }
-  sync_data_folder();
+  return "Data/MaterialKey-" + to_string(player) + ".bound";
 }
 
 // The number in the header line "<name> <number>"
@@ -203,6 +153,12 @@ string Material_Run::make_tag(const string &header, const vector<gfp> &MacK, con
   return hex(hmac(secret(new_secret), data.str()));
 }
 
+// The tag of a batch also covers the encrypted MAC keys. The first offline run makes them after the batch is opened
+string Material_Run::add_binding(const string &tag) const
+{
+  return make_tag(tag + "\nencrypted MAC keys " + keys.mac_id() + "\n", {}, "", false);
+}
+
 bool Material_Run::guards_keys() const
 {
   return Share::SD.nmacs > 0 || Share::SD.Etype == HSS;
@@ -227,6 +183,36 @@ string Material_Run::key_tags(const vector<gfp> &MacK, bool new_secret) const
       tags+= make_tag("choice bits in use\n", {}, choicebits, new_secret) + "\n";
     }
   return tags;
+}
+
+/* When Data/MacBinding-<i> is lost, a new one must not be made for the same key share: another player could take a
+ * new share for it, and what was saved before has its MACs under the old sum.
+ */
+bool Material_Run::had_binding(const vector<gfp> &MacK) const
+{
+  return access(bound_keys(me).c_str(), F_OK) == 0 &&
+         ("\n" + read_all(bound_keys(me)) + "\n").find("\n" + make_tag("key with a binding\n", MacK, "", false) + "\n") != string::npos;
+}
+
+void Material_Run::keep_mac_keys(const vector<Ciphertext> &ctx_macs, const vector<gfp> &MacK)
+{
+  if (keys.mac_id() != "fake")
+    {
+      // First, so that no stop leaves a binding that nothing remembers
+      write_synced(bound_keys(me), "\n" + make_tag("key with a binding\n", MacK, "", true) + "\n", O_APPEND);
+      sync_data_folder();
+    }
+  keys.save(ctx_macs);
+}
+
+string Material_Run::share_keys() const
+{
+  const string id= mode == Run_Mode::online ? keys.mac_id() : keys.wait_for_mac_id();
+  if (id == "none")
+    {
+      throw runtime_error("shares cannot be stored or read before the MAC keys are proven");
+    }
+  return id;
 }
 
 void Material_Run::mark_key(const vector<gfp> &MacK) const
@@ -305,9 +291,18 @@ void Material_Run::prepare_choicebits()
           throw file_error(name);
         }
       close(fd);
-      PRNG G;
-      G.ReSeed(0);
-      Choicebits::create_from_config_file(me, G); // fills an empty file
+      if (!keys.open_base_OTs(me))
+        {
+          if (!read_all(name).empty())
+            {
+              cout << name << ": new choice bits, as no base OTs are stored with the old ones. Garbled circuits, daBits and batches made with those are not used any more" << endl;
+              replace_synced(name, "");
+            }
+          PRNG G;
+          G.ReSeed(0);
+          Choicebits::create_from_config_file(me, G); // fills an empty file
+          keys.no_base_OTs_yet(me);
+        }
     }
   const auto bits= Choicebits::read_from_config_file(me);
   if (bits->to_vector().empty())
@@ -327,11 +322,27 @@ void Material_Run::prepare_choicebits()
 // Everything that one player can check alone. settings: what must be equal on all players
 void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsigned int threads, const string &program, string &settings)
 {
+  const bool fake= SD.fake_offline || SD.fake_sacrifice;
+  keys.open(me, mode == Run_Mode::online ? mock : fake, fhe_key_hash);
+  if (memory == "old" && Share::SD.nmacs > 0 && (memory_keys != keys.mac_id() || memory_keys == "none"))
+    {
+      throw runtime_error("Data/Memory-P" + to_string(me) + " was made under other MAC keys, or by a version that did not keep them: a player "
+                          "that changed its key could read the secrets in it. Start with -memory empty (MD-Files/keys-between-runs.md)");
+    }
+  // What all players must have from the same earlier run, or none of them. Needs the choice bits
+  auto bindings= [&]() {
+    if (Share::SD.nmacs > 0 && keys.mac_id() == "none" && (keys.base_OT_id() != "none" || had_binding(MacK)))
+      {
+        throw runtime_error("Data/MacBinding-" + to_string(me) + " is missing, but the keys in Data/ were used with one. All players need new keys: "
+                            "python2 Scripts/install-mac-key.py <player> --new (MD-Files/keys-between-runs.md)");
+      }
+    return "encrypted MAC keys " + keys.mac_id() + "\nbase OTs " + keys.base_OT_id() + "\n";
+  };
   if (mode == Run_Mode::all)
     {
       prepare_choicebits();
       check_key(MacK);
-      settings= "threads " + to_string(threads) + "\nmode all\nmemory " + memory + "\nprogram " + hex(Hash(program)) + "\n";
+      settings= "threads " + to_string(threads) + "\nmode all\nmemory " + memory + "\nprogram " + hex(Hash(program)) + "\n" + bindings();
       return;
     }
   if (return_share_zero || return_triple_zero || return_dabit_zero || ignore_share_db_count || ignore_dabit_db_count ||
@@ -342,7 +353,6 @@ void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsign
 #ifdef DETERMINISTIC
   throw runtime_error("-mode offline and -mode online need a build without -DDETERMINISTIC: it has no randomness");
 #endif
-  const bool fake= SD.fake_offline || SD.fake_sacrifice;
   if (mode == Run_Mode::offline && fake && !mock)
     {
       throw runtime_error("Data/NetworkData.txt asks for a fake offline phase: material that protects nothing. "
@@ -392,6 +402,7 @@ void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsign
           s << " " << c.first << ":" << c.second;
         }
       s << "\nFHE factories " << fhe_factories << "\n"
+        << bindings()
         << make_header("0", SD.n, threads, mock);
     }
   else
@@ -403,21 +414,21 @@ void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsign
         {
           throw runtime_error("batch " + batch + " was made for other players, another Data/SharingData.txt or by another version of Player.x");
         }
-      string expected= make_tag(header, MacK, choicebits, false);
-      if (tag.size() != expected.size() || CRYPTO_memcmp(tag.data(), expected.data(), tag.size()) != 0)
-        {
-          throw runtime_error("batch " + batch + " was not made by this player with the MAC keys now in Data/");
-        }
       if (stored_mock != mock)
         {
           throw runtime_error(stored_mock ? "batch " + batch + " is mock material, which protects nothing. For a test, add -mock-material" : "-mock-material given, but batch " + batch + " is not mock material");
+        }
+      string expected= add_binding(make_tag(header, MacK, choicebits, false));
+      if (tag.size() != expected.size() || CRYPTO_memcmp(tag.data(), expected.data(), tag.size()) != 0)
+        {
+          throw runtime_error("batch " + batch + " was not made by this player with the MAC keys now in Data/");
         }
       store->set_key(block_key());
       if (threads > stored)
         {
           throw runtime_error("the program needs " + to_string(threads) + " threads, batch " + batch + " was made for " + to_string(stored));
         }
-      s << "mode online\nmemory " << memory << "\n"
+      s << "mode online\nmemory " << memory << "\nencrypted MAC keys " << keys.mac_id() << "\n"
         << header << "program " << hex(Hash(program)) << "\nleft " << store->positions() << "\n";
     }
   settings= s.str();
@@ -472,7 +483,9 @@ void Material_Run::start(unsigned int my_number, const SystemData &SD, SSL_CTX *
             while (getline(mine, a) && getline(other, b) && a == b)
               {
               }
-            throw runtime_error("player " + to_string(i) + " has other settings: '" + b + "', here '" + a + "'");
+            const bool other_keys= a.find("encrypted MAC keys") == 0 || a.find("base OTs") == 0;
+            throw runtime_error("player " + to_string(i) + " has other settings: '" + b + "', here '" + a + "'" +
+                                (other_keys ? ". The keys do not belong together: all players need new ones (MD-Files/keys-between-runs.md)" : ""));
           }
       }
 
@@ -482,7 +495,8 @@ void Material_Run::start(unsigned int my_number, const SystemData &SD, SSL_CTX *
         Create_Random_Seed(id, sizeof(id), P, 0);
         batch= hex(string((char *) id, sizeof(id)));
         string header= make_header(batch, SD.n, threads, mock);
-        store->begin_batch(batch, header, make_tag(header, MacK, choicebits, true));
+        batch_tag= make_tag(header, MacK, choicebits, true);
+        store->begin_batch(batch, header, batch_tag);
         store->set_key(block_key());
       }
     if (mode != Run_Mode::all)
@@ -504,11 +518,13 @@ void Material_Run::start_mock(unsigned int player, const SystemData &SD, const v
   mode= Run_Mode::offline;
   mock= true;
   batch= batch_id;
+  keys.open(me, true, "");
   prepare_choicebits();
   check_key(MacK);
   store= Material_Store::create_from_config_file(me);
   const string header= make_header(batch, SD.n, threads, mock);
-  store->begin_batch(batch, header, make_tag(header, MacK, choicebits, true));
+  batch_tag= make_tag(header, MacK, choicebits, true);
+  store->begin_batch(batch, header, batch_tag);
   store->set_key(block_key());
   mark_key(MacK);
 }
@@ -872,6 +888,10 @@ void Material_Run::finish()
       if (Share::SD.Etype == HSS && aBit::get_Delta() != Delta_from_choicebits(Choicebits::read_from_config_file(me)->to_vector()))
         {
           throw runtime_error("the OT set-up used other choice bits than Data/ holds: this batch cannot be used");
+        }
+      if (mode == Run_Mode::offline)
+        {
+          store->set_tag(add_binding(batch_tag));
         }
       store->end_clean();
     }

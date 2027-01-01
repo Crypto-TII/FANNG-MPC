@@ -401,7 +401,7 @@ void Player::Broadcast_Receive(vector<string> &o, bool check, int connection)
     {
       if (i > me)
         {
-          send_to_player(i, o[me], connection);
+          send_to_player(i, message_for(i, ssl.size(), o[me]), connection);
         }
       else if (i < me)
         {
@@ -416,7 +416,7 @@ void Player::Broadcast_Receive(vector<string> &o, bool check, int connection)
     {
       if (i < me)
         {
-          send_to_player(i, o[me], connection);
+          send_to_player(i, message_for(i, ssl.size(), o[me]), connection);
         }
       else if (i > me)
         {

@@ -1,0 +1,5 @@
+# Loads what Programs/test_store_bounded stored. Used by Scripts/test-one-mac-key.sh
+LOADSRAND(20, 1)
+value = sint()
+SRAND(20, value)
+print_ln("bounded value %s", value.reveal() < 2**20)

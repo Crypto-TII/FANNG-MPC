@@ -25,7 +25,7 @@ from Compiler.dpf_lib import one_hot, lookup, write, equal, less_than
 - An index that is in range but behind the end of the table gives 0, and `write` then changes nothing.
 - The prime needs n + 43 bits for an index, and k + 43 bits for a comparison, with k rounded up to whole digits: 107 bits for k = 64. The compiler checks it. The mask is always 40 bits longer than the number it hides.
 - A public table has at most 2^20 places. A secret one, in `lookup` or `write`, has at most 200,000.
-- Opened numbers pass their MAC check later, as in all programs: before private output, at the end, and after every 100,000 openings. A result that is revealed and printed before that can be wrong if a player cheats.
+- Every opened number passes its MAC check before the program uses it, unless you raise `open_check_gap` in `src/config.h`, see [revealing-values.md](revealing-values.md).
 
 ## Example
 `Programs/my_lookup/my_lookup.mpc`:

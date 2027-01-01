@@ -198,6 +198,8 @@ int FHE_Industry::Next_Off_Production_Line(Plaintext &mess, Ciphertext &ctx,
 bool FHE_Industry::is_finished(unsigned int num, Player &P, const offline_control_data &OCD, bool main)
 {
   bool finished= false, wait= true;
+  // The proof of the encrypted MAC keys always runs to its end, also when nothing needs them any more
+  const bool mac_proof= num == 0 && !ready;
   // Triples, squares, bits, input masks, and in an offline run also the thread for daBits, circuits and DPF items
   const int threads_per_online= material_run.wants_bits() || material_run.wants_dpfs() ? 5 : 4;
   // Loop if we are waiting and not finished
@@ -215,6 +217,10 @@ bool FHE_Industry::is_finished(unsigned int num, Player &P, const offline_contro
             }
           OCD.OCD_mutex[i].unlock();
           //printf("Released sacrifice lock %d %d B\n",num,i); fflush(stdout);
+        }
+      if (mac_proof)
+        {
+          finished= false;
         }
       // We want to sleep if the factory list is getting too big the amount
       // and trigger for sleep depending on whether we are using HighGear
@@ -248,9 +254,18 @@ bool FHE_Industry::is_finished(unsigned int num, Player &P, const offline_contro
       if (main)
 	{ printf("\nis_finished B : %d %s %lu\n",num,o[P.whoami()].c_str(),Factory[num].size()); }
       */
+      if (mac_proof && zkc[0] > 0) // the first round is complete
+        {
+          tamper(o[P.whoami()], "mac_proof", P.whoami(), 'Y');
+        }
       P.Broadcast_Receive(o, false, 0);
       for (unsigned int p= 0; p < P.nplayers(); p++)
         {
+          if (mac_proof && o[p].compare("Y") == 0)
+            {
+              // Each round gives only part of the soundness: a shorter proof would accept a wrong ciphertext
+              throw runtime_error("player " + to_string(p) + " ended the proof of the encrypted MAC keys early");
+            }
           /*
 	  if (main && p!=P.whoami())
             { printf("\tis_finished R : %d %d %s\n",num,p,o[p].c_str()); }
@@ -472,53 +487,57 @@ void FHE_Industry::FHE_Factory(Player &P, const offline_control_data &OCD, const
    * and we lock the other ones out
    */
   if (mynumber == 0)
-    { // Do the ZKPoKs for the MAC ciphertexts
+    { // The MAC ciphertexts: proven with ZKPoKs in the first run with these keys, and kept for all later ones
       //   No need to lock as no player will access these
       //   until the main factory is running
-      if (verbose > 0)
+      if (!material_run.keys.load(ctx_macs, pk.get_params()))
         {
-          printf("Doing ZKPoKs for the mac ctxs\n");
-        }
-      {
-        ZKPoK ZK;
+          if (verbose > 0)
+            {
+              printf("Doing ZKPoKs for the mac ctxs\n");
+            }
+          ZKPoK ZK;
 #ifdef TOP_GEAR
-        ZK.Step0(Diagonal, TopGear, pk, PTD, G, P.get_mac_keys());
+          ZK.Step0(Diagonal, TopGear, pk, PTD, G, P.get_mac_keys());
 #else
-        ZK.Step0(Diagonal, HighGear, pk, PTD, G, P.get_mac_keys());
+          ZK.Step0(Diagonal, HighGear, pk, PTD, G, P.get_mac_keys());
 #endif
-        Do_Step0_Step(ZK, P, pk, mynumber, verbose);
+          Do_Step0_Step(ZK, P, pk, mynumber, verbose);
 
-        // Here we need to repeat the ZKPoK until we have the required
-        // soundness, as using TopGear we might have too low a soundness
-        // at this point
-        unsigned int sound= 0, increment= ZK.get_sound_sec();
-        while (sound < ZK_sound_sec)
-          {
-            Do_ZKPoK(ZK, P, *this, pk, PTD, G, OCD, mynumber, verbose);
-            sound+= increment;
-            if (verbose > 0)
-              {
-                cout << "mac ctxs Soundness = " << sound << endl;
-              }
-          }
+          // Here we need to repeat the ZKPoK until we have the required
+          // soundness, as using TopGear we might have too low a soundness
+          // at this point
+          unsigned int sound= 0, increment= ZK.get_sound_sec();
+          while (sound < ZK_sound_sec)
+            {
+              Do_ZKPoK(ZK, P, *this, pk, PTD, G, OCD, mynumber, verbose);
+              sound+= increment;
+              if (verbose > 0)
+                {
+                  cout << "mac ctxs Soundness = " << sound << endl;
+                }
+            }
 
-        // Now get the ciphertext we are going to use
-        ctx_macs.resize(P.get_mac_keys().size(), Ciphertext(pk.get_params()));
-        Plaintext dummy(PTD);
-        for (unsigned int i= 0; i < P.get_mac_keys().size(); i++)
-          {
-            ZK.get_entry(dummy, ctx_macs[i], i);
-          }
+          // Now get the ciphertext we are going to use
+          ctx_macs.resize(P.get_mac_keys().size(), Ciphertext(pk.get_params()));
+          Plaintext dummy(PTD);
+          for (unsigned int i= 0; i < P.get_mac_keys().size(); i++)
+            {
+              ZK.get_entry(dummy, ctx_macs[i], i);
+            }
+          // With three or more players, one could have sent different ciphertexts to the others
+          P.Check_Broadcast(0);
+          material_run.keep_mac_keys(ctx_macs, P.get_mac_keys());
+        }
 
-        // Now do the unlocks from the constructor
-        for (unsigned int i= 1; i < Factory.size(); i++)
-          {
-            Current_Factory_Lock[i].unlock();
-          }
+      // Now do the unlocks from the constructor
+      for (unsigned int i= 1; i < Factory.size(); i++)
+        {
+          Current_Factory_Lock[i].unlock();
+        }
 
-        // And signal we are ready
-        ready= true;
-      }
+      // And signal we are ready
+      ready= true;
       if (verbose > 0)
         {
           printf("\nFinished mac ctxs : %f \n\n", global_time.elapsed());

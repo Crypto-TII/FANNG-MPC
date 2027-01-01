@@ -10,11 +10,11 @@ All rights reserved.
  * the fault named by the environment variable FANNG_FAULT happens, in the
  * player given by FANNG_FAULT_PLAYER (default 0) when a player is passed.
  */
+#include <string>
 #ifdef FANNG_FAULT_INJECTION
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <string>
 #include <vector>
 inline bool fault(const char *name, int player= -1)
 {
@@ -57,7 +57,22 @@ inline void tamper(std::vector<std::string> &messages, const std::string &what, 
       tamper(message, what, player, bad);
     }
 }
+
+/* A message that only the last player gets, when it is not empty: see the fault two_commitments */
+inline std::string &for_last_player()
+{
+  static thread_local std::string message;
+  return message;
+}
+inline const std::string &message_for(size_t player, size_t nplayers, const std::string &message)
+{
+  return player + 1 == nplayers && !for_last_player().empty() ? for_last_player() : message;
+}
 #else
+inline const std::string &message_for(size_t, size_t, const std::string &message)
+{
+  return message;
+}
 inline bool fault(const char *, int= -1)
 {
   return false;

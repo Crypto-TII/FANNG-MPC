@@ -64,8 +64,9 @@ if [ $guarded = 1 ]; then
     FIRST="-memory old" differs "other -memory options" memory
 fi
 
-# Player 0 changes its MAC share, or its share, of the secret: the last bytes of the file
-python2 -c 'f = open("Data/Memory-P0", "r+b"); f.seek(-8, 2); b = ord(f.read(1)); f.seek(-8, 2); f.write(chr(b ^ 1))'
+# Player 0 changes its MAC share, or its share, of the secret: the last bytes of the shares. With MACs a line follows them
+python2 -c 'f = open("Data/Memory-P0", "r+b"); f.seek(-200, 2); t = f.read(); n = t.rfind("MAC keys "); at = (n - len(t) if n >= 0 else 0) - 8
+f.seek(at, 2); b = ord(f.read(1)); f.seek(at, 2); f.write(chr(b ^ 1))'
 if run -memory old; then bad "a changed share was accepted"
 elif grep -aq "Mac Fail\|Hash Fail$([ $macs = 1 ] || echo '\|Some value is wrong')" Scripts/logs/t-*; then ok "a changed share stops the run"; else bad "a changed share: other error"; fi
 if [ $guarded = 1 ]; then

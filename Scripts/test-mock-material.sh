@@ -30,7 +30,8 @@ try() {
 stops() {
     local type=$1 rc=0 why; shift
     try "$@" -corrupt $type || rc=$?
-    why=$(grep -aho 'Mac Fail\|the two players hold different DPF items\|Hash Fail\|Problem in OT generation\|Circuit evaluation problem' Scripts/logs/t-* | sort -u | head -1)
+    # When two threads stop at the same moment, the log has only the name of the error
+    why=$(grep -aho 'Mac Fail\|the two players hold different DPF items\|Hash Fail\|Problem in OT generation\|Circuit evaluation problem\|instance of .mac_fail\|instance of .hash_fail\|instance of .OT_error\|instance of .circuit_eval_error' Scripts/logs/t-* | sort -u | head -1)
     if [ $rc = 0 ]; then bad "wrong $type were accepted"
     elif [ -z "$why" ]; then bad "wrong $type: stopped for another reason"
     else ok "wrong $type stop the run: $why"; fi
