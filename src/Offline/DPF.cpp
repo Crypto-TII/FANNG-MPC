@@ -7,9 +7,11 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
 #include "Material_Run.h"
 #include "Material_Use.h"
 #include "Tools/Crypto.h"
+#include "Tools/Fault.h"
 #include "Tools/aes.h"
 #include "config.h"
 #include "offline_data.h"
+#include <atomic>
 #include <cstring>
 
 extern vector<sacrificed_data> SacrificeD;
@@ -424,6 +426,7 @@ long DPF_Handles::mask(Share &R, Share &t, int reg, unsigned int n, unsigned int
       throw runtime_error("MASKDPF: " + to_string(d) + " items of " + to_string(n) + " bits need 1 to 20 bits each and a prime of " +
                           to_string(n * d + DPF_Mask::bits + 3) + " bits, this one has " + to_string(numBits(gfp::pr())));
     }
+  static atomic<long> made(0); // for all threads, so that a handle of another thread is unknown here
   Handle &h= handles[reg];
   h.number= (++made << 32) | reg;
   h.digits.assign(d, {nullptr, -1, {}});
@@ -479,7 +482,7 @@ void DPF_Handles::evaluate(vector<gfp> &out, long handle, unsigned int digit, lo
   place&= size - 1;
   if (g.place != -1 && g.place != place)
     {
-      throw runtime_error("EVALDPF: a second value for one handle: it would show the secret");
+      throw runtime_error("EVALDPF: a second place for one item: never open two numbers under one mask");
     }
   if (count > size)
     {
@@ -539,6 +542,12 @@ static vector<Share> multiply(const vector<Share> &x, const vector<Share> &y, in
       masked[2 * i].sub(x[i], *a);
       masked[2 * i + 1].sub(y[i], *b);
     }
+#ifdef FANNG_FAULT_INJECTION
+  if (fault("wrong_dpf_opening", P.whoami()))
+    {
+      masked[0].set_share(0, masked[0].get_share(0) + gfp(1));
+    }
+#endif
   P.OP->Open_To_All_Begin(opened, masked, P, 0);
   P.OP->Open_To_All_End(opened, masked, P, 0);
   Share s;

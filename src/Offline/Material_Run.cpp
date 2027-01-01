@@ -381,6 +381,10 @@ void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsign
     {
       throw runtime_error("-dpfs: the players can make items of 1 to " + to_string(DPF_Item::max_table_n) + " bits");
     }
+  if (wants_dpfs() && circuits_block_size > store->max_block_size()) // all players must cut the items into the same blocks
+    {
+      throw runtime_error("blocks of DPF items do not fit in one MySQL packet: raise max_allowed_packet to 6 MB or more, or store in files");
+    }
 
   ostringstream s;
   s << "threads " << threads << "\n";
@@ -825,7 +829,7 @@ string Material_Run::take_circuit(unsigned int thread, unsigned int number, size
 
 void Material_Run::put_dpfs(unsigned int type, unsigned int n, unsigned int thread, const vector<string> &items)
 {
-  const size_t limit= min(circuits_block_size, store->max_block_size());
+  const size_t limit= circuits_block_size;
   Material_Block block= {0, ""};
   for (const string &item : items)
     {

@@ -29,18 +29,21 @@ else
   fi
 fi
 
+[ "$type$players" != 02 ] || faults+=" wrong_dpf_opening" # DPF items are for two players
+
 logs=$(mktemp -d)
 ./compile-new.sh $program > "$logs/compile" 2>&1 || { tail "$logs/compile"; exit 1; }
 all_run() { for p in "${pids[@]}"; do kill -0 $p 2> /dev/null || return 1; done; }
 failed=0
 for fault in ${@:-$faults}; do
-  cheater=0
+  cheater=0; options=
   case $fault in
     old_tls) error="SSL_error\|unsupported protocol" ;;  # several threads stop at once and print over each other
     equal_commitments) error="Invalid Commitment"; cheater=1 ;;  # sends what player 0 sent
     short_committed_data) error="Invalid Commitment" ;;
     bad_mac_proof) error="ended the proof of the encrypted MAC keys early"; cheater=1 ;;  # after the first round
     wrong_mac_check) error="Mac Fail" ;;
+    wrong_dpf_opening) error="Mac Fail"; options="-mode offline -max 1,1,1 -dpfs 4:4" ;;
     bit_not_0_or_1 | bad_haand_bits | bad_laand_bits) error="Problem in OT generation" ;;
     long_reshare_share) error="Invalid length"; cheater=1 ;;     # player 0 only receives these
     short_* | long_*) error="Invalid length" ;;
@@ -52,7 +55,7 @@ for fault in ${@:-$faults}; do
   for f in Data/choicebits-P*; do [ ! -e "$f" ] || : > "$f"; done
   pids=()
   for ((i = 0; i < players; i++)); do
-    FANNG_FAULT=$fault FANNG_FAULT_PLAYER=$cheater timeout -s KILL 900 ./Player.x $i $program \
+    FANNG_FAULT=$fault FANNG_FAULT_PLAYER=$cheater timeout -s KILL 900 ./Player.x $options $i $program \
       <<< 7 > "$logs/$fault.$i" 2>&1 &
     pids+=($!)
   done
@@ -60,6 +63,8 @@ for fault in ${@:-$faults}; do
   sleep 5; kill "${pids[@]}" 2> /dev/null; wait  # the other players may wait for the stopped one for ever
   if ! grep -aq "FAULT $fault injected" "$logs/$fault.$cheater"; then
     echo "FAIL $fault: player $cheater never sent it"; failed=1
+  elif grep -aq "^Batch .* is ready" "$logs/$fault".*; then
+    echo "FAIL $fault: the batch was stored as ready"; failed=1
   elif cat $(ls "$logs/$fault".* | grep -v "\.$cheater$") | grep -aq "$error"; then
     echo "PASS $fault: stopped with \"$error\""
   else

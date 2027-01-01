@@ -22,7 +22,8 @@ class offline_control_data;
  *   correction words that both players hold.
  *   Table form, made by the players: the shares of all 2^n values.
  *
- * No branch and no address in memory depends on a seed, a control bit or a share.
+ * No address in memory depends on a seed, a control bit or a share, and neither does a branch of the tree. The
+ * arithmetic modulo p has branches.
  */
 class DPF_Item
 {
@@ -79,7 +80,6 @@ class DPF_Handles
     vector<Digit> digits;
   };
   map<int, Handle> handles; // by register: a new handle in it ends the old one
-  long made= 0;
   map<unsigned int, deque<shared_ptr<const DPF_Item>>> items; // by n
   deque<DPF_Mask> masks;
 

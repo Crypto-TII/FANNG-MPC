@@ -83,7 +83,7 @@ Opcode from `Compiler/instructions_base.py`, runtime case in `src/Processor/Inst
 - **F23.** `src/config.h:176–216` has every test switch set to 1:
   - `reuse_circuit_zero`;
   - `ignore_share_db_count`, `ignore_dabit_db_count`, `ignore_triple_db_count`;
-  - `return_share_zero`, `return_triple_zero`, `return_dabit_zero`.
+  - `return_share_zero`, `return_triple_zero`, `return_dabit_zero`, `return_dpf_zero`.
 
   Builds from master return zero triples, daBits and shares, and reuse garbled circuit 0 (`src/Processor/Processor.cpp:814–832`). They are test builds, not secure ones.
 - **F24.** Dealers make matrix triples only; the other material is made by the MPC servers. [P §5]
