@@ -67,7 +67,7 @@ public:
     return amounts[5] + amounts[6] + amounts[7] > 0 || !circuits.empty();
   }
 
-  // Does nothing in mode all on sets without MACs. Compares the settings of all players over a connection of its own.
+  // Does nothing in mode all on sets without MACs and OT. Compares the settings of all players over a connection of its own.
   // program: what must be equal on all players in a run that uses material. In the other modes a time limit runs until connected()
   void start(unsigned int my_number, const SystemData &SD, SSL_CTX *ctx, const vector<unsigned int> &portnum,
              const vector<gfp> &MacK, unsigned int threads, const string &program);

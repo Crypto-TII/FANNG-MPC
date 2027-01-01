@@ -204,7 +204,7 @@ string Material_Run::make_tag(const string &header, const vector<gfp> &MacK, con
 
 bool Material_Run::guards_keys() const
 {
-  return Share::SD.nmacs > 0 || (mode != Run_Mode::all && Share::SD.Etype == HSS);
+  return Share::SD.nmacs > 0 || Share::SD.Etype == HSS;
 }
 
 /* A failed MAC check shows a cheater the MAC key, and a dropped connection can hide it as a crash.

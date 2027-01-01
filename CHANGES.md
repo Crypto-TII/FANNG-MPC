@@ -15,7 +15,7 @@ Planned as 0.3.0: runs from a Docker image, separate offline and online runs, le
 ### Upgrade notes
 
 - A database made before this version needs `database/upgrade-material.sql` once.
-- Full threshold sets: runs that failed before this version left no mark. If you are not sure that every earlier run ended well, make new MAC keys once (`MD-Files/offline-online.md`).
+- Sets with MACs or OT: runs that failed before this version left no mark. If you are not sure that every earlier run ended well, make new keys once (`MD-Files/offline-online.md`).
 - `-min` and `-max` need three values each, for example `-max 10,10,10`.
 - `Player.x` and `Setup.x` need a CPU with AES-NI, PCLMUL, SSE4.1, AVX and BMI2, and stop at start without them.
 - `test_32.sh`, `test-n-10.sh` and `run_unit_tests.sh` are now `Scripts/test.sh 32`, `Scripts/test.sh n-10` and `Scripts/test.sh unit`.
@@ -26,7 +26,7 @@ Planned as 0.3.0: runs from a Docker image, separate offline and online runs, le
 
 Offline and online runs ([#64](https://github.com/Crypto-TII/FANNG-MPC/issues/64), guide `MD-Files/offline-online.md`)
 
-- `Player.x -mode offline` makes a batch of material; `-mode online` only uses it and never starts the offline engine. `-mode all`, the default, works as before, except for the rules about old keys on full threshold sets (see *Security*) (#68, #70–#74).
+- `Player.x -mode offline` makes a batch of material; `-mode online` only uses it and never starts the offline engine. `-mode all`, the default, works as before, except for the rules about old keys on sets with MACs or OT (see *Security*) (#68, #70–#74).
 - Before an offline or online run uses any material, the players compare their options, `-memory` included, and stop when something differs (#68).
 - Both modes refuse a build with a test switch on or with `-DDETERMINISTIC` (#69).
 - Both modes are experimental: one question about the security of garbled circuits that are made in advance is open, see the design page (#78).
@@ -86,7 +86,7 @@ Docker, tests and documentation
 
 ### Security
 
-- Full threshold sets: after a run that failed a MAC check, crashed or was killed, the normal mode also refuses the old keys, because a failed check can reveal them. `Scripts/install-mac-key.py <player> --new` makes new ones; a second run of the same player at the same time is refused. Players with different programs or `-memory` options stop before the keys are in use (#79).
+- Sets with MACs (full threshold) or OT (Q2, for example): after a run that failed a check, crashed or was killed, the normal mode also refuses the old MAC keys and choice bits, because a failed run can reveal them. `Scripts/install-mac-key.py <player> --new` makes new ones; a second run of the same player at the same time is refused. Players with different programs or `-memory` options stop before the keys are in use (#79).
 - Error messages about the storage configuration name the line and never print its text, which can hold a password (#52).
 - Sent and received shares are no longer dumped by debug code (#52).
 - A missing `/dev/urandom` stops the program (#52).
