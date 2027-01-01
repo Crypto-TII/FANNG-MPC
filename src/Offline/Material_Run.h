@@ -41,6 +41,7 @@ class Material_Run
   string key_tags(const vector<gfp> &MacK, bool new_secret) const;
   void mark_key(const vector<gfp> &MacK) const;
   void check_key(const vector<gfp> &MacK) const;
+  bool had_binding(const vector<gfp> &MacK) const;
   string secret(bool create) const;
   string block_key() const;
   string make_tag(const string &header, const vector<gfp> &MacK, const string &choicebits, bool new_secret) const;
@@ -71,6 +72,9 @@ public:
   {
     return amounts[5] + amounts[6] + amounts[7] > 0 || !circuits.empty();
   }
+
+  // First run: keeps the encrypted MAC keys, and remembers that the key share in Data/ has them now
+  void keep_mac_keys(const vector<Ciphertext> &ctx_macs, const vector<gfp> &MacK);
 
   // A run that does not end cleanly ends the keys in Data/
   bool guards_keys() const;

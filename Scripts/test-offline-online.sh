@@ -37,7 +37,7 @@ new_macs() { # any new share of player i gives a new key
     for ((i = 0; i < players; i++)); do python2 -c 'import sys; f = sys.argv[1]; k = int(open(f).read()); open(f, "w").write("%d\n" % (k + 1))' Data/MKey-$i.key; done
 }
 new_keys() { # and new choice bits, the key of the OT based sharing
-    rm -f Data/MacBinding-*
+    rm -f Data/MacBinding-* # new_macs gives a key share that never had one
     [ $macs = 0 ] || new_macs
     [ $ot = 0 ] || for ((i = 0; i < players; i++)); do python2 -c 'import random; r = random.SystemRandom(); print("\n".join(str(r.getrandbits(1)) for _ in range(128)))' > Data/choicebits-P$i; done
 }
@@ -56,7 +56,7 @@ refused_for_ever() {
 }
 if ls Data/MaterialKey-*.in-use Data/MaterialKey-*.burned > /dev/null 2>&1; then echo "Data/ remembers keys of a failed run, and this test would delete that: use a fresh container"; exit 1; fi
 mkdir -p Scripts/logs/keys; cp Data/MKey-*.key Data/NetworkData.txt $(ls Data/choicebits-P* 2> /dev/null) Scripts/logs/keys/
-trap 'cp Scripts/logs/keys/* Data/; rm -rf Scripts/logs/keys Data/MaterialKey-*.in-use Data/MaterialKey-*.burned Data/MacBinding-*' EXIT # they are test keys
+trap 'cp Scripts/logs/keys/* Data/; rm -rf Scripts/logs/keys Data/MaterialKey-*.in-use Data/MaterialKey-*.burned Data/MaterialKey-*.bound Data/MacBinding-*' EXIT # they are test keys
 online() { run -mode online -batch "$batch" "$@"; }
 
 prog=Programs/test_sfix # takes about 14,000 triples and 42,000 bits

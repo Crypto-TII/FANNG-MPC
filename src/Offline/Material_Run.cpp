@@ -68,6 +68,12 @@ string burned_keys(unsigned int player)
   return "Data/MaterialKey-" + to_string(player) + ".burned";
 }
 
+// The MAC key shares that had a Data/MacBinding-<i>, for ever
+string bound_keys(unsigned int player)
+{
+  return "Data/MaterialKey-" + to_string(player) + ".bound";
+}
+
 // The number in the header line "<name> <number>"
 unsigned int header_number(const string &header, const string &name)
 {
@@ -176,6 +182,26 @@ string Material_Run::key_tags(const vector<gfp> &MacK, bool new_secret) const
       tags+= make_tag("choice bits in use\n", {}, choicebits, new_secret) + "\n";
     }
   return tags;
+}
+
+/* When Data/MacBinding-<i> is lost, a new one must not be made for the same key share: another player could take a
+ * new share for it, and what was saved before has its MACs under the old sum.
+ */
+bool Material_Run::had_binding(const vector<gfp> &MacK) const
+{
+  return access(bound_keys(me).c_str(), F_OK) == 0 &&
+         ("\n" + read_all(bound_keys(me)) + "\n").find("\n" + make_tag("key with a binding\n", MacK, "", false) + "\n") != string::npos;
+}
+
+void Material_Run::keep_mac_keys(const vector<Ciphertext> &ctx_macs, const vector<gfp> &MacK)
+{
+  if (keys.mac_id() != "fake")
+    {
+      // First, so that no stop leaves a binding that nothing remembers
+      write_synced(bound_keys(me), "\n" + make_tag("key with a binding\n", MacK, "", true) + "\n", O_APPEND);
+      sync_data_folder();
+    }
+  keys.save(ctx_macs);
 }
 
 void Material_Run::mark_key(const vector<gfp> &MacK) const
@@ -294,9 +320,9 @@ void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsign
     }
   // What all players must have from the same earlier run, or none of them. Needs the choice bits
   auto bindings= [&]() {
-    if (Share::SD.nmacs > 0 && keys.mac_id() == "none" && keys.base_OT_id() != "none")
+    if (Share::SD.nmacs > 0 && keys.mac_id() == "none" && (keys.base_OT_id() != "none" || had_binding(MacK)))
       {
-        throw runtime_error("Data/MacBinding-" + to_string(me) + " is missing, but the choice bits were used with one. All players need new keys: "
+        throw runtime_error("Data/MacBinding-" + to_string(me) + " is missing, but the keys in Data/ were used with one. All players need new keys: "
                             "python2 Scripts/install-mac-key.py <player> --new (MD-Files/keys-between-runs.md)");
       }
     return "encrypted MAC keys " + keys.mac_id() + "\nbase OTs " + keys.base_OT_id() + "\n";

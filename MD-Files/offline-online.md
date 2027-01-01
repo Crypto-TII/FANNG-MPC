@@ -147,9 +147,9 @@ It writes a new random share of the MAC key to `Data/MKey-0.key`, without printi
 - Someone without a certificate who takes the place of a player's connection stops the run, and that also ends the keys. Open the ports only to the other players.
 
 ### A clean new run with the same test keys
-In tests the keys are not secret, so new ones are not needed. Delete the mark that a stopped or failed run left behind, the encrypted MAC keys and the choice bits, then start again. Do this for every player, and only while no run is going on:
+In tests the keys are not secret, so new ones are not needed. Delete the mark that a stopped or failed run left behind, the encrypted MAC keys, the note that there were any (`.bound`), and the choice bits, then start again. Do this for every player, and only while no run is going on:
 ```bash
-rm -f Data/MaterialKey-*.in-use Data/MacBinding-* Data/choicebits-P*
+rm -f Data/MaterialKey-*.in-use Data/MaterialKey-*.bound Data/MacBinding-* Data/choicebits-P*
 ```
 - **Never do this with real data.** The failed run may have shown the MAC key to another player, and then wrong results can pass the MAC check. Make new keys instead, as above. With new keys you do not need to delete the files.
 - A batch of the failed run stays refused. Make a new one.
