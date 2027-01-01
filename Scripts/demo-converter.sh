@@ -35,7 +35,7 @@ for ((i = 0; ; i++)); do
 done
 timeout --foreground 120 docker/db-init.sh > "$work/log" 2>&1 || fail "MySQL tables"
 
-echo "2/4 Three test dealers make 14 matrix triples, the converter turns them into shares for two players"
+echo "2/4 Three test dealers make 21 matrix triples, the converter turns them into shares for two players"
 (cd /opt/converter/MPCTo2PCConverter/proj && ubuntu timeout --foreground 600 python3 /opt/fanng/Scripts/mock-dealers.py \
   --set /opt/fanng/Auto-Test-Data/18 --out "$work/triples.sql" --count 7 $CORRUPT) > "$work/log" 2>&1 || fail "converter"
 grep -a CONVERTER-RUN-OK "$work/log"
@@ -48,7 +48,7 @@ play() { # <program>: compiles it and runs both players; what player 0 prints is
   timeout --foreground 1800 Scripts/run-online.sh "Programs/$1" > "$work/log" 2>&1
 }
 
-echo "3/4 The players load 12 triples and check each one: C is the convolution of A and B (about 4 minutes)"
+echo "3/4 The players load 18 triples and check each one: C is the convolution of A and B (about 4 minutes)"
 rc=0; play test_converter_triples || rc=$?
 grep -ao 'triple type .* wrong values' Scripts/logs/0 || true
 if [ -n "$CORRUPT" ]; then
@@ -63,6 +63,6 @@ fi
 echo "4/4 A convolution with one more triple, then ReLU, every value compared with the same layer in clear (about 8 minutes)"
 play test_converter_convolution && grep -aq CONVERTER-LAYER-OK Scripts/logs/0 || fail "convolution and ReLU"
 grep -ao '[0-9]* wrong values' Scripts/logs/0
-# The players delete what they use: one triple is left, of the second type (104 values, two players)
-[ "$(echo 'SELECT CHANNEL, COUNT(*) FROM share GROUP BY CHANNEL;' | sql)" = $'777778\t208' ] || fail "used triples are still in the share table"
+# The players delete what they use: one triple is left of the second type (104 values, two players) and one of the third (120 values)
+[ "$(echo 'SELECT CHANNEL, COUNT(*) FROM share GROUP BY CHANNEL ORDER BY CHANNEL;' | sql)" = $'777778\t208\n777779\t240' ] || fail "used triples are still in the share table"
 echo "All triples and all results are right"
