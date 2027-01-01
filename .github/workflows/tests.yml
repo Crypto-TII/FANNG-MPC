@@ -1,6 +1,7 @@
 # Builds the Docker images and runs the test cases of docker/run-case.sh on free GitHub runners.
 # Pull requests: a short set, not for drafts or changes in the docs only. Pushes to develop, weekly and on demand: the
 # full one-container cases. A run on develop also fills the build cache, which every pull request into develop can use.
+# The weekly run and the button also test the offline and online runs (job stored-material), in a job of their own.
 # The weekly run and the button start only when this file is on the default branch (master).
 # The converter image (docker/converter.Dockerfile) and the MySQL suite (C6) are too long for these runners.
 name: tests
@@ -93,3 +94,43 @@ jobs:
           name: logs
           path: /tmp/fanng-*
           retention-days: 7
+
+  stored-material:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        set: [1, 18]  # without OT and MACs, and with both
+    env:
+      # LIMIT: seconds for one run of the players. The default is for a large machine
+      RUN: docker run --rm -e LIMIT=1200 -e FANNG_SET=${{ matrix.set }} fanng-mpc:strict
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+
+      - name: CPU flags the binaries need
+        run: for f in aes pclmulqdq sse4_1 avx bmi2; do grep -qw "$f" /proc/cpuinfo || { echo "missing $f"; exit 1; }; done
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f  # v3.12.0
+
+      - name: Build the strict image (every test switch off)
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8  # v6.19.2
+        with:
+          context: .
+          load: true
+          tags: fanng-mpc:strict
+          build-args: EXTRA_FLAGS=-Dreturn_share_zero=0 -Dreturn_triple_zero=0 -Dreturn_dabit_zero=0 -Dignore_share_db_count=0 -Dignore_dabit_db_count=0 -Dignore_triple_db_count=0 -Dreuse_circuit_zero=0
+          cache-from: type=gha,scope=testmode
+
+      # Each script needs a fresh container. The shortest goes first; the others run also when one fails
+      - name: Keys after a failed run
+        run: $RUN Scripts/test-mac-keys.sh
+
+      - name: Mock material, right and wrong
+        if: success() || failure()
+        run: $RUN Scripts/test-mock-material.sh
+
+      - name: Offline and online runs
+        if: success() || failure()
+        run: $RUN Scripts/test-offline-online.sh
