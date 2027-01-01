@@ -1,0 +1,11 @@
+# Copyright (c) 2027, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
+#
+# A vector with a repeated position is not a permutation: the run must stop (#98).
+
+from Compiler.permutation_lib import apply_permutation
+
+permutation = sint.Array(4)
+for i, x in enumerate([0, 2, 2, 3]):
+    permutation[i] = sint(x)
+apply_permutation(permutation, permutation)
+print_ln('FAILURE: a repeated position did not stop the run')

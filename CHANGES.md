@@ -68,6 +68,10 @@ Offline and online runs ([#64](https://github.com/Crypto-TII/FANNG-MPC/issues/64
 - `Mock-Material`, a test program that writes mock material of every type, right or with one wrong share (#69).
 - Test cases C7, C8 and C9, and a design page with the sizes of stored material (#65, #77, #78).
 
+Compiler
+
+- `Compiler/permutation_lib.py` shuffles secret vectors and matrices in an order that no player knows, and applies, inverts and combines secret permutations. It needs a long prime: 97 bits for 16 elements, 118 for 1024. Guide: `MD-Files/permutation-lib.md` (#98).
+
 Docker, tests and documentation
 
 - Docker image for x86-64 (Ubuntu 20.04, pinned toolchains) that builds the whole stack in test mode, with a CPU-flag check at start-up (#7).
