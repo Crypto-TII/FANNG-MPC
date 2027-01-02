@@ -171,3 +171,18 @@ With Shamir sharing and three players (test set 1), on the same machine. "Move" 
 | 1024 | `sort` | 440; 2,719,119 triples, 2,852,748 bits | 55; 24,063 triples |
 | 1024 | `waksman` | 4; 18,434 squares, 18,434 input masks | 38; 18,434 triples |
 | 1024 | `reshare` | 1; 80 bits | 13; 1,027 triples, 320 bits |
+
+## The methods compared, and what MP-SPDZ has
+
+For n elements with c columns, t = log2(n) rounded up, and g players who give control bits. "Rounds" and "multiplications" are for a new order and one move of the data.
+
+| method | paper | players | rounds | multiplications | security |
+|--|--|--|--|--|--|
+| `sort` | sorting network: Batcher; Knuth, volume 3 | any number | 9·t(t+1)/2 | about 100 per swap to make the order, then c per swap; about n·t²/4 swaps | active, statistical error below 2^-39 |
+| `waksman` | [Keller and Scholl 2014](https://eprint.iacr.org/2014/137), section 4.3 | any number; the first 31 must be enough | 2·g·t + 2 | (c + 1) per switch; about g·n·t switches | active, no statistical error |
+| `reshare` | [Laur, Willemson and Zhang 2011](https://eprint.iacr.org/2011/429), with tags | 3, Shamir, threshold 1 | 14 | c·n + 3 | active, one corrupt player, error below 2^-60 |
+| MP-SPDZ `secure_shuffle` | [Keller and Scholl 2014](https://eprint.iacr.org/2014/137), section 4.3, or [Asharov et al. 2022](https://eprint.iacr.org/2022/1595), section 3.2, "where applicable" | depends on its protocol | not in its documentation | not in its documentation | "according to the security model" of its protocol |
+
+"Active" holds as far as it does for the whole system: a cheater can stop the run, but learns nothing. A shuffle for three players with a check against cheaters is also in [Araki et al. 2021](https://doi.org/10.1145/3460120.3484560), for graph algorithms.
+
+The line on MP-SPDZ is from its [documentation](https://mp-spdz.readthedocs.io/en/latest/Compiler.html), read on 2 January 2027. We have not measured it. It also has `secure_permute` with an inverse, and sorts by key with radix sort ([2014/121](https://eprint.iacr.org/2014/121)), in O(n log n) multiplications for keys of a fixed length. Our `sort_by_key` needs O(n log² n) comparisons, so for many short keys radix sort is the better method.
