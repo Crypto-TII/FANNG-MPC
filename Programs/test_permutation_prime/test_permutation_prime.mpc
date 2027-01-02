@@ -1,0 +1,9 @@
+# Copyright (c) 2027, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
+#
+# A program that was compiled for another prime than the one it runs with must stop before it shuffles (#103).
+
+from Compiler.permutation_lib import Shuffle
+
+get_program().P = 2 ** 127 - 1
+Shuffle(4, 'waksman')
+print_ln('FAILURE: another prime did not stop the run')

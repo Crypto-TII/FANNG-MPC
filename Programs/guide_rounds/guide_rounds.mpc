@@ -1,0 +1,11 @@
+# MD-Files/mamba-language-guide.md: arithmetic and comparisons
+a = sint(13)
+b = sint(4)
+
+print_ln('a + b, a - b, a * b: %s %s %s', (a + b).reveal(), (a - b).reveal(), (a * b).reveal())
+print_ln('a ** 3: %s', (a ** 3).reveal())
+print_ln('a << 1, a >> 1, a mod 8: %s %s %s', (a << 1).reveal(), (a >> 1).reveal(), (a % 8).reveal())
+print_ln('a < b, a >= b, a == 13: %s %s %s', (a < b).reveal(), (a >= b).reveal(), (a == 13).reveal())
+
+# a comparison gives a secret 0 or 1, and you can calculate with it
+print_ln('how many are above 3: %s', ((a > 3) + (b > 3)).reveal())

@@ -31,7 +31,7 @@ stops() {
     local type=$1 rc=0 why; shift
     try "$@" -corrupt $type || rc=$?
     # When two threads stop at the same moment, the log has only the name of the error
-    why=$(grep -aho 'Mac Fail\|Hash Fail\|Problem in OT generation\|Circuit evaluation problem\|instance of .mac_fail\|instance of .hash_fail\|instance of .OT_error\|instance of .circuit_eval_error' Scripts/logs/t-* | sort -u | head -1)
+    why=$(grep -aho 'Mac Fail\|the two players hold different DPF items\|Hash Fail\|Problem in OT generation\|Circuit evaluation problem\|instance of .mac_fail\|instance of .hash_fail\|instance of .OT_error\|instance of .circuit_eval_error' Scripts/logs/t-* | sort -u | head -1)
     if [ $rc = 0 ]; then bad "wrong $type were accepted"
     elif [ -z "$why" ]; then bad "wrong $type: stopped for another reason"
     else ok "wrong $type stop the run: $why"; fi
@@ -57,5 +57,20 @@ else
 fi
 try $sregint && python2 Scripts/test-result.py test_sregint > /dev/null && ok "test_sregint" || bad "test_sregint"
 for type in $types; do stops $type $sregint; done
+./compile.sh -O3 Programs/test_permutation_stored > Scripts/logs/compile 2>&1 || { tail Scripts/logs/compile; exit 1; }
+shuffles="test_permutation_stored -max 80000,1,1 $(sed -n 's/^STORED SHUFFLES: //p' Scripts/logs/compile)"
+LIMIT=900 try $shuffles && grep -aq "ALL CHECKS DONE" Scripts/logs/t-0 && ! grep -aq FAILURE Scripts/logs/t-0 && ok "test_permutation_stored" || bad "test_permutation_stored"
+stops shuffles $shuffles
+if [ "$(sed -n 2p Data/SharingData.txt)" = 0 ] && [ "$players" = 2 ]; then # full threshold: DPF items in key form
+    dpf="test_dpf -threads 2 -max 20000,1,1 -dpfs 1:200,2:100,3:1000,4:5000,5:100,6:100,7:100,8:2000,10:100 -dpf-masks 1500"
+    large="test_dpf_large -max 20000,1,1 -dpfs 12:2,13:3,20:2 -dpf-masks 7"
+    right() { grep -aqE 'DPF: 0 wrong of [1-9]' Scripts/logs/t-0 && ! grep -aq FAILURE Scripts/logs/t-0; }
+    try $dpf && right && ok "test_dpf" || bad "test_dpf"
+    grep -aq "DPF: the opened numbers are masked" Scripts/logs/t-0 && ok "the opened numbers are masked" || bad "the opened numbers are not masked"
+    LIMIT=300 try $large && right && ok "test_dpf_large" || bad "test_dpf_large"
+    for type in dpfs dpfs-0 dpfs-place dpfs-seed dpf-masks; do stops $type $dpf; done
+else
+    ./compile.sh Programs/test_dpf 2>&1 | grep -q "dpf_lib is for two players with full threshold" && ok "dpf_lib refuses this set" || bad "dpf_lib on this set"
+fi
 rm -f Data/MaterialKey-*.in-use Data/MaterialKey-*.burned
 [ $fails = 0 ] && echo "mock material: all passed"

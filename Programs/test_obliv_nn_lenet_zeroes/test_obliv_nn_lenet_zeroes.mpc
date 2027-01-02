@@ -84,8 +84,8 @@ def generate_neurons_for_lenet():
     K1 = get_fake_kernels(5, 5, 1, 6, 0)
     K2 = get_fake_kernels(5, 5, 6, 16, 0)
     K3 = get_fake_kernels(5, 5, 16, 120, 0)
-    FC1 = sfix.Matrix(120, 84, 0)
-    FC2 = sfix.Matrix(84, 10, 0)
+    FC1 = sfix.Matrix(120, 84)
+    FC2 = sfix.Matrix(84, 10)
 
     K.append(K1)
     K.append(K2)

@@ -51,6 +51,8 @@ if [ -z "${REAL_OFFLINE:-}" ]; then
 fi
 ./compile.sh $prog > Scripts/logs/compile 2>&1 || { tail Scripts/logs/compile; exit 1; }
 
+LIMIT=60 run -min 0,100001,0 || true
+grep -aq "for the squares can never be reached" Scripts/logs/t-0 && ! ls Data/MaterialKey-*.in-use > /dev/null 2>&1 && ok "a -min above the limit is refused" || bad "a -min above the limit"
 run && kept 0 && ok "a first run" || bad "a first run"
 [ ! -e Data/$key ] || cp Data/$key Scripts/logs/first.key
 run -memory old && kept 42 && { [ $guarded = 0 ] || cmp -s Data/$key Scripts/logs/first.key; } && ok "a second run with the same keys" || bad "a second run with the same keys"

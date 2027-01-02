@@ -1,0 +1,21 @@
+# Copyright (c) 2027, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
+#
+# The checks of test_permutation_lib for shuffles that an offline run made (#103). It runs only with -mode online:
+# Scripts/test-offline-online.sh and Scripts/test-mock-material.sh make a batch with the option that is printed here.
+
+from Compiler import permutation_lib
+
+made = {}
+new_shuffle = permutation_lib.METHODS['stored']
+
+
+def count(n):
+    made[n] = made.get(n, 0) + 1
+    return new_shuffle(n)
+
+
+permutation_lib.METHODS['stored'] = count
+METHOD = 'stored'
+execfile('Programs/test_permutation_lib/test_permutation_lib.mpc')
+made[3] += SHUFFLES - 1  # a loop with one shuffle
+print 'STORED SHUFFLES: -shuffles ' + ','.join('%d:%d' % x for x in sorted(made.items()) if x[0] > 1)

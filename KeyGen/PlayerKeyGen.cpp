@@ -23,6 +23,7 @@ using namespace std;
 #include "KeyGenM.h"
 #include "MASCOTTriples.h"
 #include "Math/bigint.h"
+#include "OT/Choicebits.h"
 #include "System/Networking.h"
 #include "System/RunTime.h"
 #include "config.h"
@@ -117,6 +118,7 @@ int main(int argc, const char *argv[])
   /********************************
    *    Create Sharing Data file  *
    ********************************/
+  gfp::init_field(pMPC); // genKey leaves the field of an FHE modulus, and the number of MACs depends on the field
   ShareData ShareD;
   ShareD.Initialize_Full_Threshold(SD.n);
   ofstream out("Data/SharingData.txt");
@@ -131,11 +133,11 @@ int main(int argc, const char *argv[])
   /********************************
    *    Create MAC Key for SPDZ   *
    ********************************/
-  gfp::init_field(pMPC);
   PRNG G;
   G.ReSeed(0);
   stringstream ss;
   ss << "Data/MKey-" << my_number << ".key";
+  make_private_file(ss.str());
   ofstream outk(ss.str().c_str());
   if (outk.fail())
     {
@@ -149,5 +151,9 @@ int main(int argc, const char *argv[])
     }
   outk << endl;
   outk.close();
+
+  // What belongs to the old keys, as in Setup.x: the encrypted MAC keys, and the choice bits with their base OTs
+  remove(("Data/MacBinding-" + to_string(my_number)).c_str());
+  ofstream choicebits(Choicebits::get_config_file_name(my_number));
   exit(0);
 }

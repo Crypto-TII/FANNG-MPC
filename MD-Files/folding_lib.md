@@ -2,14 +2,19 @@
 
 This library contains functionalities to perform: i) folding layers (average/max pooling); ii) output layers (i.e. softmax); iii) batch normalization; and iv) input processing (standardization and normalization).
 
+**A program that works:** [`test_folding_lib`](../Programs/test_folding_lib/test_folding_lib.mpc) uses these functions and checks the results. Run it in the test image:
+```bash
+docker run --rm -e FANNG_SET=1 fanng-mpc:testmode Scripts/test.sh test_folding_lib -O3 -l
+```
+
 ## folding layers
 
-```http
+```python
 folding
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  |  Input features – 2d matrix or 3d tensor (type SFIX) |
 |kh | Kernel height |
 |kw | Kernel width |
@@ -28,12 +33,12 @@ NOTE 1:  It accepts two input formats, 2d matrix or 3d tensor. If h = w = -1 (de
 NOTE 2: Trunc_Mode class can be imported from matrix_lib or folding_lib. If Trunc_Mode.OFF is set, then no truncation will be performed after pooling. Only 'avg_pool' takes Trunc_Mode.OFF: 'max_pool' has nothing to truncate, so there it is a compiler error.
 
 
-```http
+```python
 avg_pool
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  |  Input features – 2d matrix or 3d tensor (type SFIX) |
 |kh | Kernel height |
 |kw | Kernel width |
@@ -46,12 +51,12 @@ OUTPUT:  Performs average pooling.
 
 NOTE:  This function is called by *folding*, don't call this function directly.
 
-```http
+```python
 max_pool
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  |  Input features – 2d matrix or 3d tensor (type SFIX) |
 |kh | Kernel height |
 |kw | Kernel width |
@@ -63,12 +68,12 @@ OUTPUT:  Performs max pooling.
 
 NOTE:  This function is called by *folding*, don't call this function directly.
 
-```http
+```python
 scale_all_values
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  |  Input features – 2d matrix or 3d tensor (type SFIX) |
 |scale | weight (type CFIX) |
 |h  | matrix height |
@@ -80,12 +85,12 @@ OUTPUT:  multiples all vales by *scale*. This function is called by *avg_pool*.
  
 ## output layers
 
-```http
+```python
 softmax_scaled
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  |  Input features – single column matrix (type SFIX) |
 |neg_bound | lowest negative value allowed |
 |complete  | `True` or `False` (default = `False`) |
@@ -94,36 +99,36 @@ OUTPUT:  Performs softmax. If the flag is `True` it outputs a probability distri
 
 ## batch and input processing
 
-```http
+```python
 input_normalization
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  |  3d tensor (type SFIX) |
 |max | maximum value (type SFIX) |
 |min  | minimum value (type SFIX) |
 
 OUTPUT:  Outputs a normalized 3D tensor. Applies ((x – min) / (max - min)) to all values in X.
 
-```http
+```python
 input_standardization
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  |  3d tensor (type SFIX) |
 |mean | mean value (type SFIX) |
 |var  | variance value (type SFIX) |
 
 OUTPUT:  Outputs a standardized 3D tensor. Applies ((x – mean) / var) to all values in X.
 
-```http
+```python
 batch_normalization
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  | 2d matrix (type SFIX) |
 |Gp | 2d matrix (type SFIX) |
 |Bp | 2d matrix (type SFIX) |
@@ -134,12 +139,12 @@ OUTPUT:  Performs the element-wise operation X $\cdot$ Gp + Bp
 NOTE 2: Trunc_Mode class can be imported from matrix_lib or folding_lib. If Trunc_Mode.OFF is set, then no truncation will be performed after the multiplication.
 
 
-```http
+```python
 batch_normalization_trn
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  | Features, 2d matrix (type SFIX) |
 |G | Gamma, 2d matrix (type SFIX) |
 |B | Beta, 2d matrix (type SFIX) |
@@ -149,64 +154,64 @@ batch_normalization_trn
 
 OUTPUT:  Performs the element-wise operation ((X - M) / sqrt(V+e)) $\cdot$ G + B
 
-```http
+```python
 batch_normalization_process_minibatch
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  | Features, 3d tensor (batch, h $\cdot$ w, channels) (type SFIX) |
 
 OUTPUT:  `[Mean, Variance]`, two 2d matrices (h $\cdot$ w, channels), taken over the batch. It does not normalize X: pass the two matrices to *batch_normalization_trn*. Not fully tested yet.
 
 ## helper functions
 
-```http
+```python
 get_max_with_binary_search
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  | Array (type SFIX) |
 
 OUTPUT:  Gets maximum element in an Array of SFIX values. All comparisons are sequential, there is no parallelization.
 
-```http
+```python
 binary_search_1_round
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  | Array (type SFIX) |
 
 OUTPUT:  Gets and array and compares adjacent elements in pairs. All comparisons are sequential, there is no parallelization. This function is called by *get_max_with_binary_search*
 
-```http
+```python
 get_mean
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  | 3d tensor (type SFIX) |
 
 OUTPUT:  Gets mean value of all elements
 
-```http
+```python
 get_variance
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  | 3d tensor (type SFIX) |
 
 OUTPUT:  Gets variance value of all elements
 
-```http
+```python
 get_min_and_max
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  | 3d tensor (type SFIX) |
 
 OUTPUT:  Gets maximum and minimum values of all elements [max, min] (type SFIX)

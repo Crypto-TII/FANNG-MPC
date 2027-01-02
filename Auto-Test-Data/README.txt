@@ -26,7 +26,7 @@ parameters (in config.h) are used to compile the main programs.
  21 FHE Based 3 party 32-bit prime
  22 Shamir        (5,2)
  23 Replicated    (5,2) Maurer
- 24 Replicated    (5,2) Reduced
+ 24 Replicated    (5,1) Reduced
  25 Shamir        (10,4) 
  26 Shamir        (3,1) Small 32-bit prime
  27 Replicated    (3,1) Small 32-bit prime Maurer

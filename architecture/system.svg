@@ -1,0 +1,111 @@
+<svg width="1000" height="470" viewBox="0 0 1000 470" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="system-title system-desc">
+  <title id="system-title">FANNG-MPC system design</title>
+  <desc id="system-desc">Dealers and the offline run store material; for each query the evaluation engine loads it and combines the client's input with the model owner's weights.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5a6a75"/></marker>
+    <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6400ff"/></marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#fafbfc"/>
+
+  <!-- zones -->
+  <rect x="24" y="64" width="952" height="112" rx="8" fill="rgba(35,56,71,0.02)" stroke="rgba(35,56,71,0.10)" stroke-width="0.8"/>
+  <rect x="40" y="68" width="128" height="12" rx="2" fill="#fafbfc"/>
+  <text x="104" y="77" fill="#5f6f7a" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.14em">OFFLINE · BEFORE QUERY</text>
+  <rect x="24" y="288" width="952" height="112" rx="8" fill="rgba(35,56,71,0.02)" stroke="rgba(35,56,71,0.10)" stroke-width="0.8"/>
+  <rect x="40" y="292" width="96" height="12" rx="2" fill="#fafbfc"/>
+  <text x="88" y="301" fill="#5f6f7a" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.14em">ONLINE · PER QUERY</text>
+
+  <!-- arrows -->
+  <line x1="200" y1="128" x2="286" y2="128" stroke="#5a6a75" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <rect x="212" y="108" width="64" height="12" rx="2" fill="#fafbfc"/>
+  <text x="244" y="117" fill="#5f6f7a" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">SPDZ SHARES</text>
+
+  <line x1="448" y1="128" x2="530" y2="128" stroke="#5a6a75" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <rect x="460" y="108" width="60" height="12" rx="2" fill="#fafbfc"/>
+  <text x="490" y="117" fill="#5f6f7a" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">2PC SHARES</text>
+
+  <line x1="776" y1="128" x2="694" y2="128" stroke="#5a6a75" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <rect x="714" y="108" width="40" height="12" rx="2" fill="#fafbfc"/>
+  <text x="734" y="117" fill="#5f6f7a" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">STORE</text>
+
+  <line x1="612" y1="160" x2="612" y2="318" stroke="#6400ff" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+  <rect x="622" y="230" width="36" height="12" rx="2" fill="#fafbfc"/>
+  <text x="640" y="239" fill="#5f6f7a" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">LOAD</text>
+
+  <line x1="448" y1="340" x2="530" y2="340" stroke="#5a6a75" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <rect x="470" y="320" width="40" height="12" rx="2" fill="#fafbfc"/>
+  <text x="490" y="329" fill="#5f6f7a" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">INPUT</text>
+
+  <line x1="532" y1="364" x2="450" y2="364" stroke="#5a6a75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+  <rect x="466" y="372" width="48" height="12" rx="2" fill="#fafbfc"/>
+  <text x="490" y="381" fill="#5f6f7a" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">OUTPUT</text>
+
+  <line x1="776" y1="352" x2="694" y2="352" stroke="#5a6a75" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <rect x="710" y="332" width="48" height="12" rx="2" fill="#fafbfc"/>
+  <text x="734" y="341" fill="#5f6f7a" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">WEIGHTS</text>
+
+  <!-- nodes: row 1 -->
+  <rect x="40" y="96" width="160" height="64" rx="6" fill="#fafbfc"/>
+  <rect x="40" y="96" width="160" height="64" rx="6" fill="rgba(35,56,71,0.03)" stroke="rgba(35,56,71,0.30)" stroke-width="1"/>
+  <rect x="48" y="102" width="28" height="12" rx="2" fill="none" stroke="rgba(35,56,71,0.30)" stroke-width="0.8"/>
+  <text x="62" y="111" fill="#5a6a75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">FHE</text>
+  <text x="120" y="130" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Dealers</text>
+  <text x="120" y="146" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">BGV + ZKPoK · elsewhere</text>
+
+  <rect x="288" y="96" width="160" height="64" rx="6" fill="#fafbfc"/>
+  <rect x="288" y="96" width="160" height="64" rx="6" fill="rgba(35,56,71,0.03)" stroke="rgba(35,56,71,0.30)" stroke-width="1"/>
+  <rect x="296" y="102" width="28" height="12" rx="2" fill="none" stroke="rgba(35,56,71,0.30)" stroke-width="0.8"/>
+  <text x="310" y="111" fill="#5a6a75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
+  <text x="368" y="130" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Converter</text>
+  <text x="368" y="146" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">FANNG-MPC-Converter</text>
+
+  <rect x="532" y="96" width="160" height="64" rx="6" fill="#fafbfc"/>
+  <rect x="532" y="96" width="160" height="64" rx="6" fill="rgba(35,56,71,0.05)" stroke="#5a6a75" stroke-width="1"/>
+  <rect x="540" y="102" width="28" height="12" rx="2" fill="none" stroke="rgba(90,106,117,0.40)" stroke-width="0.8"/>
+  <text x="554" y="111" fill="#5a6a75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">DB</text>
+  <text x="612" y="130" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Storage</text>
+  <text x="612" y="146" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">file system · MySQL</text>
+
+  <rect x="776" y="96" width="160" height="64" rx="6" fill="#fafbfc"/>
+  <rect x="776" y="96" width="160" height="64" rx="6" fill="#ffffff" stroke="#233847" stroke-width="1"/>
+  <rect x="784" y="102" width="28" height="12" rx="2" fill="none" stroke="rgba(35,56,71,0.40)" stroke-width="0.8"/>
+  <text x="798" y="111" fill="#233847" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">OFF</text>
+  <text x="856" y="130" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Offline run</text>
+  <text x="856" y="146" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">triples · bits · GCs</text>
+
+  <!-- nodes: row 2 -->
+  <rect x="288" y="320" width="160" height="64" rx="6" fill="#fafbfc"/>
+  <rect x="288" y="320" width="160" height="64" rx="6" fill="rgba(90,106,117,0.10)" stroke="#5f6f7a" stroke-width="1"/>
+  <rect x="296" y="326" width="28" height="12" rx="2" fill="none" stroke="rgba(95,111,122,0.40)" stroke-width="0.8"/>
+  <text x="310" y="335" fill="#5a6a75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">IN</text>
+  <text x="368" y="354" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Client</text>
+  <text x="368" y="370" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">private data</text>
+
+  <rect x="532" y="320" width="160" height="64" rx="6" fill="#fafbfc"/>
+  <rect x="532" y="320" width="160" height="64" rx="6" fill="rgba(100,0,255,0.08)" stroke="#6400ff" stroke-width="1.2"/>
+  <rect x="540" y="326" width="28" height="12" rx="2" fill="none" stroke="rgba(100,0,255,0.40)" stroke-width="0.8"/>
+  <text x="554" y="335" fill="#6400ff" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">MPC</text>
+  <text x="612" y="354" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Evaluation engine</text>
+  <text x="612" y="370" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">Player.x · client + owner</text>
+
+  <rect x="776" y="320" width="160" height="64" rx="6" fill="#fafbfc"/>
+  <rect x="776" y="320" width="160" height="64" rx="6" fill="rgba(90,106,117,0.10)" stroke="#5f6f7a" stroke-width="1"/>
+  <rect x="784" y="326" width="28" height="12" rx="2" fill="none" stroke="rgba(95,111,122,0.40)" stroke-width="0.8"/>
+  <text x="798" y="335" fill="#5a6a75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">IN</text>
+  <text x="856" y="354" fill="#233847" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Model owner</text>
+  <text x="856" y="370" fill="#5a6a75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">private weights</text>
+
+  <!-- legend -->
+  <line x1="24" y1="420" x2="976" y2="420" stroke="rgba(35,56,71,0.10)" stroke-width="0.8"/>
+  <text x="40" y="448" fill="#5a6a75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.14em">LEGEND</text>
+  <rect x="120" y="438" width="16" height="12" rx="2" fill="rgba(100,0,255,0.08)" stroke="#6400ff" stroke-width="1"/>
+  <text x="144" y="448" fill="#233847" font-size="9" font-family="'Geist', system-ui, sans-serif">Online core</text>
+  <rect x="260" y="438" width="16" height="12" rx="2" fill="#ffffff" stroke="#233847" stroke-width="1"/>
+  <text x="284" y="448" fill="#233847" font-size="9" font-family="'Geist', system-ui, sans-serif">In this repo</text>
+  <rect x="400" y="438" width="16" height="12" rx="2" fill="rgba(35,56,71,0.05)" stroke="#5a6a75" stroke-width="1"/>
+  <text x="424" y="448" fill="#233847" font-size="9" font-family="'Geist', system-ui, sans-serif">Store</text>
+  <rect x="520" y="438" width="16" height="12" rx="2" fill="rgba(35,56,71,0.03)" stroke="rgba(35,56,71,0.30)" stroke-width="1"/>
+  <text x="544" y="448" fill="#233847" font-size="9" font-family="'Geist', system-ui, sans-serif">Not in this repo</text>
+  <rect x="680" y="438" width="16" height="12" rx="2" fill="rgba(90,106,117,0.10)" stroke="#5f6f7a" stroke-width="1"/>
+  <text x="704" y="448" fill="#233847" font-size="9" font-family="'Geist', system-ui, sans-serif">Party with a private input</text>
+</svg>

@@ -8,7 +8,7 @@ Here we detail how to implement an oblivious neural network (ONN) to classify CI
 
 ### import required libraries
 
-```http
+```python
 from Compiler import matrix_lib  
 from Compiler import folding_lib   
 from Compiler import relu_parallel_lib 
@@ -26,7 +26,7 @@ The block below implements a convolutional layer with the following blocks:
  - Activation (ReLU)
  - Pooling layer (optional block, according to the diagram above)
 
-```http
+```python
 def convolutional_block(X, K, Biases, Gamma, Beta, pooling, h, w, l, s, s_, kfh, kfw, debug=0):
 
 #   CONVOLUTION:
@@ -64,7 +64,7 @@ In our implementation, features are assumed to be 3D tensors, parametrized by ch
 
 In the above block, the Features and Kernels are passed as arguments in a matrix format (i.e. with only two dimensions). Specifically, the Feature matrix has dimension (h $\cdot$ w, s), hence each column contains one channel. The Kernel matrix has dimension (kh $\cdot$ kw, s $\cdot$ s_). Note that *matrix_lib* provides functions to reformat data in this fashion from 3D feature and 4D kernel tensors, with dimensions (s, h, w) and (s_, s, kh, kw) respectively:
 
-```http
+```python
 features2d = matrix_lib.rearrange_3d_features_into_2d_matrix(features3d)
 kernels2d = matrix_lib.rearrange_4d_kernels_into_2d_matrix(kernels4d)
 ```
@@ -86,7 +86,7 @@ In the implementation above, after each convolution or folding layer there is a 
 
 Alternatively, we can skip truncation after convolution and folding, and do a larger truncation after both blocks are executed. Additionally, we can make truncation in parallel with the activation layer to save communication rounds.
 
-```http
+```python
 def convolutional_block_fast(X, K, Biases, Gamma, Beta, pooling, h, w, l, s, s_, kfh, kfw, scaling=0):
 
 #   CONVOLUTION:
@@ -148,7 +148,7 @@ The code for the whole ONN is implemented below, and it has the following argume
 
 
 
-```http
+```python
 def oblivious_cnn_cifar10(X, Y, Biases, Gamma, Beta, Triple):  
   
     #####  REFORMAT INPUT FEATURES  
@@ -200,7 +200,7 @@ def oblivious_cnn_cifar10(X, Y, Biases, Gamma, Beta, Triple):
 
 If we implement the ONN using the fast convolutional block, then we have:
 
-```http
+```python
 def oblivious_cnn_cifar10(X, Y, Biases, Gamma, Beta, Triple):  
   
     #####  REFORMAT INPUT FEATURES  
@@ -262,7 +262,7 @@ The NN parameters (kernels, biases, etc.) can be stored in a database, and impor
 
 See [input-output.md](input-output.md) for the input and output system.
 
-```http 
+```python
 def read_values(number_of_values, channel):  
 
     open_channel_with_return(channel)  
@@ -277,7 +277,7 @@ def read_values(number_of_values, channel):
 
 Values are read as an Array. Formatting has to be done accordingly. The code below reads kernels as 4d tensors with dimension (s_, s, kh, kw). (Note that the values could be read other formats to avoid reformatting, e.g. *rearrange_4d_kernels_into_2d_matrix*).
 
-```http 
+```python
 def get_kernels(kw, kh, s, s_, layer, channel):  
     Kernels = []  
   
@@ -301,7 +301,7 @@ def get_kernels(kw, kh, s, s_, layer, channel):
 
 The parameters for the Fully Connected layer are obtained in a similar fashion. It is worth mentioning that we train our CNN with PyTorch, and the parameters are sometimes transposed with respect to our implementation: 
 
-```http 
+```python
 def get_fc_matrix(h, w, layer, channel):  
     FC = sfix.Matrix(w, h)  
   
@@ -321,7 +321,7 @@ def get_fc_matrix(h, w, layer, channel):
 
 To call the function implementation the ONN, we need to pass as argument an array with the kernels of all layers. Note that we read the parameters using a different channels per layer for convenience:
 
-```http 
+```python
 def generate_neurons_for_pruned_resnet():  
     K = []  
   
@@ -349,7 +349,7 @@ def generate_neurons_for_pruned_resnet():
 
 Similarly, values for biases are read and formatted from an Array. Note that each output channel is applied the same bias value, so we must replicate the value in all rows of each column. The helper `fill_matrix_with_value_per_column` is in [test_obliv_nn_pruned_resnet.mpc](../Programs/test_obliv_nn_pruned_resnet/test_obliv_nn_pruned_resnet.mpc):
 
-```http 
+```python
 def generate_biases_for_cnn_cifar10():  
     B = []  
   
@@ -406,7 +406,7 @@ Values for Gamma and Beta are similar to Bias.
 
 The correctness of the outputs of our ONN can be tested. For that we compare with the results obtained in PyTorch. The function *matrix_lib.compare_with_matrix_from_file* lets you compare the output of each layer with the outputs of PyTorch, provided they were previously stored in a file. In the code below we compare the output of each layer in our ONN with the reference values we obtained in PyTorch. For the layers with pooling (2, 4 and 6), the files hold the values before pooling, so the test program keeps those values too:
 
-```http 
+```python
 def test_all_layers_for_cnn_cifar10(layers_execution_result, execution_name):  
     X2_layer, X3_layer, X4_layer, X5_layer, X6_layer, X7_layer, X8_layer, X9_layer = layers_execution_result  
   

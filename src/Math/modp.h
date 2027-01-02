@@ -9,7 +9,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #define _Modp
 
 /*
- * Currently we only support an MPIR based implementation.
+ * Currently we only support an GMP based implementation.
  *
  * What ever is type-def'd to bigint is assumed to have
  * operator overloading for all standard operators, has

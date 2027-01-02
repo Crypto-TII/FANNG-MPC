@@ -11,6 +11,13 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 #include "OT/COPE.h"
 #include "OT/exROT.h"
+#include <deque>
+#include <list>
+#include <mutex>
+
+/* All players agree on a random seed of SEED_SIZE bytes, and check that they
+ * all got the same commitments and openings before anyone uses it */
+void agree_seed(Player &P, uint8_t *seed);
 
 class MASCOTTriples
 {
@@ -61,6 +68,8 @@ private:
   vector<gfp> g;
   bool isInit;
   unsigned int last_thread;
+
+  void new_challenge();
 };
 
 #endif

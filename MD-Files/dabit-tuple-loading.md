@@ -119,33 +119,16 @@ If you have your DB Configured via the [storage-config file](./storage-config-fi
 **NOTE:** While we have control over the number of values to be inserted into the DB from the `SCALE-MAMBA` side, using the measures mentioned above, it's important to understand that the actual rate at which these values are inserted is determined by the parameter `MySQL_insert_batch_size`. This parameter is defined in separate [StorageConfig-P*.txt](../Auto-Test-Data/1/StorageConfig-P0.txt) files for each participating party, directly affecting the rate of value insertion into the DB for that party's data.
 
 ### Testing Mode
-We understand the challenges and time constraints involved in generating DABIT Tuples for testing purposes. To alleviate this, we have introduced a system parameter `ignore_dabit_db_count` in [config.h](../src/config.h) that enables you to reuse the tuples stored in the DB.
+The default build is a [test build](security-settings.md#test-mode). Two of its switches in [config.h](../src/config.h) change these instructions:
+* `return_dabit_zero`: `DABIT` gives tuples of zeros and ignores those that were loaded.
+* `ignore_dabit_db_count`: what `LOADDABIT` reads stays in the database and is not marked as used. Each `LOADDABIT` starts again from the first row.
 
-When activated (set to 1), this parameter retrieves tuples starting from `id = 1` each time you invoke `LOADDABIT`, and ensures that the corresponding entries are not marked as `used` in the DB. Once again, we follow the style of the [Garbled_Circuit_Storage.h](../src/GC/Garbled_Circuit_Storage.h), meaning the flag is read in `read_dabits()` itself. With the flag at 0, `read_dabits()` locks the table from the select to the update that marks the tuples `used`. To activate this functionality, please do the following:
-
-```cpp
-#define ignore_dabit_db_count 1 //change this to 0 to deactivate testing mode
-```
-
-Similarly, we've introduced another system parameter named `return_dabit_zero` in the [config.h](../src/config.h) file specifically for testing the `DABIT` instruction. When this parameter is enabled (set to 1), the system disregards the DABIT Tuples loaded in memory and instead provides tuples of `zero`. You can configure it as follows:
-
-```cpp
-/* Ignores DABIT tuples in memory for DABIT TUPLEs when set to 1.
- * It is used for testing to avoid consuming shares in DB.
- */
-#define return_dabit_zero 1 //change this to 0 for real material
-```
-
-Or set it for one build, without an edit. `compile.sh` also rebuilds `Player.x`:
-
-```bash
-EXTRA_FLAGS="-Dreturn_dabit_zero=0" ./compile.sh Programs/<program>
-```
+**For real material all eight test switches must be 0, not only these two.** Use the [strict image](security-settings.md#the-strict-image), which needs no edit of the code.
 
 * **
 
-## Contact Information:
-If you have questions please contact any of the authors. Current repo maintainer is: [Abdelrahaman ALY](mailto:abdelrahaman.aly@tii.ae). 
+Questions: see [who to talk to](../README.md#who-do-i-talk-to).
+
 
 ## Authors: 
 Abdelrahaman ALY (@cloudTeam, CRC-TII)

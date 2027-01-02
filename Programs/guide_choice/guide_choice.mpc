@@ -1,0 +1,18 @@
+# MD-Files/mamba-language-guide.md: choices
+# A clear condition: the players run one branch
+n = regint(3)
+x = MemValue(sint(0))
+if_then(n > 2)
+x.write(10)
+else_then()
+x.write(20)
+end_if()
+print_ln('x = %s', x.reveal())
+
+# A secret condition: both values exist, a secret bit picks one
+a = sint(8)
+b = sint(5)
+larger = (a > b).if_else(a, b)
+print_ln('larger = %s', larger.reveal())
+low, high = (a > b).cond_swap(a, b)
+print_ln('sorted = %s %s', low.reveal(), high.reveal())

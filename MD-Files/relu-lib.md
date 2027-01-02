@@ -1,15 +1,7 @@
-# beyond_rabbit (an MPC `SCALE-MAMBA` Implementation)
+# ReLU, comparisons and truncation
 [![forthebadge](https://forthebadge.com/images/badges/as-seen-on-tv.svg)](https://github.com/Crypto-TII/beyond_rabbit)
 
-A __Rabbit through the mirror__ full implementation. We include support for ReLUs. This release includes:
-
-* Basic random sampling using `dabits` in MAMBA. 
-* VHDL Circuits and Bristol Fashion Files.
-* Constant Round implementations of Rabbit and Catrina comparison protocols from Through the Mirror.  
-* A `relu` implementation, and a complementing library.
-* Easy to use test files, to verify your installation/configuration is correct.
-
-This is to the best of our knowledge the first implementation of any support for the `dabits` instruction in `mamba.`
+This page is about `relu_lib`, for ReLU and comparisons on vectors, and about the truncation of vectors.
 
 ## Pre-requisites (already included in the FANNG-MPC installation)
 * `numpy` 1.16 or above (it is used exclusively to __test__, which in this context means, execute [`test_relu.mpc`](../Programs/test_relu/test_relu.mpc)).
@@ -35,6 +27,19 @@ This is to the best of our knowledge the first implementation of any support for
    
    **NOTE:** The facades have been built in a way that allows for the vectorization of inputs. This feature is extremely important when compiling without optimizations, which is a common issue in Machine Learning.
 
+**A program that works:** [`test_relu`](../Programs/test_relu/test_relu.mpc) uses these functions and checks the results. Run it in the test image:
+```bash
+docker run --rm -e FANNG_SET=1 fanng-mpc:testmode Scripts/test.sh test_relu -O3 -l
+```
+
+## Truncation of whole vectors
+`Compiler/AdvInteger.py` has truncations that work on a vector at once. They compile and run faster than one truncation after the other:
+
+* `TruncPr_parallel(a, k, m, kappa=40)` works as `TruncPr`, but `a` is a vector of `sint`.
+* `TruncPr_exp_parallel(a, k, m, exp_r_dprime, exp_r_prime, kappa=40)` is for many calls. You give the vectors for `r_dprime` and `r_prime`, which `TruncPr_parallel` computes again in every call.
+
+To mix a truncation with a ReLU, see `DABITS_TRUNC_LTZ` above.
+
 ## Mode of Use:
 We included facade methods that can be parametrized with the rabbit mode desired. This is true for simple LTZ tests and for ReLUs:
 * `rabbit`: __on [rabbit_lib.py](../Compiler/rabbit_lib.py)__ it receives `sint` inputs (`sregint` for `RABBIT_LESS_THAN`) and a comparison mode. It returns `x <= y`, computed with the specified mode.
@@ -58,6 +63,7 @@ The library can be configured to use a different `Base Circuit` by default or an
 DEFAULT_CIRCUIT = Circuit.ONLY_ANDS
 DEFAULT_GARBLING = Garbling.ONLINE_GARBLING
 ```
+There are two circuits for comparing 64-bit numbers, made with Yosys: `Circuit.ONLY_ANDS` (number 66001) and `Circuit.ANDS_XORS` (66002), which also has XOR gates. The comparisons follow [Rabbit](https://eprint.iacr.org/2021/119) and [Through the Looking Glass](https://eprint.iacr.org/2022/202).
 Depending on the function, you can always override the library default and use a specific configuration when the function is invoked. These kind of configurations are a bit more complicated and are recommended for expert users. You can check [rabbit_lib.py](../Compiler/rabbit_lib.py) for more details. 
 
 If you decide to use a different circuit, you have 2 options:
@@ -79,8 +85,19 @@ c = rabbit_sint(a, b, mode=Mode.RABBIT_LIST)
 ```
 On the other hand, `relu_lib` related `facade`s cannot be parametrized this way. They use `Mode.DABITS_LTZ` by default.
 
-## Contact Information:
-If you have questions please contact any of the authors. Current repo maintainer is: [Abdelrahaman ALY](mailto:abdelrahaman.aly@tii.ae). 
+## Background
+A __Rabbit through the mirror__ full implementation. We include support for ReLUs. This release includes:
+
+* Basic random sampling using `dabits` in MAMBA. 
+* VHDL Circuits and Bristol Fashion Files.
+* Constant Round implementations of Rabbit and Catrina comparison protocols from Through the Mirror.  
+* A `relu` implementation, and a complementing library.
+* Easy to use test files, to verify your installation/configuration is correct.
+
+This is to the best of our knowledge the first implementation of any support for the `dabits` instruction in `mamba.`
+
+Questions: see [who to talk to](../README.md#who-do-i-talk-to).
+
 ### Authors: 
 * Abdelrahaman ALY
 * Victor SUCASAS

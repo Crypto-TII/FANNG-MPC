@@ -70,7 +70,7 @@ impl<'a> Statement<'a> {
             | "getspc" | "getsps" | "getspint" | "getspsint" | "getspsbit"
             | "ldmc" | "ldms" | "ldmci" | "ldmsi" | "ldmint" | "ldminti" | "ldmsint"
             | "ldmsinti" | "stmc" | "stms" | "stmci" | "stmsi" | "stmint" | "stminti"
-            | "stmsint" | "stmsinti" | "open_channel" | "close_channel" | "private_input"
+            | "stmsint" | "stmsinti" | "open_channel" | "close_channel" | "private_input" | "private_perm" | "reshare_perm"
             | "private_output" | "mprivate_input" | "mprivate_output" | "output_clear"
             | "input_clear" | "output_int" | "input_int" | "reqbl" | "join_tape" | "run_tape"
             | "start_clock" | "stop_clock" | "clear_memory" | "clear_registers" | "starg"
@@ -87,7 +87,7 @@ impl<'a> Statement<'a> {
             | "newint" | "newsint" | "deletec" | "deletes" | "deleteint" | "deletesint"
             | "maddc" | "madds" | "maddm" | "msubc" | "msubs" | "msubml" | "msubmr" | "mmulc"
             | "mmulm" | "mdivc" | "mmodc" | "mrevc" | "mrevs" | "mevalcc" | "mevalsc"
-            | "mbitdecc" | "mbitdecint" | "sums" | "sumc" => {
+            | "mbitdecc" | "mbitdecint" | "sums" | "sumc" | "maskdpf" | "evaldpf" => {
                 let instr = name2instr(instruction).expect("unknown instruction");
                 if instr.args.len() == args.elem.len() {
                     let num_destinations = instr

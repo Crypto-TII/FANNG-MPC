@@ -2,7 +2,7 @@
 
 How it works inside: [offline-online-design.md](offline-online-design.md).
 
-**`-mode offline` and `-mode online` are experimental. Do not rely on them to protect real data.** On sets with OT, garbled circuits are opened before the inputs are known, and all of them share one key (`Delta`). We have no written security argument for that yet, see [the open questions](offline-online-design.md#7-questions-for-the-reviewer).
+**`-mode offline` and `-mode online` are experimental. Do not rely on them to protect real data.** On sets with OT, garbled circuits are opened before the inputs are known, and all of them share one key (`Delta`). We have no written security argument for that yet, see [the open questions](offline-online-design.md#7-open-questions).
 
 `Player.x` normally makes offline material (triples, squares, bits, input masks) and uses it in the same run. It can also do the two apart:
 
@@ -15,11 +15,7 @@ How it works inside: [offline-online-design.md](offline-online-design.md).
 All players use the same mode, amounts, batch and, online, the same compiled program and option `-memory`. In the offline and online modes they compare these first and stop with a message if something differs. `-mode all` does that only on sets with MACs or OT, for the mode, the threads, the compiled program and the option `-memory`. On other sets, when a player is started with `-mode all` by mistake, the others stop with an error or after 5 minutes, and that player must be stopped by hand.
 
 ## Example
-Build with every test switch of `src/config.h` at 0 and without `-DDETERMINISTIC`, otherwise both modes refuse to start:
-```bash
-docker build --build-arg EXTRA_FLAGS="-Dreturn_share_zero=0 -Dreturn_triple_zero=0 -Dreturn_dabit_zero=0 -Dignore_share_db_count=0 -Dignore_dabit_db_count=0 -Dignore_triple_db_count=0 -Dreuse_circuit_zero=0" -t fanng-mpc:strict .
-```
-In a container of that image, with a test set loaded (`-e FANNG_SET=1`):
+Both modes refuse to start in a test build, and in one with `-DDETERMINISTIC`. So build the [strict image](security-settings.md#the-strict-image) first. In a container of that image, with a test set loaded (`-e FANNG_SET=1`):
 ```bash
 ./compile.sh Programs/test_sfix
 Scripts/offline-online.sh 20000,3000,60000 1000 Programs/test_sfix
@@ -44,6 +40,9 @@ All amounts are **per online thread**. What `sbit` and `sregint` need depends on
 | `-abits n` | shared random bits | random `sbit` and `sregint` | with OT |
 | `-aands n` | AND triples | AND of two `sbit` (one each) or `sregint` (64 each) | with OT |
 | `-circuits number:n,number:n` | garbled circuits | `sregint` arithmetic, conversions, the `GC` instruction | with OT |
+| `-dpfs bits:n,bits:n` | DPF items of 1 to 10 bits | secret indexes and comparisons with [DPFs](dpf.md) | two players with full threshold |
+| `-dpf-masks n` | DPF masks | the same: one for each opening | two players with full threshold |
+| `-shuffles n:n,n:n` | secret orders, as elements:how many | `Shuffle(n, 'stored')` of the [permutation library](permutation-lib.md#shuffles-made-in-the-offline-run) | all |
 
 The numbers of the circuits:
 
@@ -60,7 +59,7 @@ A stored garbled circuit is large, so this is practical for small networks only:
 An online run that runs out stops with an error and the batch is lost. On sets with MACs or OT the keys are lost too (see below), so ask for enough.
 
 ### How to find the amounts
-Run the program once in the normal mode or online, with the build above (every test switch at 0). At the end, each player prints what every thread used and the options that an offline run needs for the same program:
+Run the program once in the normal mode or online, with the strict image (every test switch at 0). At the end, each player prints what every thread used and the options that an offline run needs for the same program:
 ```
 Offline run for this program: -mode offline -max 11699,1,36114 -maxI 0
 ```
@@ -73,7 +72,7 @@ make -C Test Mock-Material.x
 ./Test/Mock-Material.x -max 24000,100,37000
 ./Player.x -mode online -batch <id> -mock-material 0 Programs/test_sfix
 ```
-It takes the options of an offline run, and `-threads n`. The batch is marked as mock: without `-mock-material` the players refuse it. `-corrupt <type>` makes one wrong share per block, to test the checks. `Scripts/test-mock-material.sh` runs programs on good and wrong material.
+It takes the options of an offline run, and `-threads n`. It can make DPF items of up to 20 bits. The batch is marked as mock: without `-mock-material` the players refuse it. `-corrupt <type>` makes one wrong share per block, to test the checks. `Scripts/test-mock-material.sh` runs programs on good and wrong material.
 
 ## Where it is stored
 Where `Data/StorageConfig-P<i>.txt` says (see [storage-config-file.md](storage-config-file.md)):
@@ -82,19 +81,19 @@ Where `Data/StorageConfig-P<i>.txt` says (see [storage-config-file.md](storage-c
 
 | Material | MySQL | Files |
 |---|---|---|
-| triples (101), squares (102), bits (103), input masks (104), mod-2 triples (105), daBits (106), shared random bits (107), AND triples (108), garbled circuits (109) | `authenticated_material`, the number is in `MATERIAL_TYPE` | one file per block: `<number>-<part>-<thread>-<block>-<items>` |
+| triples (101), squares (102), bits (103), input masks (104), mod-2 triples (105), daBits (106), shared random bits (107), AND triples (108), garbled circuits (109), DPF items (111), DPF masks (112), shuffles (113) | `authenticated_material`, the number is in `MATERIAL_TYPE` | one file per block: `<number>-<part>-<thread>-<block>-<items>` |
 | state of a batch | `material_batch` | `batch` and `state` |
 | matrix triples | `share` | not possible: `LOADCT` needs MySQL |
 
 ## What works online
-`sint`, `sfix`, `sbit`, `sregint`, comparisons, conversions, circuits (`GC`, or `LOADGC` and `EGC`), ReLU, private input and output.
+`sint`, `sfix`, `sbit`, `sregint`, comparisons, conversions, circuits (`GC`, or `LOADGC` and `EGC`), ReLU, [DPFs](dpf.md), [shuffles](permutation-lib.md), private input and output.
 
 Refused with an error: the instructions that store or load single materials (`OTRIPLE`, `LOADTRIPLE`, `OSRAND`, `LOADSRAND`, `ODABIT`, `LOADDABIT`, `OGC`).
 
 **Matrix triples** (`LOADCT`) work too. They do not come from the batch but from the converter, see below.
 
 ## Matrix triples from the converter
-Convolutions use matrix triples, which dealers make and the [converter](test-cases-and-converter.md) turns into shares for two players. An online run reads them from the `share` table of the player's MySQL database. All other material comes from a batch that was made **under the same MAC key**. So the order is:
+Convolutions use matrix triples, which dealers make and the [converter](converter.md) turns into shares for two players. An online run reads them from the `share` table of the player's MySQL database. All other material comes from a batch that was made **under the same MAC key**. So the order is:
 
 1. Load each player's triples into the `share` table.
 2. Each player installs its share of the dealers' MAC key, which the converter stores in `mac_key_share` of its `batch` table. The script reads it from standard input and never prints it:

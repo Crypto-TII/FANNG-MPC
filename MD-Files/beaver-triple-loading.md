@@ -146,33 +146,16 @@ To address this issue, we've implemented a batch approach. Now, the process wait
 **NOTE:** While we have control over the number of values to be inserted into the DB from the `SCALE-MAMBA` side, using the measures mentioned above, it's important to understand that the actual rate at which these values are inserted is determined by the parameter `MySQL_insert_batch_size`. This parameter is defined in separate [StorageConfig-P*.txt](../Auto-Test-Data/1/StorageConfig-P0.txt) files for each participating party, directly affecting the rate of value insertion into the DB for that party's data.
 
 ### Testing Mode
-We understand the challenges and time constraints involved in generating Beaver triples for testing purposes. To alleviate this, we have introduced a system parameter `ignore_triple_db_count` in [config.h](../src/config.h) that enables you to reuse the triples stored in the DB.
+The default build is a [test build](security-settings.md#test-mode). Two of its switches in [config.h](../src/config.h) change these instructions:
+* `return_triple_zero`: `TRIPLE` gives triples of zeros and ignores those that were loaded.
+* `ignore_triple_db_count`: what `LOADTRIPLE` reads stays in the database and is used again: each run starts again from the first row.
 
-When activated (set to 1), the entries that `LOADTRIPLE` reads are not deleted from the DB. Each run starts again from the first row. Later loads in the same run continue from there. To implement this, we utilize the `read()` function from [Converter_Storage.cpp](../src/Converter/Converter_Storage.cpp) instead of the `read_then_delete()` function within the `load_beaver_triples()` process defined in [Processor.h](../src/Processor/Processor.h). You can adjust it as shown below:
-
-```cpp
-#define ignore_triple_db_count 1 //change this to 0 to deactivate testing mode
-```
-
-Similarly, we've introduced another system parameter named `return_triple_zero` in the [config.h](../src/config.h) file specifically for testing the `TRIPLE` instruction. When this parameter is enabled (set to 1), the system disregards the Beaver triples loaded in memory and instead provides triples of `zero`. You can configure it as follows:
-
-```cpp
-/* Ignores triples in memory for TRIPLE when set to 1.
- * It is used for testing to avoid consuming shares in DB.
- */
-#define return_triple_zero 1 //change this to 0 for real material
-```
-
-Or set it for one build, without an edit. `compile.sh` also rebuilds `Player.x`:
-
-```bash
-EXTRA_FLAGS="-Dreturn_triple_zero=0" ./compile.sh Programs/<program>
-```
+**For real material all eight test switches must be 0, not only these two.** Use the [strict image](security-settings.md#the-strict-image), which needs no edit of the code.
 
 * **
 
-## Contact Information:
-If you have questions please contact any of the authors. Current repo maintainer is: [Abdelrahaman ALY](mailto:abdelrahaman.aly@tii.ae). 
+Questions: see [who to talk to](../README.md#who-do-i-talk-to).
+
 
 ## Authors: 
 Ajith SURESH (@cloudTeam, CRC-TII)

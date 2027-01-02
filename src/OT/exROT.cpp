@@ -10,15 +10,16 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "COT.h"
 #include "Tools/MMO.h"
 #include "config.h"
+#include <chrono>
 
 using namespace std::chrono;
 
-void exROT_Sender::init(Player &P, int i, CryptoPP::RandomPool &RNG, vector<int> &choicebits, unsigned int connectionNb)
+void exROT_Sender::init(Player &P, int i, vector<int> &choicebits, unsigned int connectionNb)
 {
   nb_rcver= i;
   gf2n::init_field(OT_comp_sec);
 
-  COTR.init(P, nb_rcver, RNG, choicebits, connectionNb);
+  COTR.init(P, nb_rcver, choicebits, connectionNb);
   Delta= COTR.get_Delta();
   aBit::set_nplayers(P.nplayers(), P.whoami(), Delta);
 
@@ -40,12 +41,13 @@ void exROT_Sender::init(Player &P, int i, CryptoPP::RandomPool &RNG, vector<int>
   cout << "[exROT - Sender::init] Finished Base-OT for Sender (" << P.whoami() << "," << nb_rcver << ")" << endl;
 }
 
-void exROT_Receiver::init(Player &P, int i, CryptoPP::RandomPool &RNG, unsigned int connectionNb)
+void exROT_Receiver::init(Player &P, int i, unsigned int connectionNb)
 {
   nb_sender= i;
   gf2n::init_field(OT_comp_sec);
 
-  COTS.init(P, nb_sender, RNG, connectionNb);
+  COTS.init(P, nb_sender, connectionNb);
+  G.ReSeed(0);
   vector<unsigned int> A(P.nplayers());
   for (unsigned int k= 0; k < P.nplayers(); k++)
     {
@@ -77,11 +79,12 @@ void exROT_Sender::next_iteration(Player &P, unsigned int size, vector<vector<gf
   counter++;
   mmo.setIV(buffer);
 
-  vector<aBit> aB(size);
+  // The last exROT_extra OTs only hide the check and are dropped
+  vector<aBit> aB(size + exROT_extra);
   vector<vector<gf2n>> aBLifted(size, vector<gf2n>(2));
   vector<uint8_t> array0(16 * size), array1(16 * size);
 
-  COTR.next_iteration(P, size, aB);
+  COTR.next_checked_iteration(P, size + exROT_extra, aB);
 
   for (unsigned int i= 0; i < size; i++)
     {
@@ -123,16 +126,19 @@ void exROT_Receiver::next_iteration(Player &P, unsigned int size, BitVector &cho
   counter++;
   mmo.setIV(buffer);
 
-  vector<aBit> aB(size);
+  // The choice bits, then exROT_extra random ones that hide the check and are dropped
+  BitVector x(size + exROT_extra);
+  vector<aBit> aB(size + exROT_extra);
   vector<gf2n> aBLifted(size);
   vector<uint8_t> array(16 * size);
 
-  for (unsigned int i= 0; i < size; i++)
+  for (unsigned int i= 0; i < size + exROT_extra; i++)
     {
-      aB[i].set_value(choice_vec.get_bit(i));
+      x.set_bit(i, i < size ? choice_vec.get_bit(i) : G.get_uchar() & 1);
+      aB[i].set_value(x.get_bit(i));
     }
 
-  COTS.next_iteration(P, size, aB, choice_vec);
+  COTS.next_checked_iteration(P, size + exROT_extra, aB, x);
 
   for (unsigned int i= 0; i < size; i++)
     {

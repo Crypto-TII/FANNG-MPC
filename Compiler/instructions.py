@@ -79,6 +79,8 @@
   OUTPUT_SHARES= 0x42,
   INPUT_SHARES= 0x43,
   PRIVATE_INPUT= 0x44,
+  PRIVATE_PERM= 0x45,
+  RESHARE_PERM= 0x47,
   PRIVATE_OUTPUT= 0x46,
   OUTPUT_INT= 0x48,
   INPUT_INT= 0x49,
@@ -100,6 +102,8 @@
   #Dabit Memory
   ODABIT= 0x56,
   LOADDABIT= 0x57,
+  MASKDPF= 0x58,
+  EVALDPF= 0x59,
   
   # Bitwise logical operations on regints
   ANDINT= 0x5A,
@@ -1867,6 +1871,52 @@ class LOADDABIT(base.StackInstruction):
     arg_format = ['i']
 
 @base.vectorize
+class MASKDPF(base.StackInstruction):
+    r""" MASKDPF i j k l n d
+         Takes d DPF items of n bits and a DPF mask: s_i=s_l plus a random mask, which may then be opened,
+         s_j is a random bit of the mask, r_k a handle for EVALDPF.
+         This instruction is vectorizable
+     """
+    __slots__ = []
+    code = base.opcodes['MASKDPF']
+    arg_format = ['sw', 'sw', 'rw', 's', 'int', 'int']
+
+class EVALDPF(base.Instruction):
+    r""" EVALDPF i j b k l m
+         For item b of the handle r_j: s_(i+u) for u=0,...,m-1 is 1 if the item hides the place
+         (r_k - r_l - u) mod 2^n, else 0. All calls for one item need the same r_k.
+         With handles in a vector of size N, s_i is a vector of size N*m and the result is s_(i+u*N).
+     """
+    __slots__ = []
+    code = base.opcodes['EVALDPF']
+    arg_format = ['sw', 'r', 'int', 'r', 'r', 'int']
+
+    def check_args(self):
+        super(EVALDPF, self).check_args()
+        out, handle, _, place, start, count = self.args
+        if out.vectorbase is not out or out.size != handle.size * count or \
+                not handle.size == place.size == start.size:
+            raise CompilerError('EVALDPF: %d results for %d handles, %d places and %d starts, %d for each'
+                                % (out.size, handle.size, place.size, start.size, count))
+
+    def get_code(self):
+        size = self.get_size()
+        return self.code + (size << 9 if size > 1 else 0)
+
+    def get_pre_arg(self):
+        size = self.get_size()
+        return "%d, " % size if size > 1 else ""
+
+    def __str__(self):  # scasm knows a vector instruction by the v
+        return ('v' if self.get_size() > 1 else '') + super(EVALDPF, self).__str__()
+
+    def get_size(self):
+        return self.args[1].size
+
+    def is_vec(self):
+        return self.args[0].size > 1
+
+@base.vectorize
 class square(base.DataInstruction, base.VarArgsInstruction):
     r""" SQUARE n, s1,...,sn
          Load sint registers s_{2i+1}, s_{2i+2} with the next square tuple,
@@ -1927,6 +1977,36 @@ class private_input(base.IOInstruction):
     __slots__ = []
     code = base.opcodes['PRIVATE_INPUT']
     arg_format = ['sw', 'p', 'int']
+
+
+@base.vectorize
+class private_perm(base.IOInstruction):
+    r""" PRIVATE_PERM i p n m
+         Player p draws a uniform permutation of n elements and gives the control bits of its Waksman network as
+         private input to the vector s_i, which must have the size of the network. If s_i has n * n elements, p gives
+         the matrix of the permutation instead, row by row. Nothing shows that the values are right: the program must
+         check it. The bits of m are the players who give a permutation. The run stops if all of them could be corrupt.
+         If m is 0, s_i gets the control bits of the networks of all these players from a shuffle of the batch
+         (-mode online, made with -shuffles). They were checked when they were made.
+         Can only be executed in thread zero.
+     """
+    __slots__ = []
+    code = base.opcodes['PRIVATE_PERM']
+    arg_format = ['sw', 'p', 'int', 'int']
+
+
+@base.vectorize
+class reshare_perm(base.IOInstruction):
+    r""" RESHARE_PERM i j k p n m
+         Two of three players, all but p, move the n rows of the vector s_j (with size/n values each) in an order that
+         only they know, and share the result s_i again. Row x goes to place order[x], or comes from there if m is 1.
+         The order follows from a secret key of the two players and the public number c_k. Each of them can add a
+         value of its choice to every result: the program must check it.
+         Only for Shamir sharing with three players and threshold one. Can only be executed in thread zero.
+     """
+    __slots__ = []
+    code = base.opcodes['RESHARE_PERM']
+    arg_format = ['sw', 's', 'c', 'p', 'int', 'int']
 
 
 @base.vectorize

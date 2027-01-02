@@ -89,6 +89,8 @@ opcodes = dict(
     OUTPUT_SHARES=0x42,
     INPUT_SHARES=0x43,
     PRIVATE_INPUT=0x44,
+    PRIVATE_PERM=0x45,
+    RESHARE_PERM=0x47,
     PRIVATE_OUTPUT=0x46,
     OUTPUT_INT=0x48,
     INPUT_INT=0x49,
@@ -108,6 +110,8 @@ opcodes = dict(
     TRIPLE=0x50,
     ODABIT=0x56,
     LOADDABIT=0x57,
+    MASKDPF=0x58,
+    EVALDPF=0x59,
 
     # Bitwise logical operations on regints
     ANDINT=0x5A,

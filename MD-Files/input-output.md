@@ -97,6 +97,6 @@ _Input/Output filesystem setup:_
     #define fixed_point_reading_precision 12
 ```
 **NOTE**: The Input/Output system only uses the StorageConfig files to read the properties related to database connection.
-The StorageConfig file also has filesystem related information but it is only used by the Offline Garbling subsystem.
+The folder that the StorageConfig file names is used for stored garbled circuits and for the batches of [offline runs](./offline-online.md).
 Read further on this in [Storage Config File](./storage-config-file.md) and [Database Setup](./database-setup.md). 
 When using Input_Output_FS, the necessary input or output files must be located inside Data folder. 

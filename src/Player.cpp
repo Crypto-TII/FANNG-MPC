@@ -243,6 +243,29 @@ int main(int argc, const char *argv[])
             "\t  thread, as number:how many,number:how many. Example: -circuits 66001:100,7:20",
             "-circuits" // Flag token.
     );
+    opt.add("",  // Default.
+            0,   // Required?
+            1,   // Number of args expected.
+            0,   // Delimiter if expecting multiple args.
+            "For -mode offline, two players with full threshold: how many DPF items to make per online thread, as\n"
+            "\t  bits:how many,bits:how many. Up to 10 bits. Example: -dpfs 4:16000,8:100",
+            "-dpfs" // Flag token.
+    );
+    opt.add("",  // Default.
+            0,   // Required?
+            1,   // Number of args expected.
+            0,   // Delimiter if expecting multiple args.
+            "For -mode offline: how many secret orders to make per online thread for Shuffle(n, 'stored') of\n"
+            "\t  permutation_lib, as elements:how many,elements:how many. Example: -shuffles 128:10,1024:1",
+            "-shuffles" // Flag token.
+    );
+    opt.add("0", // Default.
+            0,   // Required?
+            1,   // Number of args expected.
+            0,   // Delimiter if expecting multiple args.
+            "For -mode offline: how many DPF masks to make per online thread, one per lookup or comparison",
+            "-dpf-masks" // Flag token.
+    );
     opt.add("0", // Default.
             0,   // Required?
             0,   // Number of args expected.
@@ -300,8 +323,8 @@ int main(int argc, const char *argv[])
         return 1;
     }
 
-#if return_share_zero || return_triple_zero || return_dabit_zero || reuse_circuit_zero
-    cerr << "WARNING: TEST MODE: this build uses zeros and repeated circuits instead of secret random material "
+#if return_share_zero || return_triple_zero || return_dabit_zero || reuse_circuit_zero || return_dpf_zero
+    cerr << "WARNING: TEST MODE: this build uses zeros, repeated circuits and public DPF keys instead of secret random material "
             "(src/config.h). It is for testing speed and correctness: nothing is private." << endl;
 #endif
 
@@ -330,21 +353,27 @@ int main(int argc, const char *argv[])
     int abits, aands;
     opt.get("-abits")->getInt(abits);
     opt.get("-aands")->getInt(aands);
-    string circuits;
-    opt.get("-circuits")->getString(circuits);
-    istringstream list(circuits);
-    for (string item; getline(list, item, ',');)
+    for (const auto &o : {make_pair("-circuits", &material_run.circuits), make_pair("-dpfs", &material_run.dpfs),
+                          make_pair("-shuffles", &material_run.shuffles)})
     {
-        unsigned int number, amount;
-        int end = 0;
-        if (sscanf(item.c_str(), "%u:%u%n", &number, &amount, &end) != 2 || (size_t)end != item.size() || amount == 0 ||
-            item.find('-') != string::npos || material_run.circuits.count(number) != 0)
+        string amounts;
+        opt.get(o.first)->getString(amounts);
+        istringstream list(amounts);
+        for (string item; getline(list, item, ',');)
         {
-            cerr << "ERROR: -circuits needs number:how many,number:how many, each number once" << endl;
-            return 1;
+            unsigned int number, amount;
+            int end = 0;
+            if (sscanf(item.c_str(), "%u:%u%n", &number, &amount, &end) != 2 || (size_t)end != item.size() || amount == 0 ||
+                item.find('-') != string::npos || o.second->count(number) != 0)
+            {
+                cerr << "ERROR: " << o.first << " needs number:how many,number:how many, each number once" << endl;
+                return 1;
+            }
+            (*o.second)[number] = amount;
         }
-        material_run.circuits[number] = amount;
     }
+    int dpf_masks;
+    opt.get("-dpf-masks")->getInt(dpf_masks);
 
     string mode;
     opt.get("-mode")->getString(mode);
@@ -354,10 +383,10 @@ int main(int argc, const char *argv[])
     {
         material_run.mode = Run_Mode::offline;
         if (maximums.size() != 3 || *min_element(maximums.begin(), maximums.end()) < 0 || maxI < 0 ||
-            mod2 < 0 || dabits < 0 || abits < 0 || aands < 0 || (maximums[0] == 0 && maximums[1] == 0 && maximums[2] == 0 && maxI == 0 && mod2 == 0 && dabits == 0 &&
-              abits == 0 && aands == 0 && material_run.circuits.empty()))
+            mod2 < 0 || dabits < 0 || abits < 0 || aands < 0 || dpf_masks < 0 || (maximums[0] == 0 && maximums[1] == 0 && maximums[2] == 0 && maxI == 0 && mod2 == 0 && dabits == 0 &&
+              abits == 0 && aands == 0 && material_run.circuits.empty() && material_run.dpfs.empty() && dpf_masks == 0 && material_run.shuffles.empty()))
         {
-            cerr << "ERROR: -mode offline needs -max m,s,b, -maxI, -mod2, -dabits, -abits, -aands or -circuits to say how much to make" << endl;
+            cerr << "ERROR: -mode offline needs -max m,s,b, -maxI, -mod2, -dabits, -abits, -aands, -circuits, -dpfs, -dpf-masks or -shuffles to say how much to make" << endl;
             return 1;
         }
         copy(maximums.begin(), maximums.end(), material_run.amounts);
@@ -366,6 +395,7 @@ int main(int argc, const char *argv[])
         material_run.amounts[5] = dabits;
         material_run.amounts[6] = abits;
         material_run.amounts[7] = aands;
+        material_run.dpf_masks = dpf_masks;
     }
     else if (mode == "online")
     {
@@ -377,9 +407,9 @@ int main(int argc, const char *argv[])
         return 1;
     }
     if ((mode == "online") != (opt.isSet("-batch") != 0) || (mode == "all" && material_run.mock) ||
-        (mode != "offline" && (opt.isSet("-mod2") || opt.isSet("-dabits") || opt.isSet("-abits") || opt.isSet("-aands") || opt.isSet("-circuits"))))
+        (mode != "offline" && (opt.isSet("-mod2") || opt.isSet("-dabits") || opt.isSet("-abits") || opt.isSet("-aands") || opt.isSet("-circuits") || opt.isSet("-dpfs") || opt.isSet("-dpf-masks") || opt.isSet("-shuffles"))))
     {
-        cerr << "ERROR: -batch goes with -mode online, -mod2, -dabits, -abits, -aands and -circuits with -mode offline, -mock-material with either" << endl;
+        cerr << "ERROR: -batch goes with -mode online, -mod2, -dabits, -abits, -aands, -circuits, -dpfs, -dpf-masks and -shuffles with -mode offline, -mock-material with either" << endl;
         return 1;
     }
     main_logic(pns, minimums, maximums, maxI, my_number, verbose, fhefacts, progname, memtype, portnumbase, OT_disable,
@@ -422,6 +452,17 @@ void main_logic(vector<int> pns, vector<int> minimums, vector<int> maximums, uns
     OCD.maxs = (unsigned int)maximums[1];
     OCD.maxb = (unsigned int)maximums[2];
     OCD.maxI = (unsigned int)maxI;
+    // The offline threads pause or stop at the smaller of -max and the longest list, and the program would wait for ever
+    const unsigned long longest[3] = {OCD.mx_triples_sacrifice, OCD.mx_squares_sacrifice, OCD.mx_bits_sacrifice};
+    for (unsigned int i = 0; i < 3; i++)
+    {
+        const unsigned long limit = maximums[i] > 0 ? min<unsigned long>(maximums[i], longest[i]) : longest[i];
+        if (minimums[i] > 0 && (unsigned long)minimums[i] > limit)
+        {
+            throw runtime_error("-min " + to_string(minimums[i]) + " for the " + (i == 0 ? "triples" : i == 1 ? "squares" : "bits") +
+                                " can never be reached: the limit from -max and src/config.h is " + to_string(limit));
+        }
+    }
 
     cout << "(Min,Max) number of ...\n";
     cout << "\t(" << OCD.minm << ",";

@@ -1,0 +1,33 @@
+# Copyright (c) 2027, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
+#
+# The checks of test_permutation_lib for the method 'reshare', on sets with Shamir sharing, three players and threshold
+# one. On other sets the compiler must refuse it (#103).
+
+from Compiler import permutation_lib
+from Compiler.exceptions import CompilerError
+from Compiler.permutation_lib import _can_reshare, _pick_method
+
+expected = file('Data/SharingData.txt').read().split()[:2] == ['340282366920938463463374607431768211507', '1'] and \
+    int(file('Data/NetworkData.txt').readlines()[1]) == 3
+if _can_reshare() != expected or (_pick_method(16, 1) == 'reshare') != expected:
+    raise CompilerError('FAILURE: reshare is allowed on the wrong sharing')
+if _can_reshare():
+    METHOD = 'reshare'
+    execfile('Programs/test_permutation_lib/test_permutation_lib.mpc')
+
+    # many columns in several parts
+    permutation_lib.MAX_MULTIPLICATIONS = 40
+    test_rows = [[10 * i + j for j in range(7)] for i in range(9)]
+    s = Shuffle(9)
+    check('columns in parts', count_not_from(s.apply(secret_matrix(test_rows)), secret_matrix(test_rows), 9, 7,
+                                             order_of(s, 9)))
+    if_then(failures.read() != 0)
+    runtime_error('%s checks failed', failures.read())
+    end_if()
+else:
+    try:
+        permutation_lib.Shuffle(4, 'reshare')
+    except CompilerError as e:
+        print 'TEST (compiler): refused: %s' % e
+    else:
+        raise CompilerError('FAILURE: reshare is not refused')

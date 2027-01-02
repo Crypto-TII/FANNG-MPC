@@ -5,6 +5,8 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 
 */
+#include "DPF.h"
+#include "Shuffles.h"
 #include "GC/Garbled.h"
 #include "GC/Base_Circuits.h"
 #include "OT/OT_Thread_Data.h"
@@ -671,7 +673,7 @@ void make_and_store_bits(int thread, Player &P, int fake_sacrifice,
           throw bad_value();
       }
   };
-  if (Share::SD.Etype == HSS)
+  if (Share::SD.Etype == HSS && material_run.wants_bits())
     { // the key of the shared bits is set just before this flag
       for (bool wait= true; wait;)
         {
@@ -680,16 +682,21 @@ void make_and_store_bits(int thread, Player &P, int fake_sacrifice,
           wait= !OTD.ready;
         }
     }
-  unique_ptr<AbstractDABitGenerator<SBit>> generator(machine.new_generator(P, thread));
-  daBitVector<SBit> daBits;
-  for (unsigned int made= 0; made < material_run.amounts[5];)
+  if (material_run.wants_bits())
     {
-      made+= daBits.make_and_store(*generator, P);
+      unique_ptr<AbstractDABitGenerator<SBit>> generator(machine.new_generator(P, thread));
+      daBitVector<SBit> daBits;
+      for (unsigned int made= 0; made < material_run.amounts[5];)
+        {
+          made+= daBits.make_and_store(*generator, P);
+        }
+      if (Share::SD.Etype == HSS)
+        {
+          make_and_store_OT(thread, P);
+        }
     }
-  if (Share::SD.Etype == HSS)
-    {
-      make_and_store_OT(thread, P);
-    }
+  make_and_store_dpfs(thread, P, OCD);
+  make_and_store_shuffles(thread, P, OCD);
   // Every opened value, also on the other connections, is checked before the batch can be used
   for (int connection : {0, 2})
     {

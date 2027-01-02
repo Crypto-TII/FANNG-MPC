@@ -3,7 +3,7 @@
 [![forthebadge](https://forthebadge.com/images/badges/as-seen-on-tv.svg)](https://github.com/Crypto-TII/mpc_graph_theory_lib)\
 This repository includes (currently we only recommend experimentation):
 
-* `dijkstra_optimized`: `Dijkstra` with quadratic complexity from Aly and Cleemput.
+* `dijkstra_optimized`: `Dijkstra` with quadratic complexity from [Aly and Cleemput](https://eprint.iacr.org/2017/971).
 
 ## Use
 
@@ -35,7 +35,7 @@ So the weight table (rows and columns alike), the first distances and the number
 
 If the positions decided between equal distances, the opened values would show that two distances are equal.
 
-The order is uniform up to the statistical error of one `Shuffle`, below 2^-39 ([details](permutation-lib.md#how-it-works)).
+The order is uniform up to the statistical error of one `Shuffle`, below 2^-39 ([details](permutation-lib-design.md#how-it-works)).
 
 **Versions before 0.4.0** opened the positions without the secret order. The players could see the order in which the vertices were visited. The results were also wrong for most graphs, because columns and results were not moved along with the rows.
 
@@ -61,8 +61,7 @@ The secret order costs about a quarter more triples. There are fewer rounds beca
 
 [`test_graph.mpc`](../Programs/test_graph/test_graph.mpc) compares the library with plain Python on random graphs: symmetric, asymmetric, with vertices that cannot be reached and with equal distances. It also checks with a chi-square test that the opened positions are uniform. Run it with `Scripts/test.sh test_graph -O3 -l`.
 
-## License
-## Contact Information:
-If you have questions please contact any of the authors. Current repo maintainer is: [Abdelrahaman ALY](mailto:abdelrahaman.aly@tii.ae). 
+Questions: see [who to talk to](../README.md#who-do-i-talk-to).
+
 ### Authors: 
 Abdelrahaman ALY

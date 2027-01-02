@@ -258,6 +258,12 @@ instructions! {
           Read shares sij for j=1..n from the IO class channel ch.  "## & ""
   PRIVATE_INPUT & 0x44 & (dest: sw, player: p, channel: ch) & vectorizable barrier thread_0_only & r##"PRIVATE\_INPUT si p m \newline
                                   Private input from player p on channel m assign result to secret si. "## & r##"c1"##
+  PRIVATE_PERM & 0x45 & (dest: sw, player: p, n: int, players: int) & vectorizable barrier thread_0_only & r##"PRIVATE\_PERM si p n m \newline
+                                  Player p draws a uniform permutation of n elements and gives the control bits of its Waksman network
+                                  as private input to the vector si. The bits of m are the players who give a permutation. "## & r##"c1"##
+  RESHARE_PERM & 0x47 & (dest: sw, source: s, number: c, player: p, n: int, inverse: int) & vectorizable barrier thread_0_only & r##"RESHARE\_PERM si sj ck p n m \newline
+                                  All players but p move the n rows of the vector sj in an order that only they know (the inverse
+                                  order if m is 1) and share the result si again. The order follows from the public number ck. "## & r##"c1"##
   PRIVATE_OUTPUT & 0x46  & (value: s, player: p, channel: ch) & vectorizable barrier thread_0_only & r##"PRIVATE\_OUTPUT si p m \newline
                                   Private output to player p on channel m of secret si. "## & r##"c1"##
   OUTPUT_INT & 0x48 & (value: r, channel: ch) & vectorizable barrier thread_0_only & r##" OUTPUT\_INT ri n \newline
@@ -322,6 +328,13 @@ instructions! {
                                                 This generates dabits j times."## & ""
   LOADDABIT  & 0x57 & ( i: int) & mem_read mem_write & r##"LOADDABIT i \newline
                                                 This store dabits j times."## & ""
+  MASKDPF & 0x58 & (dest: sw, bit: sw, handle: rw, value: s, n: int, d: int) & mem_read mem_write vectorizable & r##"MASKDPF si sj rk sl n d \newline
+                                                Takes d DPF items of n bits and a DPF mask. Sets si to sl plus a random mask, that may then be opened,
+                                                sj to a random bit of the mask and rk to a handle for EVALDPF."## & ""
+  EVALDPF & 0x59 & (dest: sw, handle: r, digit: int, place: r, start: r, count: int) & vectorizable & r##"EVALDPF si rj b rk rl m \newline
+                                                For item b of the handle rj, sets s(i+u) for u=0,...,m-1 to 1 if the place that the item hides is
+                                                (rk-rl-u) mod 2 to the n, else to 0. All calls for one item need the same rk. In a vector of size N
+                                                it is s(i+u*N)."## & ""
   },
 
   "Beaver Triples" {

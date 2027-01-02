@@ -38,6 +38,30 @@ void Base_Triple::initialize(const bigint &p)
     Matrix_Triple_Types.insert(make_pair(777779, TT));
     last_retrieved_index_per_channel.insert(make_pair(777779, 0));
 
+    // LENET, full and small: the five layers of Programs/obliv_nn_lenet, three convolutions and two fully connected layers
+    for (auto &T : {Triple_Type_DTO(NN_Triple_Type_DTO(777780, 32, 32, 1, 5, 5, 6, 1, 0)),
+                    Triple_Type_DTO(NN_Triple_Type_DTO(777781, 14, 14, 6, 5, 5, 16, 1, 0)),
+                    Triple_Type_DTO(NN_Triple_Type_DTO(777782, 5, 5, 16, 5, 5, 120, 1, 0)),
+                    Triple_Type_DTO(777783, 1, 120, 120, 84, 1, 84),
+                    Triple_Type_DTO(777784, 1, 84, 84, 10, 1, 10),
+                    Triple_Type_DTO(NN_Triple_Type_DTO(777785, 14, 14, 1, 3, 3, 5, 1, 0)),
+                    Triple_Type_DTO(NN_Triple_Type_DTO(777786, 6, 6, 5, 3, 3, 10, 1, 0)),
+                    Triple_Type_DTO(NN_Triple_Type_DTO(777787, 2, 2, 10, 2, 2, 40, 1, 0)),
+                    Triple_Type_DTO(777788, 1, 40, 40, 24, 1, 24),
+                    Triple_Type_DTO(777789, 1, 24, 24, 10, 1, 10)})
+    {
+        Matrix_Triple_Types.insert(make_pair(T.get_id(), T));
+        last_retrieved_index_per_channel.insert(make_pair(T.get_id(), 0));
+    }
+
+    // SHUFFLE: a part of a permutation matrix times a part of the data (Compiler/permutation_lib.py)
+    for (auto &T : {Triple_Type_DTO(777770, 16, 16, 16, 16, 16, 16),
+                    Triple_Type_DTO(777771, 128, 128, 128, 16, 128, 16)})
+    {
+        Matrix_Triple_Types.insert(make_pair(T.get_id(), T));
+        last_retrieved_index_per_channel.insert(make_pair(T.get_id(), 0));
+    }
+
     /* CUSTOM TYPES GO BELOW THIS LINE*/
 
 }

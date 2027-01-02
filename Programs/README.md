@@ -2,9 +2,11 @@
 
 Example and test programs for the MAMBA compiler. This page covers the neural networks.
 
+New to FANNG-MPC? Start with the [guide to writing programs](../MD-Files/mamba-language-guide.md). Its examples are the folders `guide_*`.
+
 ## Matrix triples
-By default, these sample programs use generated convolutional triples with 0 as values for simplicity. A program called [`matrix_triples_generation.mpc`](matrix_triples_generation/matrix_triples_generation.mpc) is provided as an example of
-how real triples can be generated and stored using the [Input/Output system](../MD-Files/input-output.md).
+By default, these sample programs use generated convolutional triples with 0 as values for simplicity. [`matrix_triples_generation.mpc`](matrix_triples_generation/matrix_triples_generation.mpc) makes one random matrix triple for each layer of LeNet and stores
+the shares with the [Input/Output system](../MD-Files/input-output.md). `demo_lenet` uses them, see [lenet-demo.md](../MD-Files/lenet-demo.md).
 
 ## Running the Oblivious Neural Networks  
 Lenet and Pruned Resnet can be executed in the traditional FANNG-MPC way and using any available Input/Output system. 

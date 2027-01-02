@@ -21,7 +21,7 @@
 # The log of a case, and of each program of C1 that fails, stays in ${TMPDIR:-/tmp}/fanng-<case>*.
 # Images: FANNG_IMAGE (default fanng-mpc:testmode) and, for C2, C4 and C5, FANNG_CHECK_IMAGE
 # (default fanng-mpc:check, built with EXTRA_FLAGS="-Dreturn_share_zero=0 -Dignore_share_db_count=0");
-# for C7 to C9 FANNG_STRICT_IMAGE (default fanng-mpc:strict, every test switch at 0: see MD-Files/offline-online.md);
+# for C7 to C9 FANNG_STRICT_IMAGE (default fanng-mpc:strict, every test switch at 0: see MD-Files/security-settings.md);
 # for C5 and C9 also CONVERTER_IMAGE (default fanng-converter:v0.1.0, from docker/converter.Dockerfile);
 # for C11 only FANNG_FAULT_IMAGE (default fanng-mpc:fault, as the strict image but with -DFANNG_FAULT_INJECTION);
 # for C10 only FANNG_STANDALONE_IMAGE (default fanng-mpc:standalone, from docker compose build demo-converter).
@@ -234,7 +234,7 @@ case "$CASE" in
       awk '/for test in/ {l=$0; sub(/.*for test in /,"",l); sub(/;.*/,"",l); next}
            l && /run_test \$test/ {o=$0; sub(/.*run_test \$test */,"",o); print o "|" l; l=""}
            /^[ \t]*run_test test_/ {print $3 "|" $2}' Scripts/test.sh > "$c1list"
-      echo "|unit asm" >> "$c1list"  # the unit tests and the assembler check, as Scripts/test.sh unit and asm
+      echo "|unit asm guide" >> "$c1list"  # the unit tests, the assembler check and the language guide: Scripts/test.sh unit, asm and guide
       for p in $only; do grep -Eq "[| ]$p( |\$)" "$c1list" || { echo "Scripts/test.sh does not run $p"; exit 1; }; done
       while IFS='|' read -r opts list; do for p in $list; do
         case "$only" in "  " | *" $p "*) ;; *) continue ;; esac
@@ -256,7 +256,13 @@ case "$CASE" in
       MOCK_ARGS="--count 17" load_mock
       FANNG_IMAGE=$CHECK_IMAGE dc --profile db run --rm -e FANNG_SET=18 fanng bash -c \
         "./compile-new.sh Programs/test_matrix_triple_lib && Scripts/run-online.sh Programs/test_matrix_triple_lib \
-         && grep -aq 'TESTS:' Scripts/logs/0 && ! grep -a FAILURE Scripts/logs/0" 2>&1 | tee -a "$LOG" ;;
+         && grep -aq 'TESTS:' Scripts/logs/0 && ! grep -a FAILURE Scripts/logs/0" 2>&1 | tee -a "$LOG"
+      # shuffles with permutation matrices: exactly the triples that the program takes
+      MOCK_ARGS="--types 777770:52,777771:8" load_mock
+      FANNG_IMAGE=$CHECK_IMAGE dc --profile db run --rm -e FANNG_SET=18 fanng bash -c \
+        "./compile-new.sh Programs/test_converter_shuffles && Scripts/run-online.sh Programs/test_converter_shuffles \
+         && grep -aq CONVERTER-SHUFFLES-OK Scripts/logs/0" 2>&1 | tee -a "$LOG"
+      share_table_empty ;;
   C3) dc --profile two-party up --abort-on-container-exit --exit-code-from p0 p0 p1 2>&1 | tee "$LOG" ;;
   C4) load_mock; two_party_check ;;
   C5) run_converter; two_party_check ;;

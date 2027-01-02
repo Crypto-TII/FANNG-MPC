@@ -1,0 +1,31 @@
+# Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
+#
+# Compiler/dpf_lib.py with more than 10 bits: only a dealer makes these items (Test/Mock-Material.x). Set 18.
+from Compiler.dpf_lib import lookup, write
+
+wrong = MemValue(cint(0))
+
+
+def check(name, got, expected):
+    got = got.reveal()
+    wrong.write(wrong.read() + cint(got != expected))
+    print_ln(name + ': %s, expected ' + str(expected), got)
+
+
+def numbers(length, t):
+    """ an array with 3 j + 1 at place j """
+    a = Array(length, t)
+
+    @for_range(length)
+    def f(j):
+        a[j] = t(3 * cint(j) + 1)
+    return a
+
+
+for bits, x in (12, 0), (12, 4095), (20, 777777), (20, 2 ** 20 - 1):
+    check('public table of 2^%d, place %d' % (bits, x), lookup(numbers(2 ** bits, cint), sint(x)), 3 * x + 1)
+secret = numbers(5000, sint)
+write(secret, sint(4999), sint(-5))
+for x in 4998, 4999:
+    check('secret table of 5000, place %d' % x, lookup(secret, sint(x)), 3 * x + 1 if x < 4999 else -5)
+print_ln('DPF: %s wrong of 6', wrong.read())

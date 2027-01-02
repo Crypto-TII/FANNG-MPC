@@ -15,7 +15,6 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "Math/gfp.h"
 #include "System/Player.h"
 #include "Tools/MMO.h"
-#include "cryptopp/randpool.h"
 // ePrint 2015/472 Fig.15
 
 /*
@@ -47,6 +46,20 @@ a uint8_t buffer of size k*16.
 
 */
 
+/* The outputs are checked with the KOS check (next_checked_iteration in COT.h),
+ * so a receiver that uses different choice bits in different rows is caught
+ * except with probability 2^-c, where c is the number of bits of Delta it then
+ * learns.
+ *
+ * The check shows the sender xc = sum chi_i x_i, a random GF(2^128) combination
+ * of the receiver's choice bits x_i. So the receiver adds exROT_extra OTs with
+ * random choice bits and both sides drop them after the check. Their part of
+ * xc is a uniform element of GF(2^128), so xc says nothing about the real
+ * choice bits, unless their 256 random chi_i do not span GF(2^128) over GF(2):
+ * probability at most 2^128 * 2^-256 = 2^-128.
+ */
+#define exROT_extra (2 * OT_comp_sec)
+
 class exROT_Sender
 {
   unsigned int nb_rcver;
@@ -60,7 +73,7 @@ class exROT_Sender
 
 public:
   //ROT with player i, P is receiver
-  void init(Player &P, int i, CryptoPP::RandomPool &RNG, vector<int> &choicebits, unsigned int connectionNb= 2);
+  void init(Player &P, int i, vector<int> &choicebits, unsigned int connectionNb= 2);
 
   //Gets size gfp elements out of the OT (times 2 for Sender)
   void next_iteration(Player &P, unsigned int size, vector<vector<gf2n>> &out_vec);
@@ -70,6 +83,7 @@ class exROT_Receiver
 {
   unsigned int nb_sender;
   Sender_COT COTS;
+  PRNG G; // choice bits of the extra OTs
 
   //MMO related stuff
   MMO mmo;
@@ -78,7 +92,7 @@ class exROT_Receiver
 
 public:
   //ROT with player i, P is receiver
-  void init(Player &P, int i, CryptoPP::RandomPool &RNG, unsigned int connectionNb= 2);
+  void init(Player &P, int i, unsigned int connectionNb= 2);
 
   //Gets size gfp elements out of the OT, choosing via choice_vec
   void next_iteration(Player &P, unsigned int size, BitVector &choice_vec, vector<gf2n> &out_vec);

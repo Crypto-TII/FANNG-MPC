@@ -1,0 +1,80 @@
+# Copyright (c) 2027, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
+#
+# Compiler/permutation_lib.py with matrix triples of dealers, against plain Python (#103). docker/run-case.sh C2 runs it:
+# it needs a build without test switches, two players with full threshold, and triples of the types 777770 and 777771
+# from Scripts/mock-converter.py. The number of triples is printed when compiling.
+# Prints CONVERTER-SHUFFLES-OK, or stops at the first shuffle with a wrong value.
+
+from Compiler import permutation_lib
+from Compiler.permutation_lib import Shuffle
+
+taken = {}
+load = permutation_lib.load_matrix_triples_from_db
+
+
+def count_and_load(triple, total):
+    taken[triple.triple_type_id] = taken.get(triple.triple_type_id, 0) + total
+    load(triple, total)
+
+
+permutation_lib.load_matrix_triples_from_db = count_and_load
+
+
+def stop_if_wrong(name, moved, expected):
+    """ expected: function of the row and the column, from a program that knows the order """
+    wrong = MemValue(regint(0))
+
+    @for_range(moved.rows)
+    def f(i):
+        @for_range(moved.columns)
+        def g(j):
+            difference = moved[i][j].reveal() - expected(i, j)
+            wrong.write(wrong.read() + (regint(difference) != 0))
+    print_ln(name + ': %s wrong', wrong.read())
+    if_then(wrong.read() != 0)
+    runtime_error('wrong values in a shuffle')
+    end_if()
+
+
+for n, columns in (1, 1), (5, 3), (16, 16), (20, 17), (100, 2), (128, 16):
+    name = '%d rows, %d columns' % (n, columns)
+    data = sint.Matrix(n, columns)
+
+    @for_range(n)
+    def f(i):
+        @for_range(columns)
+        def g(j):
+            data[i][j] = sint(1000 * i + j + 1)
+
+    order = Shuffle(n, 'matrix', dealers=True)
+    moved = order.apply(data)
+    first = cint.Array(n)
+    seen = regint.Array(n)
+
+    @for_range(n)
+    def f(i):
+        first[i] = moved[i][0].reveal() - 1
+        seen[i] = 0
+
+    @for_range(n)
+    def f(i):
+        seen[regint(first[i]) / 1000] = 1
+    found = MemValue(regint(0))
+
+    @for_range(n)
+    def f(i):
+        found.write(found.read() + seen[i])
+    if_then(found.read() != n)
+    runtime_error('the shuffle lost a row')
+    end_if()
+    stop_if_wrong(name, moved, lambda i, j: first[i] + j + 1)
+    stop_if_wrong(name + ', undone', order.undo(moved), lambda i, j: cint(1000 * i + j + 1))
+
+square = sint.Matrix(6, 6)
+for i in range(6):
+    for j in range(6):
+        square[i][j] = sint(10 * i + j)
+order = Shuffle(6, 'matrix', dealers=True)
+stop_if_wrong('rows and columns, undone', order.undo_both(order.apply_both(square)), lambda i, j: cint(10 * i + j))
+print 'MATRIX TRIPLES: %s' % taken
+print_ln('CONVERTER-SHUFFLES-OK')

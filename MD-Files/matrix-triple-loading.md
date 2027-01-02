@@ -120,33 +120,20 @@ As before, we offer overloads of this method that supports different return type
 
 **Create new Matrix Triple Types `class TRIPLE_TYPES`:** You can create new types of matrix triples that **NEED TO MATCH THE ONES ON [Base_Triple.cpp](../src/Converter/Base_Triple.cpp)**. In the same way that there you can instantiate Matrix Triples and Convolutional Triples, you can do so here via [TripleType](../Compiler/offline_triple_lib.py) and [NNTripleType](../Compiler/offline_triple_lib.py). Instance parametrization works as described above for [Base_Triple.cpp](../src/Converter/Base_Triple.cpp). To create new types, add a line to the class `TRIPLE_TYPES` in [offline_triple_lib.py](../Compiler/offline_triple_lib.py):
 ```python
-    LENET_1_3 = TripleType(777780, 25, 2, 9, 4, 9, 2)
-    LENET_1_4 = NNTripleType(777781, 5, 5, 2, 3, 3, 2, 1, 0)
+    LENET_1_3 = TripleType(777790, 25, 2, 9, 4, 9, 2)
+    LENET_1_4 = NNTripleType(777791, 5, 5, 2, 3, 3, 2, 1, 0)
 ``` 
 **NOTE:** We follow the formatting of the instructions from Offline Garbling and the mod 2 functionality from `SCALE-MAMBA`. That is names are capitalized in MAMBA.
 * **
 ### Testing Mode
-We have incorporated various custom configurations, so that you have flexibility when testing and coding your applications. We deal with both scenarios, when you have limited content to extract on your DB, or when you have no DB at all but you would like to nonetheless realistically test your constructions. 
+The default build is a [test build](security-settings.md#test-mode). Two of its switches in [config.h](../src/config.h) change these instructions:
+* `ignore_share_db_count`: the shares that `LOADCT` reads stay in the database. Each run starts again from the first row.
+* `return_share_zero`: `CT_DYN` and `CTRIPLE` give triples of zeros when not enough are loaded. So you can test a program without a database and without `LOADCT`.
 
-#### Reusing DB content
-We know how painful and time consuming can be to produce triples for testing. For that reason, we have incorporated now a system parameter in [config.h](../src/config.h) that allows you to keep reusing the share you might have had stored in the DB. 
+**For real material all eight test switches must be 0, not only these two.** Use the [strict image](security-settings.md#the-strict-image), which needs no edit of the code.
 
-When activated `(set in 1)`, the shares that `LOADCT` reads stay in the DB. Each run starts again from the first row. Later loads in the same run continue from there. You can edit it as follows:
-
-```cpp
-    #define ignore_share_db_count 1 //change this to 0 to deactivate testing mode
-```
 #### Returning only Zeroes  **(NO DB)**
-Sometimes you do not have DB access (yet) but you would nonetheless be able to run your programs, to test them you know ;). We have incorporated in [config.h](../src/config.h) a system parameter that allows you to do just that!
-
-When activated `(set in 1)`, it allows the instructions to return triples made of `0`'s when there are not enough loaded to memory. 
-
-This means in practice that you can use `CT_DYN` and `CTRIPLE` without invoking `LOADCT` at all. You can set-up this functionality as follows:
-
-```cpp
-    #define return_share_zero 1 //change this to 0 to deactivate testing mode
-```
-You can then use [matrix_triple_lib.py](../Compiler/matrix_triple_lib.py) as you would normally do, **but now you do not need to load triples to memory via `load_matrix_triples_from_db`**. 
+With `return_share_zero` at 1, you can use [matrix_triple_lib.py](../Compiler/matrix_triple_lib.py) as you would normally do, **but now you do not need to load triples to memory via `load_matrix_triples_from_db`**. 
 
 ##### What About if you want to experiment with different dimensions? 
 For those cases when you are still experimenting on what the sizes of your matrix triples are going to be but you would like to keep on working, you can also use the test mode!
@@ -174,15 +161,14 @@ values = get_next_matrix_triple()
 
 [[[print_str("%s", value.reveal()) for value in matrix], print_ln(" ")] for matrix in values]
 ```
-**NOTE:** When changing configurations on [config.h](../src/config.h), please recompile `scale` so that the changes can take effect.
  
 ## RoadMap
 We plan future changes for `LOADCT`. Specifically related to the offline generation of triples. We are working on the following:
 
 * File Support for the matrix triple types, that is distributed to both, Python and C++ at the same time.
 
-## Contact Information:
-If you have questions please contact any of the authors. Current repo maintainer is: [Abdelrahaman ALY](mailto:abdelrahaman.aly@tii.ae). 
+Questions: see [who to talk to](../README.md#who-do-i-talk-to).
+
 
 ## Authors:
 Abdelrahaman ALY (@cloudTeam, CRC-TII)

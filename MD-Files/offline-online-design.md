@@ -2,7 +2,7 @@
 
 How stored material works inside, and why. To use the two modes, read [offline-online.md](offline-online.md).
 
-**Both modes are experimental. Do not call them secure yet.** Question 1 of [section 7](#7-questions-for-the-reviewer) is open: there is no written argument that garbled circuits may be opened before the inputs are known, with one `Delta` for all circuits. It concerns the sets with OT. The design also still needs a line-by-line review by a second person, sections 3 to 7 above all.
+**Both modes are experimental. Do not call them secure yet.** Question 1 of [section 7](#7-open-questions) is open: there is no written argument that garbled circuits may be opened before the inputs are known, with one `Delta` for all circuits. It concerns the sets with OT. The design also still needs a line-by-line review by a second person, sections 3 to 7 above all.
 
 ## 1. What is stored, who takes it, and what checked it
 | Material | Taken by | Check before it is stored |
@@ -16,6 +16,7 @@ How stored material works inside, and why. To use the two modes, read [offline-o
 | AND triples (OT) | ANDs of secret bits | the check of the AND triples |
 | Mod-2 triples (no OT) | ANDs of secret bits, circuits | the check of the mod-2 engine |
 | Garbled circuits (OT) | `GC`, `LOADGC` with `EGC`, `sregint` arithmetic, `sint` to `sregint` | all players opened the same tables |
+| Shuffles | `PRIVATE_PERM` without players | b² - b = 0 for every control bit b, and the MAC or hash check of all opened values |
 | Matrix triples | `CTRIPLE` after `LOADCT` | none by the players: they trust the dealers |
 
 The store takes the output of the same code that `-mode all` uses. The checks are the same too.
@@ -65,7 +66,7 @@ The dealers choose the MAC key, because their triples are made under it. The ord
 - **Not encrypted:** what is not in a batch. These are the matrix triples in the `share` table and what `OTRIPLE`, `OSRAND`, `ODABIT` and `OGC` store.
 - **Erased data** can stay on SSDs, in snapshots and in database logs.
 
-## 7. Questions for the reviewer
+## 7. Open questions
 1. **Open.** Garbled tables are opened offline, long before the inputs are known, and all circuits of all batches share one `Delta`. Does a security proof cover that? We have no written argument and no reference. Until there is one, both modes stay experimental.
 2. Does a circuit evaluation that is stopped reveal more than one bit about the inputs?
 3. Is `Delta` safe to keep for many batches?

@@ -8,11 +8,13 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 #include "COT.h"
 #include "LSSS/PRSS.h"
+#include "Tools/Fault.h"
 #include "config.h"
+#include <chrono>
 
 using namespace std::chrono;
 
-void Sender_COT::init(Player &P, int i, CryptoPP::RandomPool &RNG, unsigned int connectionNb)
+void Sender_COT::init(Player &P, int i, unsigned int connectionNb)
 {
   pair= i;
   connection= connectionNb;
@@ -20,7 +22,7 @@ void Sender_COT::init(Player &P, int i, CryptoPP::RandomPool &RNG, unsigned int 
   string input, output;
 
   // Only generate one public key
-  ROT_S[0].init(output, RNG);
+  ROT_S[0].init(output);
   P.send_to_player(i, output, connectionNb);
 
   for (unsigned int j= 0; j < OT_comp_sec; j++)
@@ -35,7 +37,7 @@ void Sender_COT::init(Player &P, int i, CryptoPP::RandomPool &RNG, unsigned int 
     }
 }
 
-void Receiver_COT::init(Player &P, int i, CryptoPP::RandomPool &RNG, vector<int> choicebits, unsigned int connectionNb)
+void Receiver_COT::init(Player &P, int i, vector<int> choicebits, unsigned int connectionNb)
 {
   pair= i;
   connection= connectionNb;
@@ -49,7 +51,7 @@ void Receiver_COT::init(Player &P, int i, CryptoPP::RandomPool &RNG, vector<int>
   for (unsigned int j= 0; j < OT_comp_sec; j++)
     {
       ROT_R[j].init(input, choicebits[j]);
-      ROT_R[j].message(output, j, RNG);
+      ROT_R[j].message(output, j);
       P.send_to_player(i, output, connection);
     }
   compute_Delta();
@@ -117,6 +119,15 @@ void Sender_COT::next_iteration(Player &P,
   for (unsigned int j= 0; j < OT_comp_sec; j++)
     {
       xMatrix.set_row_up_to(j, x);
+    }
+
+  // Test only: a cheating player uses other choice bits in half of the rows, for the first OT
+  if (fault("ot_inconsistent_rows", P.whoami()))
+    {
+      for (unsigned int j= 0; j < OT_comp_sec / 2; j++)
+        {
+          xMatrix.squares[0].bytes[j][0]^= 1;
+        }
     }
 
   // Do x+tt[0]+tt[1]

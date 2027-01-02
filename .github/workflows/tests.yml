@@ -9,10 +9,10 @@ name: tests
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths: ['**', '!**.md', '!MD-Files/**', '!architecture/**', '!papers/**']
+    paths: ['**', '!**.md', '!MD-Files/**', '!architecture/**', '!papers/**', 'MD-Files/mamba-language-guide.md']  # the examples of the guide are tests
   push:
     branches: [develop]
-    paths: ['**', '!**.md', '!MD-Files/**', '!architecture/**', '!papers/**']
+    paths: ['**', '!**.md', '!MD-Files/**', '!architecture/**', '!papers/**', 'MD-Files/mamba-language-guide.md']  # the examples of the guide are tests
   schedule:
     - cron: '17 3 * * 1'  # Mondays 03:17 UTC
   workflow_dispatch:
@@ -67,9 +67,9 @@ jobs:
       - name: MySQL password for this run only
         run: echo "MYSQL_ROOT_PASSWORD=$(openssl rand -hex 16)" > .env
 
-      - name: Short one-container set (set 1), unit tests and assembler check
+      - name: Short one-container set (set 1), unit tests, assembler check and language guide
         if: github.event_name == 'pull_request'
-        run: docker/run-case.sh C1 "test_array test_branch test_function test_sfix unit asm"
+        run: docker/run-case.sh C1 "test_array test_branch test_function test_sfix unit asm guide"
 
       - name: C3 two containers
         run: docker/run-case.sh C3
@@ -108,7 +108,7 @@ jobs:
         set: [1, 4, 18]  # without OT and MACs, with OT only, and with both
     env:
       # LIMIT: seconds for one run of the players. The default is for a large machine
-      RUN: docker run --rm -e LIMIT=1200 -e FANNG_SET=${{ matrix.set }} fanng-mpc:strict
+      RUN: docker run --rm -e LIMIT=2400 -e FANNG_SET=${{ matrix.set }} fanng-mpc:strict
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
 
@@ -123,7 +123,7 @@ jobs:
           context: .
           load: true
           tags: fanng-mpc:strict
-          build-args: EXTRA_FLAGS=-Dreturn_share_zero=0 -Dreturn_triple_zero=0 -Dreturn_dabit_zero=0 -Dignore_share_db_count=0 -Dignore_dabit_db_count=0 -Dignore_triple_db_count=0 -Dreuse_circuit_zero=0
+          build-args: EXTRA_FLAGS=-Dreturn_share_zero=0 -Dreturn_triple_zero=0 -Dreturn_dabit_zero=0 -Dignore_share_db_count=0 -Dignore_dabit_db_count=0 -Dignore_triple_db_count=0 -Dreuse_circuit_zero=0 -Dreturn_dpf_zero=0
           cache-from: type=gha,scope=testmode
 
       # Each script needs a fresh container. The shortest goes first; the others run also when one fails

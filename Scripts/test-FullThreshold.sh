@@ -11,3 +11,8 @@ for test in test_OGC_LOADGC_EGC test_OGC_LOADGC_EGC_float test_gc_gen; do
   Scripts/run-checked.sh Programs/$test || exit 1
 done
 
+if [ "$(sed -n 2p Data/NetworkData.txt)" = 2 ]; then # DPFs are for two players
+  $ROOT/compile.sh Programs/test_dpf || exit 1
+  Scripts/run-checked.sh Programs/test_dpf || exit 1
+  grep -aq 'DPF: 0 wrong of [1-9]' Scripts/logs/0 || { echo "FAIL test_dpf: no result"; exit 1; }
+fi

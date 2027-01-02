@@ -1,0 +1,24 @@
+# MD-Files/mamba-language-guide.md: vectors and timers
+n = 1000
+a = Array(n, sint)
+b = Array(n, sint)
+@for_range(n)
+def body(i):
+    a[i] = i
+
+start_timer(1)
+@for_range(n)
+def body(i):
+    b[i] = a[i] * a[i]
+stop_timer(1)
+print_ln()
+print_ln('loop:   b[999] = %s', b[999].reveal())
+
+b.assign_all(0)
+start_timer(2)
+v = sint.load_mem(a.address, size=n)
+w = v * v
+w.store_in_mem(b.address)
+stop_timer(2)
+print_ln()
+print_ln('vector: b[999] = %s', b[999].reveal())

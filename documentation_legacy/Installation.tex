@@ -5,13 +5,11 @@ You will require the following previously loaded programs and
 libraries:
 \begin{itemize}
 \item GCC/G++: Tested with version 8.3.1
-\item MPIR library, compiled with C++ support (use flag --enable-cxx when running configure) : Tested with version 3.0.0
+\item GMP library, compiled with C++ support (use flag --enable-cxx when running configure) : Tested with version 6.3.0
 \item Python: Tested with Python 2.7.17
 \item CPU supporting AES-NI and PCLMUL
 \item OpenSSL: Tested with version 3.5.10
-\item Crypto++: Tested with version 7.0
-\item yasm (for MPIR)
-\item m4 (for MPIR)
+\item m4 (for GMP)
 \item A Rust compiler of at least version 1.47.0.
 We use the nightly build, so we strongly recommend using this
 as we use a lot of new features in various places.
@@ -69,8 +67,8 @@ Also we recommend installing \verb|wasm| support via
 \end{verbatim}
 
 
-\subsubsection{Installing MPIR, OpenSSL and Crypto++}
-This bit, on explaining how to install  MPIR, OpenSSL and Crypto++ inside \verb+$HOME/local+,
+\subsubsection{Installing GMP and OpenSSL}
+This bit, on explaining how to install  GMP and OpenSSL inside \verb+$HOME/local+,
 is inspired from \href{https://rdragos.github.io/2019/01/07/scale/}{this} blogpost.
 The target directory here can be changed to whatever you wish.
 If you follow this section we assume that you have \textbf{cloned}
@@ -80,11 +78,11 @@ the main repository in your \verb+$HOME+ directory.
     mkdir -p ${mylocal}
     cd ${mylocal}
 
-    # install MPIR 3.0.0
-    curl -O 'http://mpir.org/mpir-3.0.0.tar.bz2'
-    tar xf mpir-3.0.0.tar.bz2
-    cd mpir-3.0.0
-    ./configure --enable-cxx --prefix="${mylocal}/mpir"
+    # install GMP 6.3.0
+    curl -O 'https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz'
+    tar xf gmp-6.3.0.tar.xz
+    cd gmp-6.3.0
+    ./configure --enable-cxx --prefix="${mylocal}/gmp"
     make && make check && make install
 
     # install OpenSSL 3.5.10
@@ -94,14 +92,8 @@ the main repository in your \verb+$HOME+ directory.
     cd openssl-3.5.10
     ./config --prefix="${mylocal}/openssl" --libdir=lib
     make && make install
-
-    # install crypto++
-    curl -O https://www.cryptopp.com/cryptopp820.zip
-    unzip cryptopp820.zip -d cryptopp820
-    cd cryptopp820
-    make && make install PREFIX=${mylocal}/cryptopp
 \end{verbatim}
-Now export MPIR, OpenSSL and Crypto++ paths by copying the following
+Now export GMP and OpenSSL paths by copying the following
 lines at the end of your \verb+$HOME/.bashrc+ configuration file.
 \begin{verbatim}
     # this goes at the end of your $HOME/.bashrc file
@@ -114,17 +106,12 @@ lines at the end of your \verb+$HOME/.bashrc+ configuration file.
     export LIBRARY_PATH="${mylocal}/openssl/lib/:${LIBRARY_PATH}"
     export LD_LIBRARY_PATH="${mylocal}/openssl/lib/:${LD_LIBRARY_PATH}"
 
-    # export MPIR paths
-    export PATH="${mylocal}/mpir/bin/:${PATH}"
-    export C_INCLUDE_PATH="${mylocal}/mpir/include/:${C_INCLUDE_PATH}"
-    export CPLUS_INCLUDE_PATH="${mylocal}/mpir/include/:${CPLUS_INCLUDE_PATH}"
-    export LIBRARY_PATH="${mylocal}/mpir/lib/:${LIBRARY_PATH}"
-    export LD_LIBRARY_PATH="${mylocal}/mpir/lib/:${LD_LIBRARY_PATH}"
-
-    # export Crypto++ paths
-    export CPLUS_INCLUDE_PATH="${mylocal}/cryptopp/include/:${CPLUS_INCLUDE_PATH}"
-    export LIBRARY_PATH="${mylocal}/cryptopp/lib/:${LIBRARY_PATH}"
-    export LD_LIBRARY_PATH="${mylocal}/cryptopp/lib/:${LD_LIBRARY_PATH}"
+    # export GMP paths
+    export PATH="${mylocal}/gmp/bin/:${PATH}"
+    export C_INCLUDE_PATH="${mylocal}/gmp/include/:${C_INCLUDE_PATH}"
+    export CPLUS_INCLUDE_PATH="${mylocal}/gmp/include/:${CPLUS_INCLUDE_PATH}"
+    export LIBRARY_PATH="${mylocal}/gmp/lib/:${LIBRARY_PATH}"
+    export LD_LIBRARY_PATH="${mylocal}/gmp/lib/:${LD_LIBRARY_PATH}"
 \end{verbatim}
 
 \subsubsection{Change CONFIG.mine}

@@ -1,0 +1,23 @@
+# MD-Files/mamba-language-guide.md: types and conversions
+c = cint(5)
+r = regint(5)
+s = sint(5)
+t = sregint(5)
+b = sbit(1)
+x = sfix(1.5)
+y = sfloat(1.5)
+
+print_ln('cint     5 - 7       = %s', c - 7)
+print_ln('regint   5 / 2       = %s', r / 2)
+print_ln('sint     5 * 5 + 5   = %s', (s * s + c).reveal())
+print_ln('sregint  5 * 5 - 5   = %s', (t * t - r).reveal())
+print_ln('sbit     1 and not 1 = %s', (b & ~b).reveal())
+print_ln('sfix     1.5 * 1.5   = %s', (x * x).reveal())
+print_ln('sfloat   1.5 * 1.5   = %s', (y * y).reveal())
+
+print_ln('sint to sregint: %s', sregint(s).reveal())
+print_ln('sregint to sint: %s', sint(t).reveal())
+print_ln('sbit to sint:    %s', sint(b).reveal())
+print_ln('sint to sbit:    %s', sbit(s == 5).reveal())
+print_ln('sint to sfix:    %s', sfix.load_sint(s).reveal())
+print_ln('sfix plus sint:  %s', (x + s).reveal())

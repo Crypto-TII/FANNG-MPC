@@ -32,7 +32,9 @@ from Compiler import offline_triple_lib
 ## The sizes come from X and Y: LeNet for MNIST has 32x32x1 features, 5x5 kernels with 6, 16 and 120 outputs,
 ## then fully connected layers with 84 and 10 outputs. The third convolution must give 1x1 features.
 ##
-def oblivious_lenet(X, Y, Biases):
+## triple_types: the numbers of the five matrix triple types. With 0 the runtime gives zeros (test mode only)
+##
+def oblivious_lenet(X, Y, Biases, triple_types=(0, 0, 0, 0, 0)):
 
 
 #######   LAYER 1   #######
@@ -47,7 +49,7 @@ def oblivious_lenet(X, Y, Biases):
     stride = 1
     padding = 0
 
-    LENET_L1 = offline_triple_lib.NNTripleType(0, w, h, s, kh, kw, s_, stride, padding)
+    LENET_L1 = offline_triple_lib.NNTripleType(triple_types[0], w, h, s, kh, kw, s_, stride, padding)
 
     start_clock(1)
 
@@ -85,7 +87,7 @@ def oblivious_lenet(X, Y, Biases):
     stride = 1
     padding = 0
 
-    LENET_L2 = offline_triple_lib.NNTripleType(0, w, h, s, kh, kw, s_, stride, padding)
+    LENET_L2 = offline_triple_lib.NNTripleType(triple_types[1], w, h, s, kh, kw, s_, stride, padding)
 
     K2_layer = matrix_lib.rearrange_4d_kernels_into_2d_matrix(Y[1])
 
@@ -119,7 +121,7 @@ def oblivious_lenet(X, Y, Biases):
     stride = 1
     padding = 0
 
-    LENET_L3 = offline_triple_lib.NNTripleType(0, w, h, s, kh, kw, s_, stride, padding)
+    LENET_L3 = offline_triple_lib.NNTripleType(triple_types[2], w, h, s, kh, kw, s_, stride, padding)
 
     mode = matrix_lib.Trunc_Mode.OFF
     K3_layer = matrix_lib.rearrange_4d_kernels_into_2d_matrix(Y[2])
@@ -137,7 +139,7 @@ def oblivious_lenet(X, Y, Biases):
 
     # (wh x s) where wh=1
 
-    LENET_L4 = offline_triple_lib.TripleType(0, 1, s, s, s_, 1, s_)
+    LENET_L4 = offline_triple_lib.TripleType(triple_types[3], 1, s, s, s_, 1, s_)
 
     FC1_layer = Y[3]
 
@@ -158,7 +160,7 @@ def oblivious_lenet(X, Y, Biases):
 
     ### get matrix triple
 
-    LENET_L5 = offline_triple_lib.TripleType(0, 1, s, s, s_, 1, s_)
+    LENET_L5 = offline_triple_lib.TripleType(triple_types[4], 1, s, s, s_, 1, s_)
 
     FC2_layer = Y[4]
 

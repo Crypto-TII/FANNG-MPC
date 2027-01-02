@@ -11,7 +11,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include <iostream>
 using namespace std;
 
-#include <mpirxx.h>
+#include <gmpxx.h>
 #include <stddef.h>
 
 typedef mpz_class bigint;
@@ -72,11 +72,7 @@ inline int numBytes(const bigint &m)
 
 inline int probPrime(const bigint &x)
 {
-  gmp_randstate_t rand_state;
-  gmp_randinit_default(rand_state);
-  int ans= mpz_probable_prime_p(x.get_mpz_t(), rand_state, 40, 0);
-  gmp_randclear(rand_state);
-  return ans;
+  return mpz_probab_prime_p(x.get_mpz_t(), 40);
 }
 
 inline void encode_length(uint8_t *buff, int len)

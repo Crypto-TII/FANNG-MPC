@@ -11,9 +11,8 @@ mylocal="/opt"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-MPIR_SHA512=c735105db8b86db739fd915bf16064e6bc82d0565ad8858059e4e93f62c9d72d9a1c02a5ca9859b184346a8dc64fa714d4d61404cff1e405dc548cbd54d0a88e
+GMP_SHA256=a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898
 OPENSSL_SHA256=809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
-CRYPTOPP_SHA256=03f0e2242e11b9d19b28d0ec5a3fa8ed5cc7b27640e6bed365744f593e858058
 GETPIP_SHA256=40ee07eac6674b8d60fce2bbabc148cf0e2f1408c167683f110fd608b8d6f416
 RUSTUP_VERSION=1.27.1
 RUSTUP_SHA256=6aeece6993e902708983b209d04c0d1dbb14ebb405ddb87def578d41f920f56d
@@ -24,7 +23,7 @@ echo "===== Preparing FANNG-MPC Framework ====="
 echo "------ Stage 1: Installing Necessary Dependencies ------"
 sudo apt-get update
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
-  build-essential m4 yasm cmake curl unzip ca-certificates git pkg-config \
+  build-essential m4 cmake curl unzip ca-certificates git pkg-config \
   libboost-dev libmysqlcppconn-dev libcereal-dev python2
 
 # Python 2 dependencies (pip and numpy versions that still support Python 2)
@@ -41,23 +40,17 @@ chmod +x "$tmp/rustup-init"
 source "$HOME/.cargo/env"
 
 cd "$tmp"
-# MPIR 3.0.0
-curl -fsSLO "https://src.fedoraproject.org/lookaside/extras/mpir/mpir-3.0.0.tar.bz2/sha512/${MPIR_SHA512}/mpir-3.0.0.tar.bz2"
-echo "${MPIR_SHA512}  mpir-3.0.0.tar.bz2" | sha512sum -c -
-tar xf mpir-3.0.0.tar.bz2
-(cd mpir-3.0.0 && ./configure --enable-cxx --prefix="${mylocal}/mpir" && make -j"$(nproc)" && make check && sudo make install)
+# GMP 6.3.0
+curl -fsSLO https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz
+echo "${GMP_SHA256}  gmp-6.3.0.tar.xz" | sha256sum -c -
+tar xf gmp-6.3.0.tar.xz
+(cd gmp-6.3.0 && ./configure --enable-cxx --prefix="${mylocal}/gmp" && make -j"$(nproc)" && make check && sudo make install)
 
 # OpenSSL 3.5.10 (long-term release, supported until 8 April 2030)
 curl -fsSLO https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz
 echo "${OPENSSL_SHA256}  openssl-3.5.10.tar.gz" | sha256sum -c -
 tar xf openssl-3.5.10.tar.gz
 (cd openssl-3.5.10 && ./config --prefix="${mylocal}/openssl" --openssldir="${mylocal}/openssl" --libdir=lib shared && make -j"$(nproc)" && sudo make install_sw)
-
-# Crypto++ 8.2.0
-curl -fsSLO https://github.com/weidai11/cryptopp/releases/download/CRYPTOPP_8_2_0/cryptopp820.zip
-echo "${CRYPTOPP_SHA256}  cryptopp820.zip" | sha256sum -c -
-unzip -q cryptopp820.zip -d cryptopp820
-(cd cryptopp820 && make -j"$(nproc)" static dynamic && sudo make install PREFIX="${mylocal}/cryptopp")
 
 # Catch2 v2.13.10
 curl -fsSL -o catch2.tar.gz https://github.com/catchorg/Catch2/archive/refs/tags/v2.13.10.tar.gz

@@ -2,6 +2,8 @@
 
 This is a step-by-step guide to know how to run [`test_obliv_nn_pruned_resnet`](../Programs/test_obliv_nn_pruned_resnet/) program from scratch.
 
+**Before you start.** A normal personal computer does not have enough memory to compile and run this network. On a laptop, take [LeNet](lenet-step-by-step-guide.md). The program uses matrix triples of zeros, so it shows speed and correct results, not privacy. The [LeNet demo](lenet-demo.md) uses real ones.
+
 ## Running oblivious Pruned Resnet by scratch
 
 ### Parameters and input and output files generation

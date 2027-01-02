@@ -8,7 +8,6 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 #include <iterator>
 #include "aBitFactory.h"
-#include "cryptopp/osrng.h"
 
 #include "COT.h"
 #include "LSSS/PRSS.h"
@@ -30,9 +29,6 @@ string aBitFactory::base_OTs(Player &P, const vector<int> &choicebits)
 {
   unsigned int n= P.nplayers(), whoami= P.whoami();
 
-  // Seeded from the OS; a plain RandomPool is seeded only from the clock
-  CryptoPP::AutoSeededRandomPool RNG;
-
   /* We do first the Random OTs between i and whoami where
    * the sender is the value which is smallest
    */
@@ -40,11 +36,11 @@ string aBitFactory::base_OTs(Player &P, const vector<int> &choicebits)
     {
       if (i < whoami)
         { // In this case i is the sender
-          COTR[i].init(P, i, RNG, choicebits);
+          COTR[i].init(P, i, choicebits);
         }
       else if (i > whoami)
         { // In this case whoami is the sender
-          COTS[i].init(P, i, RNG);
+          COTS[i].init(P, i);
         }
     }
 
@@ -53,11 +49,11 @@ string aBitFactory::base_OTs(Player &P, const vector<int> &choicebits)
     {
       if (i > whoami)
         { // In this case i is the receiver
-          COTR[i].init(P, i, RNG, choicebits);
+          COTR[i].init(P, i, choicebits);
         }
       else if (i < whoami)
         { // In this case whoami is the receiver
-          COTS[i].init(P, i, RNG);
+          COTS[i].init(P, i);
         }
     }
 

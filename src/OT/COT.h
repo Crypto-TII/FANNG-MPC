@@ -43,7 +43,7 @@ public:
                       vector<aBit> &aB,
                       const BitVector &x);
 
-  void init(Player &P, int i, CryptoPP::RandomPool &RNG, unsigned int connectionNb= 2);
+  void init(Player &P, int i, unsigned int connectionNb= 2);
 
   // The seeds of the base OTs, kept for all later runs (Offline/Key_Binding.h), and a run that starts from them
   static const unsigned int seeds_size= 2 * OT_comp_sec * SEED_SIZE;
@@ -79,7 +79,7 @@ public:
   void next_iteration(Player &P, unsigned int sz_aB, vector<aBit> &aB);
 
   // This is a COT with player i
-  void init(Player &P, int i, CryptoPP::RandomPool &RNG, vector<int> choicebits, unsigned int connectionNb= 2);
+  void init(Player &P, int i, vector<int> choicebits, unsigned int connectionNb= 2);
 
   static const unsigned int seeds_size= OT_comp_sec * SEED_SIZE;
   string get_seeds() const;

@@ -1,0 +1,17 @@
+# MD-Files/mamba-language-guide.md: inputs and outputs. Player i reads input-P<i>.txt
+sfix.set_precision(12, 41)  # decimal input has 12 bits after the point
+cfix.set_precision(12, 41)
+
+open_channel_with_return(0)                  # channel 0: standard input and output
+n = cint.public_input()                      # every player gives the same number
+a = sint.get_private_input_from(0)           # only player 0 gives this one
+b = sint.get_private_input_from(1)           # only player 1
+rate = sfix(sint.get_private_input_from(0))  # a decimal number of player 0
+
+total = a + b + n
+print_ln('total = %s', total.reveal())
+print_ln('rate * total = %s', (rate * total).reveal())
+print_str('only player 0 sees a * b: ')
+(a * b).reveal_to(0)
+print_ln()
+close_channel(0)
