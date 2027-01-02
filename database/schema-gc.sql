@@ -1,5 +1,3 @@
-CREATE SCHEMA IF NOT EXISTS mcplib-database-test;
-
 CREATE TABLE IF NOT EXISTS authenticated_material
 (
     ID                      INTEGER       NOT NULL AUTO_INCREMENT,

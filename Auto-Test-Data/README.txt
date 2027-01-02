@@ -162,7 +162,7 @@ Restart Testing
 Go to the main directory
 
    \cp Programs/restart_1/restart.mpc Programs/restart/
-   ./compile.py Programs/restart
+   ./compile.sh Programs/restart
 
 Run program as normal, using Programs/restart 
 
@@ -172,7 +172,7 @@ When finished all players should enter a number
 First get the next program ready to run
 
    \cp Programs/restart_2/restart.mpc Programs/restart/
-   ./compile.py Programs/restart
+   ./compile.sh Programs/restart
 
 Now enter a number on each players console
 

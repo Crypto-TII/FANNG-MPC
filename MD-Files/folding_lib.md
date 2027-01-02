@@ -25,7 +25,7 @@ OUTPUT:  Performs pooling layer. It only implements ‘max_pool’ or ‘avg_poo
 
 NOTE 1:  It accepts two input formats, 2d matrix or 3d tensor. If h = w = -1 (default values) then the input features must be of dimension (channels, h, w) . If the input is in 2D matrix format with dimension (h$\cdot$w, channels), then the values ‘h’ and ‘w’ must be passed as arguments.
 
-NOTE 2: TruncMode class can be imported from matrix_lib or folding_lib. If TruncMode.OFF is set, then no truncation will be perfomed after pooling. Only 'avg_pool' takes TruncMode.OFF: 'max_pool' has nothing to truncate, so there it is a compiler error.
+NOTE 2: Trunc_Mode class can be imported from matrix_lib or folding_lib. If Trunc_Mode.OFF is set, then no truncation will be performed after pooling. Only 'avg_pool' takes Trunc_Mode.OFF: 'max_pool' has nothing to truncate, so there it is a compiler error.
 
 
 ```http
@@ -88,9 +88,9 @@ softmax_scaled
 |--|--|--|
 |X  |  Input features – single column matrix (type SFIX) |
 |neg_bound | lowest negative value allowed |
-|complete  | 'true' or 'false' |
+|complete  | `True` or `False` (default = `False`) |
 
-OUTPUT:  Performs softmax. If flag is ‘true’ it outputs a probability distribution. If the flag is ‘false’ it outputs the index with maximum probability. *neg_bound* is the lowest value ‘x’ such hat e^(x) can be represented. In the configuration by default with 20bits for the integer part *neg_bound=-15*.
+OUTPUT:  Performs softmax. If the flag is `True` it outputs a probability distribution. If the flag is `False` it outputs `[index, probability]` of the maximum. *neg_bound* is the lowest value ‘x’ such hat e^(x) can be represented. In the configuration by default with 20bits for the integer part *neg_bound=-15*.
 
 ## batch and input processing
 
@@ -131,7 +131,7 @@ batch_normalization
 
 OUTPUT:  Performs the element-wise operation X $\cdot$ Gp + Bp
 
-NOTE 2: TruncMode class can be imported from matrix_lib or folding_lib. If TruncMode.OFF is set, then no truncation will be perfomed after pooling.
+NOTE 2: Trunc_Mode class can be imported from matrix_lib or folding_lib. If Trunc_Mode.OFF is set, then no truncation will be performed after the multiplication.
 
 
 ```http
@@ -155,14 +155,9 @@ batch_normalization_process_minibatch
 
 | arguments |  description ||
 |--|--|--|
-|X  | Features, 3d tensor (type SFIX) |
-|G | Gamma, 2d matrix (type SFIX) |
-|B | Beta, 2d matrix (type SFIX) |
-|M | Mean, 2d matrix (type SFIX) |
-|V | Variance, 2d matrix (type SFIX) |
-|e | numerical stability, 1 value (type SFIX) |
+|X  | Features, 3d tensor (batch, h $\cdot$ w, channels) (type SFIX) |
 
-OUTPUT:  Performs the element-wise operation ((X - M) / sqrt(V+e)) $\cdot$ G + B
+OUTPUT:  `[Mean, Variance]`, two 2d matrices (h $\cdot$ w, channels), taken over the batch. It does not normalize X: pass the two matrices to *batch_normalization_trn*. Not fully tested yet.
 
 ## helper functions
 
@@ -177,7 +172,7 @@ get_max_with_binary_search
 OUTPUT:  Gets maximum element in an Array of SFIX values. All comparisons are sequential, there is no parallelization.
 
 ```http
-binary_search_one_round
+binary_search_1_round
 ```
 
 | arguments |  description ||
@@ -207,7 +202,7 @@ get_variance
 OUTPUT:  Gets variance value of all elements
 
 ```http
-get_mean_and_max
+get_min_and_max
 ```
 
 | arguments |  description ||

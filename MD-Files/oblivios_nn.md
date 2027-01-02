@@ -1,6 +1,6 @@
 # Oblivious NNs
 
-Here we detail how to implement an oblivious neural network (ONN) to classify CIFAR-10 using FANNG-MPC libraries. The diagram below shows the NN blocks implemented. Note that the implementation of this networks in PyTorch can be found in [insert]-[link]
+Here we detail how to implement an oblivious neural network (ONN) to classify CIFAR-10 using FANNG-MPC libraries. The diagram below shows the NN blocks implemented. The PyTorch version is in [pytorch-implementations/Pruned-Resnet](../pytorch-implementations/Pruned-Resnet/).
 
 <div style = "text-align:center">
     <img src= "./images/CNN_CIFAR10.png" alt = "CNN architecture for CIFAR10" width ="40%" />
@@ -60,7 +60,7 @@ def convolutional_block(X, K, Biases, Gamma, Beta, pooling, h, w, l, s, s_, kfh,
     return X_activated
 ```
 
-In our implementation, features are assumed to be 3D tensors, parametrized by channels (s), height (h) and width (w). Kernels are 4D tensors, parametrized by output channels (s_), input channels (s_), kernel hight (kh) and kernel width (kw).
+In our implementation, features are assumed to be 3D tensors, parametrized by channels (s), height (h) and width (w). Kernels are 4D tensors, parametrized by output channels (s_), input channels (s), kernel hight (kh) and kernel width (kw).
 
 In the above block, the Features and Kernels are passed as arguments in a matrix format (i.e. with only two dimensions). Specifically, the Feature matrix has dimension (h $\cdot$ w, s), hence each column contains one channel. The Kernel matrix has dimension (kh $\cdot$ kw, s $\cdot$ s_). Note that *matrix_lib* provides functions to reformat data in this fashion from 3D feature and 4D kernel tensors, with dimensions (s, h, w) and (s_, s, kh, kw) respectively:
 
@@ -143,7 +143,7 @@ The code for the whole ONN is implemented below, and it has the following argume
 | Y | input kernels/neurons - array of 4d tensors for convolutions and 2d matrices for FC layers (type SFIX) |
 | Biases | input biases - array of 2d matrixes (type SFIX) |
 | Gamma | input Gamma values for BN blocks - array of 2d matrixes (type SFIX) |
-| Biases | input Beta values for BN blocks - array of 2d matrixes (type SFIX) |
+| Beta | input Beta values for BN blocks - array of 2d matrixes (type SFIX) |
 | Triple | array with convolutional triples and matrix triples for convolutions and fc layers respectively matrixes (type SINT) |
 
 
@@ -163,7 +163,7 @@ def oblivious_cnn_cifar10(X, Y, Biases, Gamma, Beta, Triple):
     K6_layer = matrix_lib.rearrange_4d_kernels_into_2d_matrix(Y[5])  
   
     #####  CONVOLUTIONAL LAYERS
-    # def convolutional_block_fast(X, K, Biases, Gamma, Beta, pooling, h, w, l, s, s_, kfh, kfw, scaling=0)
+    # def convolutional_block(X, K, Biases, Gamma, Beta, pooling, h, w, l, s, s_, kfh, kfw)
   
     X2_layer = convolutional_block(X1_layer, K1_layer, Biases[0], Gamma[0], Beta[0], "no", 32, 32,  1,  3,  32,   0,   0)  
     X3_layer = convolutional_block(X2_layer, K2_layer, Biases[1], Gamma[1], Beta[1],"yes", 32, 32,  1, 32,  64,   2,   2)  
@@ -185,9 +185,8 @@ def oblivious_cnn_cifar10(X, Y, Biases, Gamma, Beta, Triple):
     
     #####  FC LAYER 1     
     X7_fully_connected = matrix_lib.multmat_sfix2sfix(X7_flattened, FC1_layer, M_TRIPLE_TYPE_L7, matrix_lib.Trunc_Mode.ON)
-    B7 = matrix_lib.scale_matrix(Biases[6], scaling)
-    X7_biased = matrix_lib.add_matrices(X7_fully_connected, B7)
-    X8_layer = matrix_lib.relu_parallel_lib.relu_2d_parallel(X7_biased)
+    X7_biased = matrix_lib.add_matrices(X7_fully_connected, Biases[6])
+    X8_layer = relu_parallel_lib.relu_2d_parallel(X7_biased)
 
     #####  FC LAYER 2
     X8_fully_connected = matrix_lib.multmat_sfix2sfix(X8_layer, FC2_layer, M_TRIPLE_TYPE_L8, matrix_lib.Trunc_Mode.ON)
@@ -217,6 +216,7 @@ def oblivious_cnn_cifar10(X, Y, Biases, Gamma, Beta, Triple):
   
     #####  CONVOLUTIONAL LAYERS
     # def convolutional_block_fast(X, K, Biases, Gamma, Beta, pooling, h, w, l, s, s_, kfh, kfw, scaling=0)
+    scale_up = 1  # the layer before has pooling
     
     X2_layer = convolutional_block_fast(X1_layer, K1_layer, Biases[0], Gamma[0], Beta[0], "no",  32, 32,  1,   3,  32,   0,   0)
     X3_layer = convolutional_block_fast(X2_layer, K2_layer, Biases[1], Gamma[1], Beta[1], "yes", 32, 32,  1,  32,  64,   2,   2)
@@ -260,7 +260,7 @@ Note that in the code above, also the FC layers use the functionality of batchin
 
 The NN parameters (kernels, biases, etc.) can be stored in a database, and imported using I/O functionality as described below. Note that, the values are imported as SINT and stored as SFIX form, so we need to be sure that the values in the database follow the same format as our SFIX configuration regarding the number of bits representing fractional and integer parts.
 
-[insert]-[explanation]
+See [input-output.md](input-output.md) for the input and output system.
 
 ```http 
 def read_values(number_of_values, channel):  
@@ -347,7 +347,7 @@ def generate_neurons_for_pruned_resnet():
     return K
 ```
 
-Similarly, values for biases are read and formatted from an Array. Note that each output channel is applied the same bias value, so we must replicate the value in all rows of each column:
+Similarly, values for biases are read and formatted from an Array. Note that each output channel is applied the same bias value, so we must replicate the value in all rows of each column. The helper `fill_matrix_with_value_per_column` is in [test_obliv_nn_pruned_resnet.mpc](../Programs/test_obliv_nn_pruned_resnet/test_obliv_nn_pruned_resnet.mpc):
 
 ```http 
 def generate_biases_for_cnn_cifar10():  
@@ -404,7 +404,7 @@ Values for Gamma and Beta are similar to Bias.
 
 ### testing outputs
 
-The correctness of the outputs of our ONN can be tested. For that we compare with the results obtained in PyTorch. The function *matrix_lib.compare_with_matrix_from_file* lets you compare the output of each layer with the outputs of PyTorch, provided they were previously stored in a file. In the code below we compare the output of each layer in our ONN with the reference values we obtained in PyTorch:
+The correctness of the outputs of our ONN can be tested. For that we compare with the results obtained in PyTorch. The function *matrix_lib.compare_with_matrix_from_file* lets you compare the output of each layer with the outputs of PyTorch, provided they were previously stored in a file. In the code below we compare the output of each layer in our ONN with the reference values we obtained in PyTorch. For the layers with pooling (2, 4 and 6), the files hold the values before pooling, so the test program keeps those values too:
 
 ```http 
 def test_all_layers_for_cnn_cifar10(layers_execution_result, execution_name):  
@@ -412,35 +412,35 @@ def test_all_layers_for_cnn_cifar10(layers_execution_result, execution_name):
   
   
     X2_transpose = matrix_lib.traspose(X2_layer) ## or maybe X_biased  
-    comparison_result = matrix_lib.compare_with_matrix_from_file(X2_transpose, "Data/Data/Outputs/" + execution_name + "/P0-ReLU_layer_3.output.txt", 64)  
+    comparison_result = matrix_lib.compare_with_matrix_from_file(X2_transpose, "Data/PrunedResnetData/Outputs/" + execution_name + "/P0-ReLU_layer_3.output.txt", 64)  
     test(comparison_result, 1)  
   
     X3_transpose = matrix_lib.traspose(X3_layer)  
-    comparison_result = matrix_lib.compare_with_matrix_from_file(X3_transpose, "Data/Data/Outputs/" + execution_name + "/P0-Avg_pool_layer_8.output.txt", 64)  
+    comparison_result = matrix_lib.compare_with_matrix_from_file(X3_transpose, "Data/PrunedResnetData/Outputs/" + execution_name + "/P0-ReLU_layer_7.output.txt", 64)  
     test(comparison_result, 1)  
   
     X4_transpose = matrix_lib.traspose(X4_layer)  
-    comparison_result = matrix_lib.compare_with_matrix_from_file(X4_transpose, "Data/Data/Outputs/" + execution_name + "/P0-ReLU_layer_11.output.txt", 64)  
+    comparison_result = matrix_lib.compare_with_matrix_from_file(X4_transpose, "Data/PrunedResnetData/Outputs/" + execution_name + "/P0-ReLU_layer_11.output.txt", 64)  
     test(comparison_result, 1)  
   
     X5_transpose = matrix_lib.traspose(X5_layer)  
-    comparison_result = matrix_lib.compare_with_matrix_from_file(X5_transpose, "Data/Data/Outputs/" + execution_name + "/P0-Avg_pool_layer_16.output.txt", 64)  
+    comparison_result = matrix_lib.compare_with_matrix_from_file(X5_transpose, "Data/PrunedResnetData/Outputs/" + execution_name + "/P0-ReLU_layer_15.output.txt", 64)  
     test(comparison_result, 1)  
   
     X6_transpose = matrix_lib.traspose(X6_layer)  
-    comparison_result = matrix_lib.compare_with_matrix_from_file(X6_transpose, "Data/Data/Outputs/" + execution_name + "/P0-ReLU_layer_19.output.txt", 64)    
+    comparison_result = matrix_lib.compare_with_matrix_from_file(X6_transpose, "Data/PrunedResnetData/Outputs/" + execution_name + "/P0-ReLU_layer_19.output.txt", 64)    
     test(comparison_result, 1)  
   
     X7_transpose = matrix_lib.traspose(X7_layer)  
-    comparison_result = matrix_lib.compare_with_matrix_from_file(X7_transpose, "Data/Data/Outputs/" + execution_name + "/P0-Avg_pool_layer_24.output.txt", 64)   
+    comparison_result = matrix_lib.compare_with_matrix_from_file(X7_transpose, "Data/PrunedResnetData/Outputs/" + execution_name + "/P0-ReLU_layer_23.output.txt", 64)   
     test(comparison_result, 1)  
   
     X8_transpose = matrix_lib.traspose(X8_layer)  
-    comparison_result = matrix_lib.compare_with_matrix_from_file(X8_transpose, "Data/Data/Outputs/" + execution_name + "/P0-ReLU_layer_28.output.txt", 128)  
+    comparison_result = matrix_lib.compare_with_matrix_from_file(X8_transpose, "Data/PrunedResnetData/Outputs/" + execution_name + "/P0-ReLU_layer_28.output.txt", 128)  
     test(comparison_result, 1)  
   
     X9_transpose = matrix_lib.traspose(X9_layer)  
-    comparison_result = matrix_lib.compare_with_matrix_from_file(X9_transpose, "Data/Data/Outputs/" + execution_name + "/P0-Linear_layer_29.output.txt", 512)  
+    comparison_result = matrix_lib.compare_with_matrix_from_file(X9_transpose, "Data/PrunedResnetData/Outputs/" + execution_name + "/P0-Linear_layer_29.output.txt", 512)  
     test(comparison_result, 1)
 ```
 
@@ -463,8 +463,8 @@ Then to execute the line below. The multiple "i i i ..." are an indicator to the
 We also have scripts to do this faster: 
 
 ```bash
-./run-lenet.sh
-./run-pruned-resnet.sh
+./Scripts/run-lenet.sh . Programs/test_obliv_nn_lenet/
+./Scripts/run-pruned-resnet.sh . Programs/test_obliv_nn_pruned_resnet/
 ```
 
-These scripts require having the data in the folder Data/PrunedResnetData and Data/LenetData. Inside those folders you should have, three folders containing "Inputs", "Outputs" and "all_parameters".
+These scripts require having the data in the folder Data/PrunedResnetData and Data/LenetData. Inside those folders you should have, three folders: "Inputs", "Outputs" and the parameters. The parameters folder is "all_parameters" for Pruned Resnet and "Parameters" for LeNet.

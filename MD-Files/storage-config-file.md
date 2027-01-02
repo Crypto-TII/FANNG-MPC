@@ -13,7 +13,7 @@ The supported parameters are:
 - **MySQL_insert_batch_size**
 - **File_system_storage_directory**: The directory should exist already. If is not provided or is left empty, files will be written in the project root.   
 
-The values must be written in separate lines. `MySQL_insert_batch_size` is 750 by default.
+The values must be written in separate lines. `MySQL_insert_batch_size` is 750 by default. `OGC` and `ODABIT` stop if it is above 1000.
 
 ## Input/Output (WIP)
 Input output storage type is meant to be selected with storage files in the future. 

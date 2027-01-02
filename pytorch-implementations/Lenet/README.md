@@ -43,3 +43,11 @@ Range of channels reserved: **90000 - 90049**
 To insert neural network parameters, a script can be found in Scripts directory `insert-parameters-and-inputs.sh`. 
 Mysql client is required to be installed in your machine and setting up the option to share files with 
 the server by using *SET GLOBAL local_infile = 1*;
+
+The script reads `LenetData` from the folder you run it in, while the notebook writes it to `Lenet/LenetData`. So copy it first. Set `MYSQL_HOST_URL`, `MYSQL_PORT`, `MYSQL_ROOT_USER` and `MYSQL_ROOT_PASSWORD` (see [database-setup.md](../../MD-Files/database-setup.md)), then run with the name of the database:
+
+```bash
+cd pytorch-implementations
+cp -r Lenet/LenetData .
+./Lenet/Scripts/insert-parameters-and-inputs.sh mpclib-database-test
+```
