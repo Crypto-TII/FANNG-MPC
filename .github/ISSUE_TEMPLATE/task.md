@@ -4,8 +4,8 @@ about: One piece of work that ends in one commit. Add it as a sub-issue of its p
 title: "type(area): what changes"
 labels: ""
 ---
-<!-- FANNG-MPC issue template, version 1.0 (2026-12-11). Change the version when you change this file. -->
-<!-- Title: Conventional Commits style, e.g. "fix(compiler): or_op fails when PreOpL passes a third argument". Types: feat, fix, docs, test, ci, chore, perf. Areas: compiler, runtime, scasm, docker, test, ci, docs. -->
+<!-- FANNG-MPC issue template, version 1.1 (2026-12-27). Change the version when you change this file. -->
+<!-- Title: Conventional Commits style, e.g. "fix(compiler): or_op fails when PreOpL passes a third argument". Types: feat, fix, perf, refactor, test, docs, build, ci, chore. Areas: compiler, runtime, scasm, docker, test, ci, docs. -->
 
 **Parent:** #<n>
 **Priority:** P1 | P2 | P3 *(one label)*

@@ -42,10 +42,10 @@ the program's path. `test_matrix_lib` could be executed non-interactively runnin
 
 The string `"o out.txt i out.txt"` contains the whitespace separated answers to the 4 questions that `Programs/test_matrix_lib` will ask:
 
-1. `Will channel 9999 be used for input? (i/o)` → o
-2. `Introduce the filepath to use as output:` → out.txt
-3. `Will channel 9999 be used for input? → (i/o)` → i
-4. `Introduce the filepath to use as output:` → out.txt
+1. `What will the channel be used for? (i/o)` → o
+2. `Introduce filepath:` → out.txt
+3. `What will the channel be used for? (i/o)` → i
+4. `Introduce filepath:` → out.txt
 
 #### Running each player in separate terminals:
 

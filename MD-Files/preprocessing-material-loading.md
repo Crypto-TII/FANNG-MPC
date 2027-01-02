@@ -1,13 +1,14 @@
 # Loading Preprocessed Materials from a DB.
 Introducing our efficient Preprocessing Material Loading feature! 
 
-This capability allows you to efficiently pre-compute and store sensitive data in your designated database, ensuring enhanced security and ease of use. By loading specific materials into RAM selectively, you'll experience remarkable performance gains that optimize your computing resources. 
+This capability allows you to efficiently pre-compute and store sensitive data in your designated database. By loading specific materials into RAM selectively, you'll experience remarkable performance gains that optimize your computing resources. 
 
 Our feature currently supports preprocessing the following materials:
  
 * Beaver Triples
 * Matrix Triples
 * Bounded Randomness
+* DABIT Tuples
 
 Moreover, we continuously expand our collection of functions, seamlessly aligning with the preprocessing paradigm to offload resource-intensive tasks. 
 

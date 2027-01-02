@@ -3,8 +3,7 @@
 [![forthebadge](https://forthebadge.com/images/badges/as-seen-on-tv.svg)](https://github.com/Crypto-TII/mpc_graph_theory_lib)\
 This repository includes (currently we only recommend experimentation):
 
-* Basic random sampling using `Dijkstra` with cubic complexity from Aly et al.
-* Improved `Dijkstra` with quadratic complexity from Aly and Cleemput.
+* `dijkstra_optimized`: `Dijkstra` with quadratic complexity from Aly and Cleemput.
 
 ## Use
 

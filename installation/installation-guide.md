@@ -40,8 +40,7 @@ The script consists of five stages, and upon successful execution, you will see 
 `------ FANNG-MPC IS NOW READY TO USE ------`.
 
 ### Important Notes:
-- The script may fail if a required resource (e.g., a link) is unavailable. If this happens, manually execute the script’s steps starting from where it failed, one command at a time.
-- Refer to the [Manual Installation](#manual-installation) section for detailed instructions.
+- The script may fail if a required resource (e.g., a link) is unavailable. If this happens, open [setup-project.sh](setup-project.sh) and run its steps from where it failed, one command at a time.
 
 After a successful setup, you can begin using the FANNG-MPC framework.
 
@@ -64,207 +63,19 @@ To confirm that the framework is working as expected, compile and run a simple e
 ---
 
 ## Manual Installation
-If the quick installation script fails or you prefer a manual setup, follow the steps below to install the [FANNG-MPC](https://github.com/Crypto-TII/FANNG-MPC) framework manually.
+The manual steps are replaced by the script [setup-project.sh](setup-project.sh). To install by hand, for example into another folder than `/opt`, read it and run its five stages one by one:
 
-### Clone the Repository and Navigate to the Project Directory
-Download the project from GitHub and move into the project directory using the following command:  
-```bash
-git clone https://github.com/Crypto-TII/FANNG-MPC.git
-cd FANNG-MPC
-```
-
-The installtion comprises of five stages, detailed below:
-
-### Stage 1: Installing Necessary Dependencies 
-
-#### Install GCC/G++: 
-_Tested with version 8.3.1_
-```
-sudo apt-get install g++
-```
-
-#### Install curl
-```
-sudo apt-get install curl
-```
-
-#### Install wget
-```
-sudo apt-get install wget
-```
-
-#### Install libboost-dev
-```
-sudo apt-get install libboost-dev
-```
-
-#### Install libmysqlcppconn-dev. Tested version 1.1.9-1
-
-```
-$ sudo apt-get install libmysqlcppconn-dev 
-```
-
-#### Install M4 (for GMP)
-```
-sudo apt-get install m4
-```
-
-#### Install Make 
-```
-sudo apt-get install make
-```
-
-#### Install unzip 
-```
-sudo apt-get install unzip
-```
-
-#### Install cmake 
-```
-sudo apt-get install cmake
-```
-
-#### Install Python and its dependencies
-_Tested with Python 2.7.17_
-```
-sudo apt-get install -y python
-```
-
-Install pip and numpy
-```
-sudo curl -O 'https://bootstrap.pypa.io/pip/2.7/get-pip.py'
-python2 get-pip.py
-python2 -m pip install numpy
-rm -f get-pip.py
-```
-
-#### Install Rustc
-```
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-```
-
-To configure your current shell, run:
-```
-source $HOME/.cargo/env
-```
-To get nightly support use
-```
-rustup default nightly
-```
-Also we recommend installing wasm support via
-```
-rustup target add wasm32-unknown-unknown
-```
-Finally, source rustc
-```
-source rustup
-```
-
-#### Install Cereal - _version 1.3.2_
-Cereal is the library responsible for serializing and deserializing c++ objects. 
-To install, follow the instructions located in the documentation of the [library](https://uscilab.github.io/cereal/quickstart.html).
-
-Alternatively cereal can be installed using apt packages.
-```
-sudo apt install libcereal-dev
-```
-
-#### Install GMP, openssl and Catch2
-It is highly recommended to installed these dependencies inside your `/opt` directory, even though you could use the directory you prefer. 
-OpenSSL is version `3.5.10`: 3.5 is the long-term release, supported until 8 April 2030. The 1.1.0 of the official Scale/Mamba documentation is out of support. `--libdir=lib` puts its libraries where the paths of Stage 2 expect them.
-
-```
-$ mylocal="/opt"
-$ mkdir -p ${mylocal}
-$ cd ${mylocal}
-$ 
-$ #install GMP
-$ sudo curl -O 'https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz'
-$ echo 'a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898  gmp-6.3.0.tar.xz' | sha256sum -c -
-$ sudo tar xf gmp-6.3.0.tar.xz
-$ cd gmp-6.3.0
-$ sudo ./configure --enable-cxx --prefix="${mylocal}/gmp"
-$ sudo make && sudo make check && sudo make install
-$ sudo rm $mylocal/gmp-6.3.0.tar.xz
-$ 
-$ #install OpenSSL 3.5.10
-$ cd $mylocal
-$ sudo wget 'https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz'
-$ sudo tar -xf openssl-3.5.10.tar.gz
-$ cd openssl-3.5.10
-$ sudo ./config --prefix="${mylocal}/openssl" --libdir=lib
-$ sudo make && sudo make install
-$ 
-$ cd $mylocal 
-$ sudo wget https://github.com/catchorg/Catch2/archive/refs/heads/v2.x.zip --no-check-certificate
-$ sudo unzip v2.x.zip
-$ cd Catch2-2.x 
-$ sudo cmake -Bbuild -H. -DBUILD_TESTING=OFF
-$ sudo cmake --build build/ --target install
-$ sudo rm $mylocal/v2.x.zip
-```
-
-### Stage 2: Export GMP and openssl paths
-
-Export the paths by copying the following lines at the end of your `~/.bashrc` configuration file.
-
-```
-# this goes at the end of your ~/.bashrc file
-export mylocal="/opt"
-
-# export OpenSSL paths
-export PATH="${mylocal}/openssl/bin/:${PATH}"
-export C_INCLUDE_PATH="${mylocal}/openssl/include/:${C_INCLUDE_PATH}"
-export CPLUS_INCLUDE_PATH="${mylocal}/openssl/include/:${CPLUS_INCLUDE_PATH}"
-export LIBRARY_PATH="${mylocal}/openssl/lib/:${LIBRARY_PATH}"
-export LD_LIBRARY_PATH="${mylocal}/openssl/lib/:${LD_LIBRARY_PATH}"
-
-# export GMP paths
-export C_INCLUDE_PATH="${mylocal}/gmp/include/:${C_INCLUDE_PATH}"
-export CPLUS_INCLUDE_PATH="${mylocal}/gmp/include/:${CPLUS_INCLUDE_PATH}"
-export LIBRARY_PATH="${mylocal}/gmp/lib/:${LIBRARY_PATH}"
-export LD_LIBRARY_PATH="${mylocal}/gmp/lib/:${LD_LIBRARY_PATH}"
-```
-**NOTE:** Do not forget to source `~/.bashrc`, after you have done this. 
-```bash
- source ~/.bashrc
-```
-
-<a id="step-3"></a>
-
-### Stage 3: Change CONFIG.mine
-We now need to copy the file CONFIG in the main directory to the file CONFIG.mine. Then we need to edit
-CONFIG.mine, so as to place the correct location of this ROOT directory correctly, as well as indicating where the
-OpenSSL library should be picked up from (this is likely to be different from the system installed one which GCC
-would automatically pick up). This is done by executing the following commands from the project's root directory:
-
-```
-cp CONFIG CONFIG.mine
-sed -i "s|ROOT = /users/<user>/<repo>|ROOT = <directory-where-you-cloned-the-project>|" "CONFIG.mine"
-sed -i "s|OSSL = /opt|OSSL = /opt/openssl|" "CONFIG.mine"
-```
-
-### Stage 4: Final compilation
-```
-make progs
-```
-
-### Stage 5: Selecting a Protocol Variant
-
-The project supports **27 protocol variants**, numbered 1 through 27. To install the **three-party Shamir-based variant (variant 1)** with default certificates and all parties running on the local host, execute the following commands:
-
-```bash
-cp Auto-Test-Data/1/* Data/
-cp Auto-Test-Data/Cert-Store/* Cert-Store/
-```
-
-These commands copy the necessary configuration files for variant 1 into the appropriate directories.
-
+1. Dependencies: Ubuntu packages, Python 2 with numpy, Rust, MPIR, OpenSSL, Crypto++ and Catch2. The repository's `rust-toolchain` file selects the right Rust version by itself.
+2. Paths of the libraries: [export-variables.txt](export-variables.txt).
+3. `CONFIG.mine`: a copy of `CONFIG` with your `ROOT` and `OSSL`.
+4. Compilation: `make progs`.
+5. Protocol variant: one of the 27 folders of `Auto-Test-Data`, copied to `Data`, and the test certificates, copied to `Cert-Store`.
 
 ---
 
-
 ## Alternative installation using nix-shell
+**The nix shell is not maintained.** It uses an older OpenSSL than the image.
+
 In the documentation, you will see quick install information
 using `nix-shell` for installing the dependencies.
 
@@ -310,7 +121,13 @@ cp CONFIG CONFIG.mine
 In `CONFIG.mine`, erase the `OSSL` variable and set `ROOT = ..`.
 
 ### Running `FANNG-MPC`:
-You have to simply follow __[stage 4](#stage-4-final-compilation)__ and __[stage 5](#stage-5-selecting-a-protocol-variant)__ as described above. This will allow you to compile `FANNG-MPC` and configure your secret sharing scheme.
+Compile `FANNG-MPC` and choose a protocol variant, for example 1 (three parties, Shamir), with the test certificates:
+
+```bash
+make progs
+cp Auto-Test-Data/1/* Data/
+cp Auto-Test-Data/Cert-Store/* Cert-Store/
+```
 
 After you have finished both, you can now compile and run any program in
 the `Programs` directory by invoking (we use `tutorial` as an example):

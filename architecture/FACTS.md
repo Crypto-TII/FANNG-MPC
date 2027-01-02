@@ -1,6 +1,6 @@
 # FANNG-MPC: fact sheet for the architecture page (#7)
 
-Every claim on `architecture/index.html` comes from this list. Each fact has its source:
+Every claim about the paper and the design on `architecture/index.html` comes from this list. Each fact has its source:
 - **[P §x]**: the paper, ePrint 2023/1918, in `papers/2023-1918-4.pdf`;
 - **file:line**: the code on branch `feature/7-docker-architecture-cleanup-macos`, cut from master d2aa4ad.
 
@@ -20,7 +20,7 @@ Every claim on `architecture/index.html` comes from this list. Each fact has its
 | | Component | What it does | Where |
 |---|---|---|---|
 | F5 | Dealer module | Makes Beaver, matrix and convolution triples with BGV FHE (4-level BGV; Chen et al. matrix triples, Mono–Güneysu matrix multiplication, TopGear ZKPoK). | Not in this repo. Paper parameters: log q ≈ 760, λ = 128 [P §3.1.2]. |
-| F6 | Converter | Re-shares the dealers' SPDZ values (x, MAC(x), Δ) into 2-party shares for client and model owner, using a PRF to cut communication. | `Crypto-TII/FANNG-MPC-Converter` (README.md:170). In this repo, `src/Converter/` holds only matrix-triple storage. [P §3.2] |
+| F6 | Converter | Re-shares the dealers' SPDZ values (x, MAC(x), Δ) into 2-party shares for client and model owner, using a PRF to cut communication. | `Crypto-TII/FANNG-MPC-Converter` (README.md, "Conversion of Preprocessed Materials in the Dealer Model"). In this repo, `src/Converter/` holds only matrix-triple storage. [P §3.2] |
 | F7 | Preprocessing unit | Makes garbled circuits offline, truncation masks, daBits, authenticated singles. | `Compiler/offline_gc_lib.py`, `bounded_randomness_lib.py`, `dabit_lib.py` [P §3.3] |
 | F8 | Storage support | Controller-based I/O: file system or MySQL 8.0, chosen in a per-player config file, no recompilation. | `src/Tools/Storage_Config.*`, `src/DatabaseControllers/MySQL_Controller.*`, `Auto-Test-Data/1/StorageConfig-P0.txt` (`Storage_type=FileSystem`), `database/*.sql` [P §3.4] |
 | F9 | Evaluation engine | Runs the online phase with the ML and generic libraries. | `src/Processor/`, `Compiler/*_lib.py` [P §3.5] |
@@ -47,7 +47,7 @@ Opcode from `Compiler/instructions_base.py`, runtime case in `src/Processor/Inst
 - **F13.** Library wrappers:
   - `Compiler/triple_lib.py` (`store_triples_to_db`, `load_triples_from_db`, `get_next_triple`, …). The paper calls it `triples_lib.py`.
   - `matrix_triple_lib.py`, `dabit_lib.py`, `bounded_randomness_lib.py`, `offline_gc_lib.py`.
-- **F14.** When no preprocessed material is in memory, the use instructions fall back to the online factory. [P §3.6]
+- **F14.** When no preprocessed material is in memory, `TRIPLE`, `SRAND` and `DABIT` fall back to the online factory. [P §3.6] `EGC`, `CT_DYN` and `CTRIPLE` do not: their material must be loaded first (`src/Processor/Processor.h`, `Processor.cpp`).
 
 ## Private comparison and ReLU [P §3.5]
 
@@ -85,15 +85,14 @@ Opcode from `Compiler/instructions_base.py`, runtime case in `src/Processor/Inst
   - `ignore_share_db_count`, `ignore_dabit_db_count`, `ignore_triple_db_count`;
   - `return_share_zero`, `return_triple_zero`, `return_dabit_zero`, `return_dpf_zero`.
 
-  Builds from master return zero triples, daBits and shares, and reuse garbled circuit 0 (`src/Processor/Processor.cpp:814–832`). They are test builds, not secure ones.
+  Builds from master return zero triples, daBits and shares, and reuse garbled circuit 0 (`evaluate_garbled_circuit` in `src/Processor/Processor.cpp`). They are test builds, not secure ones.
 - **F24.** Dealers make matrix triples only; the other material is made by the MPC servers. [P §5]
 - **F25.** x86-64 only:
-  - flags `-maes -mpclmul -msse4.1 -mavx -mbmi2` (`src/Makefile:5`, `Test/Makefile:8`);
+  - flags `-maes -mpclmul -msse4.1 -mavx -mbmi2` (`src/Makefile:7`, `Test/Makefile:10`);
   - intrinsics and inline assembly in `src/Tools`, `src/Math`, `src/OT`, `src/GC`.
 - **F26.** Compiler in Python 2.
-- **F27.** Docker today runs only MySQL (`docker-compose.yml`); the full image is #7.
 
-## Code map (graphify, 515 source files, AST only, 0 LLM tokens)
+## Code map (graphify, 515 source files, AST only)
 
 - **F28.**
   - Size: 9,498 nodes, 22,353 edges, 327 communities. Cohesion is low (about 0.01–0.07), so the clusters follow files more than modules.

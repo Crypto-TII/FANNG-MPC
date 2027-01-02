@@ -16,7 +16,7 @@ Performs a convolution of 3d features (rearranged as 2d matrixes). It accepts st
 | arguments |  description ||
 |--|--|--|
 |X_sfix  |  Input features – 2d matrix with dimension (w $\cdot$ h, s) (type SFIX) |
-|Y_sfix  |  Kernels – 2d matrix with dimension (kw $\cdot$ kh $\cdot$ s, s_)
+|Y_sfix  |  Kernels – 2d matrix with dimension (kh $\cdot$ kw, s $\cdot$ s_)
  (type SFIX) |
 | triple_type  | Convolutional triple element type|
 |kh | Kernel height |
@@ -53,7 +53,7 @@ if stride == 2:
 
 NOTE 1 :This function calls *conv3d_sint2sint*, after converting the input matrixes into SINT type. Then it performs probabilistic truncation on the output matrix.
 
-NOTE 2: TruncMode is a class defined in this library. It accepts two values, ON or OFF. When ON, the output is appropriately truncated after the convolution, otherwise this must be done later.
+NOTE 2: Trunc_Mode is a class defined in this library. It accepts two values, ON or OFF. When ON, the output is appropriately truncated after the convolution, otherwise this must be done later.
 
 NOTE 3: For testing purposes, you can define the triple with offline_triple_lib.NNTripleType(0, w, h, s, kh, kw, s_, stride, padding), but remember to import offline_triple_lib
 
@@ -68,15 +68,16 @@ Performs a matrix multiplication using matrix triples. Returns X $\cdot$ Y. The 
 
 | arguments |  description ||
 |--|--|--|
-|X_sfix  |  Input features – 2d matrix with dimension (w $\cdot$ h, s) (type SFIX) |
-|Y_sfix  |  Kernels – 2d matrix with dimension (kw $\cdot$ kh $\cdot$ s, s_) (type SFIX) |
+|X_sfix  |  Left matrix (type SFIX) |
+|Y_sfix  |  Right matrix, with as many rows as X_sfix has columns (type SFIX) |
 | triple_type  | Matrix triple element type |
+|mode | Trunc_Mode.ON (default) or Trunc_Mode.OFF|
 
 OUTPUT: Z = X $\cdot$ Y. 
 
 NOTE 1: This function calls *multmat_sint2sint*, after converting the input matrixes into SINT type. Then it performs probabilistic truncation on the output matrix.
 
-NOTE 2: TruncMode is a class defined in this library. It accepts two values, ON or OFF. When ON, the output is appropriately truncated after the convolution, otherwise this must be done later.
+NOTE 2: Trunc_Mode is a class defined in this library. It accepts two values, ON or OFF. When ON, the output is appropriately truncated after the convolution, otherwise this must be done later.
 
 NOTE 3: For testing purposes, you can define the triple with offline_triple_lib.TripleType(0, 1, s, s, s_, 1, s_), but remember to import offline_triple_lib
 
@@ -123,12 +124,13 @@ truncate_sfix_matrix
 |--|--|--|
 |X  | 2d matrix (type SFIX) |
 |value  | SFIX value with correct fractional part |
+|number_of_truncs  | multiplies the allowed bit size of the values (default = 1). The function cuts the fractional bits of `value` once, whatever this is |
 
 OUTPUT: X with correct fractional size. Takes a Matrix that has undergone a multiplication / convolution, and truncates the all values. This function is required to correct the offset of the fractional part. Second argument is used as a reference.
 
 NOTE 1: This function equals the functionality of performing truncation individually in each matrix value, but it is more efficient. The process is vectorized, thus it renders less lines of code in the MPC program, and it also ensures that the number of communication rounds is minimized even when the compiler uses the -O1 flag.
 
-NOTE 2: This function is called in *conv3d_sfix2sfix* and *mulmat_sfix2sfix* when mode = matrix_lib.TruncMode.ON
+NOTE 2: This function is called in *conv3d_sfix2sfix* and *multmat_sfix2sfix* when mode = matrix_lib.Trunc_Mode.ON
 
 ## data formatting 
 
@@ -188,7 +190,7 @@ conv3d_sint2sint
 | arguments |  description ||
 |--|--|--|
 |X_sfix  |  Input features – 2d matrix with dimension (w $\cdot$ h, s) (type SINT) |
-|Y_sfix  |  Kernels – 2d matrix with dimension (kw $\cdot$ kh $\cdot$ s, s_) (type SINT) |
+|Y_sfix  |  Kernels – 2d matrix with dimension (kh $\cdot$ kw, s $\cdot$ s_) (type SINT) |
 |A  | Convolutional triple element A |
 |B  | Convolutional triple element B |
 |C  | Convolutional triple element C |
@@ -211,11 +213,11 @@ multmat_sint2sint
 
 | arguments |  description ||
 |--|--|--|
-|X_sfix  |  Input features – 2d matrix with dimension (w $\cdot$ h, s) (type SINT) |
-|Y_sfix  |  Kernels – 2d matrix with dimension (kw $\cdot$ kh $\cdot$ s, s_) (type SINT) |
-|A  | Convolutional triple element A |
-|B  | Convolutional triple element B |
-|C  | Convolutional triple element C |
+|X  |  Left matrix (type SINT) |
+|Y  |  Right matrix, with as many rows as X has columns (type SINT) |
+|A  | Matrix triple element A |
+|B  | Matrix triple element B |
+|C  | Matrix triple element C |
 
 OUTPUT: Same as *multmat_sfix2sfix* but for SINT type. This functions is called by *multmat_sfix2sfix*
 
@@ -343,9 +345,9 @@ transform_kernels
 
 | arguments |  description ||
 |--|--|--|
-|K  | 2d matrix with dimension (h$\cdot$w,s) (type any) |
-|kh  | height|
-|kw  | width |
+|K  | 2d matrix with dimension (kh$\cdot$kw, s$\cdot$s_) (type any) |
+|kh  | kernel height|
+|kw  | kernel width |
 |s  | input channels |
 |s_ | output channels |
 
@@ -416,7 +418,7 @@ output_matrix_triple
 OUTPUT: Outputs a matrix triple A,B,C to channel
 
 ```http
-compare__matrix_from_file
+compare_with_matrix_from_file
 ```
 
 | arguments |  description ||
@@ -437,14 +439,14 @@ traspose_sint_reg
 
 | arguments |  description ||
 |--|--|--|
-|A | matrix (type SINT) |
+|A | vector register with the h $\cdot$ w values, row by row (type SINT) |
 |h | height (rows)|
 |w | width (columns)|
 
-OUTPUT: Outputs transpose of a matrix. Only SINT type. Same functionality as *traspose*.
+OUTPUT: Outputs the transpose, as a vector register. Only SINT type. *traspose* does the same for a matrix in memory.
 
 ```http
-flatten_to_array
+flatten_to_array_reg
 ```
 
 | arguments |  description ||

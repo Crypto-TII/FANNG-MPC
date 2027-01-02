@@ -1,9 +1,9 @@
-# TII_ObliviousNN
+# Programs
 
-This README would normally document whatever steps are necessary to get your application up and running.
+Example and test programs for the MAMBA compiler. This page covers the neural networks.
 
 ## Matrix triples
-By default, these sample programs use generated convolutional triples with 0 as values for simplicity. `matrix_triples_generation.mpc` makes one random matrix triple for each layer of LeNet and stores
+By default, these sample programs use generated convolutional triples with 0 as values for simplicity. [`matrix_triples_generation.mpc`](matrix_triples_generation/matrix_triples_generation.mpc) makes one random matrix triple for each layer of LeNet and stores
 the shares with the [Input/Output system](../MD-Files/input-output.md). `demo_lenet` uses them, see [lenet-demo.md](../MD-Files/lenet-demo.md).
 
 ## Running the Oblivious Neural Networks  
@@ -13,9 +13,12 @@ However, some scripts have been created to make them easier to run using the Inp
 
 Lenet and Pruned Resnet can be easily executed using the `run-lenet.sh` and `run-pruned-resnet.sh` (in the `Scripts` folder of FANNG-MPC) in this way:
 
-* `./run-lenet.sh <FANNG-MPC main folder path> <path_to_lenet_relative_to_FANNG-MPC>`. 
-    
-    Example: `./run-lenet.sh FANNG-MPC ../test_obliv_nn_lenet`
+```bash
+./Scripts/run-lenet.sh . Programs/test_obliv_nn_lenet/
+./Scripts/run-pruned-resnet.sh . Programs/test_obliv_nn_pruned_resnet/
+```
+
+Run them from the main folder. The first argument is the FANNG-MPC main folder, the second the program, relative to it.
 
 The files generated from the pytorch code with the parameters, input and output files must be located inside the FANNG-MPC Data folder with **LenetData** and **PrunedResnetData** names respectively.
 `generate-lenet-answers-for-io-fs.sh` and `generate-pruned-resnet-answers-for-io-fs.sh` scripts are responsible for generating responses 
