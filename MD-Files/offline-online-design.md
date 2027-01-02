@@ -70,6 +70,7 @@ The dealers choose the MAC key, because their triples are made under it. The ord
 2. Does a circuit evaluation that is stopped reveal more than one bit about the inputs?
 3. Is `Delta` safe to keep for many batches?
 4. Is "a clean end, or new keys" enough, or is there another way to learn a key?
+5. **Open.** Sets with full threshold keep their FHE key when a run fails: `Scripts/install-mac-key.py` makes a new MAC key only. Every decryption share gets 80 bits of fresh noise, but we have no proof against a player who makes many runs fail on purpose. Should a new MAC key come with a new FHE key? Until this is answered, make both new with `Setup.x` if you suspect a dishonest player.
 
 ## 8. Size and time
 Measured with set 18 (two players, full threshold), one thread, storage in files, one run per row:

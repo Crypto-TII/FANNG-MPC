@@ -252,7 +252,7 @@ pub fn augment_block<'a>(
     let new_block = AugmentedBlock { stmts: new_stmts };
     let mut new_init = Vec::new();
     // Print the instructions and the register depths
-    if !trace_span!("").is_disabled() {
+    if log::log_enabled!(log::Level::Trace) {
         for i in 0..new_block.stmts.len() {
             let relexed = new_block.stmts[i].stmt.relex(cx);
             trace!("    # {}", relexed.0.display(cx));
