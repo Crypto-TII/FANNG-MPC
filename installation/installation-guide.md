@@ -65,7 +65,7 @@ To confirm that the framework is working as expected, compile and run a simple e
 ## Manual Installation
 The manual steps are replaced by the script [setup-project.sh](setup-project.sh). To install by hand, for example into another folder than `/opt`, read it and run its five stages one by one:
 
-1. Dependencies: Ubuntu packages, Python 2 with numpy, Rust, GMP, OpenSSL, Crypto++ and Catch2. The repository's `rust-toolchain` file selects the right Rust version by itself.
+1. Dependencies: Ubuntu packages, Python 2 with numpy, Rust, GMP, OpenSSL and Catch2. The repository's `rust-toolchain` file selects the right Rust version by itself.
 2. Paths of the libraries: [export-variables.txt](export-variables.txt).
 3. `CONFIG.mine`: a copy of `CONFIG` with your `ROOT` and `OSSL`.
 4. Compilation: `make progs`.
