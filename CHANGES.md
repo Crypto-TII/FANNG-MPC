@@ -18,6 +18,7 @@ This file lists what each release brings to users. From 0.2.1 on, each release i
 - Guide to how the project is built, `architecture/software-factory/`: what `fix`, `feat` and the other keywords mean, branches, merges, version numbers and this changelog (#15).
 - The table files load on your own MySQL server: `database/setup-mpclib-database.sh` stopped at the first line of `schema-gc.sql` and made no garbled-circuit tables (#41).
 - `get_next_matrix_triple_as_matrix` in `matrix_triple_lib.py` works; any program that called it did not compile (#41).
+- The same function and `get_specific_matrix_triple_as_matrix` give C its own number of rows, not the one of A (#41).
 - The README shows where to start and which docs are ours. The older pages (database set-up, libraries, neural networks, stored material) match the code, and their examples use the real names. The manual steps in the installation guide are replaced by the script `installation/setup-project.sh` (#23).
 
 ## 0.2.1 (to be released)
