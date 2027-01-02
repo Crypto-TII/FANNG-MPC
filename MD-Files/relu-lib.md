@@ -37,8 +37,8 @@ This is to the best of our knowledge the first implementation of any support for
 
 ## Mode of Use:
 We included facade methods that can be parametrized with the rabbit mode desired. This is true for simple LTZ tests and for ReLUs:
-* `rabbit`: __on [rabbit_lib.py](../Compiler/rabbit_lib.py)__ it receives `sfix` inputs and a comparison mode. It returns the comparison using the specified mode.
-* `rabbit_sint`: __on [rabbit_lib.py](../Compiler/rabbit_lib.py)__ it receives `sint` inputs and a comparison mode. It returns the comparison using the specified mode.
+* `rabbit`: __on [rabbit_lib.py](../Compiler/rabbit_lib.py)__ it receives `sint` inputs (`sregint` for `RABBIT_LESS_THAN`) and a comparison mode. It returns `x <= y`, computed with the specified mode.
+* `rabbit_sint`: __on [rabbit_lib.py](../Compiler/rabbit_lib.py)__ it receives `sint` inputs and a comparison mode. It returns `x <= y`, computed with the specified mode.
 * `relu`: __on [relu_lib.py](../Compiler/relu_lib.py)__ it receives a `sint` relu mode input and a gradient mode (optional). It returns the value.
 * `relu_sfix`: __on [relu_lib.py](../Compiler/relu_lib.py)__ it receives a `sfix` relu mode input and a gradient mode (optional). It returns the value.
 * `relu_2d`: __on [relu_lib.py](../Compiler/relu_lib.py)__ it receives either `sint` or `sfix` matrix (2-dimensional vector) input and a gradient mode (optional). It returns one matrix.

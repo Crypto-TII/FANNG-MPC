@@ -8,7 +8,7 @@ All notable changes to FANNG-MPC, release by release. The form is [Keep a Change
 
 Each entry is one effect a user can notice, with its issue. Every release has a tag, a section here and the same text as [release notes on GitHub](https://github.com/Crypto-TII/FANNG-MPC/releases). Security fixes are under *Security* and say who is affected and what to do.
 
-## Security release (to be released)
+## Security release (planned as 0.4.0)
 
 One MAC key for everything saved between runs. The attack is described in [Off-Key: Inconsistent MAC Keys Compromise Privacy in SPDZ-Family MPC, ePrint 2026/2533](https://eprint.iacr.org/2026/2533) by Marcel Keller, Sela Navot and Nirvan Tyagi, whom we thank for the report ([#93](https://github.com/Crypto-TII/FANNG-MPC/issues/93)).
 
@@ -179,7 +179,7 @@ Results that were wrong without an error ([#35](https://github.com/Crypto-TII/FA
 - Field shifts, the equality gate on Q2 sets, `RANDFLOAT` per thread, the `CTRIPLE` opcode, and `EGC`, which now takes the circuit it is asked for (#38).
 - FHE: plaintext addition reduces `p` to 0, the infinity norm counts negative coefficients, and parameter generation uses its NewHope argument (#39).
 - Each online thread takes its own slice of the shares made in advance (#40).
-- The same now holds for stored garbled circuits and daBits. The players check that they loaded the same rows before they use them (#40).
+- The same now holds for stored garbled circuits and daBits. With several threads, the players check that they hold the same number of rows before they use them (#40).
 - Dividing a vector of `sfix` or `cfix` by public numbers gives the right values; single values were right before. A number divided by an `sregint` (`40 / t`) no longer computes `t / 40` (#86).
 
 Crashes, lost output and undefined behaviour ([#41](https://github.com/Crypto-TII/FANNG-MPC/issues/41))
