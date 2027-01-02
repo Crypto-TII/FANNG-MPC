@@ -265,4 +265,29 @@ For n elements with c columns, t = log2(n) rounded up, and g players who give co
 
 "Active" holds as far as it does for the whole system: a cheater can stop the run, but learns nothing. A shuffle for three players with a check against cheaters is also in [Araki et al. 2021](https://doi.org/10.1145/3460120.3484560), for graph algorithms.
 
-The line on MP-SPDZ is from its [documentation](https://mp-spdz.readthedocs.io/en/latest/Compiler.html), read on 2 January 2027. We have not measured it. It also has `secure_permute` with an inverse, and sorts by key with radix sort ([2014/121](https://eprint.iacr.org/2014/121)), in O(n log n) multiplications for keys of a fixed length. Our `sort_by_key` needs O(n log² n) comparisons, so for many short keys radix sort is the better method.
+The line on MP-SPDZ is from its [documentation](https://mp-spdz.readthedocs.io/en/latest/Compiler.html), read on 2 January 2027. It also has `secure_permute` with an inverse, and sorts by key with radix sort ([2014/121](https://eprint.iacr.org/2014/121)), in O(n log n) multiplications for keys of a fixed length. Our `sort_by_key` needs O(n log² n) comparisons, so for many short keys radix sort is the better method.
+
+### Measured against MP-SPDZ
+
+**MP-SPDZ is much faster.** Both make a new order and move one column, on one server, with material made beforehand by a test dealer. The times are for the online part only, the middle of 7 runs. "10 ms delay" is the same with every network packet held back for 10 ms, as on a slow network, the middle of 3 runs on a busier server.
+
+| players | n | FANNG | time | 10 ms delay | MP-SPDZ | time | 10 ms delay |
+|--|--|--|--|--|--|--|--|
+| 3, Shamir | 16 | `waksman` | 143 ms | 490 ms | Waksman | 3.3 ms | 225 ms |
+| 3, Shamir | 128 | `waksman` | 249 ms | 875 ms | Waksman | 12 ms | 392 ms |
+| 3, Shamir | 1024 | `waksman` | 2,216 ms | 4,324 ms | Waksman | 62 ms | 698 ms |
+| 2, full threshold | 16 | `waksman` | 147 ms | 1,804 ms | Waksman | 4.3 ms | 521 ms |
+| 2, full threshold | 128 | `waksman` | 236 ms | 3,178 ms | Waksman | 11 ms | 761 ms |
+| 2, full threshold | 1024 | `waksman` | 2,068 ms | 9,235 ms | Waksman | 59 ms | 1,198 ms |
+| 3, one may cheat | 16 | `reshare` | 74 ms | 389 ms | by pairs | 0.65 ms | 51 ms |
+| 3, one may cheat | 128 | `reshare` | 86 ms | 402 ms | by pairs | 0.76 ms | 51 ms |
+| 3, one may cheat | 1024 | `reshare` | 133 ms | 511 ms | by pairs | 2.5 ms | 53 ms |
+
+- **On one server** MP-SPDZ is 21 to 43 times faster with the same Waksman networks, and 53 to 114 times with the method by pairs.
+- **With the delay** it is 2 to 8 times faster with Waksman networks, and 8 to 10 times with the method by pairs.
+- `sort` has no partner in MP-SPDZ. With three players it took 0.5 s for 16 elements and 11 s for 128.
+- **The amount of data is similar for Waksman networks.** For 1024 elements FANNG sends 6.3 MB with three players and 2.8 MB with two, MP-SPDZ 7.5 MB and 2.7 MB. `reshare` sends about four times as much as MP-SPDZ's method by pairs: 0.77 MB against 0.20 MB. `sort` sends about 400 MB with three players.
+
+Part of the difference is a choice: FANNG checks every opened value before the program goes on (`open_check_gap 0`), and takes its material from a stored batch that is erased before use. MP-SPDZ collects the checks for later. `reshare` checks after each of its three steps, MP-SPDZ once after the last. We did not measure how much each of these costs.
+
+Used were MP-SPDZ v0.4.4 (`malicious-shamir-party.x`, `Player-Online.x -e` and `sy-rep-field-party.x`, with `sint.get_secure_shuffle` and `secure_permute`) and FANNG with every test switch off, on test sets 1 and 18. Primes had 128 or 129 bits. Each player had one thread for the shuffle, all channels were encrypted, and every result was checked. Making real material was not measured, nor was a real network.

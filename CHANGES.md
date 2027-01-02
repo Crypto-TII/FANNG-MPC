@@ -109,7 +109,7 @@ New features. Programs can read an array at a secret place without reading all o
 - **Shuffles with matrix triples of dealers.** With `dealers=True`, `matrix` takes its products from the table `share`, as the new triple types 777770 and 777771. This is for two players with full threshold and one MAC key. Nobody checks these triples, so the players must trust the dealers; that is why you have to ask for it.
 - With each method, a player who cheats in the shuffle makes the run stop. Dealers are the exception named above.
 - New functions: `sort_by_key` sorts rows by a secret key and keeps rows with equal keys in their old order. `rotate` moves data round by a secret number of places.
-- `Programs/bench_shuffle` measures what each method costs on your machines.
+- `Programs/bench_shuffle` measures what each method costs on your machines. The guide also compares the methods with those of MP-SPDZ, another MPC system, which is much faster.
 
 **Guides** (#81)
 
