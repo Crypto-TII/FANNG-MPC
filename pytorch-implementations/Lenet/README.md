@@ -4,14 +4,14 @@ This repository contains a LeNet implementation with ReLUs (instead of Tanh) and
 The code is a modification of the one published here: https://towardsdatascience.com/implementing-yann-lecuns-lenet-5-in-pytorch-5e05a0911320
 
 # Requirements #
-All the requirements to get the project running have been mentioned in the `Lenet/requirements.txt` file. The Python version required is `3.8.15`.
+All the requirements to get the project running have been mentioned in the `Lenet/requirements.txt` file. The Python version required is `3.10` or `3.11`.
 
 # How to run the project? #
 
 ## Following are the steps to run the project (perform training and inference using PyTorch): ###
 
 * Open the Jupyter notebook `Lenet/LeNet_jupiter.ipynb`.
-* Make sure you have installed all the requirements from `Lenet/requirements.txt` and you have Python version `3.8.15` or newer.
+* Make sure you have installed all the requirements from `Lenet/requirements.txt` and you have Python version `3.10` or `3.11`.
 * Run the cells of the Jupyter notebook one by one.
 <br>
 

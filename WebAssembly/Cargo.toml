@@ -11,10 +11,8 @@ license = "MIT AND Apache-2.0"
 [dependencies]
 walrus = "0.17.0"
 tracing = "0.1.15"
-tracing-log = "0.1.1"
-tracing-subscriber = "0.2.7"
 paw = "1.0.0"
-structopt = { version = "0.3", features = [ "paw" ] }
+structopt = { version = "0.3", default-features = false, features = [ "paw", "suggestions" ] }
 parse-display = "0.1.2"
 scasm = { path = "../Assembler" }
 anyhow = "1.0.31"

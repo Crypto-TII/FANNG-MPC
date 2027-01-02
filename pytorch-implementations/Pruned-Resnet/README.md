@@ -3,7 +3,7 @@
 This repository consists of a 7-layered CNN architecture (named as pruned-ResNet) that can classify 32 x 32 color (RGB) images of CIFAR-10 dataset with more than 86 % accuracy.
 
 # Requirements #
-All the requirements to get the project running have been mentioned in the `requirements.txt` file. The Python version required is `3.8.15`.
+All the requirements to get the project running have been mentioned in the `requirements.txt` file. The Python version required is `3.10` or `3.11`.
 
 # Here is a brief summary of each folder/file in this repository: #
 
@@ -35,7 +35,7 @@ All the requirements to get the project running have been mentioned in the `requ
 ### Following are the steps to run the project (perform inference using PyTorch): ###
 
 * Open the Jupyter notebook of inference `Pruned_Resnet_CNN/inference/inference_cifar10.ipynb`.
-* Make sure you have installed all the requirements from `requirements.txt` and you have Python version `3.8.15`.
+* Make sure you have installed all the requirements from `requirements.txt` and you have Python version `3.10` or `3.11`.
 * Run the cells of the Jupyter notebook one by one.
 <br>
 
