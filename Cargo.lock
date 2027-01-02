@@ -360,6 +360,7 @@ dependencies = [
  "env_logger",
  "escargot",
  "lazy_static",
+ "log",
  "parse-display",
  "paw",
  "pretty_assertions",
