@@ -18,4 +18,5 @@ if _can_reshare():
     data = sint.Array(4)
     for i in range(4):
         data[i] = sint(i)
-    Shuffle(4, 'reshare').apply(data)
+    order = Shuffle(4, 'reshare')
+    order.undo(order.apply(data))

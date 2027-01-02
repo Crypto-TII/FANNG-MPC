@@ -46,6 +46,10 @@ run_test() {
       run_stop_test $test "not a permutation"
       return
     fi
+    if [ "$test" = test_permutation_prime ]; then
+      run_stop_test $test "compiled for another prime"
+      return
+    fi
     $ROOT/compile.sh $optimizations Programs/$test || exit 1
     Scripts/run-checked.sh Programs/$test || exit 1
     if [ "$local_test" != "-l" ]
@@ -87,5 +91,6 @@ else
 	run_test $test -O3 -l
 	  done
     run_test test_permutation_stop
+    run_test test_permutation_prime
 fi
 

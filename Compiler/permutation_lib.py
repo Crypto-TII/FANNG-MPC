@@ -30,6 +30,8 @@ MAX_COMPARISONS = 2 ** 11
 # Bits of the random numbers of the method reshare. The sum of n values and tags is 0 by chance with probability below
 # n * 2^-CHECK_BITS
 CHECK_BITS = 2 * SECURITY
+# Most rows of the method reshare. A column and its tags are one multiplication, and the error bound is for so many
+MAX_RESHARE = 2 ** 17
 # Opened values and random bits for one swap bit, measured (MD-Files/permutation-lib.md). Moving data opens 2 per column
 SORT_COST = 370
 WAKSMAN_COST = 3
@@ -194,12 +196,26 @@ def _parts(opened):
         opened = opened >> 30
 
 
+def _stop_if_other_prime():
+    """ The checks here look at as many bits as the prime has when compiling, and the error bounds are for its length.
+    So the run must use the same prime. """
+    prime, rest = cint(0), get_program().P
+    limbs = []
+    while rest:
+        limbs.append(rest % 2 ** 30)
+        rest >>= 30
+    for limb in reversed(limbs):
+        prime = prime * 2 ** 30 + int(limb)
+    _stop_unless_zero(prime, 'the program was compiled for another prime')
+
+
 class _Network(object):
     """ A secret uniform order of n elements that no player knows: the layers of a network and its secret swap bits.
     It can move several arrays and matrices alike, and move them back. """
 
     def __init__(self, n, layers):
         _only_main_thread()
+        _stop_if_other_prime()
         self.n = n
         self.layers = layers
         self.swaps = sint.Array(max(sum(layer[4] for layer in layers), 1))
@@ -388,6 +404,8 @@ class _ReshareShuffle(_Network):
         if not _can_reshare():
             raise CompilerError('The reshare shuffle needs Shamir sharing with 3 players, threshold 1 and a prime of '
                                 'more than %d bits' % CHECK_BITS)
+        if n > MAX_RESHARE:
+            raise CompilerError('The reshare shuffle works with at most %d rows' % MAX_RESHARE)
         _Network.__init__(self, n, [])
         # the players derive their orders from this number: another one for every shuffle
         self.number = cint.Array(1)
@@ -440,7 +458,7 @@ METHODS = {'sort': _SortShuffle, 'waksman': _WaksmanShuffle, 'reshare': _Reshare
 def _pick_method(n, columns):
     """ reshare if the sharing allows it, as it moves every value only three times. If not, the cheaper one of the
     others, in units of one opened value or random bit """
-    if _can_reshare():
+    if _can_reshare() and n <= MAX_RESHARE:
         return 'reshare'
     try:
         _key_bits(n)

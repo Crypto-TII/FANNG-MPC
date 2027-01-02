@@ -101,7 +101,7 @@ More examples are in [`test_permutation_lib`](../Programs/test_permutation_lib/t
 
 **Security.** A player who cheats learns nothing and is caught when opened values are checked before the program uses them. This is the case with `open_check_gap 0` in `src/config.h`, the default. If you raise the gap, this statement does not hold.
 
-With `waksman`, one of the players who give bits is honest, and its permutation is uniform and secret. So the whole order is uniform and secret, whatever the others choose. A cheater can give a value that is not 0 or 1. Every value b is checked before it is used: b² - b is opened, and the run stops with `User exception: a control bit is not 0 or 1` if it is not 0. For bits this is always 0 and says nothing. Any bits make a permutation, so nothing else has to be checked. There is no statistical error.
+With `waksman`, one of the players who give bits is honest, and its permutation is uniform and secret. So the whole order is uniform and secret, whatever the others choose. A cheater can give a value that is not 0 or 1. Every value b is checked before it is used: b² - b is opened, and the run stops with `User exception: a control bit is not 0 or 1` if it is not 0. For bits this is always 0 and says nothing. Any bits make a permutation, so nothing else has to be checked. There is no statistical error beyond the one of the check of opened values. The orders come from a 128-bit seed.
 
 With `reshare`, new shares are random, so a player sees nothing of the data or of the order it misses. A cheater can share something else than it should. The shares of the two honest players still fit together, and the result is the right one plus values that the cheater chose without knowing the data. This is what the check must find:
 
@@ -121,6 +121,8 @@ With `sort`, a statistical error remains. Keys have 40 + 2t bits, where t is log
 - The place of the data must be known when compiling. To permute a row that is picked at run time, copy it to an `Array` first.
 - `sort_by_key` needs a prime of 107 + t + s bits for 64-bit keys, where t is log2(n) rounded up and s the bit length of the number of swaps. With a 128-bit prime this allows 256 keys of 64 bits; give `bits` for more.
 - `rotate` needs a prime of 42 + t bits. A shorter one is a compiler error.
+- Compile the program again for every `Data/SharingData.txt`. A run with another prime than the compiler saw stops with `User exception: the program was compiled for another prime`, because the checks depend on it.
+- `reshare` moves at most 131072 rows. `auto` takes another method for more.
 - `waksman` needs players 0 to 30 to be enough.
 - Only in the main thread; in other threads it is a compiler error.
 - Compiling takes about a minute for a shuffle of 1024 elements.

@@ -233,9 +233,19 @@ void Processor_IO<SRegint, SBit>::reshare_permutation(
         {
           gfp part;
           part.mul(weight, Proc.get_Sp_ref(source + from[i / columns] * columns + i % columns).get_share(0));
-          if (i == 0 && fault("wrong_reshare", me))
+          // wrong_reshare: a value in the first step of the player. The others: a tag, a value in the last step, one
+          // while it moves back, and one that the same player takes away again in its next step
+          const unsigned int source_place= from[i / columns] * columns + i % columns;
+          if ((i == 0 && (fault("wrong_reshare", me) || (left_out == 2 && fault("late_wrong_reshare", me)) ||
+                          (inverse && fault("wrong_reshare_back", me)) ||
+                          (left_out == 0 && !inverse && fault("cancelled_reshare", me)))) ||
+              (i == columns / 2 && fault("wrong_reshare_tag", me)))
             {
               part.add(weight);
+            }
+          if (source_place == 0 && left_out == 1 && !inverse && fault("cancelled_reshare", me))
+            {
+              part.sub(weight);
             }
           make_shares(shares, part, P.G);
           result[i].add(shares[me].get_share(0));
