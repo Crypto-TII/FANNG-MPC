@@ -5,6 +5,7 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
 #define CATCH_CONFIG_MAIN
 
 #include <catch2/catch.hpp>
+#include "OT/COT.h"
 #include "OT/Choicebits.h"
 #include "Exceptions/Exceptions.h"
 
@@ -52,6 +53,19 @@ TEST_CASE("should read content of choicebit config file when not empty"){
     }
 
     REQUIRE(bits->to_vector() == expected_result);
+}
+
+TEST_CASE("should put choice bit i at bit i of Delta"){
+    gf2n::init_field(OT_comp_sec);
+    for (unsigned int i : {0u, 1u, 7u, 8u, 63u, 64u, 127u})
+    {
+        vector<int> bits(OT_comp_sec, 0);
+        bits[i] = 1;
+        gf2n one, expected;
+        one.assign_one();
+        expected.SHL(one, i);
+        REQUIRE(Delta_from_choicebits(bits) == expected);
+    }
 }
 
 TEST_CASE("should refuse a choicebit config file with too few bits"){

@@ -155,17 +155,22 @@ gf2n to_gf2n(const vector<uint8_t> &xx)
 
 void Receiver_COT::compute_Delta()
 {
-  vector<uint8_t> DeltaV(OT_comp_sec / 8);
-  for (unsigned int i= 0; i < OT_comp_sec / 8; i++)
+  vector<int> bits(OT_comp_sec);
+  for (unsigned int i= 0; i < OT_comp_sec; i++)
     {
-      DeltaV[i]= 0;
-      for (unsigned int j= 0; j < 8; j++)
-        {
-          DeltaV[i]+= (ROT_R[8 * i + j].get_bit() << j);
-        }
+      bits[i]= ROT_R[i].get_bit();
     }
+  Delta= Delta_from_choicebits(bits);
+}
 
-  Delta= to_gf2n(DeltaV);
+gf2n Delta_from_choicebits(const vector<int> &bits)
+{
+  vector<uint8_t> DeltaV(OT_comp_sec / 8);
+  for (unsigned int i= 0; i < OT_comp_sec; i++)
+    {
+      DeltaV[i / 8]+= bits.at(i) << (i % 8);
+    }
+  return to_gf2n(DeltaV);
 }
 
 void Sender_COT::next_checked_iteration(Player &P,

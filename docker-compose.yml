@@ -1,4 +1,6 @@
 # FANNG-MPC with Docker. Test mode and test certificates only: never use with real data (see README, "Run with Docker").
+#   demo:            docker compose run --rm --build demo
+#   converter demo:  docker compose run --rm demo-converter   (build it first: MD-Files/test-cases-and-converter.md)
 #   MySQL tests:     docker compose --profile db run --rm fanng ./Scripts/test_DB.sh
 #   two parties:     docker compose --profile two-party up --abort-on-container-exit --exit-code-from p0
 # Nothing is published on the host: the containers talk on the internal network "fanng" only.
@@ -11,6 +13,28 @@ x-fanng: &fanng
   networks: [fanng]
 
 services:
+  # The tutorial with three players in one container (set 1)
+  demo:
+    <<: *fanng
+    profiles: [demo]
+    environment: {FANNG_SET: '${FANNG_SET:-1}'}
+    command: ['Scripts/demo.sh']
+
+  # Test dealers, the FANNG-MPC-Converter, MySQL and both players in one container, with no network. Only for a demo and tests
+  demo-converter:
+    profiles: [demo-converter]
+    image: ${FANNG_STANDALONE_IMAGE:-fanng-mpc:standalone}
+    build:
+      context: docker
+      dockerfile: standalone.Dockerfile
+      args:
+        FANNG_CHECK_IMAGE: ${FANNG_CHECK_IMAGE:-fanng-mpc:check}
+        CONVERTER_IMAGE: ${CONVERTER_IMAGE:-fanng-converter:v0.1.0}
+    platform: linux/amd64
+    network_mode: none
+    sysctls: [net.ipv6.conf.all.disable_ipv6=0]  # the converter's servers listen on IPv6
+    tmpfs: [/tmp]  # MySQL's data and the converter's shares stay in memory
+
   db:
     profiles: [db]
     image: mysql:8.4@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378

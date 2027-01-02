@@ -46,6 +46,8 @@ for fault in ${@:-$faults}; do
     value_out_of_range | bad_* | large_* | old_*) error="Some value is wrong somewhere" ;;
     *) echo "unknown fault: $fault"; exit 2 ;;
   esac
+  # The case before stopped the players, and with MACs the next start then refuses the keys. These are test keys
+  rm -f Data/MaterialKey-*.in-use Data/MaterialKey-*.burned
   pids=()
   for ((i = 0; i < players; i++)); do
     FANNG_FAULT=$fault FANNG_FAULT_PLAYER=$cheater timeout -s KILL 900 ./Player.x $i $program \

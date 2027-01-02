@@ -92,6 +92,14 @@ public:
                 const vector<vector<aBit>> &input,
                 const Circuit &C, Player &P);
 
+  // The circuit C as bytes, for storage: every wire label, share and table of this player
+  static size_t size(const Circuit &C, unsigned int players);
+  string output() const;
+  void input(const string &s, const Circuit &C, unsigned int players);
+
+  // Online run: takes a stored circuit. Otherwise garbles one
+  void Garble_Or_Take(unsigned int circuit_number, Player &P, unsigned int online_thread_no);
+
   MMO get_mmo() const;
 
   vector<aBit> get_lambda() const;

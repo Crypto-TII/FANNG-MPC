@@ -10,7 +10,17 @@ done
 
 if [ -n "${FANNG_SET:-}" ]; then
   [ -d "Auto-Test-Data/$FANNG_SET" ] || { echo "fanng: no test set '$FANNG_SET'" >&2; exit 1; }
-  cp -R "Auto-Test-Data/$FANNG_SET"/* Data/
+  echo "fanng: test set $FANNG_SET: its keys and certificates are public (in git). Not secure; never use with real data." >&2
+  # Keys and choice bits files that Data/ already has stay, also an empty one (it asks for new choice bits)
+  if ls Data/*.key >/dev/null 2>&1 && ! cmp -s "Auto-Test-Data/$FANNG_SET/SharingData.txt" Data/SharingData.txt; then
+    echo "fanng: Data/ holds keys of another set; empty it before you load test set $FANNG_SET" >&2; exit 1
+  fi
+  for f in "Auto-Test-Data/$FANNG_SET"/*; do
+    case "$f" in
+      *.key | */choicebits-P*) [ -e "Data/${f##*/}" ] || cp "$f" Data/ ;;
+      *) cp -R "$f" Data/ ;;
+    esac
+  done
   cp -R Auto-Test-Data/Cert-Store/* Cert-Store/   # test-only certificates; their CA key is in git
 fi
 

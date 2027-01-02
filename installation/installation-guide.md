@@ -340,4 +340,6 @@ cd <path_to_fanng>/FANNG_MPC
 
 Please note the above needs to be executed from `<path_to_fanng>/FANNG_MPC`.
 
+If a player refuses to start after a run that failed or was stopped, see [A clean new run with the same test keys](../MD-Files/offline-online.md#a-clean-new-run-with-the-same-test-keys).
+
 And that's it! Thanks for using `FANNG-MPC`.

@@ -8,16 +8,18 @@ ROOT=$HERE/..
 # Now set the PYTHONPATH so we don't have to worry about the CWD
 # whenever we invoke python scripts.
 export PYTHONPATH=$ROOT:$PYTHONPATH
+export NEW_KEYS=1 # see run-common.sh
 
 # C++ unit tests: Scripts/test.sh unit (built here: make does not build Test/)
 # Not here: programs that need a database, print only, or are too heavy (Test-Adv-FHE, Test-Simplify)
 unit_tests() {
-    for t in Test-Serialization Test-Choicebits Test-Storage-Config Test-Broadcast \
+    for t in Test-Serialization Test-Choicebits Test-Storage-Config Test-Material-Store Test-Broadcast \
              Test-Bounds Test-CBC-MAC Test-Circuit Test-Circuit-Sort Test-Convert Test-FHE Test-FHE-fixes Test-FP Test-GC-Fixes \
              Test-IO-Fixes Test-Memory Test-Merge Test-gf2n-bits Test-gfp Test-gfp-shift Test-modp-random; do
         make -s -j"$(nproc)" -C Test $t.x > /dev/null || { echo "FAIL $t: does not build"; exit 1; }
         ./Test/$t.x || { echo "FAIL $t"; exit 1; }
     done
+    Scripts/test-install-mac-key.sh || exit 1
 }
 
 #Run SM tests
@@ -63,7 +65,7 @@ else
 	    run_test $test
     done
     run_test test_math -O1
-    for test in test_folding_lib test_sigmoid test_convolution test_convolution_sfix test_fc_layer test_fc_layer_sfix test_random_gc test_relu test_relu_parallel test_rabbit test_parallel_trunc test_workaround_open_huge_vectors; do
+    for test in test_folding_lib test_sigmoid test_convolution test_convolution_sfix test_fc_layer test_fc_layer_sfix test_random_gc test_relu test_relu_parallel test_rabbit test_parallel_trunc test_workaround_open_huge_vectors test_lenet_reduced; do
 	run_test $test -O3 -l
 	  done
 fi

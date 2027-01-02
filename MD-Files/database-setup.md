@@ -50,6 +50,8 @@ Also, you could create the databases on your own (or use an existing one) and ju
 - [io schema](../database/schema-io.sql)
 - [gc schema](../database/schema-gc.sql)
 
+A database made before stored offline material needs [upgrade-material.sql](../database/upgrade-material.sql) once, see [offline-online.md](offline-online.md).
+
 ## Testing database
 A single database could be set up for running the database dependent tests.
 This means that in testing environments such as Jenkins all the database config files for each player would have to contain the same test database parameters. In other words, all the database config files will have the same content.

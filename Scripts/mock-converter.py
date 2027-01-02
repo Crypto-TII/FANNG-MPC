@@ -7,8 +7,8 @@
 #   python Scripts/mock-converter.py --set Auto-Test-Data/18 --count 6 | mysql <database>
 #
 # Each value x is split into two additive shares mod p, and each player also gets a share of
-# alpha * x, where alpha = MKey-0 + MKey-1 is the set's MAC key. Test data only: the MAC key
-# is read from the test set and the randomness is not meant for production.
+# alpha * x, where alpha = MKey-0 + MKey-1 is the set's MAC key, or a fresh one with --new-key. Test data only:
+# one program knows the whole MAC key, and the randomness is not meant for production.
 # Runs with Python 2 (inside the image) and Python 3.
 from __future__ import print_function
 
@@ -49,16 +49,27 @@ def shares(x, alpha, p, rng):
     return [(x0, m0), ((x - x0) % p, (alpha * x - m0) % p)]
 
 
+def new_key(p, folder, rng):
+    """A random MAC key: writes each player's share to folder/MKey-<i>.key and returns the key."""
+    parts = [rng.randrange(p) for _ in range(2)]
+    for i, x in enumerate(parts):
+        fd = os.open(os.path.join(folder, 'MKey-%d.key' % i), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, 'w') as f:
+            f.write('%d\n' % x)
+    return sum(parts) % p
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--set', default='Auto-Test-Data/18', help='test set folder (SharingData.txt, MKey-*.key)')
     ap.add_argument('--count', type=int, default=6, help='triples per type')
     ap.add_argument('--types', default='777777,777778,777779')
     ap.add_argument('--corrupt', action='store_true', help='add 1 to the first C of each type (negative test)')
+    ap.add_argument('--new-key', metavar='FOLDER', help='use a fresh random MAC key and write its two shares there, for Scripts/install-mac-key.py')
     args = ap.parse_args()
 
     p = read_int(os.path.join(args.set, 'SharingData.txt'))
-    alpha = sum(read_int(os.path.join(args.set, 'MKey-%d.key' % i)) for i in (0, 1)) % p
+    alpha = new_key(p, args.new_key, random.SystemRandom()) if args.new_key else sum(read_int(os.path.join(args.set, 'MKey-%d.key' % i)) for i in (0, 1)) % p
     rng = random.SystemRandom()
     for t in [int(x) for x in args.types.split(',')]:
         rows = []

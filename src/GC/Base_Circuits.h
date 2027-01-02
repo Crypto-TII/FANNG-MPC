@@ -77,6 +77,9 @@ public:
   // Checks if the indirect circuit is loaded, it not it loads it */
   void check(int num);
 
+  // True for any circuit that can be garbled; loads it if needed
+  bool exists(int num);
+
   // A loaded circuit. The reference stays valid: circuits are never removed, and a map does not move
   // its elements when others are inserted
   const Circuit &get(int num) const;

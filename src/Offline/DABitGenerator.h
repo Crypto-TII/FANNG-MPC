@@ -54,7 +54,10 @@ public:
     used= 1;
   }
 
-  // Gets the next daBit, and generates more if needed
+  // Offline run only: makes one set of daBits, stores it, returns how many
+  unsigned int make_and_store(AbstractDABitGenerator<SBit> &daBitGen, Player &P);
+
+  // Gets the next daBit, and generates more if needed (or takes stored ones in an online run)
   void get_daBit(Share &bpr, SBit &b2r, AbstractDABitGenerator<SBit> &daBitGen, Player &P);
 
   // As above but for a vector
@@ -113,6 +116,11 @@ public:
   }
 
   virtual void run(daBitVector<SBit> &dabs, Player &P)= 0;
+
+  int get_thread() const
+  {
+    return online_thread_num;
+  }
 
   long long get_total() const
   {

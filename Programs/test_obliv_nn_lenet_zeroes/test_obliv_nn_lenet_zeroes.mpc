@@ -7,9 +7,7 @@ import imp
 
 
 
-ovlenet = imp.load_source('ovlenet', '/home/suki/tii-oblivnn-may22/tii-obliviousnnlib/obliv_nn_lenet/obliv_nn_lenet.mpc') # VEGA version
-#ovlenet = imp.load_source('ovlenet', '../obliv_nn_lenet/obliv_nn_lenet.mpc') # standard version
-#ovlenet = imp.load_source('ovlenet', 'Programs/obliv_nn_lenet/obliv_nn_lenet.mpc') # jenkins version
+ovlenet = imp.load_source('ovlenet', 'Programs/obliv_nn_lenet/obliv_nn_lenet.mpc')
 
 print_ln("----------------------------------- Testing LeNet -----------------------------------")
 

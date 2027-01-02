@@ -1,0 +1,42 @@
+# Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
+#
+# A small network layer: a convolution with a matrix triple of the converter (or Scripts/mock-converter.py), then ReLU.
+# Checks every value against the same layer in clear. Case C9 of docker/run-case.sh runs it with -mode online.
+# Prints CONVERTER-LAYER-OK, or crashes (non-zero exit) on a wrong value.
+from Compiler import matrix_lib
+from Compiler.matrix_triple_lib import load_matrix_triples_from_db, get_specific_matrix_triple_as_matrix
+from Compiler.offline_triple_lib import TRIPLE_TYPES
+from Compiler.relu_lib import relu
+
+H, W, S, KH, KW, S_ = 5, 5, 2, 3, 3, 2  # 5x5x2 features, 3x3 kernels, 2 outputs
+HP, WP = H - KH + 1, W - KW + 1
+
+x = [[(7 * i + 3 * c) % 11 - 5 for c in range(S)] for i in range(H * W)]
+y = [[(5 * i + 2 * c) % 9 - 4 for c in range(S * S_)] for i in range(KH * KW)]
+z = [[sum(x[(r + kr) * W + q + kq][c] * y[kr * KW + kq][o * S + c]
+          for kr in range(KH) for kq in range(KW) for c in range(S))
+      for o in range(S_)] for r in range(HP) for q in range(WP)]
+
+
+def secret_matrix(values):
+    m = sint.Matrix(len(values), len(values[0]))
+    for i, row in enumerate(values):
+        for j, v in enumerate(row):
+            m[i][j] = sint(v)
+    return m
+
+
+layer = TRIPLE_TYPES.LENET_1_1
+load_matrix_triples_from_db(layer, 1)
+A, B, C = get_specific_matrix_triple_as_matrix(layer)
+Z = matrix_lib.conv3d_sint2sint(secret_matrix(x), secret_matrix(y), A, B, C, KH, KW, S, S_, H, W)
+wrong = cint(0)
+for i in range(HP * WP):
+    for j in range(S_):
+        wrong += (Z[i][j].reveal() != z[i][j])
+        wrong += (relu(Z[i][j]).reveal() != max(z[i][j], 0))
+print_ln('%s wrong values', wrong)
+if_then(wrong != 0)
+crash()
+end_if()
+print_ln('CONVERTER-LAYER-OK')

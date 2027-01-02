@@ -1,0 +1,5 @@
+# Players 0 and 1 type one number each: Scripts/test-offline-online.sh gives 6 and 7
+open_channel_with_return(0)
+a = sint.get_private_input_from(0)
+b = sint.get_private_input_from(1)
+print_ln('product %s', (a * b).reveal())
