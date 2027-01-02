@@ -21,7 +21,7 @@ Planned as 0.3.0: runs from a Docker image, separate offline and online runs, le
 - `test_32.sh`, `test-n-10.sh` and `run_unit_tests.sh` are now `Scripts/test.sh 32`, `Scripts/test.sh n-10` and `Scripts/test.sh unit`.
 - The datasets are no longer in the repository; a script downloads them.
 - The PyTorch notebooks (LeNet and Pruned ResNet) need Python 3.10 or 3.11, no longer 3.8: run `pip install -r requirements.txt` again in a new environment (#102).
-- OpenSSL 3.5 takes the place of 1.1.1. On a native set-up, run `installation/setup-project.sh` again. Certificates with RSA keys below 2048 bits or SHA-1 signatures are refused; the test certificates are fine.
+- OpenSSL 3.5 takes the place of 1.1.1. On a native set-up, first save `CONFIG.mine`, `Data/` and `Cert-Store/`: `installation/setup-project.sh` overwrites them with defaults, test keys and test certificates. Run it again and put your files back. Certificates with RSA keys below 2048 bits or SHA-1 signatures are refused; the test certificates are fine.
 
 ### Added
 
