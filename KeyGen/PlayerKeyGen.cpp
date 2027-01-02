@@ -118,6 +118,7 @@ int main(int argc, const char *argv[])
   /********************************
    *    Create Sharing Data file  *
    ********************************/
+  gfp::init_field(pMPC); // genKey leaves the field of an FHE modulus, and the number of MACs depends on the field
   ShareData ShareD;
   ShareD.Initialize_Full_Threshold(SD.n);
   ofstream out("Data/SharingData.txt");
@@ -132,7 +133,6 @@ int main(int argc, const char *argv[])
   /********************************
    *    Create MAC Key for SPDZ   *
    ********************************/
-  gfp::init_field(pMPC);
   PRNG G;
   G.ReSeed(0);
   stringstream ss;

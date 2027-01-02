@@ -114,7 +114,7 @@ docker compose run --rm --build demo
 
 A second demo runs test dealers, the converter and a small network layer in one container: `docker compose run --rm demo-converter`. [Build its images first](MD-Files/test-cases-and-converter.md#one-container-with-everything-c10).
 
-A third one shows the whole flow on a picture of a digit: FANNG-MPC makes the matrix triples, the converter turns them into shares, and two players run LeNet: `docker compose run --rm demo-lenet Auto-Test-Data/lenet/seven.png`. See [lenet-demo.md](MD-Files/lenet-demo.md).
+A third one shows the whole flow on a picture of a digit: FANNG-MPC makes the matrix triples, the converter turns them into shares, and two players run LeNet: `docker compose run --rm demo-lenet Auto-Test-Data/lenet/seven.png`. [Build its images first](MD-Files/lenet-demo.md#run-it).
 
 Build the image:
 ```bash

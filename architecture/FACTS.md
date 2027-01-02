@@ -80,7 +80,7 @@ Opcode from `Compiler/instructions_base.py`, runtime case in `src/Processor/Inst
 
 ## Paper vs code as committed (verified 2026-12-11)
 
-- **F23.** `src/config.h:176–216` has every test switch set to 1:
+- **F23.** `src/config.h:176–225` has every test switch set to 1:
   - `reuse_circuit_zero`;
   - `ignore_share_db_count`, `ignore_dabit_db_count`, `ignore_triple_db_count`;
   - `return_share_zero`, `return_triple_zero`, `return_dabit_zero`, `return_dpf_zero`.

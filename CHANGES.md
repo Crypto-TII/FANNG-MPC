@@ -12,8 +12,12 @@ Each entry is one effect a user can notice, with its issue. Every release has a 
 
 ### Upgrade notes
 
-- GMP takes the place of MPIR. On a native set-up, run `installation/setup-project.sh` again, load `installation/export-variables.txt` in a new shell, then run `make clean` and build again.
+- GMP takes the place of MPIR. On a native set-up, first save `CONFIG.mine`, `Data/` and `Cert-Store/`: `installation/setup-project.sh` overwrites them with defaults, test keys and test certificates. Run it, put your files back, load `installation/export-variables.txt` in a new shell, then run `make clean` and build again.
 - All players must run this version: the base OTs are not compatible with older ones.
+- Builds for `-mode offline` and `-mode online`, and every build for real data, also need `-Dreturn_dpf_zero=0` (#99).
+- Key files of an older version keep their old mode: run `chmod 600 Data/*.key` (#101).
+- The matrix triple types 777780 to 777789 now belong to LeNet. If you made your own types with these numbers, as the old guide showed, give them numbers from 777790 in `src/Converter/Base_Triple.cpp`, `Compiler/offline_triple_lib.py` and the column `CHANNEL` of the table `share` (#100).
+- `sfix.Matrix(rows, columns, x)` now uses `x` as the memory address. Remove a third argument that is not meant as an address, for example `0`, and compile again (#105).
 
 ### Added
 
@@ -27,11 +31,13 @@ Each entry is one effect a user can notice, with its issue. Every release has a 
 ### Changed
 
 - GMP 6.3.0 replaces MPIR 3.0.0, which is no longer maintained. `yasm` is no longer needed. Programs and material do not change.
+- `Programs/matrix_triples_generation` makes random triples instead of ones, for LeNet with one input channel, and writes them to the channels 777780 to 777784, or 777785 to 777789 with `LENET=small` (#100).
 - The base OTs use the P-256 curve of OpenSSL. The time of its multiplication does not depend on the secret number, as it could with Crypto++, which is no longer needed. Players of an older version cannot run together with this one.
 
 ### Security
 
 - `Setup.x` writes the key files so that only their owner can read them (mode 0600), as `PlayerKeyGen.x` does (#101).
+- `PlayerKeyGen.x` makes as many MAC keys as a short prime needs. It always made one, which is too weak for primes of 80 bits or less. Make new keys if you used it for such a prime (#101).
 
 ### Fixed
 

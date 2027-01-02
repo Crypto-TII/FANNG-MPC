@@ -11,7 +11,7 @@ One command takes a picture of a handwritten digit and runs LeNet on it with MPC
 
 ## Two sizes
 
-The script runs a **small LeNet** unless you ask for the full one. The first line of the output says which network runs.
+The script runs a **small LeNet** unless you ask for the full one. The output says at the start which network runs.
 
 | | Small (default) | Full (`--full`) |
 |---|---|---|
@@ -30,7 +30,7 @@ Both have the same five layers and run the same programs; the full one is LeNet 
 It needs an x86-64 machine ([Run with Docker](../README.md#run-with-docker)). Build the strict image (every test switch off), the converter, and the image of the demo:
 
 ```bash
-docker build --build-arg BUILD_TESTS=0 --build-arg EXTRA_FLAGS="-Dreturn_share_zero=0 -Dreturn_triple_zero=0 -Dreturn_dabit_zero=0 -Dignore_share_db_count=0 -Dignore_dabit_db_count=0 -Dignore_triple_db_count=0 -Dreuse_circuit_zero=0" -t fanng-mpc:strict .
+docker build --build-arg BUILD_TESTS=0 --build-arg EXTRA_FLAGS="-Dreturn_share_zero=0 -Dreturn_triple_zero=0 -Dreturn_dabit_zero=0 -Dignore_share_db_count=0 -Dignore_dabit_db_count=0 -Dignore_triple_db_count=0 -Dreuse_circuit_zero=0 -Dreturn_dpf_zero=0" -t fanng-mpc:strict .
 docker build -f docker/converter.Dockerfile -t fanng-converter:v0.1.0 docker
 docker compose build demo-lenet
 ```
@@ -51,7 +51,7 @@ For the full LeNet, put `--full` before the picture, in both commands.
 
 The picture can be any PNG or JPG in the folder of the repository that all users can read. For another folder, set `LENET_PICTURES`: `LENET_PICTURES=$HOME/pictures docker compose run --rm demo-lenet my-digit.jpg`. `docker/demo-lenet.sh` takes any path. The picture becomes grey, square and as small as the network needs, and dark ink on light paper is turned into white on black, as in MNIST. The network knows single digits that fill most of the picture; it gives a digit for any other picture too.
 
-With `--corrupt` before the picture, one dealer changes its share of one value in every triple. The MAC check must stop the players, already when they load the triples, and the exit code is 3; any other failure gives 1.
+With `--corrupt` before the picture, one dealer changes its share of one value in every triple. The MAC check must stop the players, already when they load the triples, and the exit code is 3. A wrong call or a picture that cannot be read gives 2, any other failure 1.
 
 ## What it takes
 

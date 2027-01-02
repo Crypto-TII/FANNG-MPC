@@ -20,9 +20,9 @@ The threads make triples, by default one in each field. It writes, in `Data/`:
 
 | File | Content |
 |---|---|
-| `SharingData.txt` | full threshold, and the prime |
+| `SharingData.txt` | full threshold, the prime, and the number of MACs: for short primes more than one, so that they have more than 80 bits together |
 | `FHE-Key-<player>.key` | the public key and this player's share of the secret key |
-| `MKey-<player>.key` | this player's share of the MAC key, chosen by the player alone |
+| `MKey-<player>.key` | this player's share of each MAC key, chosen by the player alone |
 
 It overwrites these files, deletes `MacBinding-<player>` and empties `choicebits-P<player>`, which belong to the old keys. What was stored under the old keys is refused, see [keys-between-runs.md](keys-between-runs.md). Only the owner of the key files can read them (mode 0600). For a prime of more than 64 bits, `Player.x` also needs the conversion circuit for that prime: run `./Setup.x 3`. The 128-bit prime that `PlayerKeyGen.x` picks is the one of test set 18, so set 18's circuit fits.
 
@@ -47,7 +47,7 @@ Two players on one busy x86-64 server in Docker, one thread per field:
 - The new bits for the secret key are checked across the two fields with random coefficients of 40 bits (`sec` in `KeyGen/KeyGenM.cpp`). The sum that this check opens is hidden by a random number that is 40 bits longer, made of extra bits that are thrown away.
 
 ## Tests
-`Scripts/test-keygen.sh` makes keys for a 128-bit prime with two players and runs `test_array` and `test_sfix` on test set 18 with them. It replaces the keys in `Data/`, so use a fresh container with `FANNG_SET=18`, and a runtime with every test switch off.
+`Scripts/test-keygen.sh` makes keys for a 128-bit prime with two players and runs `test_array` and `test_sfix` on test set 18 with them. It replaces the keys in `Data/`, so use a fresh container with `FANNG_SET=18`, and a runtime with every test switch off. `BITS=16 Scripts/test-keygen.sh` makes keys for the smallest prime and checks the number of MAC keys.
 
 `Scripts/test-keygen-faults.sh` lets player 0 cheat and checks that player 1 stops. Build with `EXTRA_FLAGS=-DFANNG_FAULT_INJECTION make keygen`; the runs use a temporary folder, so `Data/` keeps its keys.
 

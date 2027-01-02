@@ -317,7 +317,7 @@
 
 <h2 id="code">Paper vs code as committed</h2>
 <div class="cards">
-  <div class="card warn"><h3>Test mode is on</h3><p><code>src/config.h</code> sets every test switch to 1: zero triples, zero daBits, zero shares, and garbled circuit 0 reused (<code>Processor.cpp</code> 814–832). Builds from master are test builds, not secure ones.</p></div>
+  <div class="card warn"><h3>Test mode is on</h3><p><code>src/config.h</code> sets every test switch to 1: zero triples, zero daBits, zero shares, no mask on secret indexes, and garbled circuit 0 reused (<code>Processor.cpp</code> 814–832). Builds from master are test builds, not secure ones.</p></div>
   <div class="card"><h3>Dealers and converter</h3><p>Neither is in this repo. Dealers make matrix triples only; the MPC servers make the other material.</p></div>
   <div class="card"><h3>x86-64 only</h3><p>AES-NI, PCLMUL, AVX and BMI2 flags, plus x86 intrinsics and inline assembly in <code>src/Tools</code>, <code>Math</code>, <code>OT</code> and <code>GC</code>. A Mac runs it through Docker.</p></div>
   <div class="card"><h3>Older toolchain</h3><p>The compiler is Python 2, and the assembler uses Rust <code>nightly-2021-01-15</code>.</p></div>
