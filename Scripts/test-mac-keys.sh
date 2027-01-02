@@ -82,6 +82,7 @@ LIMIT=300 run & runs=$!
 until grep -aqs "All connections now done" Scripts/logs/t-1; do sleep 0.05; kill -0 $runs 2> /dev/null || break; done
 pkill -9 -f "PlayerBinary.x 1 $prog"
 wait $runs && bad "a player was killed, but the run ended well"
+for lock in Data/MaterialKey-*.lock; do [ ! -e "$lock" ] || flock "$lock" true; done # a killed player gives its lock back last
 if [ $guarded = 1 ]; then
     refused "after a killed run no player starts with the old keys" $all
     mkdir -p Scripts/logs/marks; cp Data/MaterialKey-*.in-use Scripts/logs/marks/
