@@ -2,220 +2,220 @@
 ldsi s0, 3 # 0
 ldsi s1, 4 # 1
 subs s3, s0, s1 # 2
-bit s195 # 3
+bit 1, s195 # 3
 adds s114, s195, s195 # 4
-bit s155 # 5
+bit 1, s155 # 5
 adds s196, s114, s155 # 6
 adds s115, s196, s196 # 7
-bit s156 # 8
+bit 1, s156 # 8
 adds s197, s115, s156 # 9
 adds s116, s197, s197 # 10
-bit s157 # 11
+bit 1, s157 # 11
 adds s198, s116, s157 # 12
 adds s117, s198, s198 # 13
-bit s158 # 14
+bit 1, s158 # 14
 adds s199, s117, s158 # 15
 adds s118, s199, s199 # 16
-bit s159 # 17
+bit 1, s159 # 17
 adds s200, s118, s159 # 18
 adds s119, s200, s200 # 19
-bit s160 # 20
+bit 1, s160 # 20
 adds s201, s119, s160 # 21
 adds s120, s201, s201 # 22
-bit s161 # 23
+bit 1, s161 # 23
 adds s202, s120, s161 # 24
 adds s121, s202, s202 # 25
-bit s162 # 26
+bit 1, s162 # 26
 adds s203, s121, s162 # 27
 adds s122, s203, s203 # 28
-bit s163 # 29
+bit 1, s163 # 29
 adds s204, s122, s163 # 30
 adds s123, s204, s204 # 31
-bit s164 # 32
+bit 1, s164 # 32
 adds s205, s123, s164 # 33
 adds s124, s205, s205 # 34
-bit s165 # 35
+bit 1, s165 # 35
 adds s206, s124, s165 # 36
 adds s125, s206, s206 # 37
-bit s166 # 38
+bit 1, s166 # 38
 adds s207, s125, s166 # 39
 adds s126, s207, s207 # 40
-bit s167 # 41
+bit 1, s167 # 41
 adds s208, s126, s167 # 42
 adds s127, s208, s208 # 43
-bit s168 # 44
+bit 1, s168 # 44
 adds s209, s127, s168 # 45
 adds s128, s209, s209 # 46
-bit s169 # 47
+bit 1, s169 # 47
 adds s210, s128, s169 # 48
 adds s129, s210, s210 # 49
-bit s170 # 50
+bit 1, s170 # 50
 adds s211, s129, s170 # 51
 adds s130, s211, s211 # 52
-bit s171 # 53
+bit 1, s171 # 53
 adds s212, s130, s171 # 54
 adds s131, s212, s212 # 55
-bit s172 # 56
+bit 1, s172 # 56
 adds s213, s131, s172 # 57
 adds s132, s213, s213 # 58
-bit s173 # 59
+bit 1, s173 # 59
 adds s214, s132, s173 # 60
 adds s133, s214, s214 # 61
-bit s174 # 62
+bit 1, s174 # 62
 adds s215, s133, s174 # 63
 adds s134, s215, s215 # 64
-bit s175 # 65
+bit 1, s175 # 65
 adds s216, s134, s175 # 66
 adds s135, s216, s216 # 67
-bit s176 # 68
+bit 1, s176 # 68
 adds s217, s135, s176 # 69
 adds s136, s217, s217 # 70
-bit s177 # 71
+bit 1, s177 # 71
 adds s218, s136, s177 # 72
 adds s137, s218, s218 # 73
-bit s178 # 74
+bit 1, s178 # 74
 adds s219, s137, s178 # 75
 adds s138, s219, s219 # 76
-bit s179 # 77
+bit 1, s179 # 77
 adds s220, s138, s179 # 78
 adds s139, s220, s220 # 79
-bit s180 # 80
+bit 1, s180 # 80
 adds s221, s139, s180 # 81
 adds s140, s221, s221 # 82
-bit s181 # 83
+bit 1, s181 # 83
 adds s222, s140, s181 # 84
 adds s141, s222, s222 # 85
-bit s182 # 86
+bit 1, s182 # 86
 adds s223, s141, s182 # 87
 adds s142, s223, s223 # 88
-bit s183 # 89
+bit 1, s183 # 89
 adds s224, s142, s183 # 90
 adds s143, s224, s224 # 91
-bit s184 # 92
+bit 1, s184 # 92
 adds s225, s143, s184 # 93
 adds s144, s225, s225 # 94
-bit s185 # 95
+bit 1, s185 # 95
 adds s226, s144, s185 # 96
 adds s145, s226, s226 # 97
-bit s186 # 98
+bit 1, s186 # 98
 adds s227, s145, s186 # 99
 adds s146, s227, s227 # 100
-bit s187 # 101
+bit 1, s187 # 101
 adds s228, s146, s187 # 102
 adds s147, s228, s228 # 103
-bit s188 # 104
+bit 1, s188 # 104
 adds s229, s147, s188 # 105
 adds s148, s229, s229 # 106
-bit s189 # 107
+bit 1, s189 # 107
 adds s230, s148, s189 # 108
 adds s149, s230, s230 # 109
-bit s190 # 110
+bit 1, s190 # 110
 adds s231, s149, s190 # 111
 adds s150, s231, s231 # 112
-bit s191 # 113
+bit 1, s191 # 113
 adds s232, s150, s191 # 114
 adds s151, s232, s232 # 115
-bit s192 # 116
+bit 1, s192 # 116
 adds s233, s151, s192 # 117
 adds s152, s233, s233 # 118
-bit s193 # 119
+bit 1, s193 # 119
 adds s234, s152, s193 # 120
 adds s153, s234, s234 # 121
-bit s194 # 122
+bit 1, s194 # 122
 adds s7, s153, s194 # 123
-bit s40 # 124
+bit 1, s40 # 124
 adds s51, s40, s40 # 125
-bit s39 # 126
+bit 1, s39 # 126
 adds s52, s51, s39 # 127
 adds s53, s52, s52 # 128
-bit s38 # 129
+bit 1, s38 # 129
 adds s54, s53, s38 # 130
 adds s55, s54, s54 # 131
-bit s37 # 132
+bit 1, s37 # 132
 adds s56, s55, s37 # 133
 adds s57, s56, s56 # 134
-bit s36 # 135
+bit 1, s36 # 135
 adds s58, s57, s36 # 136
 adds s59, s58, s58 # 137
-bit s35 # 138
+bit 1, s35 # 138
 adds s60, s59, s35 # 139
 adds s61, s60, s60 # 140
-bit s34 # 141
+bit 1, s34 # 141
 adds s62, s61, s34 # 142
 adds s63, s62, s62 # 143
-bit s33 # 144
+bit 1, s33 # 144
 adds s64, s63, s33 # 145
 adds s65, s64, s64 # 146
-bit s32 # 147
+bit 1, s32 # 147
 adds s66, s65, s32 # 148
 adds s67, s66, s66 # 149
-bit s31 # 150
+bit 1, s31 # 150
 adds s68, s67, s31 # 151
 adds s69, s68, s68 # 152
-bit s30 # 153
+bit 1, s30 # 153
 adds s70, s69, s30 # 154
 adds s71, s70, s70 # 155
-bit s29 # 156
+bit 1, s29 # 156
 adds s72, s71, s29 # 157
 adds s73, s72, s72 # 158
-bit s28 # 159
+bit 1, s28 # 159
 adds s74, s73, s28 # 160
 adds s75, s74, s74 # 161
-bit s27 # 162
+bit 1, s27 # 162
 adds s76, s75, s27 # 163
 adds s77, s76, s76 # 164
-bit s26 # 165
+bit 1, s26 # 165
 adds s78, s77, s26 # 166
 adds s79, s78, s78 # 167
-bit s25 # 168
+bit 1, s25 # 168
 adds s80, s79, s25 # 169
 adds s81, s80, s80 # 170
-bit s24 # 171
+bit 1, s24 # 171
 adds s82, s81, s24 # 172
 adds s83, s82, s82 # 173
-bit s23 # 174
+bit 1, s23 # 174
 adds s84, s83, s23 # 175
 adds s85, s84, s84 # 176
-bit s22 # 177
+bit 1, s22 # 177
 adds s86, s85, s22 # 178
 adds s87, s86, s86 # 179
-bit s21 # 180
+bit 1, s21 # 180
 adds s88, s87, s21 # 181
 adds s89, s88, s88 # 182
-bit s20 # 183
+bit 1, s20 # 183
 adds s90, s89, s20 # 184
 adds s91, s90, s90 # 185
-bit s19 # 186
+bit 1, s19 # 186
 adds s92, s91, s19 # 187
 adds s93, s92, s92 # 188
-bit s18 # 189
+bit 1, s18 # 189
 adds s94, s93, s18 # 190
 adds s95, s94, s94 # 191
-bit s17 # 192
+bit 1, s17 # 192
 adds s96, s95, s17 # 193
 adds s97, s96, s96 # 194
-bit s16 # 195
+bit 1, s16 # 195
 adds s98, s97, s16 # 196
 adds s99, s98, s98 # 197
-bit s15 # 198
+bit 1, s15 # 198
 adds s100, s99, s15 # 199
 adds s101, s100, s100 # 200
-bit s14 # 201
+bit 1, s14 # 201
 adds s102, s101, s14 # 202
 adds s103, s102, s102 # 203
-bit s13 # 204
+bit 1, s13 # 204
 adds s104, s103, s13 # 205
 adds s105, s104, s104 # 206
-bit s12 # 207
+bit 1, s12 # 207
 adds s106, s105, s12 # 208
 adds s107, s106, s106 # 209
-bit s11 # 210
+bit 1, s11 # 210
 adds s108, s107, s11 # 211
 adds s109, s108, s108 # 212
-bit s10 # 213
+bit 1, s10 # 213
 adds s110, s109, s10 # 214
 adds s111, s110, s110 # 215
-bit s9 # 216
+bit 1, s9 # 216
 adds s112, s111, s9 # 217
 movs s8, s112 # 218
 ldi c8, 4 # 219
@@ -489,7 +489,7 @@ addm s428, s236, c12 # 486
 subs s460, s428, s396 # 487
 mulsi s461, s460, 1 # 488
 adds s462, s364, s461 # 489
-triple s467, s468, s469 # 490
+triple 3, s467, s468, s469 # 490
 subs s470, s429, s467 # 491
 subs s471, s430, s468 # 492
 startopen 2, s470, s471 # 493
@@ -500,7 +500,7 @@ mulc c112, c110, c111 # 497
 adds s474, s469, s472 # 498
 adds s475, s474, s473 # 499
 addm s464, s475, c112 # 500
-triple s476, s477, s478 # 501
+triple 3, s476, s477, s478 # 501
 subs s479, s429, s476 # 502
 subs s480, s334, s477 # 503
 startopen 2, s479, s480 # 504
@@ -512,7 +512,7 @@ adds s483, s478, s481 # 509
 adds s484, s483, s482 # 510
 addm s465, s484, c115 # 511
 adds s466, s333, s465 # 512
-triple s488, s489, s490 # 513
+triple 3, s488, s489, s490 # 513
 subs s491, s431, s488 # 514
 subs s492, s432, s489 # 515
 startopen 2, s491, s492 # 516
@@ -523,7 +523,7 @@ mulc c118, c116, c117 # 520
 adds s495, s490, s493 # 521
 adds s496, s495, s494 # 522
 addm s485, s496, c118 # 523
-triple s497, s498, s499 # 524
+triple 3, s497, s498, s499 # 524
 subs s500, s431, s497 # 525
 subs s501, s336, s498 # 526
 startopen 2, s500, s501 # 527
@@ -535,7 +535,7 @@ adds s504, s499, s502 # 532
 adds s505, s504, s503 # 533
 addm s486, s505, c121 # 534
 adds s487, s335, s486 # 535
-triple s509, s510, s511 # 536
+triple 3, s509, s510, s511 # 536
 subs s512, s433, s509 # 537
 subs s513, s434, s510 # 538
 startopen 2, s512, s513 # 539
@@ -546,7 +546,7 @@ mulc c124, c122, c123 # 543
 adds s516, s511, s514 # 544
 adds s517, s516, s515 # 545
 addm s506, s517, c124 # 546
-triple s518, s519, s520 # 547
+triple 3, s518, s519, s520 # 547
 subs s521, s433, s518 # 548
 subs s522, s338, s519 # 549
 startopen 2, s521, s522 # 550
@@ -558,7 +558,7 @@ adds s525, s520, s523 # 555
 adds s526, s525, s524 # 556
 addm s507, s526, c127 # 557
 adds s508, s337, s507 # 558
-triple s530, s531, s532 # 559
+triple 3, s530, s531, s532 # 559
 subs s533, s435, s530 # 560
 subs s534, s436, s531 # 561
 startopen 2, s533, s534 # 562
@@ -569,7 +569,7 @@ mulc c130, c128, c129 # 566
 adds s537, s532, s535 # 567
 adds s538, s537, s536 # 568
 addm s527, s538, c130 # 569
-triple s539, s540, s541 # 570
+triple 3, s539, s540, s541 # 570
 subs s542, s435, s539 # 571
 subs s543, s340, s540 # 572
 startopen 2, s542, s543 # 573
@@ -581,7 +581,7 @@ adds s546, s541, s544 # 578
 adds s547, s546, s545 # 579
 addm s528, s547, c133 # 580
 adds s529, s339, s528 # 581
-triple s551, s552, s553 # 582
+triple 3, s551, s552, s553 # 582
 subs s554, s437, s551 # 583
 subs s555, s438, s552 # 584
 startopen 2, s554, s555 # 585
@@ -592,7 +592,7 @@ mulc c136, c134, c135 # 589
 adds s558, s553, s556 # 590
 adds s559, s558, s557 # 591
 addm s548, s559, c136 # 592
-triple s560, s561, s562 # 593
+triple 3, s560, s561, s562 # 593
 subs s563, s437, s560 # 594
 subs s564, s342, s561 # 595
 startopen 2, s563, s564 # 596
@@ -604,7 +604,7 @@ adds s567, s562, s565 # 601
 adds s568, s567, s566 # 602
 addm s549, s568, c139 # 603
 adds s550, s341, s549 # 604
-triple s572, s573, s574 # 605
+triple 3, s572, s573, s574 # 605
 subs s575, s439, s572 # 606
 subs s576, s440, s573 # 607
 startopen 2, s575, s576 # 608
@@ -615,7 +615,7 @@ mulc c142, c140, c141 # 612
 adds s579, s574, s577 # 613
 adds s580, s579, s578 # 614
 addm s569, s580, c142 # 615
-triple s581, s582, s583 # 616
+triple 3, s581, s582, s583 # 616
 subs s584, s439, s581 # 617
 subs s585, s344, s582 # 618
 startopen 2, s584, s585 # 619
@@ -627,7 +627,7 @@ adds s588, s583, s586 # 624
 adds s589, s588, s587 # 625
 addm s570, s589, c145 # 626
 adds s571, s343, s570 # 627
-triple s593, s594, s595 # 628
+triple 3, s593, s594, s595 # 628
 subs s596, s441, s593 # 629
 subs s597, s442, s594 # 630
 startopen 2, s596, s597 # 631
@@ -638,7 +638,7 @@ mulc c148, c146, c147 # 635
 adds s600, s595, s598 # 636
 adds s601, s600, s599 # 637
 addm s590, s601, c148 # 638
-triple s602, s603, s604 # 639
+triple 3, s602, s603, s604 # 639
 subs s605, s441, s602 # 640
 subs s606, s346, s603 # 641
 startopen 2, s605, s606 # 642
@@ -650,7 +650,7 @@ adds s609, s604, s607 # 647
 adds s610, s609, s608 # 648
 addm s591, s610, c151 # 649
 adds s592, s345, s591 # 650
-triple s614, s615, s616 # 651
+triple 3, s614, s615, s616 # 651
 subs s617, s443, s614 # 652
 subs s618, s444, s615 # 653
 startopen 2, s617, s618 # 654
@@ -661,7 +661,7 @@ mulc c154, c152, c153 # 658
 adds s621, s616, s619 # 659
 adds s622, s621, s620 # 660
 addm s611, s622, c154 # 661
-triple s623, s624, s625 # 662
+triple 3, s623, s624, s625 # 662
 subs s626, s443, s623 # 663
 subs s627, s348, s624 # 664
 startopen 2, s626, s627 # 665
@@ -673,7 +673,7 @@ adds s630, s625, s628 # 670
 adds s631, s630, s629 # 671
 addm s612, s631, c157 # 672
 adds s613, s347, s612 # 673
-triple s635, s636, s637 # 674
+triple 3, s635, s636, s637 # 674
 subs s638, s445, s635 # 675
 subs s639, s446, s636 # 676
 startopen 2, s638, s639 # 677
@@ -684,7 +684,7 @@ mulc c160, c158, c159 # 681
 adds s642, s637, s640 # 682
 adds s643, s642, s641 # 683
 addm s632, s643, c160 # 684
-triple s644, s645, s646 # 685
+triple 3, s644, s645, s646 # 685
 subs s647, s445, s644 # 686
 subs s648, s350, s645 # 687
 startopen 2, s647, s648 # 688
@@ -696,7 +696,7 @@ adds s651, s646, s649 # 693
 adds s652, s651, s650 # 694
 addm s633, s652, c163 # 695
 adds s634, s349, s633 # 696
-triple s656, s657, s658 # 697
+triple 3, s656, s657, s658 # 697
 subs s659, s447, s656 # 698
 subs s660, s448, s657 # 699
 startopen 2, s659, s660 # 700
@@ -707,7 +707,7 @@ mulc c166, c164, c165 # 704
 adds s663, s658, s661 # 705
 adds s664, s663, s662 # 706
 addm s653, s664, c166 # 707
-triple s665, s666, s667 # 708
+triple 3, s665, s666, s667 # 708
 subs s668, s447, s665 # 709
 subs s669, s352, s666 # 710
 startopen 2, s668, s669 # 711
@@ -719,7 +719,7 @@ adds s672, s667, s670 # 716
 adds s673, s672, s671 # 717
 addm s654, s673, c169 # 718
 adds s655, s351, s654 # 719
-triple s677, s678, s679 # 720
+triple 3, s677, s678, s679 # 720
 subs s680, s449, s677 # 721
 subs s681, s450, s678 # 722
 startopen 2, s680, s681 # 723
@@ -730,7 +730,7 @@ mulc c172, c170, c171 # 727
 adds s684, s679, s682 # 728
 adds s685, s684, s683 # 729
 addm s674, s685, c172 # 730
-triple s686, s687, s688 # 731
+triple 3, s686, s687, s688 # 731
 subs s689, s449, s686 # 732
 subs s690, s354, s687 # 733
 startopen 2, s689, s690 # 734
@@ -742,7 +742,7 @@ adds s693, s688, s691 # 739
 adds s694, s693, s692 # 740
 addm s675, s694, c175 # 741
 adds s676, s353, s675 # 742
-triple s698, s699, s700 # 743
+triple 3, s698, s699, s700 # 743
 subs s701, s451, s698 # 744
 subs s702, s452, s699 # 745
 startopen 2, s701, s702 # 746
@@ -753,7 +753,7 @@ mulc c178, c176, c177 # 750
 adds s705, s700, s703 # 751
 adds s706, s705, s704 # 752
 addm s695, s706, c178 # 753
-triple s707, s708, s709 # 754
+triple 3, s707, s708, s709 # 754
 subs s710, s451, s707 # 755
 subs s711, s356, s708 # 756
 startopen 2, s710, s711 # 757
@@ -765,7 +765,7 @@ adds s714, s709, s712 # 762
 adds s715, s714, s713 # 763
 addm s696, s715, c181 # 764
 adds s697, s355, s696 # 765
-triple s719, s720, s721 # 766
+triple 3, s719, s720, s721 # 766
 subs s722, s453, s719 # 767
 subs s723, s454, s720 # 768
 startopen 2, s722, s723 # 769
@@ -776,7 +776,7 @@ mulc c184, c182, c183 # 773
 adds s726, s721, s724 # 774
 adds s727, s726, s725 # 775
 addm s716, s727, c184 # 776
-triple s728, s729, s730 # 777
+triple 3, s728, s729, s730 # 777
 subs s731, s453, s728 # 778
 subs s732, s358, s729 # 779
 startopen 2, s731, s732 # 780
@@ -788,7 +788,7 @@ adds s735, s730, s733 # 785
 adds s736, s735, s734 # 786
 addm s717, s736, c187 # 787
 adds s718, s357, s717 # 788
-triple s740, s741, s742 # 789
+triple 3, s740, s741, s742 # 789
 subs s743, s455, s740 # 790
 subs s744, s456, s741 # 791
 startopen 2, s743, s744 # 792
@@ -799,7 +799,7 @@ mulc c190, c188, c189 # 796
 adds s747, s742, s745 # 797
 adds s748, s747, s746 # 798
 addm s737, s748, c190 # 799
-triple s749, s750, s751 # 800
+triple 3, s749, s750, s751 # 800
 subs s752, s455, s749 # 801
 subs s753, s360, s750 # 802
 startopen 2, s752, s753 # 803
@@ -811,7 +811,7 @@ adds s756, s751, s754 # 808
 adds s757, s756, s755 # 809
 addm s738, s757, c193 # 810
 adds s739, s359, s738 # 811
-triple s761, s762, s763 # 812
+triple 3, s761, s762, s763 # 812
 subs s764, s457, s761 # 813
 subs s765, s458, s762 # 814
 startopen 2, s764, s765 # 815
@@ -822,7 +822,7 @@ mulc c196, c194, c195 # 819
 adds s768, s763, s766 # 820
 adds s769, s768, s767 # 821
 addm s758, s769, c196 # 822
-triple s770, s771, s772 # 823
+triple 3, s770, s771, s772 # 823
 subs s773, s457, s770 # 824
 subs s774, s362, s771 # 825
 startopen 2, s773, s774 # 826
@@ -834,7 +834,7 @@ adds s777, s772, s775 # 831
 adds s778, s777, s776 # 832
 addm s759, s778, c199 # 833
 adds s760, s361, s759 # 834
-triple s782, s783, s784 # 835
+triple 3, s782, s783, s784 # 835
 subs s785, s459, s782 # 836
 subs s786, s462, s783 # 837
 startopen 2, s785, s786 # 838
@@ -846,7 +846,7 @@ adds s789, s784, s787 # 843
 adds s790, s789, s788 # 844
 addm s780, s790, c202 # 845
 adds s781, s363, s780 # 846
-triple s794, s795, s796 # 847
+triple 3, s794, s795, s796 # 847
 subs s797, s464, s794 # 848
 subs s798, s485, s795 # 849
 startopen 2, s797, s798 # 850
@@ -857,7 +857,7 @@ mulc c205, c203, c204 # 854
 adds s801, s796, s799 # 855
 adds s802, s801, s800 # 856
 addm s791, s802, c205 # 857
-triple s803, s804, s805 # 858
+triple 3, s803, s804, s805 # 858
 subs s806, s464, s803 # 859
 subs s807, s487, s804 # 860
 startopen 2, s806, s807 # 861
@@ -869,7 +869,7 @@ adds s810, s805, s808 # 866
 adds s811, s810, s809 # 867
 addm s792, s811, c208 # 868
 adds s793, s466, s792 # 869
-triple s815, s816, s817 # 870
+triple 3, s815, s816, s817 # 870
 subs s818, s506, s815 # 871
 subs s819, s527, s816 # 872
 startopen 2, s818, s819 # 873
@@ -880,7 +880,7 @@ mulc c211, c209, c210 # 877
 adds s822, s817, s820 # 878
 adds s823, s822, s821 # 879
 addm s812, s823, c211 # 880
-triple s824, s825, s826 # 881
+triple 3, s824, s825, s826 # 881
 subs s827, s506, s824 # 882
 subs s828, s529, s825 # 883
 startopen 2, s827, s828 # 884
@@ -892,7 +892,7 @@ adds s831, s826, s829 # 889
 adds s832, s831, s830 # 890
 addm s813, s832, c214 # 891
 adds s814, s508, s813 # 892
-triple s836, s837, s838 # 893
+triple 3, s836, s837, s838 # 893
 subs s839, s548, s836 # 894
 subs s840, s569, s837 # 895
 startopen 2, s839, s840 # 896
@@ -903,7 +903,7 @@ mulc c217, c215, c216 # 900
 adds s843, s838, s841 # 901
 adds s844, s843, s842 # 902
 addm s833, s844, c217 # 903
-triple s845, s846, s847 # 904
+triple 3, s845, s846, s847 # 904
 subs s848, s548, s845 # 905
 subs s849, s571, s846 # 906
 startopen 2, s848, s849 # 907
@@ -915,7 +915,7 @@ adds s852, s847, s850 # 912
 adds s853, s852, s851 # 913
 addm s834, s853, c220 # 914
 adds s835, s550, s834 # 915
-triple s857, s858, s859 # 916
+triple 3, s857, s858, s859 # 916
 subs s860, s590, s857 # 917
 subs s861, s611, s858 # 918
 startopen 2, s860, s861 # 919
@@ -926,7 +926,7 @@ mulc c223, c221, c222 # 923
 adds s864, s859, s862 # 924
 adds s865, s864, s863 # 925
 addm s854, s865, c223 # 926
-triple s866, s867, s868 # 927
+triple 3, s866, s867, s868 # 927
 subs s869, s590, s866 # 928
 subs s870, s613, s867 # 929
 startopen 2, s869, s870 # 930
@@ -938,7 +938,7 @@ adds s873, s868, s871 # 935
 adds s874, s873, s872 # 936
 addm s855, s874, c226 # 937
 adds s856, s592, s855 # 938
-triple s878, s879, s880 # 939
+triple 3, s878, s879, s880 # 939
 subs s881, s632, s878 # 940
 subs s882, s653, s879 # 941
 startopen 2, s881, s882 # 942
@@ -949,7 +949,7 @@ mulc c229, c227, c228 # 946
 adds s885, s880, s883 # 947
 adds s886, s885, s884 # 948
 addm s875, s886, c229 # 949
-triple s887, s888, s889 # 950
+triple 3, s887, s888, s889 # 950
 subs s890, s632, s887 # 951
 subs s891, s655, s888 # 952
 startopen 2, s890, s891 # 953
@@ -961,7 +961,7 @@ adds s894, s889, s892 # 958
 adds s895, s894, s893 # 959
 addm s876, s895, c232 # 960
 adds s877, s634, s876 # 961
-triple s899, s900, s901 # 962
+triple 3, s899, s900, s901 # 962
 subs s902, s674, s899 # 963
 subs s903, s695, s900 # 964
 startopen 2, s902, s903 # 965
@@ -972,7 +972,7 @@ mulc c235, c233, c234 # 969
 adds s906, s901, s904 # 970
 adds s907, s906, s905 # 971
 addm s896, s907, c235 # 972
-triple s908, s909, s910 # 973
+triple 3, s908, s909, s910 # 973
 subs s911, s674, s908 # 974
 subs s912, s697, s909 # 975
 startopen 2, s911, s912 # 976
@@ -984,7 +984,7 @@ adds s915, s910, s913 # 981
 adds s916, s915, s914 # 982
 addm s897, s916, c238 # 983
 adds s898, s676, s897 # 984
-triple s920, s921, s922 # 985
+triple 3, s920, s921, s922 # 985
 subs s923, s716, s920 # 986
 subs s924, s737, s921 # 987
 startopen 2, s923, s924 # 988
@@ -995,7 +995,7 @@ mulc c241, c239, c240 # 992
 adds s927, s922, s925 # 993
 adds s928, s927, s926 # 994
 addm s917, s928, c241 # 995
-triple s929, s930, s931 # 996
+triple 3, s929, s930, s931 # 996
 subs s932, s716, s929 # 997
 subs s933, s739, s930 # 998
 startopen 2, s932, s933 # 999
@@ -1007,7 +1007,7 @@ adds s936, s931, s934 # 1004
 adds s937, s936, s935 # 1005
 addm s918, s937, c244 # 1006
 adds s919, s718, s918 # 1007
-triple s941, s942, s943 # 1008
+triple 3, s941, s942, s943 # 1008
 subs s944, s758, s941 # 1009
 subs s945, s781, s942 # 1010
 startopen 2, s944, s945 # 1011
@@ -1019,7 +1019,7 @@ adds s948, s943, s946 # 1016
 adds s949, s948, s947 # 1017
 addm s939, s949, c247 # 1018
 adds s940, s760, s939 # 1019
-triple s953, s954, s955 # 1020
+triple 3, s953, s954, s955 # 1020
 subs s956, s791, s953 # 1021
 subs s957, s812, s954 # 1022
 startopen 2, s956, s957 # 1023
@@ -1030,7 +1030,7 @@ mulc c250, c248, c249 # 1027
 adds s960, s955, s958 # 1028
 adds s961, s960, s959 # 1029
 addm s950, s961, c250 # 1030
-triple s962, s963, s964 # 1031
+triple 3, s962, s963, s964 # 1031
 subs s965, s791, s962 # 1032
 subs s966, s814, s963 # 1033
 startopen 2, s965, s966 # 1034
@@ -1042,7 +1042,7 @@ adds s969, s964, s967 # 1039
 adds s970, s969, s968 # 1040
 addm s951, s970, c253 # 1041
 adds s952, s793, s951 # 1042
-triple s974, s975, s976 # 1043
+triple 3, s974, s975, s976 # 1043
 subs s977, s833, s974 # 1044
 subs s978, s854, s975 # 1045
 startopen 2, s977, s978 # 1046
@@ -1053,7 +1053,7 @@ mulc c256, c254, c255 # 1050
 adds s981, s976, s979 # 1051
 adds s982, s981, s980 # 1052
 addm s971, s982, c256 # 1053
-triple s983, s984, s985 # 1054
+triple 3, s983, s984, s985 # 1054
 subs s986, s833, s983 # 1055
 subs s987, s856, s984 # 1056
 startopen 2, s986, s987 # 1057
@@ -1065,7 +1065,7 @@ adds s990, s985, s988 # 1062
 adds s991, s990, s989 # 1063
 addm s972, s991, c259 # 1064
 adds s973, s835, s972 # 1065
-triple s995, s996, s997 # 1066
+triple 3, s995, s996, s997 # 1066
 subs s998, s875, s995 # 1067
 subs s999, s896, s996 # 1068
 startopen 2, s998, s999 # 1069
@@ -1076,7 +1076,7 @@ mulc c262, c260, c261 # 1073
 adds s1002, s997, s1000 # 1074
 adds s1003, s1002, s1001 # 1075
 addm s992, s1003, c262 # 1076
-triple s1004, s1005, s1006 # 1077
+triple 3, s1004, s1005, s1006 # 1077
 subs s1007, s875, s1004 # 1078
 subs s1008, s898, s1005 # 1079
 startopen 2, s1007, s1008 # 1080
@@ -1088,7 +1088,7 @@ adds s1011, s1006, s1009 # 1085
 adds s1012, s1011, s1010 # 1086
 addm s993, s1012, c265 # 1087
 adds s994, s877, s993 # 1088
-triple s1016, s1017, s1018 # 1089
+triple 3, s1016, s1017, s1018 # 1089
 subs s1019, s917, s1016 # 1090
 subs s1020, s940, s1017 # 1091
 startopen 2, s1019, s1020 # 1092
@@ -1100,7 +1100,7 @@ adds s1023, s1018, s1021 # 1097
 adds s1024, s1023, s1022 # 1098
 addm s1014, s1024, c268 # 1099
 adds s1015, s919, s1014 # 1100
-triple s1028, s1029, s1030 # 1101
+triple 3, s1028, s1029, s1030 # 1101
 subs s1031, s950, s1028 # 1102
 subs s1032, s971, s1029 # 1103
 startopen 2, s1031, s1032 # 1104
@@ -1111,7 +1111,7 @@ mulc c271, c269, c270 # 1108
 adds s1035, s1030, s1033 # 1109
 adds s1036, s1035, s1034 # 1110
 addm s1025, s1036, c271 # 1111
-triple s1037, s1038, s1039 # 1112
+triple 3, s1037, s1038, s1039 # 1112
 subs s1040, s950, s1037 # 1113
 subs s1041, s973, s1038 # 1114
 startopen 2, s1040, s1041 # 1115
@@ -1123,7 +1123,7 @@ adds s1044, s1039, s1042 # 1120
 adds s1045, s1044, s1043 # 1121
 addm s1026, s1045, c274 # 1122
 adds s1027, s952, s1026 # 1123
-triple s1049, s1050, s1051 # 1124
+triple 3, s1049, s1050, s1051 # 1124
 subs s1052, s992, s1049 # 1125
 subs s1053, s1015, s1050 # 1126
 startopen 2, s1052, s1053 # 1127
@@ -1135,7 +1135,7 @@ adds s1056, s1051, s1054 # 1132
 adds s1057, s1056, s1055 # 1133
 addm s1047, s1057, c277 # 1134
 adds s1048, s994, s1047 # 1135
-triple s1061, s1062, s1063 # 1136
+triple 3, s1061, s1062, s1063 # 1136
 subs s1064, s1025, s1061 # 1137
 subs s1065, s1048, s1062 # 1138
 startopen 2, s1064, s1065 # 1139

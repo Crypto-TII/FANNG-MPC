@@ -2504,26 +2504,23 @@ bool Instruction<SRegint, SBit>::execute(Processor<SRegint, SBit> &Proc, Player 
 #endif
                 break;
             /// -------------------------------------- NEW BYTECODES -------------------------------------- ///
-            case SUMS: {
-                int first_item = r[1]++;
-                int second_item = r[1]++;
-                Proc.get_Sp_ref(r[0]).add(Proc.read_Sp(first_item), Proc.read_Sp(second_item));
-                for (int u = 2; u < n; u++)
+            // Added up in a temporary, as r[0] can be one of the n inputs
+            case SUMS:
+                Proc.temp.Sansp.set_player(P.whoami());
+                for (int u = 0; u < n; u++)
                 {
-                    Proc.get_Sp_ref(r[0]).add(Proc.read_Sp(r[0]), Proc.read_Sp(r[1]++));
+                    Proc.temp.Sansp.add(Proc.temp.Sansp, Proc.read_Sp(r[1] + u));
                 }
-            }
-            break;
-            case SUMC: {
-                int first_item = r[1]++;
-                int second_item = r[1]++;
-                Proc.get_Cp_ref(r[0]).add(Proc.read_Cp(first_item), Proc.read_Cp(second_item));
-                for (int u = 2; u < n; u++)
+                Proc.write_Sp(r[0], Proc.temp.Sansp);
+                break;
+            case SUMC:
+                Proc.temp.ansp.assign_zero();
+                for (int u = 0; u < n; u++)
                 {
-                    Proc.get_Cp_ref(r[0]).add(Proc.read_Cp(r[0]), Proc.read_Cp(r[1]++));
+                    Proc.temp.ansp.add(Proc.temp.ansp, Proc.read_Cp(r[1] + u));
                 }
-            }
-            break;
+                Proc.write_Cp(r[0], Proc.temp.ansp);
+                break;
                 /// -------------------------------- END OF NEW BYTECODES ------------------------------------ ///
 
             case ADDM:

@@ -4,6 +4,7 @@
 
 #[test]
 fn check_broken_asm() -> std::io::Result<()> {
+    let mut changed = Vec::new();
     for file in std::fs::read_dir("tests/broken_asm")? {
         let file = file?.path();
         println!("seeing: {}", file.display());
@@ -28,10 +29,12 @@ fn check_broken_asm() -> std::io::Result<()> {
                 let stderr = file.with_extension("stderr");
                 let expected = std::fs::read_to_string(&stderr).unwrap_or_default();
                 if expected.trim() != output.trim() {
-                    std::fs::write(stderr, output.trim()).unwrap();
+                    std::fs::write(&stderr, output.trim())?;
+                    changed.push(stderr);
                 }
             }
         }
     }
+    assert!(changed.is_empty(), "the messages changed: {:?}", changed);
     Ok(())
 }

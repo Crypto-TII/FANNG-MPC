@@ -1,0 +1,42 @@
+# Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
+#
+# A copy keeps its value when the register that it was copied from is written again (#27).
+
+N = 4
+
+
+def check(name, results, expected):
+    for i, e in enumerate(expected):
+        value = results[i]
+        if isinstance(value, (sint, sregint)):
+            value = value.reveal()
+        if_then(value != e)
+        print_ln('FAILURE: ' + name + ', round %s: expected %s, got %s', i, e, value)
+        else_then()
+        print_ln('TEST: ' + name + ', round %s: %s', i, value)
+        end_if()
+
+
+for t in sint, cint, regint, sregint:
+    data = Array(N, t)
+    for i in range(N):
+        data[i] = t(11 + i)
+
+    # x goes 10, 11, 12, 13, 14. The step x + 1 reads x, the step from memory leaves the copy as its only reader.
+    for step in 'x + 1', 'memory':
+        results = Array(N, t)
+        later = Array(N, t)
+        x = t(10)
+        old = t()
+        @for_range(N)
+        def f(i):
+            old.load_other(x)
+            x.load_other(x + 1 if step == 'x + 1' else t.load_mem(data.address + i))
+            results[i] = old
+            if_then(i < N)
+            later[i] = old
+            end_if()
+        name = t.__name__ + ', step ' + step
+        check(name, results, [10 + i for i in range(N)])
+        check(name + ', read in a later block', later, [10 + i for i in range(N)])
+        check(name + ', the source after the loop', [x], [10 + N])

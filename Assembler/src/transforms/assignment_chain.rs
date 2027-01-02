@@ -14,9 +14,12 @@
 //! ```asm
 //! some_instr r2
 //! ```
+//!
+//! if `r2` still has the value that `r1` got.
 
 use std::collections::{HashMap, HashSet};
 
+use super::{keeps_value, repeated_blocks, vectorize};
 use crate::{
     asm::Body,
     asm::JumpMode,
@@ -34,8 +37,16 @@ impl super::Pass for Pass {
         struct MultipleAssignments;
         // Count how many times a register is written to
         let mut writes: HashMap<Register, Result<Operand, MultipleAssignments>> = HashMap::new();
-        for block in &mut body.blocks {
-            for stmt in &mut block.stmts {
+        // Where a register is written, `None` if in more than one place
+        let mut places: HashMap<Register, Option<(usize, usize)>> = HashMap::new();
+        for (b, block) in body.blocks.iter().enumerate() {
+            for (i, stmt) in block.stmts.iter().enumerate() {
+                for reg in stmt.write_registers(cx) {
+                    places
+                        .entry(reg)
+                        .and_modify(|place| *place = None)
+                        .or_insert(Some((b, i)));
+                }
                 // Record all writes that we can eliminate if there are no further writes to the same register
                 match stmt.instr {
                     Instruction::Assign { destination, value } => {
@@ -43,6 +54,9 @@ impl super::Pass for Pass {
                             .entry(destination.elem)
                             .and_modify(|entry| *entry = entry.and(Err(MultipleAssignments)))
                             .or_insert(Ok(value.elem));
+                        for reg in stmt.write_registers(cx).into_iter().skip(1) {
+                            writes.insert(reg, Err(MultipleAssignments));
+                        }
                     }
                     _ => {
                         // Treat all other assignments as blocking this optimization for now.
@@ -50,9 +64,12 @@ impl super::Pass for Pass {
                             writes.insert(reg, Err(MultipleAssignments));
                         }
                         // Treat all reads as blocking this optimization if they are part of a vector operation
-                        if stmt.vectorized.elem.get() > 1 {
-                            for reg in stmt.read_registers(cx) {
-                                writes.insert(reg, Err(MultipleAssignments));
+                        // or the inputs of `sums` or `sumc`
+                        for (base, len) in stmt.read_runs(cx) {
+                            if len.get() > 1 {
+                                for reg in vectorize(len, base) {
+                                    writes.insert(reg, Err(MultipleAssignments));
+                                }
                             }
                         }
                     }
@@ -60,25 +77,39 @@ impl super::Pass for Pass {
             }
         }
 
+        let repeated = repeated_blocks(body);
+        // The register that `reg` is a copy of, if that one has the same value at the place `at`
+        let source = |reg: Register, at: (usize, usize)| match writes.get(&reg) {
+            Some(Ok(Operand::Register(val))) => match (places.get(val), places[&reg]) {
+                (None, _) => Some(*val), // nothing writes it
+                (Some(&Some(write)), Some(copy)) if keeps_value(&repeated, write, copy, at) => {
+                    Some(*val)
+                }
+                _ => None,
+            },
+            _ => None,
+        };
+
         // In-block
-        for block in &mut body.blocks {
-            for stmt in &mut block.stmts {
+        for (b, block) in body.blocks.iter_mut().enumerate() {
+            let end = block.stmts.len();
+            for (i, stmt) in block.stmts.iter_mut().enumerate() {
                 // If an instruction wrote to one of our inputs, we just replace our input
                 // with whatever was read from.
                 match &mut stmt.instr {
                     Instruction::General { values, .. } => {
                         for op in values {
                             if let Operand::Register(reg) = &mut op.elem {
-                                if let Some(Ok(Operand::Register(val))) = writes.get(reg) {
-                                    *reg = *val;
+                                if let Some(val) = source(*reg, (b, i)) {
+                                    *reg = val;
                                 }
                             }
                         }
                     }
                     Instruction::StartOpen { registers } => {
                         for reg in registers {
-                            if let Some(Ok(Operand::Register(val))) = writes.get(&reg.elem.into()) {
-                                *reg = reg.span.with(*val).require(cx);
+                            if let Some(val) = source(reg.elem.into(), (b, i)) {
+                                *reg = reg.span.with(val).require(cx);
                             }
                         }
                     }
@@ -90,8 +121,8 @@ impl super::Pass for Pass {
                     JumpMode::Goto => {}
                     JumpMode::Conditional(cnd) => {
                         let reg = &mut cnd.register;
-                        if let Some(Ok(Operand::Register(val))) = writes.get(&reg.elem.into()) {
-                            *reg = reg.span.with(*val).require(cx);
+                        if let Some(val) = source(reg.elem.into(), (b, end)) {
+                            *reg = reg.span.with(val).require(cx);
                         }
                     }
                     JumpMode::Call { .. } => {}
@@ -131,7 +162,10 @@ impl super::Pass for Pass {
         // Remove all assignments to registers that are never read
         for block in &mut body.blocks {
             block.stmts.retain(|stmt| match stmt.instr {
-                Instruction::Assign { destination, .. } => reads.contains(&destination.elem),
+                Instruction::Assign { .. } => stmt
+                    .write_registers(cx)
+                    .into_iter()
+                    .any(|reg| reads.contains(&reg)),
                 _ => true,
             })
         }

@@ -70,6 +70,17 @@ impl super::Pass for Pass {
             for stmt in &block.stmts {
                 validate(cx, stmt);
             }
+            // The runtime has one buffer for openings
+            let mut is_open = false;
+            for stmt in &block.stmts {
+                if is_open && stmt.is_startopen() {
+                    cx.report(ExpectedGot {
+                        expected: "the `stopopen` of the opening before",
+                        got: stmt.span.with("another startopen"),
+                    });
+                }
+                is_open = stmt.is_startopen() || is_open && !stmt.is_stopopen();
+            }
         }
     }
     fn name(&self) -> &'static str {

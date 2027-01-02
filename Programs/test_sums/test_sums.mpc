@@ -1,0 +1,108 @@
+# Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
+#
+# sums(r, x, n) and sumc(r, x, n) read the n registers from x on, also when each was written on its own (#27).
+
+from instructions import ldsi, ldi, adds, addc, addm, movs, movc, ldms, ldmc, vldms, vldmc, sums, sumc
+
+
+def check(name, value, expected):
+    value = value.reveal() if isinstance(value, sint) else value
+    if_then(value != expected)
+    print_ln('FAILURE: ' + name + ': expected %s, got %s', expected, value)
+    else_then()
+    print_ln('TEST: ' + name + ': %s', value)
+    end_if()
+
+
+def add_to(t, a, b):
+    """ a + b, where a and b can be elements of a vector """
+    c = t()
+    (adds if t is sint else addc)(c, a, b)
+    return c
+
+
+def inputs(t, n, loop):
+    """ x[i] = 2^i, each from another instruction: a constant, a sum, an opened value, memory, a loop. """
+    load, add, load_mem, move = (ldsi, adds, ldms, movs) if t is sint else (ldi, addc, ldmc, movc)
+    x = t(size=n)
+    for i in range(n):
+        kind = i % (5 if loop else 4)
+        if kind == 0:
+            load(x[i], 2 ** i)
+        elif kind == 1:
+            add(x[i], t(2 ** i - 1), t(1))
+        elif kind == 2:
+            opened = sint(2 ** i).reveal()
+            if t is sint:
+                addm(x[i], sint(0), opened)
+            else:
+                addc(x[i], cint(0), opened)
+        elif kind == 3:
+            t(2 ** i).store_in_mem(100 + i)
+            load_mem(x[i], 100 + i)
+        else:
+            load(x[i], 0)
+            @for_range(2)
+            def f(j):
+                move(x[i], add_to(t, x[i], t(2 ** (i - 1))))
+    return x
+
+
+def test_sum(t, sum_of, n, loop):
+    name = '%s of %d%s' % (sum_of.__name__, n, ', loop' if loop else '')
+
+    # nothing else reads the inputs
+    y = t()
+    sum_of(y, inputs(t, n, loop), n)
+    check(name, y, 2 ** n - 1)
+
+    # some inputs are also read before and after the sum
+    x, y = inputs(t, n, loop), t()
+    before = add_to(t, x[n - 1], t(1))
+    sum_of(y, x, n)
+    after = add_to(t, x[0], x[n - 1])
+    check(name + ', other reads', y, 2 ** n - 1)
+    check(name + ', read before', before, 2 ** (n - 1) + 1)
+    check(name + ', read after', after, 2 ** (n - 1) + 1)
+
+    # the inputs from the second one on
+    if n > 1:
+        y = t()
+        sum_of(y, inputs(t, n, loop)[1], n - 1)
+        check(name + ', part of a vector', y, 2 ** n - 2)
+
+    # the result is part of a vector that gets the registers of the inputs, so it overwrites one of them
+    if n > 2:
+        vload, add = (vldms, adds) if t is sint else (vldmc, addc)
+        for i in range(n):
+            t(2 ** i).store_in_mem(100 + i)
+        if_then(regint(1))
+        x, y, total = t(size=n), t(size=n), t()
+        vload(n, x, 100)
+        sum_of(y[n - 1], x, n)
+        for i in range(n - 1):
+            add(y[i], y[n - 1], t(0))
+        sum_of(total, y, n)
+        total.store_in_mem(200)
+        end_if()
+        check(name + ', same registers', t.load_mem(200), n * (2 ** n - 1))
+
+    # the inputs are written before a loop and read in it
+    x, total = inputs(t, n, loop), MemValue(t(0))
+    @for_range(3)
+    def f(i):
+        y = t()
+        sum_of(y, x, n)
+        total.write(total + y)
+    check(name + ', in a loop', total.read(), 3 * (2 ** n - 1))
+
+
+for t, sum_of in (sint, sums), (cint, sumc):
+    y = t()
+    sum_of(y, inputs(t, 2, False), 0)
+    check(sum_of.__name__ + ' of 0', y, 0)
+
+for n in 1, 2, 3, 9:
+    for loop in False, True:
+        test_sum(sint, sums, n, loop)
+        test_sum(cint, sumc, n, loop)

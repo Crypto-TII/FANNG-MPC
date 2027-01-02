@@ -885,7 +885,9 @@ to be defined later.
 \end{verbatim}
 Instructions marked with a \verb+<-+ are defined on the second pass,
 through the list. Note the \verb+stmc+ means we cannot process any future
-\verb+ldmc+ on the first pass.
+\verb+ldmc+ on the first pass. In the same way a store waits for all loads
+before it. So stores never swap, and a load and a store never swap.
+The round depths stay those of Step 1; only the instruction depths are new.
 We obtain the associated register depths as
 \begin{verbatim}
         c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, s1, s2, s3, s4, s5, s6, s7, s8, s9
@@ -901,6 +903,13 @@ of priority)
 We do not alter the position of any barrier operations,
 thus barrier operations still marks the change between
 a given instruction block and the next one.
+
+The runtime has one buffer for openings, so a \verb+stopopen+ must come before
+the next \verb+startopen+. If a \verb+startopen+ needs a value from an earlier
+block, its instruction depth can be too low for this. So before the sort we raise
+it above the depth of the \verb+stopopen+ with the same block number and round depth.
+The last pass (\verb+validate+) stops with an error if two openings ever overlap.
+
 This gives us...
 \begin{verbatim}
                    instr_depth   rd_depth  mem_i_dpt  mem_r_dpt

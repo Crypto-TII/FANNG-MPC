@@ -747,7 +747,7 @@ class invint(base.Instruction):
      """
     __slots__ = []
     code = base.opcodes['INVINT']
-    arg_format = ['srw', 'sr']
+    arg_format = ['rw', 'r']
 
 
 @base.vectorize
@@ -1410,18 +1410,42 @@ class addm(base.Instruction):
 # NEW bytcode for array summation
 #
 
-class sums(base.Instruction):
+class SumInstruction(base.Instruction):
+    """ Base class of sums and sumc. They read n registers in a row, but name only the first one. """
+    __slots__ = []
+    reads_run = True
+
+    def check_args(self):
+        super(SumInstruction, self).check_args()
+        first, n = self.args[1:]
+        left = first.vectorbase.size - (first.i - first.vectorbase.i)
+        if not 0 <= n <= left:
+            raise CompilerError('%s adds %d registers, but the vector has %d from %s on'
+                                % (self.__class__.__name__, n, left, first))
+
+    def get_used(self):
+        first, n = self.args[1:]
+        base = first.vectorbase
+        if not base.vector:
+            # no instruction uses a single element, so the first register stands for all
+            return set([first])
+        start = first.i - base.i
+        # the bytecode names the first register also if n is 0
+        return set(base.vector[start:start + max(n, 1)])
+
+
+class sums(SumInstruction):
     r""" SUMS i j n
-         addition of all elements in s_j, a verctor of size int.
+         addition of the n registers s_j, ..., s_(j+n-1), elements of one vector.
      """
     # __slots__ = []
     code = base.opcodes['SUMS']
     arg_format = ['sw', 's', 'int']
 
 
-class sumc(base.Instruction):
+class sumc(SumInstruction):
     r""" SUMC i j n
-         addition of all elements in c_j, a verctor of size int.
+         addition of the n registers c_j, ..., c_(j+n-1), elements of one vector.
      """
     # __slots__ = []
     code = base.opcodes['SUMC']

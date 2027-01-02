@@ -32,6 +32,12 @@ macro_rules! gen_register {
                 }
             }
 
+            pub fn id(&self) -> u32 {
+                match self {
+                    $(Register::$name(i) => i.0,)*
+                }
+            }
+
             pub fn kind(&self) -> RegisterKind {
                 match self {
                     $(Register::$name(_) => RegisterKind::$name,)*

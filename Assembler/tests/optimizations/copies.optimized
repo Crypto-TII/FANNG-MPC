@@ -1,0 +1,38 @@
+ldint r0, 1
+movint r6, r0
+ldint r0, 2
+print_int r6
+ldmint r1, 5
+movint r6, r1
+print_int r1
+ldmint r1, 6
+print_int r6
+ldint r2, 0
+ldmint r3, 7
+ldmsi s0, r3
+jmpne r2, 0, 1
+movs s1, s0
+stmsi s1, r3
+stmint r3, 8
+addint r6, r2, r0
+movint r2, r6
+jmpne r2, 3, -9
+ldint r4, 0
+ldmint r5, 7
+ldmsi s2, r5
+jmpne r4, 0, 1
+movs s3, s2
+stmsi s3, r5
+stms s2, 9
+addint r6, r4, r0
+movint r4, r6
+jmpne r4, 3, -9
+convsintsreg sr0, s2
+stmsint sr0, 10
+convsintsreg sr0, s2
+convsintsreg sr0, s3
+convsregsint s4, sr0
+stms s4, 11
+ldms s4, 12
+adds s4, s4, s4
+stms s4, 13

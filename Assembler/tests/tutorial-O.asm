@@ -3,70 +3,70 @@ ldi c0, 1 # 0
 shlci c1, c0, 31 # 1
 mulci c2, c1, 4 # 2
 mulc c0, c2, c1 # 3
-bit s502 # 4
-bit s496 # 5
-bit s484 # 6
-bit s473 # 7
-bit s464 # 8
-bit s456 # 9
-bit s450 # 10
-bit s445 # 11
-bit s438 # 12
-bit s433 # 13
-bit s426 # 14
-bit s418 # 15
-bit s1762 # 16
-bit s407 # 17
-bit s1603 # 18
-bit s395 # 19
-bit s1639 # 20
-bit s364 # 21
-bit s741 # 22
-bit s337 # 23
-bit s309 # 24
-bit s1817 # 25
-bit s296 # 26
-bit s270 # 27
-bit s1270 # 28
-bit s236 # 29
-bit s228 # 30
-bit s1742 # 31
-bit s203 # 32
-bit s188 # 33
-bit s713 # 34
-bit s172 # 35
-bit s159 # 36
-bit s151 # 37
-bit s146 # 38
-bit s140 # 39
-bit s136 # 40
-bit s1154 # 41
-bit s1095 # 42
-bit s531 # 43
-bit s699 # 44
-bit s93 # 45
-bit s86 # 46
-bit s74 # 47
-bit s1078 # 48
-bit s47 # 49
-bit s1063 # 50
-bit s1057 # 51
-bit s22 # 52
-bit s2 # 53
-bit s683 # 54
-bit s1704 # 55
-bit s999 # 56
-bit s987 # 57
-bit s969 # 58
-bit s942 # 59
-bit s893 # 60
-bit s832 # 61
-bit s1841 # 62
-bit s1838 # 63
-bit s804 # 64
-bit s1822 # 65
-bit s792 # 66
-bit s1811 # 67
+bit 1, s502 # 4
+bit 1, s496 # 5
+bit 1, s484 # 6
+bit 1, s473 # 7
+bit 1, s464 # 8
+bit 1, s456 # 9
+bit 1, s450 # 10
+bit 1, s445 # 11
+bit 1, s438 # 12
+bit 1, s433 # 13
+bit 1, s426 # 14
+bit 1, s418 # 15
+bit 1, s1762 # 16
+bit 1, s407 # 17
+bit 1, s1603 # 18
+bit 1, s395 # 19
+bit 1, s1639 # 20
+bit 1, s364 # 21
+bit 1, s741 # 22
+bit 1, s337 # 23
+bit 1, s309 # 24
+bit 1, s1817 # 25
+bit 1, s296 # 26
+bit 1, s270 # 27
+bit 1, s1270 # 28
+bit 1, s236 # 29
+bit 1, s228 # 30
+bit 1, s1742 # 31
+bit 1, s203 # 32
+bit 1, s188 # 33
+bit 1, s713 # 34
+bit 1, s172 # 35
+bit 1, s159 # 36
+bit 1, s151 # 37
+bit 1, s146 # 38
+bit 1, s140 # 39
+bit 1, s136 # 40
+bit 1, s1154 # 41
+bit 1, s1095 # 42
+bit 1, s531 # 43
+bit 1, s699 # 44
+bit 1, s93 # 45
+bit 1, s86 # 46
+bit 1, s74 # 47
+bit 1, s1078 # 48
+bit 1, s47 # 49
+bit 1, s1063 # 50
+bit 1, s1057 # 51
+bit 1, s22 # 52
+bit 1, s2 # 53
+bit 1, s683 # 54
+bit 1, s1704 # 55
+bit 1, s999 # 56
+bit 1, s987 # 57
+bit 1, s969 # 58
+bit 1, s942 # 59
+bit 1, s893 # 60
+bit 1, s832 # 61
+bit 1, s1841 # 62
+bit 1, s1838 # 63
+bit 1, s804 # 64
+bit 1, s1822 # 65
+bit 1, s792 # 66
+bit 1, s1811 # 67
 adds s1, s1811, s1811 # 68
 adds s0, s1, s792 # 69
 adds s1, s0, s0 # 70
@@ -194,46 +194,46 @@ adds s0, s1, s496 # 191
 adds s1, s0, s0 # 192
 adds s0, s1, s502 # 193
 movs s21, s0 # 194
-bit s3 # 195
-bit s4 # 196
-bit s5 # 197
-bit s6 # 198
-bit s7 # 199
-bit s8 # 200
-bit s9 # 201
-bit s10 # 202
-bit s11 # 203
-bit s12 # 204
-bit s13 # 205
-bit s14 # 206
-bit s15 # 207
-bit s16 # 208
-bit s17 # 209
-bit s18 # 210
-bit s19 # 211
-bit s20 # 212
-bit s23 # 213
-bit s24 # 214
-bit s25 # 215
-bit s26 # 216
-bit s27 # 217
-bit s28 # 218
-bit s29 # 219
-bit s30 # 220
-bit s31 # 221
-bit s32 # 222
-bit s33 # 223
-bit s34 # 224
-bit s35 # 225
-bit s36 # 226
-bit s37 # 227
-bit s38 # 228
-bit s39 # 229
-bit s40 # 230
-bit s41 # 231
-bit s42 # 232
-bit s43 # 233
-bit s0 # 234
+bit 1, s3 # 195
+bit 1, s4 # 196
+bit 1, s5 # 197
+bit 1, s6 # 198
+bit 1, s7 # 199
+bit 1, s8 # 200
+bit 1, s9 # 201
+bit 1, s10 # 202
+bit 1, s11 # 203
+bit 1, s12 # 204
+bit 1, s13 # 205
+bit 1, s14 # 206
+bit 1, s15 # 207
+bit 1, s16 # 208
+bit 1, s17 # 209
+bit 1, s18 # 210
+bit 1, s19 # 211
+bit 1, s20 # 212
+bit 1, s23 # 213
+bit 1, s24 # 214
+bit 1, s25 # 215
+bit 1, s26 # 216
+bit 1, s27 # 217
+bit 1, s28 # 218
+bit 1, s29 # 219
+bit 1, s30 # 220
+bit 1, s31 # 221
+bit 1, s32 # 222
+bit 1, s33 # 223
+bit 1, s34 # 224
+bit 1, s35 # 225
+bit 1, s36 # 226
+bit 1, s37 # 227
+bit 1, s38 # 228
+bit 1, s39 # 229
+bit 1, s40 # 230
+bit 1, s41 # 231
+bit 1, s42 # 232
+bit 1, s43 # 233
+bit 1, s0 # 234
 adds s1, s0, s0 # 235
 adds s0, s1, s43 # 236
 adds s1, s0, s0 # 237
@@ -317,70 +317,70 @@ ldi c0, 1 # 314
 shlci c1, c0, 31 # 315
 mulci c2, c1, 4 # 316
 mulc c0, c2, c1 # 317
-bit s1347 # 318
-bit s278 # 319
-bit s179 # 320
-bit s157 # 321
-bit s1100 # 322
-bit s18 # 323
-bit s1829 # 324
-bit s1812 # 325
-bit s1783 # 326
-bit s733 # 327
-bit s1747 # 328
-bit s1687 # 329
-bit s1673 # 330
-bit s1655 # 331
-bit s1642 # 332
-bit s1635 # 333
-bit s1617 # 334
-bit s1571 # 335
-bit s505 # 336
-bit s455 # 337
-bit s1384 # 338
-bit s186 # 339
-bit s1176 # 340
-bit s1120 # 341
-bit s31 # 342
-bit s769 # 343
-bit s1782 # 344
-bit s1756 # 345
-bit s688 # 346
-bit s1663 # 347
-bit s1648 # 348
-bit s606 # 349
-bit s1618 # 350
-bit s1584 # 351
-bit s503 # 352
-bit s235 # 353
-bit s122 # 354
-bit s1031 # 355
-bit s787 # 356
-bit s742 # 357
-bit s1690 # 358
-bit s1662 # 359
-bit s1624 # 360
-bit s1630 # 361
-bit s1543 # 362
-bit s177 # 363
-bit s89 # 364
-bit s1778 # 365
-bit s1719 # 366
-bit s1669 # 367
-bit s599 # 368
-bit s239 # 369
-bit s97 # 370
-bit s778 # 371
-bit s1727 # 372
-bit s1644 # 373
-bit s100 # 374
-bit s1090 # 375
-bit s1768 # 376
-bit s1650 # 377
-bit s1086 # 378
-bit s1776 # 379
-bit s1845 # 380
-bit s1670 # 381
+bit 1, s1347 # 318
+bit 1, s278 # 319
+bit 1, s179 # 320
+bit 1, s157 # 321
+bit 1, s1100 # 322
+bit 1, s18 # 323
+bit 1, s1829 # 324
+bit 1, s1812 # 325
+bit 1, s1783 # 326
+bit 1, s733 # 327
+bit 1, s1747 # 328
+bit 1, s1687 # 329
+bit 1, s1673 # 330
+bit 1, s1655 # 331
+bit 1, s1642 # 332
+bit 1, s1635 # 333
+bit 1, s1617 # 334
+bit 1, s1571 # 335
+bit 1, s505 # 336
+bit 1, s455 # 337
+bit 1, s1384 # 338
+bit 1, s186 # 339
+bit 1, s1176 # 340
+bit 1, s1120 # 341
+bit 1, s31 # 342
+bit 1, s769 # 343
+bit 1, s1782 # 344
+bit 1, s1756 # 345
+bit 1, s688 # 346
+bit 1, s1663 # 347
+bit 1, s1648 # 348
+bit 1, s606 # 349
+bit 1, s1618 # 350
+bit 1, s1584 # 351
+bit 1, s503 # 352
+bit 1, s235 # 353
+bit 1, s122 # 354
+bit 1, s1031 # 355
+bit 1, s787 # 356
+bit 1, s742 # 357
+bit 1, s1690 # 358
+bit 1, s1662 # 359
+bit 1, s1624 # 360
+bit 1, s1630 # 361
+bit 1, s1543 # 362
+bit 1, s177 # 363
+bit 1, s89 # 364
+bit 1, s1778 # 365
+bit 1, s1719 # 366
+bit 1, s1669 # 367
+bit 1, s599 # 368
+bit 1, s239 # 369
+bit 1, s97 # 370
+bit 1, s778 # 371
+bit 1, s1727 # 372
+bit 1, s1644 # 373
+bit 1, s100 # 374
+bit 1, s1090 # 375
+bit 1, s1768 # 376
+bit 1, s1650 # 377
+bit 1, s1086 # 378
+bit 1, s1776 # 379
+bit 1, s1845 # 380
+bit 1, s1670 # 381
 adds s1, s1670, s1670 # 382
 adds s0, s1, s1845 # 383
 adds s1, s0, s0 # 384
@@ -508,46 +508,46 @@ adds s0, s1, s278 # 505
 adds s1, s0, s0 # 506
 adds s0, s1, s1347 # 507
 movs s28, s0 # 508
-bit s3 # 509
-bit s4 # 510
-bit s5 # 511
-bit s6 # 512
-bit s7 # 513
-bit s8 # 514
-bit s9 # 515
-bit s10 # 516
-bit s11 # 517
-bit s12 # 518
-bit s13 # 519
-bit s14 # 520
-bit s15 # 521
-bit s16 # 522
-bit s17 # 523
-bit s19 # 524
-bit s20 # 525
-bit s23 # 526
-bit s24 # 527
-bit s26 # 528
-bit s27 # 529
-bit s29 # 530
-bit s30 # 531
-bit s32 # 532
-bit s33 # 533
-bit s34 # 534
-bit s35 # 535
-bit s36 # 536
-bit s37 # 537
-bit s38 # 538
-bit s39 # 539
-bit s40 # 540
-bit s41 # 541
-bit s42 # 542
-bit s43 # 543
-bit s44 # 544
-bit s45 # 545
-bit s46 # 546
-bit s48 # 547
-bit s0 # 548
+bit 1, s3 # 509
+bit 1, s4 # 510
+bit 1, s5 # 511
+bit 1, s6 # 512
+bit 1, s7 # 513
+bit 1, s8 # 514
+bit 1, s9 # 515
+bit 1, s10 # 516
+bit 1, s11 # 517
+bit 1, s12 # 518
+bit 1, s13 # 519
+bit 1, s14 # 520
+bit 1, s15 # 521
+bit 1, s16 # 522
+bit 1, s17 # 523
+bit 1, s19 # 524
+bit 1, s20 # 525
+bit 1, s23 # 526
+bit 1, s24 # 527
+bit 1, s26 # 528
+bit 1, s27 # 529
+bit 1, s29 # 530
+bit 1, s30 # 531
+bit 1, s32 # 532
+bit 1, s33 # 533
+bit 1, s34 # 534
+bit 1, s35 # 535
+bit 1, s36 # 536
+bit 1, s37 # 537
+bit 1, s38 # 538
+bit 1, s39 # 539
+bit 1, s40 # 540
+bit 1, s41 # 541
+bit 1, s42 # 542
+bit 1, s43 # 543
+bit 1, s44 # 544
+bit 1, s45 # 545
+bit 1, s46 # 546
+bit 1, s48 # 547
+bit 1, s0 # 548
 adds s1, s0, s0 # 549
 adds s0, s1, s48 # 550
 adds s1, s0, s0 # 551
@@ -635,70 +635,70 @@ ldi c0, 16 # 632
 mulci c2, c0, 1073741824 # 633
 mulci c0, c2, 1073741824 # 634
 movc c8, c0 # 635
-bit s1574 # 636
-bit s1575 # 637
-bit s1576 # 638
-bit s1577 # 639
-bit s1578 # 640
-bit s1579 # 641
-bit s1573 # 642
-bit s1580 # 643
-bit s1581 # 644
-bit s1582 # 645
-bit s1585 # 646
-bit s1583 # 647
-bit s1597 # 648
-bit s1588 # 649
-bit s1589 # 650
-bit s1590 # 651
-bit s1591 # 652
-bit s1627 # 653
-bit s1592 # 654
-bit s1593 # 655
-bit s1594 # 656
-bit s1637 # 657
-bit s1595 # 658
-bit s1596 # 659
-bit s1638 # 660
-bit s1598 # 661
-bit s1599 # 662
-bit s1600 # 663
-bit s1601 # 664
-bit s1640 # 665
-bit s1602 # 666
-bit s1604 # 667
-bit s1605 # 668
-bit s1641 # 669
-bit s1606 # 670
-bit s1607 # 671
-bit s1608 # 672
-bit s1609 # 673
-bit s1610 # 674
-bit s1611 # 675
-bit s1643 # 676
-bit s1612 # 677
-bit s1613 # 678
-bit s1614 # 679
-bit s1645 # 680
-bit s1616 # 681
-bit s1619 # 682
-bit s1620 # 683
-bit s1621 # 684
-bit s1622 # 685
-bit s1623 # 686
-bit s1625 # 687
-bit s1646 # 688
-bit s1626 # 689
-bit s1647 # 690
-bit s1628 # 691
-bit s1649 # 692
-bit s1629 # 693
-bit s1631 # 694
-bit s1632 # 695
-bit s1633 # 696
-bit s1634 # 697
-bit s1636 # 698
-bit s1651 # 699
+bit 1, s1574 # 636
+bit 1, s1575 # 637
+bit 1, s1576 # 638
+bit 1, s1577 # 639
+bit 1, s1578 # 640
+bit 1, s1579 # 641
+bit 1, s1573 # 642
+bit 1, s1580 # 643
+bit 1, s1581 # 644
+bit 1, s1582 # 645
+bit 1, s1585 # 646
+bit 1, s1583 # 647
+bit 1, s1597 # 648
+bit 1, s1588 # 649
+bit 1, s1589 # 650
+bit 1, s1590 # 651
+bit 1, s1591 # 652
+bit 1, s1627 # 653
+bit 1, s1592 # 654
+bit 1, s1593 # 655
+bit 1, s1594 # 656
+bit 1, s1637 # 657
+bit 1, s1595 # 658
+bit 1, s1596 # 659
+bit 1, s1638 # 660
+bit 1, s1598 # 661
+bit 1, s1599 # 662
+bit 1, s1600 # 663
+bit 1, s1601 # 664
+bit 1, s1640 # 665
+bit 1, s1602 # 666
+bit 1, s1604 # 667
+bit 1, s1605 # 668
+bit 1, s1641 # 669
+bit 1, s1606 # 670
+bit 1, s1607 # 671
+bit 1, s1608 # 672
+bit 1, s1609 # 673
+bit 1, s1610 # 674
+bit 1, s1611 # 675
+bit 1, s1643 # 676
+bit 1, s1612 # 677
+bit 1, s1613 # 678
+bit 1, s1614 # 679
+bit 1, s1645 # 680
+bit 1, s1616 # 681
+bit 1, s1619 # 682
+bit 1, s1620 # 683
+bit 1, s1621 # 684
+bit 1, s1622 # 685
+bit 1, s1623 # 686
+bit 1, s1625 # 687
+bit 1, s1646 # 688
+bit 1, s1626 # 689
+bit 1, s1647 # 690
+bit 1, s1628 # 691
+bit 1, s1649 # 692
+bit 1, s1629 # 693
+bit 1, s1631 # 694
+bit 1, s1632 # 695
+bit 1, s1633 # 696
+bit 1, s1634 # 697
+bit 1, s1636 # 698
+bit 1, s1651 # 699
 adds s1, s1651, s1651 # 700
 adds s0, s1, s1636 # 701
 adds s1, s0, s0 # 702
@@ -826,47 +826,47 @@ adds s0, s1, s1575 # 823
 adds s1, s0, s0 # 824
 adds s0, s1, s1574 # 825
 movs s1088, s0 # 826
-bit s3 # 827
-bit s4 # 828
-bit s5 # 829
-bit s6 # 830
-bit s7 # 831
-bit s8 # 832
-bit s9 # 833
-bit s10 # 834
-bit s11 # 835
-bit s12 # 836
-bit s13 # 837
-bit s14 # 838
-bit s15 # 839
-bit s16 # 840
-bit s17 # 841
-bit s19 # 842
-bit s20 # 843
-bit s23 # 844
-bit s24 # 845
-bit s26 # 846
-bit s27 # 847
-bit s29 # 848
-bit s32 # 849
-bit s33 # 850
-bit s34 # 851
-bit s35 # 852
-bit s36 # 853
-bit s37 # 854
-bit s38 # 855
-bit s39 # 856
-bit s40 # 857
-bit s41 # 858
-bit s42 # 859
-bit s43 # 860
-bit s44 # 861
-bit s45 # 862
-bit s46 # 863
-bit s48 # 864
-bit s49 # 865
-bit s50 # 866
-bit s0 # 867
+bit 1, s3 # 827
+bit 1, s4 # 828
+bit 1, s5 # 829
+bit 1, s6 # 830
+bit 1, s7 # 831
+bit 1, s8 # 832
+bit 1, s9 # 833
+bit 1, s10 # 834
+bit 1, s11 # 835
+bit 1, s12 # 836
+bit 1, s13 # 837
+bit 1, s14 # 838
+bit 1, s15 # 839
+bit 1, s16 # 840
+bit 1, s17 # 841
+bit 1, s19 # 842
+bit 1, s20 # 843
+bit 1, s23 # 844
+bit 1, s24 # 845
+bit 1, s26 # 846
+bit 1, s27 # 847
+bit 1, s29 # 848
+bit 1, s32 # 849
+bit 1, s33 # 850
+bit 1, s34 # 851
+bit 1, s35 # 852
+bit 1, s36 # 853
+bit 1, s37 # 854
+bit 1, s38 # 855
+bit 1, s39 # 856
+bit 1, s40 # 857
+bit 1, s41 # 858
+bit 1, s42 # 859
+bit 1, s43 # 860
+bit 1, s44 # 861
+bit 1, s45 # 862
+bit 1, s46 # 863
+bit 1, s48 # 864
+bit 1, s49 # 865
+bit 1, s50 # 866
+bit 1, s0 # 867
 adds s1, s0, s0 # 868
 adds s0, s1, s50 # 869
 adds s1, s0, s0 # 870
@@ -956,70 +956,70 @@ ldi c0, 16 # 953
 mulci c3, c0, 1073741824 # 954
 mulci c0, c3, 1073741824 # 955
 movc c12, c0 # 956
-bit s1158 # 957
-bit s1172 # 958
-bit s1190 # 959
-bit s1199 # 960
-bit s1202 # 961
-bit s1254 # 962
-bit s1331 # 963
-bit s1367 # 964
-bit s1368 # 965
-bit s1444 # 966
-bit s1464 # 967
-bit s1478 # 968
-bit s1479 # 969
-bit s1483 # 970
-bit s1484 # 971
-bit s1518 # 972
-bit s1519 # 973
-bit s1525 # 974
-bit s734 # 975
-bit s1526 # 976
-bit s1527 # 977
-bit s1529 # 978
-bit s1530 # 979
-bit s1531 # 980
-bit s1532 # 981
-bit s1533 # 982
-bit s1534 # 983
-bit s1535 # 984
-bit s1536 # 985
-bit s1537 # 986
-bit s735 # 987
-bit s1538 # 988
-bit s1539 # 989
-bit s1540 # 990
-bit s1541 # 991
-bit s1542 # 992
-bit s1545 # 993
-bit s1546 # 994
-bit s1547 # 995
-bit s1548 # 996
-bit s1549 # 997
-bit s736 # 998
-bit s1550 # 999
-bit s1551 # 1000
-bit s1552 # 1001
-bit s1553 # 1002
-bit s1554 # 1003
-bit s1555 # 1004
-bit s1556 # 1005
-bit s1557 # 1006
-bit s1558 # 1007
-bit s1559 # 1008
-bit s1560 # 1009
-bit s737 # 1010
-bit s1561 # 1011
-bit s1562 # 1012
-bit s1563 # 1013
-bit s1564 # 1014
-bit s1565 # 1015
-bit s1566 # 1016
-bit s1568 # 1017
-bit s1569 # 1018
-bit s1570 # 1019
-bit s1572 # 1020
+bit 1, s1158 # 957
+bit 1, s1172 # 958
+bit 1, s1190 # 959
+bit 1, s1199 # 960
+bit 1, s1202 # 961
+bit 1, s1254 # 962
+bit 1, s1331 # 963
+bit 1, s1367 # 964
+bit 1, s1368 # 965
+bit 1, s1444 # 966
+bit 1, s1464 # 967
+bit 1, s1478 # 968
+bit 1, s1479 # 969
+bit 1, s1483 # 970
+bit 1, s1484 # 971
+bit 1, s1518 # 972
+bit 1, s1519 # 973
+bit 1, s1525 # 974
+bit 1, s734 # 975
+bit 1, s1526 # 976
+bit 1, s1527 # 977
+bit 1, s1529 # 978
+bit 1, s1530 # 979
+bit 1, s1531 # 980
+bit 1, s1532 # 981
+bit 1, s1533 # 982
+bit 1, s1534 # 983
+bit 1, s1535 # 984
+bit 1, s1536 # 985
+bit 1, s1537 # 986
+bit 1, s735 # 987
+bit 1, s1538 # 988
+bit 1, s1539 # 989
+bit 1, s1540 # 990
+bit 1, s1541 # 991
+bit 1, s1542 # 992
+bit 1, s1545 # 993
+bit 1, s1546 # 994
+bit 1, s1547 # 995
+bit 1, s1548 # 996
+bit 1, s1549 # 997
+bit 1, s736 # 998
+bit 1, s1550 # 999
+bit 1, s1551 # 1000
+bit 1, s1552 # 1001
+bit 1, s1553 # 1002
+bit 1, s1554 # 1003
+bit 1, s1555 # 1004
+bit 1, s1556 # 1005
+bit 1, s1557 # 1006
+bit 1, s1558 # 1007
+bit 1, s1559 # 1008
+bit 1, s1560 # 1009
+bit 1, s737 # 1010
+bit 1, s1561 # 1011
+bit 1, s1562 # 1012
+bit 1, s1563 # 1013
+bit 1, s1564 # 1014
+bit 1, s1565 # 1015
+bit 1, s1566 # 1016
+bit 1, s1568 # 1017
+bit 1, s1569 # 1018
+bit 1, s1570 # 1019
+bit 1, s1572 # 1020
 adds s0, s1572, s1572 # 1021
 adds s1, s0, s1570 # 1022
 adds s0, s1, s1 # 1023
@@ -1147,47 +1147,47 @@ adds s1, s0, s1172 # 1144
 adds s0, s1, s1 # 1145
 adds s712, s0, s1158 # 1146
 movs s0, s712 # 1147
-bit s588 # 1148
-bit s591 # 1149
-bit s594 # 1150
-bit s597 # 1151
-bit s601 # 1152
-bit s604 # 1153
-bit s608 # 1154
-bit s611 # 1155
-bit s614 # 1156
-bit s617 # 1157
-bit s620 # 1158
-bit s623 # 1159
-bit s626 # 1160
-bit s629 # 1161
-bit s632 # 1162
-bit s635 # 1163
-bit s638 # 1164
-bit s641 # 1165
-bit s644 # 1166
-bit s647 # 1167
-bit s650 # 1168
-bit s653 # 1169
-bit s656 # 1170
-bit s659 # 1171
-bit s662 # 1172
-bit s665 # 1173
-bit s668 # 1174
-bit s671 # 1175
-bit s674 # 1176
-bit s677 # 1177
-bit s680 # 1178
-bit s684 # 1179
-bit s687 # 1180
-bit s691 # 1181
-bit s694 # 1182
-bit s697 # 1183
-bit s701 # 1184
-bit s704 # 1185
-bit s707 # 1186
-bit s710 # 1187
-bit s711 # 1188
+bit 1, s588 # 1148
+bit 1, s591 # 1149
+bit 1, s594 # 1150
+bit 1, s597 # 1151
+bit 1, s601 # 1152
+bit 1, s604 # 1153
+bit 1, s608 # 1154
+bit 1, s611 # 1155
+bit 1, s614 # 1156
+bit 1, s617 # 1157
+bit 1, s620 # 1158
+bit 1, s623 # 1159
+bit 1, s626 # 1160
+bit 1, s629 # 1161
+bit 1, s632 # 1162
+bit 1, s635 # 1163
+bit 1, s638 # 1164
+bit 1, s641 # 1165
+bit 1, s644 # 1166
+bit 1, s647 # 1167
+bit 1, s650 # 1168
+bit 1, s653 # 1169
+bit 1, s656 # 1170
+bit 1, s659 # 1171
+bit 1, s662 # 1172
+bit 1, s665 # 1173
+bit 1, s668 # 1174
+bit 1, s671 # 1175
+bit 1, s674 # 1176
+bit 1, s677 # 1177
+bit 1, s680 # 1178
+bit 1, s684 # 1179
+bit 1, s687 # 1180
+bit 1, s691 # 1181
+bit 1, s694 # 1182
+bit 1, s697 # 1183
+bit 1, s701 # 1184
+bit 1, s704 # 1185
+bit 1, s707 # 1186
+bit 1, s710 # 1187
+bit 1, s711 # 1188
 adds s709, s711, s711 # 1189
 adds s708, s709, s710 # 1190
 adds s706, s708, s708 # 1191
@@ -1277,70 +1277,70 @@ ldi c0, 16 # 1274
 mulci c4, c0, 1073741824 # 1275
 mulci c0, c4, 1073741824 # 1276
 movc c18, c0 # 1277
-bit s881 # 1278
-bit s883 # 1279
-bit s903 # 1280
-bit s914 # 1281
-bit s917 # 1282
-bit s919 # 1283
-bit s926 # 1284
-bit s927 # 1285
-bit s930 # 1286
-bit s933 # 1287
-bit s939 # 1288
-bit s944 # 1289
-bit s945 # 1290
-bit s946 # 1291
-bit s951 # 1292
-bit s954 # 1293
-bit s957 # 1294
-bit s960 # 1295
-bit s963 # 1296
-bit s975 # 1297
-bit s978 # 1298
-bit s981 # 1299
-bit s984 # 1300
-bit s986 # 1301
-bit s988 # 1302
-bit s990 # 1303
-bit s993 # 1304
-bit s996 # 1305
-bit s1002 # 1306
-bit s1005 # 1307
-bit s1008 # 1308
-bit s1011 # 1309
-bit s1013 # 1310
-bit s1017 # 1311
-bit s1026 # 1312
-bit s1027 # 1313
-bit s1029 # 1314
-bit s1030 # 1315
-bit s1034 # 1316
-bit s1035 # 1317
-bit s1038 # 1318
-bit s1045 # 1319
-bit s1046 # 1320
-bit s1047 # 1321
-bit s1051 # 1322
-bit s1052 # 1323
-bit s1056 # 1324
-bit s1059 # 1325
-bit s1061 # 1326
-bit s1062 # 1327
-bit s1066 # 1328
-bit s1067 # 1329
-bit s1069 # 1330
-bit s1070 # 1331
-bit s1073 # 1332
-bit s1076 # 1333
-bit s1087 # 1334
-bit s1092 # 1335
-bit s1103 # 1336
-bit s1105 # 1337
-bit s1115 # 1338
-bit s1134 # 1339
-bit s1136 # 1340
-bit s1137 # 1341
+bit 1, s881 # 1278
+bit 1, s883 # 1279
+bit 1, s903 # 1280
+bit 1, s914 # 1281
+bit 1, s917 # 1282
+bit 1, s919 # 1283
+bit 1, s926 # 1284
+bit 1, s927 # 1285
+bit 1, s930 # 1286
+bit 1, s933 # 1287
+bit 1, s939 # 1288
+bit 1, s944 # 1289
+bit 1, s945 # 1290
+bit 1, s946 # 1291
+bit 1, s951 # 1292
+bit 1, s954 # 1293
+bit 1, s957 # 1294
+bit 1, s960 # 1295
+bit 1, s963 # 1296
+bit 1, s975 # 1297
+bit 1, s978 # 1298
+bit 1, s981 # 1299
+bit 1, s984 # 1300
+bit 1, s986 # 1301
+bit 1, s988 # 1302
+bit 1, s990 # 1303
+bit 1, s993 # 1304
+bit 1, s996 # 1305
+bit 1, s1002 # 1306
+bit 1, s1005 # 1307
+bit 1, s1008 # 1308
+bit 1, s1011 # 1309
+bit 1, s1013 # 1310
+bit 1, s1017 # 1311
+bit 1, s1026 # 1312
+bit 1, s1027 # 1313
+bit 1, s1029 # 1314
+bit 1, s1030 # 1315
+bit 1, s1034 # 1316
+bit 1, s1035 # 1317
+bit 1, s1038 # 1318
+bit 1, s1045 # 1319
+bit 1, s1046 # 1320
+bit 1, s1047 # 1321
+bit 1, s1051 # 1322
+bit 1, s1052 # 1323
+bit 1, s1056 # 1324
+bit 1, s1059 # 1325
+bit 1, s1061 # 1326
+bit 1, s1062 # 1327
+bit 1, s1066 # 1328
+bit 1, s1067 # 1329
+bit 1, s1069 # 1330
+bit 1, s1070 # 1331
+bit 1, s1073 # 1332
+bit 1, s1076 # 1333
+bit 1, s1087 # 1334
+bit 1, s1092 # 1335
+bit 1, s1103 # 1336
+bit 1, s1105 # 1337
+bit 1, s1115 # 1338
+bit 1, s1134 # 1339
+bit 1, s1136 # 1340
+bit 1, s1137 # 1341
 adds s585, s1137, s1137 # 1342
 adds s584, s585, s1136 # 1343
 adds s583, s584, s584 # 1344
@@ -1468,47 +1468,47 @@ adds s452, s453, s883 # 1465
 adds s451, s452, s452 # 1466
 adds s449, s451, s881 # 1467
 movs s4, s449 # 1468
-bit s321 # 1469
-bit s324 # 1470
-bit s327 # 1471
-bit s330 # 1472
-bit s333 # 1473
-bit s336 # 1474
-bit s340 # 1475
-bit s343 # 1476
-bit s346 # 1477
-bit s349 # 1478
-bit s352 # 1479
-bit s355 # 1480
-bit s358 # 1481
-bit s361 # 1482
-bit s365 # 1483
-bit s368 # 1484
-bit s371 # 1485
-bit s374 # 1486
-bit s377 # 1487
-bit s380 # 1488
-bit s383 # 1489
-bit s386 # 1490
-bit s389 # 1491
-bit s392 # 1492
-bit s396 # 1493
-bit s399 # 1494
-bit s402 # 1495
-bit s405 # 1496
-bit s409 # 1497
-bit s412 # 1498
-bit s415 # 1499
-bit s419 # 1500
-bit s422 # 1501
-bit s425 # 1502
-bit s429 # 1503
-bit s432 # 1504
-bit s436 # 1505
-bit s440 # 1506
-bit s443 # 1507
-bit s447 # 1508
-bit s448 # 1509
+bit 1, s321 # 1469
+bit 1, s324 # 1470
+bit 1, s327 # 1471
+bit 1, s330 # 1472
+bit 1, s333 # 1473
+bit 1, s336 # 1474
+bit 1, s340 # 1475
+bit 1, s343 # 1476
+bit 1, s346 # 1477
+bit 1, s349 # 1478
+bit 1, s352 # 1479
+bit 1, s355 # 1480
+bit 1, s358 # 1481
+bit 1, s361 # 1482
+bit 1, s365 # 1483
+bit 1, s368 # 1484
+bit 1, s371 # 1485
+bit 1, s374 # 1486
+bit 1, s377 # 1487
+bit 1, s380 # 1488
+bit 1, s383 # 1489
+bit 1, s386 # 1490
+bit 1, s389 # 1491
+bit 1, s392 # 1492
+bit 1, s396 # 1493
+bit 1, s399 # 1494
+bit 1, s402 # 1495
+bit 1, s405 # 1496
+bit 1, s409 # 1497
+bit 1, s412 # 1498
+bit 1, s415 # 1499
+bit 1, s419 # 1500
+bit 1, s422 # 1501
+bit 1, s425 # 1502
+bit 1, s429 # 1503
+bit 1, s432 # 1504
+bit 1, s436 # 1505
+bit 1, s440 # 1506
+bit 1, s443 # 1507
+bit 1, s447 # 1508
+bit 1, s448 # 1509
 adds s446, s448, s448 # 1510
 adds s444, s446, s447 # 1511
 adds s442, s444, s444 # 1512
@@ -1598,70 +1598,70 @@ ldi c0, 16 # 1595
 mulci c5, c0, 1073741824 # 1596
 mulci c0, c5, 1073741824 # 1597
 movc c22, c0 # 1598
-bit s739 # 1599
-bit s743 # 1600
-bit s745 # 1601
-bit s746 # 1602
-bit s747 # 1603
-bit s748 # 1604
-bit s750 # 1605
-bit s752 # 1606
-bit s754 # 1607
-bit s755 # 1608
-bit s758 # 1609
-bit s759 # 1610
-bit s761 # 1611
-bit s762 # 1612
-bit s765 # 1613
-bit s766 # 1614
-bit s768 # 1615
-bit s770 # 1616
-bit s771 # 1617
-bit s772 # 1618
-bit s773 # 1619
-bit s774 # 1620
-bit s775 # 1621
-bit s777 # 1622
-bit s779 # 1623
-bit s780 # 1624
-bit s781 # 1625
-bit s782 # 1626
-bit s784 # 1627
-bit s785 # 1628
-bit s786 # 1629
-bit s788 # 1630
-bit s791 # 1631
-bit s793 # 1632
-bit s796 # 1633
-bit s798 # 1634
-bit s799 # 1635
-bit s800 # 1636
-bit s801 # 1637
-bit s802 # 1638
-bit s806 # 1639
-bit s807 # 1640
-bit s808 # 1641
-bit s815 # 1642
-bit s821 # 1643
-bit s823 # 1644
-bit s824 # 1645
-bit s828 # 1646
-bit s829 # 1647
-bit s830 # 1648
-bit s835 # 1649
-bit s845 # 1650
-bit s847 # 1651
-bit s849 # 1652
-bit s850 # 1653
-bit s851 # 1654
-bit s853 # 1655
-bit s855 # 1656
-bit s859 # 1657
-bit s861 # 1658
-bit s869 # 1659
-bit s871 # 1660
-bit s873 # 1661
-bit s874 # 1662
+bit 1, s739 # 1599
+bit 1, s743 # 1600
+bit 1, s745 # 1601
+bit 1, s746 # 1602
+bit 1, s747 # 1603
+bit 1, s748 # 1604
+bit 1, s750 # 1605
+bit 1, s752 # 1606
+bit 1, s754 # 1607
+bit 1, s755 # 1608
+bit 1, s758 # 1609
+bit 1, s759 # 1610
+bit 1, s761 # 1611
+bit 1, s762 # 1612
+bit 1, s765 # 1613
+bit 1, s766 # 1614
+bit 1, s768 # 1615
+bit 1, s770 # 1616
+bit 1, s771 # 1617
+bit 1, s772 # 1618
+bit 1, s773 # 1619
+bit 1, s774 # 1620
+bit 1, s775 # 1621
+bit 1, s777 # 1622
+bit 1, s779 # 1623
+bit 1, s780 # 1624
+bit 1, s781 # 1625
+bit 1, s782 # 1626
+bit 1, s784 # 1627
+bit 1, s785 # 1628
+bit 1, s786 # 1629
+bit 1, s788 # 1630
+bit 1, s791 # 1631
+bit 1, s793 # 1632
+bit 1, s796 # 1633
+bit 1, s798 # 1634
+bit 1, s799 # 1635
+bit 1, s800 # 1636
+bit 1, s801 # 1637
+bit 1, s802 # 1638
+bit 1, s806 # 1639
+bit 1, s807 # 1640
+bit 1, s808 # 1641
+bit 1, s815 # 1642
+bit 1, s821 # 1643
+bit 1, s823 # 1644
+bit 1, s824 # 1645
+bit 1, s828 # 1646
+bit 1, s829 # 1647
+bit 1, s830 # 1648
+bit 1, s835 # 1649
+bit 1, s845 # 1650
+bit 1, s847 # 1651
+bit 1, s849 # 1652
+bit 1, s850 # 1653
+bit 1, s851 # 1654
+bit 1, s853 # 1655
+bit 1, s855 # 1656
+bit 1, s859 # 1657
+bit 1, s861 # 1658
+bit 1, s869 # 1659
+bit 1, s871 # 1660
+bit 1, s873 # 1661
+bit 1, s874 # 1662
 adds s318, s874, s874 # 1663
 adds s317, s318, s873 # 1664
 adds s316, s317, s317 # 1665
@@ -1789,47 +1789,47 @@ adds s184, s185, s743 # 1786
 adds s183, s184, s184 # 1787
 adds s182, s183, s739 # 1788
 movs s14, s182 # 1789
-bit s46 # 1790
-bit s50 # 1791
-bit s53 # 1792
-bit s56 # 1793
-bit s59 # 1794
-bit s62 # 1795
-bit s65 # 1796
-bit s68 # 1797
-bit s71 # 1798
-bit s75 # 1799
-bit s78 # 1800
-bit s81 # 1801
-bit s84 # 1802
-bit s88 # 1803
-bit s92 # 1804
-bit s96 # 1805
-bit s101 # 1806
-bit s104 # 1807
-bit s107 # 1808
-bit s110 # 1809
-bit s113 # 1810
-bit s116 # 1811
-bit s119 # 1812
-bit s123 # 1813
-bit s126 # 1814
-bit s129 # 1815
-bit s132 # 1816
-bit s135 # 1817
-bit s139 # 1818
-bit s143 # 1819
-bit s147 # 1820
-bit s150 # 1821
-bit s154 # 1822
-bit s158 # 1823
-bit s162 # 1824
-bit s165 # 1825
-bit s168 # 1826
-bit s171 # 1827
-bit s175 # 1828
-bit s180 # 1829
-bit s181 # 1830
+bit 1, s46 # 1790
+bit 1, s50 # 1791
+bit 1, s53 # 1792
+bit 1, s56 # 1793
+bit 1, s59 # 1794
+bit 1, s62 # 1795
+bit 1, s65 # 1796
+bit 1, s68 # 1797
+bit 1, s71 # 1798
+bit 1, s75 # 1799
+bit 1, s78 # 1800
+bit 1, s81 # 1801
+bit 1, s84 # 1802
+bit 1, s88 # 1803
+bit 1, s92 # 1804
+bit 1, s96 # 1805
+bit 1, s101 # 1806
+bit 1, s104 # 1807
+bit 1, s107 # 1808
+bit 1, s110 # 1809
+bit 1, s113 # 1810
+bit 1, s116 # 1811
+bit 1, s119 # 1812
+bit 1, s123 # 1813
+bit 1, s126 # 1814
+bit 1, s129 # 1815
+bit 1, s132 # 1816
+bit 1, s135 # 1817
+bit 1, s139 # 1818
+bit 1, s143 # 1819
+bit 1, s147 # 1820
+bit 1, s150 # 1821
+bit 1, s154 # 1822
+bit 1, s158 # 1823
+bit 1, s162 # 1824
+bit 1, s165 # 1825
+bit 1, s168 # 1826
+bit 1, s171 # 1827
+bit 1, s175 # 1828
+bit 1, s180 # 1829
+bit 1, s181 # 1830
 adds s178, s181, s181 # 1831
 adds s176, s178, s180 # 1832
 adds s174, s176, s176 # 1833
@@ -1911,7 +1911,7 @@ adds s48, s49, s50 # 1908
 adds s45, s48, s48 # 1909
 adds s44, s45, s46 # 1910
 mulm s42, s44, c22 # 1911
-triple s727, s732, s730 # 1912
+triple 3, s727, s732, s730 # 1912
 ldi c0, 2 # 1913
 ldsi s13, 1 # 1914
 addm s11, s13, c0 # 1915
@@ -1943,255 +1943,255 @@ subml s24, s13, c0 # 1940
 adds s23, s24, s25 # 1941
 adds s16, s23, s21 # 1942
 startopen 13, s11, s13, s6, s15, s12, s7, s3, s20, s8, s16, s17, s19, s10 # 1943
-triple s244, s292, s1615 # 1944
-triple s928, s650, s530 # 1945
-triple s208, s1528, s336 # 1946
-triple s1125, s1126, s1127 # 1947
-triple s360, s1108, s1109 # 1948
-triple s69, s1110, s1111 # 1949
-triple s1112, s1113, s1114 # 1950
-triple s976, s974, s448 # 1951
-triple s925, s365, s1116 # 1952
-triple s1096, s1117, s1118 # 1953
-triple s232, s358, s1119 # 1954
-triple s923, s308, s1121 # 1955
-triple s973, s971, s289 # 1956
-triple s1122, s1123, s1124 # 1957
-triple s300, s79, s1128 # 1958
-triple s268, s1129, s1130 # 1959
-triple s1131, s1132, s1133 # 1960
-triple s910, s908, s511 # 1961
-triple s890, s1586, s1587 # 1962
-triple s28, s205, s1135 # 1963
-triple s253, s1138, s1139 # 1964
-triple s912, s294, s1141 # 1965
-triple s345, s361, s1142 # 1966
-triple s879, s1143, s1144 # 1967
-triple s904, s902, s98 # 1968
-triple s1145, s1146, s1147 # 1969
-triple s295, s1058, s1148 # 1970
-triple s1040, s1149, s1150 # 1971
-triple s1151, s1152, s1153 # 1972
-triple s1003, s1001, s482 # 1973
-triple s898, s357, s1155 # 1974
-triple s1072, s1156, s1157 # 1975
-triple s899, s1050, s1159 # 1976
-triple s249, s1091, s1160 # 1977
-triple s896, s1491, s1492 # 1978
-triple s1000, s998, s466 # 1979
-triple s1161, s1162, s1163 # 1980
-triple s212, s312, s1164 # 1981
-triple s132, s1165, s1166 # 1982
-triple s891, s46, s1168 # 1983
-triple s1169, s1170, s1171 # 1984
-triple s889, s887, s164 # 1985
-triple s813, s227, s1173 # 1986
-triple s298, s1174, s1175 # 1987
-triple s658, s1033, s1177 # 1988
-triple s216, s1042, s1178 # 1989
-triple s128, s1044, s1544 # 1990
-triple s882, s880, s518 # 1991
-triple s1179, s1180, s1181 # 1992
-triple s1182, s1183, s1184 # 1993
-triple s1049, s1089, s1187 # 1994
-triple s301, s1188, s1189 # 1995
-triple s877, s875, s528 # 1996
-triple s563, s257, s1191 # 1997
-triple s1192, s1193, s1194 # 1998
-triple s911, s1185, s1186 # 1999
-triple s961, s959, s437 # 2000
-triple s363, s1195, s1196 # 2001
-triple s318, s1197, s1198 # 2002
-triple s901, s101, s1200 # 2003
-triple s13, s1068, s1201 # 2004
-triple s872, s1104, s1203 # 2005
-triple s1204, s1205, s1206 # 2006
-triple s958, s956, s314 # 2007
-triple s1207, s1208, s1209 # 2008
-triple s84, s1210, s1211 # 2009
-triple s315, s380, s1212 # 2010
-triple s243, s1213, s1214 # 2011
-triple s955, s953, s250 # 2012
-triple s1215, s1216, s1217 # 2013
-triple s865, s863, s541 # 2014
-triple s324, s33, s1218 # 2015
-triple s60, s1219, s1220 # 2016
-triple s1098, s1221, s1054 # 2017
-triple s857, s1222, s1223 # 2018
-triple s1224, s1225, s1226 # 2019
-triple s858, s856, s529 # 2020
-triple s921, s1227, s1228 # 2021
-triple s1229, s1230, s1231 # 2022
-triple s1083, s1232, s1233 # 2023
-triple s229, s54, s1234 # 2024
-triple s346, s1235, s1236 # 2025
-triple s854, s852, s521 # 2026
-triple s1237, s1238, s1239 # 2027
-triple s991, s989, s458 # 2028
-triple s355, s1077, s1240 # 2029
-triple s362, s1241, s1242 # 2030
-triple s388, s372, s1243 # 2031
-triple s848, s1244, s1245 # 2032
-triple s1246, s1247, s1248 # 2033
-triple s1009, s1007, s488 # 2034
-triple s867, s1249, s1250 # 2035
-triple s1251, s1252, s1253 # 2036
-triple s751, s191, s1255 # 2037
-triple s1102, s1256, s1257 # 2038
-triple s350, s359, s1258 # 2039
-triple s51, s1259, s1260 # 2040
-triple s982, s980, s167 # 2041
-triple s1261, s1262, s1263 # 2042
-triple s864, s55, s1465 # 2043
-triple s842, s840, s526 # 2044
-triple s1099, s1264, s367 # 2045
-triple s909, s1265, s1266 # 2046
-triple s211, s1267, s1268 # 2047
-triple s61, s305, s1269 # 2048
-triple s582, s377, s1271 # 2049
-triple s1272, s1273, s1274 # 2050
-triple s836, s834, s538 # 2051
-triple s1275, s1276, s1277 # 2052
-triple s900, s1278, s1279 # 2053
-triple s261, s1280, s1281 # 2054
-triple s251, s206, s1282 # 2055
-triple s293, s1283, s1284 # 2056
-triple s833, s831, s534 # 2057
-triple s1285, s1286, s1287 # 2058
-triple s943, s941, s424 # 2059
-triple s1288, s1289, s1290 # 2060
-triple s390, s1082, s1291 # 2061
-triple s843, s1292, s1293 # 2062
-triple s72, s1294, s1295 # 2063
-triple s50, s1296, s221 # 2064
-triple s827, s825, s154 # 2065
-triple s1297, s1298, s1299 # 2066
-triple s940, s938, s80 # 2067
-triple s1300, s1301, s1302 # 2068
-triple s383, s1303, s1304 # 2069
-triple s82, s1305, s1306 # 2070
-triple s1036, s1094, s1307 # 2071
-triple s118, s1308, s1309 # 2072
-triple s1310, s1311, s1312 # 2073
-triple s937, s935, s394 # 2074
-triple s1313, s1314, s1315 # 2075
-triple s822, s820, s163 # 2076
-triple s17, s1316, s1317 # 2077
-triple s271, s1318, s70 # 2078
-triple s1097, s1319, s1320 # 2079
-triple s1048, s1321, s267 # 2080
-triple s934, s932, s256 # 2081
-triple s1322, s1323, s1324 # 2082
-triple s816, s814, s150 # 2083
-triple s1325, s1326, s1327 # 2084
-triple s198, s1328, s327 # 2085
-triple s200, s1329, s1330 # 2086
-triple s130, s307, s1333 # 2087
-triple s1093, s1334, s1335 # 2088
-triple s1336, s1337, s1338 # 2089
-triple s810, s1339, s1340 # 2090
-triple s811, s809, s543 # 2091
-triple s1341, s1342, s1343 # 2092
-triple s841, s40, s1332 # 2093
-triple s1018, s1016, s500 # 2094
-triple s369, s1344, s1345 # 2095
+triple 3, s244, s292, s1615 # 1944
+triple 3, s928, s650, s530 # 1945
+triple 3, s208, s1528, s336 # 1946
+triple 3, s1125, s1126, s1127 # 1947
+triple 3, s360, s1108, s1109 # 1948
+triple 3, s69, s1110, s1111 # 1949
+triple 3, s1112, s1113, s1114 # 1950
+triple 3, s976, s974, s448 # 1951
+triple 3, s925, s365, s1116 # 1952
+triple 3, s1096, s1117, s1118 # 1953
+triple 3, s232, s358, s1119 # 1954
+triple 3, s923, s308, s1121 # 1955
+triple 3, s973, s971, s289 # 1956
+triple 3, s1122, s1123, s1124 # 1957
+triple 3, s300, s79, s1128 # 1958
+triple 3, s268, s1129, s1130 # 1959
+triple 3, s1131, s1132, s1133 # 1960
+triple 3, s910, s908, s511 # 1961
+triple 3, s890, s1586, s1587 # 1962
+triple 3, s28, s205, s1135 # 1963
+triple 3, s253, s1138, s1139 # 1964
+triple 3, s912, s294, s1141 # 1965
+triple 3, s345, s361, s1142 # 1966
+triple 3, s879, s1143, s1144 # 1967
+triple 3, s904, s902, s98 # 1968
+triple 3, s1145, s1146, s1147 # 1969
+triple 3, s295, s1058, s1148 # 1970
+triple 3, s1040, s1149, s1150 # 1971
+triple 3, s1151, s1152, s1153 # 1972
+triple 3, s1003, s1001, s482 # 1973
+triple 3, s898, s357, s1155 # 1974
+triple 3, s1072, s1156, s1157 # 1975
+triple 3, s899, s1050, s1159 # 1976
+triple 3, s249, s1091, s1160 # 1977
+triple 3, s896, s1491, s1492 # 1978
+triple 3, s1000, s998, s466 # 1979
+triple 3, s1161, s1162, s1163 # 1980
+triple 3, s212, s312, s1164 # 1981
+triple 3, s132, s1165, s1166 # 1982
+triple 3, s891, s46, s1168 # 1983
+triple 3, s1169, s1170, s1171 # 1984
+triple 3, s889, s887, s164 # 1985
+triple 3, s813, s227, s1173 # 1986
+triple 3, s298, s1174, s1175 # 1987
+triple 3, s658, s1033, s1177 # 1988
+triple 3, s216, s1042, s1178 # 1989
+triple 3, s128, s1044, s1544 # 1990
+triple 3, s882, s880, s518 # 1991
+triple 3, s1179, s1180, s1181 # 1992
+triple 3, s1182, s1183, s1184 # 1993
+triple 3, s1049, s1089, s1187 # 1994
+triple 3, s301, s1188, s1189 # 1995
+triple 3, s877, s875, s528 # 1996
+triple 3, s563, s257, s1191 # 1997
+triple 3, s1192, s1193, s1194 # 1998
+triple 3, s911, s1185, s1186 # 1999
+triple 3, s961, s959, s437 # 2000
+triple 3, s363, s1195, s1196 # 2001
+triple 3, s318, s1197, s1198 # 2002
+triple 3, s901, s101, s1200 # 2003
+triple 3, s13, s1068, s1201 # 2004
+triple 3, s872, s1104, s1203 # 2005
+triple 3, s1204, s1205, s1206 # 2006
+triple 3, s958, s956, s314 # 2007
+triple 3, s1207, s1208, s1209 # 2008
+triple 3, s84, s1210, s1211 # 2009
+triple 3, s315, s380, s1212 # 2010
+triple 3, s243, s1213, s1214 # 2011
+triple 3, s955, s953, s250 # 2012
+triple 3, s1215, s1216, s1217 # 2013
+triple 3, s865, s863, s541 # 2014
+triple 3, s324, s33, s1218 # 2015
+triple 3, s60, s1219, s1220 # 2016
+triple 3, s1098, s1221, s1054 # 2017
+triple 3, s857, s1222, s1223 # 2018
+triple 3, s1224, s1225, s1226 # 2019
+triple 3, s858, s856, s529 # 2020
+triple 3, s921, s1227, s1228 # 2021
+triple 3, s1229, s1230, s1231 # 2022
+triple 3, s1083, s1232, s1233 # 2023
+triple 3, s229, s54, s1234 # 2024
+triple 3, s346, s1235, s1236 # 2025
+triple 3, s854, s852, s521 # 2026
+triple 3, s1237, s1238, s1239 # 2027
+triple 3, s991, s989, s458 # 2028
+triple 3, s355, s1077, s1240 # 2029
+triple 3, s362, s1241, s1242 # 2030
+triple 3, s388, s372, s1243 # 2031
+triple 3, s848, s1244, s1245 # 2032
+triple 3, s1246, s1247, s1248 # 2033
+triple 3, s1009, s1007, s488 # 2034
+triple 3, s867, s1249, s1250 # 2035
+triple 3, s1251, s1252, s1253 # 2036
+triple 3, s751, s191, s1255 # 2037
+triple 3, s1102, s1256, s1257 # 2038
+triple 3, s350, s359, s1258 # 2039
+triple 3, s51, s1259, s1260 # 2040
+triple 3, s982, s980, s167 # 2041
+triple 3, s1261, s1262, s1263 # 2042
+triple 3, s864, s55, s1465 # 2043
+triple 3, s842, s840, s526 # 2044
+triple 3, s1099, s1264, s367 # 2045
+triple 3, s909, s1265, s1266 # 2046
+triple 3, s211, s1267, s1268 # 2047
+triple 3, s61, s305, s1269 # 2048
+triple 3, s582, s377, s1271 # 2049
+triple 3, s1272, s1273, s1274 # 2050
+triple 3, s836, s834, s538 # 2051
+triple 3, s1275, s1276, s1277 # 2052
+triple 3, s900, s1278, s1279 # 2053
+triple 3, s261, s1280, s1281 # 2054
+triple 3, s251, s206, s1282 # 2055
+triple 3, s293, s1283, s1284 # 2056
+triple 3, s833, s831, s534 # 2057
+triple 3, s1285, s1286, s1287 # 2058
+triple 3, s943, s941, s424 # 2059
+triple 3, s1288, s1289, s1290 # 2060
+triple 3, s390, s1082, s1291 # 2061
+triple 3, s843, s1292, s1293 # 2062
+triple 3, s72, s1294, s1295 # 2063
+triple 3, s50, s1296, s221 # 2064
+triple 3, s827, s825, s154 # 2065
+triple 3, s1297, s1298, s1299 # 2066
+triple 3, s940, s938, s80 # 2067
+triple 3, s1300, s1301, s1302 # 2068
+triple 3, s383, s1303, s1304 # 2069
+triple 3, s82, s1305, s1306 # 2070
+triple 3, s1036, s1094, s1307 # 2071
+triple 3, s118, s1308, s1309 # 2072
+triple 3, s1310, s1311, s1312 # 2073
+triple 3, s937, s935, s394 # 2074
+triple 3, s1313, s1314, s1315 # 2075
+triple 3, s822, s820, s163 # 2076
+triple 3, s17, s1316, s1317 # 2077
+triple 3, s271, s1318, s70 # 2078
+triple 3, s1097, s1319, s1320 # 2079
+triple 3, s1048, s1321, s267 # 2080
+triple 3, s934, s932, s256 # 2081
+triple 3, s1322, s1323, s1324 # 2082
+triple 3, s816, s814, s150 # 2083
+triple 3, s1325, s1326, s1327 # 2084
+triple 3, s198, s1328, s327 # 2085
+triple 3, s200, s1329, s1330 # 2086
+triple 3, s130, s307, s1333 # 2087
+triple 3, s1093, s1334, s1335 # 2088
+triple 3, s1336, s1337, s1338 # 2089
+triple 3, s810, s1339, s1340 # 2090
+triple 3, s811, s809, s543 # 2091
+triple 3, s1341, s1342, s1343 # 2092
+triple 3, s841, s40, s1332 # 2093
+triple 3, s1018, s1016, s500 # 2094
+triple 3, s369, s1344, s1345 # 2095
 subsfi s441, s1651, 1 # 2096
-triple s192, s1346, s213 # 2097
-triple s812, s311, s1348 # 2098
-triple s279, s1349, s1350 # 2099
-triple s120, s316, s1351 # 2100
-triple s805, s803, s6 # 2101
-triple s1352, s1353, s1354 # 2102
-triple s979, s977, s272 # 2103
-triple s1080, s1355, s254 # 2104
-triple s1106, s1356, s1357 # 2105
-triple s320, s274, s1358 # 2106
-triple s552, s1359, s1360 # 2107
-triple s1361, s1362, s1363 # 2108
-triple s1012, s1010, s480 # 2109
-triple s1364, s1365, s1366 # 2110
+triple 3, s192, s1346, s213 # 2097
+triple 3, s812, s311, s1348 # 2098
+triple 3, s279, s1349, s1350 # 2099
+triple 3, s120, s316, s1351 # 2100
+triple 3, s805, s803, s6 # 2101
+triple 3, s1352, s1353, s1354 # 2102
+triple 3, s979, s977, s272 # 2103
+triple 3, s1080, s1355, s254 # 2104
+triple 3, s1106, s1356, s1357 # 2105
+triple 3, s320, s274, s1358 # 2106
+triple 3, s552, s1359, s1360 # 2107
+triple 3, s1361, s1362, s1363 # 2108
+triple 3, s1012, s1010, s480 # 2109
+triple 3, s1364, s1365, s1366 # 2110
 subsfi s1659, s1649, 1 # 2111
-triple s379, s1369, s1370 # 2112
-triple s286, s1371, s387 # 2113
-triple s1041, s1372, s1373 # 2114
+triple 3, s379, s1369, s1370 # 2112
+triple 3, s286, s1371, s387 # 2113
+triple 3, s1041, s1372, s1373 # 2114
 subsfi s1713, s1647, 1 # 2115
-triple s994, s992, s462 # 2116
-triple s1374, s1375, s1376 # 2117
-triple s920, s918, s141 # 2118
+triple 3, s994, s992, s462 # 2116
+triple 3, s1374, s1375, s1376 # 2117
+triple 3, s920, s918, s141 # 2118
 subsfi s1755, s1646, 1 # 2119
-triple s109, s214, s1377 # 2120
-triple s1014, s1378, s1379 # 2121
-triple s126, s378, s1380 # 2122
-triple s1381, s1382, s1383 # 2123
-triple s656, s323, s1385 # 2124
-triple s915, s913, s92 # 2125
-triple s1386, s1387, s1388 # 2126
-triple s24, s1389, s1390 # 2127
-triple s1032, s347, s1391 # 2128
-triple s223, s1392, s1393 # 2129
-triple s907, s905, s180 # 2130
-triple s1394, s1395, s1396 # 2131
-triple s970, s968, s397 # 2132
-triple s241, s330, s1397 # 2133
+triple 3, s109, s214, s1377 # 2120
+triple 3, s1014, s1378, s1379 # 2121
+triple 3, s126, s378, s1380 # 2122
+triple 3, s1381, s1382, s1383 # 2123
+triple 3, s656, s323, s1385 # 2124
+triple 3, s915, s913, s92 # 2125
+triple 3, s1386, s1387, s1388 # 2126
+triple 3, s24, s1389, s1390 # 2127
+triple 3, s1032, s347, s1391 # 2128
+triple 3, s223, s1392, s1393 # 2129
+triple 3, s907, s905, s180 # 2130
+triple 3, s1394, s1395, s1396 # 2131
+triple 3, s970, s968, s397 # 2132
+triple 3, s241, s330, s1397 # 2133
 subsfi s182, s1645, 1 # 2134
-triple s341, s1398, s1399 # 2135
-triple s304, s1400, s386 # 2136
-triple s1401, s1402, s1403 # 2137
-triple s967, s965, s451 # 2138
-triple s1404, s1405, s1406 # 2139
-triple s916, s1407, s1408 # 2140
-triple s1101, s1409, s1410 # 2141
+triple 3, s341, s1398, s1399 # 2135
+triple 3, s304, s1400, s386 # 2136
+triple 3, s1401, s1402, s1403 # 2137
+triple 3, s967, s965, s451 # 2138
+triple 3, s1404, s1405, s1406 # 2139
+triple 3, s916, s1407, s1408 # 2140
+triple 3, s1101, s1409, s1410 # 2141
 subsfi s1467, s1643, 1 # 2142
-triple s77, s306, s1411 # 2143
-triple s348, s1412, s1413 # 2144
-triple s964, s962, s11 # 2145
-triple s1414, s1415, s1416 # 2146
-triple s897, s895, s30 # 2147
-triple s265, s34, s1417 # 2148
-triple s366, s1418, s1419 # 2149
-triple s344, s1420, s1039 # 2150
-triple s1421, s1422, s1423 # 2151
-triple s894, s892, s21 # 2152
-triple s1424, s1425, s1426 # 2153
+triple 3, s77, s306, s1411 # 2143
+triple 3, s348, s1412, s1413 # 2144
+triple 3, s964, s962, s11 # 2145
+triple 3, s1414, s1415, s1416 # 2146
+triple 3, s897, s895, s30 # 2147
+triple 3, s265, s34, s1417 # 2148
+triple 3, s366, s1418, s1419 # 2149
+triple 3, s344, s1420, s1039 # 2150
+triple 3, s1421, s1422, s1423 # 2151
+triple 3, s894, s892, s21 # 2152
+triple 3, s1424, s1425, s1426 # 2153
 subsfi s1653, s1641, 1 # 2154
-triple s1060, s1427, s1428 # 2155
-triple s888, s1429, s1430 # 2156
-triple s322, s1075, s1431 # 2157
-triple s1107, s1432, s1433 # 2158
-triple s886, s884, s152 # 2159
-triple s1434, s1435, s1436 # 2160
-triple s1024, s1022, s494 # 2161
+triple 3, s1060, s1427, s1428 # 2155
+triple 3, s888, s1429, s1430 # 2156
+triple 3, s322, s1075, s1431 # 2157
+triple 3, s1107, s1432, s1433 # 2158
+triple 3, s886, s884, s152 # 2159
+triple 3, s1434, s1435, s1436 # 2160
+triple 3, s1024, s1022, s494 # 2161
 subsfi s706, s1640, 1 # 2162
-triple s1064, s217, s1437 # 2163
-triple s266, s1438, s1439 # 2164
-triple s260, s1440, s1079 # 2165
-triple s1441, s1442, s1443 # 2166
-triple s985, s983, s470 # 2167
-triple s876, s59, s1445 # 2168
-triple s326, s1446, s1447 # 2169
-triple s83, s1448, s219 # 2170
+triple 3, s1064, s217, s1437 # 2163
+triple 3, s266, s1438, s1439 # 2164
+triple 3, s260, s1440, s1079 # 2165
+triple 3, s1441, s1442, s1443 # 2166
+triple 3, s985, s983, s470 # 2167
+triple 3, s876, s59, s1445 # 2168
+triple 3, s326, s1446, s1447 # 2169
+triple 3, s83, s1448, s219 # 2170
 subsfi s794, s1638, 1 # 2171
-triple s878, s1451, s1452 # 2172
-triple s1006, s1004, s485 # 2173
-triple s1453, s1454, s1455 # 2174
-triple s866, s1065, s1468 # 2175
-triple s585, s1449, s1450 # 2176
-triple s384, s1456, s56 # 2177
+triple 3, s878, s1451, s1452 # 2172
+triple 3, s1006, s1004, s485 # 2173
+triple 3, s1453, s1454, s1455 # 2174
+triple 3, s866, s1065, s1468 # 2175
+triple 3, s585, s1449, s1450 # 2176
+triple 3, s384, s1456, s56 # 2177
 subsfi s16, s1637, 1 # 2178
-triple s85, s1457, s1458 # 2179
-triple s1459, s1460, s1461 # 2180
-triple s870, s868, s52 # 2181
+triple 3, s85, s1457, s1458 # 2179
+triple 3, s1459, s1460, s1461 # 2180
+triple 3, s870, s868, s52 # 2181
 subsfi s483, s1636, 1 # 2182
 subsfi s519, s1634, 1 # 2183
 subsfi s1567, s1633, 1 # 2184
 subsfi s596, s1632, 1 # 2185
 subsfi s443, s1631, 1 # 2186
 subsfi s619, s1629, 1 # 2187
-triple s275, s1462, s1463 # 2188
+triple 3, s275, s1462, s1463 # 2188
 subsfi s1674, s1628, 1 # 2189
 subsfi s1167, s1627, 1 # 2190
 subsfi s1743, s1626, 1 # 2191
-triple s259, s1074, s1466 # 2192
+triple 3, s259, s1074, s1466 # 2192
 subsfi s1796, s1625, 1 # 2193
 subsfi s1814, s1623, 1 # 2194
 subsfi s838, s1622, 1 # 2195
@@ -2199,22 +2199,22 @@ subsfi s19, s1621, 1 # 2196
 subsfi s65, s1620, 1 # 2197
 subsfi s131, s1619, 1 # 2198
 subsfi s160, s1616, 1 # 2199
-triple s862, s860, s155 # 2200
+triple 3, s862, s860, s155 # 2200
 subsfi s242, s1614, 1 # 2201
 subsfi s338, s1613, 1 # 2202
 subsfi s411, s1612, 1 # 2203
-triple s1469, s1470, s1471 # 2204
+triple 3, s1469, s1470, s1471 # 2204
 subsfi s474, s1611, 1 # 2205
 subsfi s1620, s1610, 1 # 2206
 subsfi s537, s1609, 1 # 2207
 subsfi s557, s1608, 1 # 2208
 subsfi s601, s1607, 1 # 2209
 subsfi s1636, s1606, 1 # 2210
-triple s329, s1472, s1085 # 2211
+triple 3, s329, s1472, s1085 # 2211
 subsfi s1672, s1605, 1 # 2212
 subsfi s1700, s1604, 1 # 2213
 subsfi s696, s1602, 1 # 2214
-triple s115, s1473, s1474 # 2215
+triple 3, s115, s1473, s1474 # 2215
 subsfi s723, s1601, 1 # 2216
 subsfi s1770, s1600, 1 # 2217
 subsfi s760, s1599, 1 # 2218
@@ -2222,50 +2222,50 @@ subsfi s1809, s1598, 1 # 2219
 subsfi s340, s1597, 1 # 2220
 subsfi s885, s1596, 1 # 2221
 subsfi s972, s1595, 1 # 2222
-triple s1475, s1476, s1477 # 2223
+triple 3, s1475, s1476, s1477 # 2223
 subsfi s1081, s1594, 1 # 2224
 subsfi s91, s1593, 1 # 2225
 subsfi s1140, s1592, 1 # 2226
-triple s952, s950, s440 # 2227
+triple 3, s952, s950, s440 # 2227
 subsfi s168, s1591, 1 # 2228
 subsfi s202, s1590, 1 # 2229
 subsfi s222, s1589, 1 # 2230
 subsfi s282, s1588, 1 # 2231
 subsfi s408, s1585, 1 # 2232
 subsfi s391, s1583, 1 # 2233
-triple s262, s1480, s1481 # 2234
+triple 3, s262, s1480, s1481 # 2234
 subsfi s429, s1582, 1 # 2235
 subsfi s446, s1581, 1 # 2236
 subsfi s489, s1580, 1 # 2237
-triple s1084, s1053, s1482 # 2238
+triple 3, s1084, s1053, s1482 # 2238
 subsfi s603, s1579, 1 # 2239
 subsfi s562, s1578, 1 # 2240
 subsfi s597, s1577, 1 # 2241
 subsfi s1629, s1576, 1 # 2242
 subsfi s1810, s1575, 1 # 2243
 subsfi s641, s1574, 1 # 2244
-triple s949, s947, s421 # 2245
-triple s1485, s1486, s1487 # 2246
+triple 3, s949, s947, s421 # 2245
+triple 3, s1485, s1486, s1487 # 2246
 subsfi s514, s1573, 1 # 2247
-triple s368, s1488, s1071 # 2248
-triple s218, s1489, s1490 # 2249
-triple s1493, s1494, s1495 # 2250
-triple s846, s844, s127 # 2251
-triple s39, s1496, s1497 # 2252
-triple s276, s1037, s1498 # 2253
-triple s839, s837, s162 # 2254
-triple s1499, s1500, s1501 # 2255
-triple s335, s1502, s1055 # 2256
-triple s58, s1503, s1504 # 2257
-triple s1505, s1506, s1507 # 2258
-triple s1015, s1023, s497 # 2259
-triple s201, s1508, s1509 # 2260
-triple s220, s349, s1510 # 2261
-triple s997, s995, s459 # 2262
-triple s284, s319, s1511 # 2263
-triple s1512, s1513, s1514 # 2264
-triple s283, s1515, s1516 # 2265
-triple s819, s817, s547 # 2266
+triple 3, s368, s1488, s1071 # 2248
+triple 3, s218, s1489, s1490 # 2249
+triple 3, s1493, s1494, s1495 # 2250
+triple 3, s846, s844, s127 # 2251
+triple 3, s39, s1496, s1497 # 2252
+triple 3, s276, s1037, s1498 # 2253
+triple 3, s839, s837, s162 # 2254
+triple 3, s1499, s1500, s1501 # 2255
+triple 3, s335, s1502, s1055 # 2256
+triple 3, s58, s1503, s1504 # 2257
+triple 3, s1505, s1506, s1507 # 2258
+triple 3, s1015, s1023, s497 # 2259
+triple 3, s201, s1508, s1509 # 2260
+triple 3, s220, s349, s1510 # 2261
+triple 3, s997, s995, s459 # 2262
+triple 3, s284, s319, s1511 # 2263
+triple 3, s1512, s1513, s1514 # 2264
+triple 3, s283, s1515, s1516 # 2265
+triple 3, s819, s817, s547 # 2266
 subsfi s660, s1572, 1 # 2267
 subsfi s675, s1570, 1 # 2268
 subsfi s1821, s1569, 1 # 2269
@@ -2276,7 +2276,7 @@ subsfi s1757, s1564, 1 # 2273
 subsfi s1769, s1563, 1 # 2274
 subsfi s753, s1562, 1 # 2275
 subsfi s764, s1561, 1 # 2276
-triple s321, s1028, s1517 # 2277
+triple 3, s321, s1028, s1517 # 2277
 subsfi s790, s1560, 1 # 2278
 subsfi s1833, s1559, 1 # 2279
 subsfi s818, s1558, 1 # 2280
@@ -2288,7 +2288,7 @@ subsfi s44, s1553, 1 # 2285
 subsfi s73, s1552, 1 # 2286
 subsfi s88, s1551, 1 # 2287
 subsfi s105, s1550, 1 # 2288
-triple s1520, s1521, s1522 # 2289
+triple 3, s1520, s1521, s1522 # 2289
 subsfi s142, s1549, 1 # 2290
 subsfi s687, s1548, 1 # 2291
 subsfi s174, s1547, 1 # 2292
@@ -2299,7 +2299,7 @@ subsfi s288, s1541, 1 # 2296
 subsfi s351, s1540, 1 # 2297
 subsfi s393, s1539, 1 # 2298
 subsfi s406, s1538, 1 # 2299
-triple s45, s1523, s1524 # 2300
+triple 3, s45, s1523, s1524 # 2300
 subsfi s423, s1537, 1 # 2301
 subsfi s447, s1536, 1 # 2302
 subsfi s1787, s1535, 1 # 2303
@@ -2311,7 +2311,7 @@ subsfi s569, s1530, 1 # 2308
 subsfi s1610, s1529, 1 # 2309
 subsfi s1619, s1527, 1 # 2310
 subsfi s610, s1526, 1 # 2311
-triple s931, s929, s410 # 2312
+triple 3, s931, s929, s410 # 2312
 subsfi s1654, s1525, 1 # 2313
 subsfi s1664, s1519, 1 # 2314
 subsfi s1816, s1518, 1 # 2315
@@ -2330,15 +2330,15 @@ subsfi s749, s1199, 1 # 2327
 subsfi s756, s1190, 1 # 2328
 subsfi s767, s1172, 1 # 2329
 subsfi s1806, s1158, 1 # 2330
-triple s1529, s1530, s1531 # 2331
-triple s1043, s1532, s1533 # 2332
-triple s924, s922, s123 # 2333
-triple s646, s1590, s1591 # 2334
-triple s48, s252, s1534 # 2335
-triple s1535, s1536, s1537 # 2336
-triple s389, s1538, s1539 # 2337
-triple s1021, s1019, s491 # 2338
-triple s1025, s1542, s342 # 2339
+triple 3, s1529, s1530, s1531 # 2331
+triple 3, s1043, s1532, s1533 # 2332
+triple 3, s924, s922, s123 # 2333
+triple 3, s646, s1590, s1591 # 2334
+triple 3, s48, s252, s1534 # 2335
+triple 3, s1535, s1536, s1537 # 2336
+triple 3, s389, s1538, s1539 # 2337
+triple 3, s1021, s1019, s491 # 2338
+triple 3, s1025, s1542, s342 # 2339
 subsfi s516, s1137, 1 # 2340
 subsfi s527, s1136, 1 # 2341
 subsfi s545, s1134, 1 # 2342
@@ -2467,56 +2467,56 @@ subsfi s693, s746, 1 # 2464
 subsfi s700, s745, 1 # 2465
 subsfi s707, s743, 1 # 2466
 subsfi s719, s739, 1 # 2467
-triple s728, s334, s1552 # 2468
-triple s917, s209, s1556 # 2469
-triple s926, s1367, s1368 # 2470
-triple s855, s1478, s1479 # 2471
+triple 3, s728, s334, s1552 # 2468
+triple 3, s917, s209, s1556 # 2469
+triple 3, s926, s1367, s1368 # 2470
+triple 3, s855, s1478, s1479 # 2471
 ldi c0, 1 # 2472
 divci c270, c0, 2 # 2473
-triple s919, s328, s1561 # 2474
-triple s914, s1562, s1563 # 2475
-triple s824, s1588, s1589 # 2476
-triple s672, s1047, s1568 # 2477
-triple s874, s1136, s1137 # 2478
-triple s717, s287, s1570 # 2479
-triple s859, s373, s1572 # 2480
-triple s871, s1573, s1574 # 2481
+triple 3, s919, s328, s1561 # 2474
+triple 3, s914, s1562, s1563 # 2475
+triple 3, s824, s1588, s1589 # 2476
+triple 3, s672, s1047, s1568 # 2477
+triple 3, s874, s1136, s1137 # 2478
+triple 3, s717, s287, s1570 # 2479
+triple 3, s859, s373, s1572 # 2480
+triple 3, s871, s1573, s1574 # 2481
 subsfi s1805, s737, 1 # 2482
-triple s869, s1070, s1611 # 2483
-triple s802, s1575, s1576 # 2484
-triple s801, s1577, s1578 # 2485
-triple s1564, s1565, s1566 # 2486
-triple s851, s849, s169 # 2487
+triple 3, s869, s1070, s1611 # 2483
+triple 3, s802, s1575, s1576 # 2484
+triple 3, s801, s1577, s1578 # 2485
+triple 3, s1564, s1565, s1566 # 2486
+triple 3, s851, s849, s169 # 2487
 subsfi s129, s736, 1 # 2488
-triple s1103, s1553, s1554 # 2489
-triple s1525, s1526, s1527 # 2490
-triple s845, s1582, s1583 # 2491
-triple s273, s1518, s1519 # 2492
-triple s847, s1062, s1541 # 2493
-triple s946, s944, s392 # 2494
-triple s290, s38, s1545 # 2495
-triple s853, s1483, s1484 # 2496
-triple s881, s1546, s1547 # 2497
+triple 3, s1103, s1553, s1554 # 2489
+triple 3, s1525, s1526, s1527 # 2490
+triple 3, s845, s1582, s1583 # 2491
+triple 3, s273, s1518, s1519 # 2492
+triple 3, s847, s1062, s1541 # 2493
+triple 3, s946, s944, s392 # 2494
+triple 3, s290, s38, s1545 # 2495
+triple 3, s853, s1483, s1484 # 2496
+triple 3, s881, s1546, s1547 # 2497
 subsfi s415, s735, 1 # 2498
-triple s1548, s1549, s1550 # 2499
-triple s883, s1592, s1593 # 2500
-triple s64, s1594, s1595 # 2501
-triple s830, s828, s103 # 2502
-triple s356, s1035, s1596 # 2503
-triple s1557, s1558, s1559 # 2504
-triple s823, s1599, s1600 # 2505
-triple s1092, s1601, s1602 # 2506
-triple s821, s1056, s1604 # 2507
-triple s988, s986, s196 # 2508
+triple 3, s1548, s1549, s1550 # 2499
+triple 3, s883, s1592, s1593 # 2500
+triple 3, s64, s1594, s1595 # 2501
+triple 3, s830, s828, s103 # 2502
+triple 3, s356, s1035, s1596 # 2503
+triple 3, s1557, s1558, s1559 # 2504
+triple 3, s823, s1599, s1600 # 2505
+triple 3, s1092, s1601, s1602 # 2506
+triple 3, s821, s1056, s1604 # 2507
+triple 3, s988, s986, s196 # 2508
 subsfi s1640, s734, 1 # 2509
-triple s302, s1105, s1605 # 2510
-triple s873, s1606, s1607 # 2511
-triple s1579, s1580, s1581 # 2512
-triple s617, s1087, s1585 # 2513
-triple s1038, s1608, s1609 # 2514
-triple s808, s806, s540 # 2515
-triple s1612, s1613, s1614 # 2516
-triple s183, s1046, s1598 # 2517
+triple 3, s302, s1105, s1605 # 2510
+triple 3, s873, s1606, s1607 # 2511
+triple 3, s1579, s1580, s1581 # 2512
+triple 3, s617, s1087, s1585 # 2513
+triple 3, s1038, s1608, s1609 # 2514
+triple 3, s808, s806, s540 # 2515
+triple 3, s1612, s1613, s1614 # 2516
+triple 3, s183, s1046, s1598 # 2517
 stopopen 13, c4, c30, c3, c2, c28, c29, c0, c26, c467, c274, c16, c458, c264 # 2518
 mulm s731, s732, c28 # 2519
 adds s724, s730, s731 # 2520
@@ -5845,162 +5845,162 @@ mulm s1778, s1670, c9 # 5842
 subs s1670, s1845, s1778 # 5843
 subs s1778, s1670, s1588 # 5844
 startopen 633, s719, s722, s117, s137, s1687, s1690, s790, s590, s695, s764, s407, s408, s633, s1782, s596, s683, s687, s756, s113, s1812, s787, s721, s441, s1805, s1807, s188, s680, s503, s505, s67, s449, s1776, s1778, s1699, s1702, s179, s455, s742, s31, s679, s763, s157, s1756, s599, s177, s1719, s1747, s156, s99, s97, s100, s778, s1768, s641, s749, s124, s129, s670, s1682, s725, s447, s1769, s1771, s1786, s614, s3, s8, s514, s519, s1838, s1841, s489, s1833, s1770, s1783, s558, s562, s597, s602, s741, s744, s26, s165, s94, s586, s792, s606, s431, s434, s469, s472, s509, s1815, s1830, s747, s781, s798, s143, s32, s104, s108, s460, s536, s1729, s1726, s588, s745, s623, s791, s1697, s720, s1718, s605, s102, s1749, s41, s43, s620, s634, s508, s546, s726, s510, s659, s661, s716, s1842, s651, s694, s754, s551, s158, s1823, s785, s176, s258, s399, s486, s1788, s477, s539, s73, s76, s1824, s1826, s579, s584, s442, s444, s44, s18, s624, s625, s487, s1836, s1844, s748, s630, s631, s476, s525, s783, s784, s566, s673, s432, s1709, s400, s1801, s703, s705, s398, s454, s1716, s1717, s1791, s495, s1721, s1760, s1746, s616, s755, s593, s517, s621, s796, s170, s107, s1825, s285, s371, s776, s758, s638, s125, s506, s419, s1808, s542, s523, s532, s644, s648, s409, s49, s712, s592, s574, s576, s1790, s37, s1794, s1798, s1748, s178, s535, s1784, s1831, s1835, s393, s453, s589, s761, s161, s1777, s493, s498, s657, s396, s1789, s1734, s402, s403, s671, s1694, s1733, s709, s1728, s544, s405, s1803, s765, s762, s681, s595, s1759, s795, s1793, s729, s1834, s1684, s190, s225, s490, s1706, s515, s1724, s110, s499, s570, s412, s1752, s148, s1701, s1754, s655, s1795, s559, s645, s555, s66, s401, s693, s1730, s471, s111, s112, s20, s738, s556, s577, s550, s478, s1732, s516, s1753, s1827, s1817, s1820, s700, s775, s142, s144, s420, s689, s662, s642, s95, s171, s734, s1695, s1766, s425, s573, s422, s248, s1763, s428, s640, s613, s618, s684, s568, s181, s185, s732, s737, s133, s1705, s610, s1750, s281, s522, s772, s774, s1773, s612, s773, s554, s1711, s1725, s414, s417, s415, s628, s404, s430, s1688, s604, s234, s240, s1813, s520, s561, s88, s1698, s1774, s463, s467, s468, s571, s19, s139, s90, s564, s1691, s1767, s652, s735, s580, s676, s461, s1723, s682, s767, s1804, s78, s1738, s1818, s75, s182, s1744, s575, s481, s87, s1708, s1710, s1743, s1816, s710, s788, s116, s119, s1739, s1741, s696, s777, s7, s136, s457, s1681, s25, s793, s619, s1796, s560, s647, s10, s36, s750, s1712, s723, s1685, s1843, s685, s669, s456, s771, s553, s639, s572, s65, s174, s594, s674, s1722, s768, s35, s338, s1740, s1811, s587, s667, s134, s57, s603, s1814, s423, s686, s1799, s1802, s643, s727, s406, s601, s507, s187, s135, s483, s702, s782, s718, s797, s42, s159, s1772, s1689, s537, s140, s1715, s1787, s731, s1693, s615, s1757, s1700, s474, s1683, s1762, s1737, s636, s1828, s666, s160, s443, s222, s465, s690, s473, s237, s565, s114, s1735, s711, s789, s609, s692, s1707, s1720, s527, s626, s413, s504, s438, s704, s701, s1829, s1779, s1781, s724, s1686, s1692, s231, s484, s1821, s569, s654, s1800, s147, s746, s557, s1736, s1806, s578, s664, s74, s760, s1822, s740, s653, s193, s600, s549, s1758, s1832, s607, s691, s786, s445, s1792, s375, s146, s151, s427, s713, s246, s1780, s429, s706, s96, s1775, s228, s189, s635, s715, s1809, s446, s567, s22, s1713, s131, s138, s12, s1810, s91, s63, s172, s766, s464, s753, s1742, s794, s1755, s698, s677, s743, s1704, s105, s277, s799, s699, s649, s733, s1745, s1819, s426, s512, s629, s418, s452, s1703, s184, s1765, s436, s531, s47, s166, s548, s501, s492, s757, s591, s583, s752, s779, s668, s1696, s637, s93, s714, s697, s780, s1751, s675, s678, s411, s502, s1764, s1839, s1727, s89, s153, s435, s707, s416, s450, s545, s395, s145, s496, s1797, s1840, s121, s168, s149, s479, s581, s736, s769, s660, s608, s770, s1731, s688, s186, s475, s1785, s730, s433, s1761, s1837, s1714, s439 # 5845
-triple s427, s7, s651 # 5846
-triple s133, s157, s548 # 5847
-triple s469, s457, s460 # 5848
-triple s32, s691, s692 # 5849
-triple s549, s550, s551 # 5850
-triple s375, s140, s709 # 5851
-triple s454, s94, s553 # 5852
-triple s117, s554, s555 # 5853
-triple s682, s683, s684 # 5854
-triple s455, s453, s43 # 5855
-triple s556, s557, s558 # 5856
-triple s516, s712, s713 # 5857
-triple s418, s184, s657 # 5858
-triple s505, s539, s559 # 5859
-triple s452, s450, s75 # 5860
-triple s76, s652, s653 # 5861
-triple s449, s447, s73 # 5862
-triple s560, s561, s562 # 5863
-triple s456, s565, s566 # 5864
-triple s18, s567, s568 # 5865
-triple s74, s569, s570 # 5866
-triple s135, s571, s572 # 5867
-triple s688, s689, s690 # 5868
-triple s573, s574, s575 # 5869
-triple s473, s471, s136 # 5870
-triple s47, s576, s577 # 5871
-triple s129, s19, s578 # 5872
-triple s486, s484, s222 # 5873
-triple s408, s112, s564 # 5874
-triple s467, s465, s165 # 5875
-triple s546, s102, s681 # 5876
-triple s91, s144, s687 # 5877
-triple s579, s580, s581 # 5878
-triple s446, s515, s583 # 5879
-triple s114, s519, s584 # 5880
-triple s445, s177, s586 # 5881
-triple s508, s587, s588 # 5882
-triple s694, s695, s696 # 5883
-triple s589, s590, s591 # 5884
-triple s444, s442, s36 # 5885
-triple s416, s699, s700 # 5886
-triple s104, s592, s593 # 5887
-triple s137, s542, s594 # 5888
-triple s441, s439, s66 # 5889
-triple s107, s179, s693 # 5890
-triple s438, s436, s67 # 5891
-triple s701, s702, s703 # 5892
-triple s595, s596, s597 # 5893
-triple s443, s113, s599 # 5894
-triple s65, s88, s659 # 5895
-triple s159, s532, s600 # 5896
-triple s433, s601, s602 # 5897
-triple s434, s432, s44 # 5898
-triple s99, s603, s604 # 5899
-triple s705, s706, s707 # 5900
-triple s415, s10, s760 # 5901
-triple s605, s606, s607 # 5902
-triple s143, s710, s711 # 5903
-triple s501, s499, s234 # 5904
-triple s512, s608, s609 # 5905
-triple s714, s715, s716 # 5906
-triple s49, s97, s610 # 5907
-triple s464, s472, s188 # 5908
-triple s489, s487, s225 # 5909
-triple s25, s719, s720 # 5910
-triple s116, s145, s721 # 5911
-triple s435, s139, s612 # 5912
-triple s669, s670, s671 # 5913
-triple s182, s510, s613 # 5914
-triple s463, s468, s189 # 5915
-triple s722, s723, s724 # 5916
-triple s614, s615, s616 # 5917
-triple s8, s96, s725 # 5918
-triple s172, s726, s727 # 5919
-triple s281, s503, s729 # 5920
-triple s507, s619, s620 # 5921
-triple s730, s731, s732 # 5922
-triple s428, s426, s35 # 5923
-triple s425, s423, s248 # 5924
-triple s166, s733, s734 # 5925
-triple s87, s149, s735 # 5926
-triple s403, s125, s647 # 5927
-triple s153, s520, s621 # 5928
-triple s422, s420, s42 # 5929
-triple s736, s737, s738 # 5930
-triple s285, s186, s623 # 5931
-triple s430, s531, s740 # 5932
-triple s624, s625, s626 # 5933
-triple s514, s168, s741 # 5934
-triple s147, s654, s655 # 5935
-triple s138, s629, s630 # 5936
-triple s742, s743, s744 # 5937
-triple s504, s502, s237 # 5938
-triple s544, s697, s698 # 5939
-triple s371, s523, s666 # 5940
-triple s476, s474, s193 # 5941
-triple s181, s745, s746 # 5942
-triple s3, s31, s662 # 5943
-triple s160, s111, s631 # 5944
-triple s492, s490, s228 # 5945
-triple s277, s522, s633 # 5946
-triple s431, s525, s618 # 5947
-triple s634, s635, s636 # 5948
-triple s527, s178, s747 # 5949
-triple s90, s637, s638 # 5950
-triple s748, s749, s750 # 5951
-triple s413, s142, s752 # 5952
-triple s414, s412, s78 # 5953
-triple s509, s753, s754 # 5954
-triple s417, s187, s664 # 5955
-triple s12, s674, s675 # 5956
-triple s174, s537, s639 # 5957
-triple s411, s409, s63 # 5958
-triple s338, s780, s781 # 5959
-triple s755, s756, s757 # 5960
-triple s640, s641, s642 # 5961
-triple s506, s148, s758 # 5962
-triple s407, s405, s37 # 5963
-triple s545, s643, s644 # 5964
-triple s761, s762, s763 # 5965
-triple s158, s764, s765 # 5966
-triple s495, s493, s240 # 5967
-triple s108, s766, s767 # 5968
-triple s768, s769, s770 # 5969
-triple s517, s100, s645 # 5970
-triple s479, s475, s477 # 5971
-triple s406, s667, s668 # 5972
-triple s535, s771, s772 # 5973
-triple s105, s146, s773 # 5974
-triple s134, s478, s461 # 5975
-triple s774, s775, s776 # 5976
-triple s402, s95, s673 # 5977
-triple s41, s151, s704 # 5978
-triple s170, s185, s777 # 5979
-triple s124, s778, s779 # 5980
-triple s400, s93, s718 # 5981
-triple s782, s783, s784 # 5982
-triple s401, s399, s246 # 5983
-triple s110, s685, s686 # 5984
-triple s131, s785, s786 # 5985
-triple s119, s121, s787 # 5986
-triple s404, s660, s661 # 5987
-triple s398, s396, s258 # 5988
-triple s788, s789, s790 # 5989
-triple s89, s156, s791 # 5990
-triple s395, s393, s57 # 5991
-triple s161, s792, s793 # 5992
-triple s429, s648, s649 # 5993
-triple s171, s679, s680 # 5994
-triple s794, s795, s796 # 5995
-triple s498, s496, s231 # 5996
-triple s419, s20, s628 # 5997
-triple s176, s797, s798 # 5998
-triple s676, s677, s678 # 5999
-triple s536, s26, s799 # 6000
-triple s483, s481, s190 # 6001
+triple 3, s427, s7, s651 # 5846
+triple 3, s133, s157, s548 # 5847
+triple 3, s469, s457, s460 # 5848
+triple 3, s32, s691, s692 # 5849
+triple 3, s549, s550, s551 # 5850
+triple 3, s375, s140, s709 # 5851
+triple 3, s454, s94, s553 # 5852
+triple 3, s117, s554, s555 # 5853
+triple 3, s682, s683, s684 # 5854
+triple 3, s455, s453, s43 # 5855
+triple 3, s556, s557, s558 # 5856
+triple 3, s516, s712, s713 # 5857
+triple 3, s418, s184, s657 # 5858
+triple 3, s505, s539, s559 # 5859
+triple 3, s452, s450, s75 # 5860
+triple 3, s76, s652, s653 # 5861
+triple 3, s449, s447, s73 # 5862
+triple 3, s560, s561, s562 # 5863
+triple 3, s456, s565, s566 # 5864
+triple 3, s18, s567, s568 # 5865
+triple 3, s74, s569, s570 # 5866
+triple 3, s135, s571, s572 # 5867
+triple 3, s688, s689, s690 # 5868
+triple 3, s573, s574, s575 # 5869
+triple 3, s473, s471, s136 # 5870
+triple 3, s47, s576, s577 # 5871
+triple 3, s129, s19, s578 # 5872
+triple 3, s486, s484, s222 # 5873
+triple 3, s408, s112, s564 # 5874
+triple 3, s467, s465, s165 # 5875
+triple 3, s546, s102, s681 # 5876
+triple 3, s91, s144, s687 # 5877
+triple 3, s579, s580, s581 # 5878
+triple 3, s446, s515, s583 # 5879
+triple 3, s114, s519, s584 # 5880
+triple 3, s445, s177, s586 # 5881
+triple 3, s508, s587, s588 # 5882
+triple 3, s694, s695, s696 # 5883
+triple 3, s589, s590, s591 # 5884
+triple 3, s444, s442, s36 # 5885
+triple 3, s416, s699, s700 # 5886
+triple 3, s104, s592, s593 # 5887
+triple 3, s137, s542, s594 # 5888
+triple 3, s441, s439, s66 # 5889
+triple 3, s107, s179, s693 # 5890
+triple 3, s438, s436, s67 # 5891
+triple 3, s701, s702, s703 # 5892
+triple 3, s595, s596, s597 # 5893
+triple 3, s443, s113, s599 # 5894
+triple 3, s65, s88, s659 # 5895
+triple 3, s159, s532, s600 # 5896
+triple 3, s433, s601, s602 # 5897
+triple 3, s434, s432, s44 # 5898
+triple 3, s99, s603, s604 # 5899
+triple 3, s705, s706, s707 # 5900
+triple 3, s415, s10, s760 # 5901
+triple 3, s605, s606, s607 # 5902
+triple 3, s143, s710, s711 # 5903
+triple 3, s501, s499, s234 # 5904
+triple 3, s512, s608, s609 # 5905
+triple 3, s714, s715, s716 # 5906
+triple 3, s49, s97, s610 # 5907
+triple 3, s464, s472, s188 # 5908
+triple 3, s489, s487, s225 # 5909
+triple 3, s25, s719, s720 # 5910
+triple 3, s116, s145, s721 # 5911
+triple 3, s435, s139, s612 # 5912
+triple 3, s669, s670, s671 # 5913
+triple 3, s182, s510, s613 # 5914
+triple 3, s463, s468, s189 # 5915
+triple 3, s722, s723, s724 # 5916
+triple 3, s614, s615, s616 # 5917
+triple 3, s8, s96, s725 # 5918
+triple 3, s172, s726, s727 # 5919
+triple 3, s281, s503, s729 # 5920
+triple 3, s507, s619, s620 # 5921
+triple 3, s730, s731, s732 # 5922
+triple 3, s428, s426, s35 # 5923
+triple 3, s425, s423, s248 # 5924
+triple 3, s166, s733, s734 # 5925
+triple 3, s87, s149, s735 # 5926
+triple 3, s403, s125, s647 # 5927
+triple 3, s153, s520, s621 # 5928
+triple 3, s422, s420, s42 # 5929
+triple 3, s736, s737, s738 # 5930
+triple 3, s285, s186, s623 # 5931
+triple 3, s430, s531, s740 # 5932
+triple 3, s624, s625, s626 # 5933
+triple 3, s514, s168, s741 # 5934
+triple 3, s147, s654, s655 # 5935
+triple 3, s138, s629, s630 # 5936
+triple 3, s742, s743, s744 # 5937
+triple 3, s504, s502, s237 # 5938
+triple 3, s544, s697, s698 # 5939
+triple 3, s371, s523, s666 # 5940
+triple 3, s476, s474, s193 # 5941
+triple 3, s181, s745, s746 # 5942
+triple 3, s3, s31, s662 # 5943
+triple 3, s160, s111, s631 # 5944
+triple 3, s492, s490, s228 # 5945
+triple 3, s277, s522, s633 # 5946
+triple 3, s431, s525, s618 # 5947
+triple 3, s634, s635, s636 # 5948
+triple 3, s527, s178, s747 # 5949
+triple 3, s90, s637, s638 # 5950
+triple 3, s748, s749, s750 # 5951
+triple 3, s413, s142, s752 # 5952
+triple 3, s414, s412, s78 # 5953
+triple 3, s509, s753, s754 # 5954
+triple 3, s417, s187, s664 # 5955
+triple 3, s12, s674, s675 # 5956
+triple 3, s174, s537, s639 # 5957
+triple 3, s411, s409, s63 # 5958
+triple 3, s338, s780, s781 # 5959
+triple 3, s755, s756, s757 # 5960
+triple 3, s640, s641, s642 # 5961
+triple 3, s506, s148, s758 # 5962
+triple 3, s407, s405, s37 # 5963
+triple 3, s545, s643, s644 # 5964
+triple 3, s761, s762, s763 # 5965
+triple 3, s158, s764, s765 # 5966
+triple 3, s495, s493, s240 # 5967
+triple 3, s108, s766, s767 # 5968
+triple 3, s768, s769, s770 # 5969
+triple 3, s517, s100, s645 # 5970
+triple 3, s479, s475, s477 # 5971
+triple 3, s406, s667, s668 # 5972
+triple 3, s535, s771, s772 # 5973
+triple 3, s105, s146, s773 # 5974
+triple 3, s134, s478, s461 # 5975
+triple 3, s774, s775, s776 # 5976
+triple 3, s402, s95, s673 # 5977
+triple 3, s41, s151, s704 # 5978
+triple 3, s170, s185, s777 # 5979
+triple 3, s124, s778, s779 # 5980
+triple 3, s400, s93, s718 # 5981
+triple 3, s782, s783, s784 # 5982
+triple 3, s401, s399, s246 # 5983
+triple 3, s110, s685, s686 # 5984
+triple 3, s131, s785, s786 # 5985
+triple 3, s119, s121, s787 # 5986
+triple 3, s404, s660, s661 # 5987
+triple 3, s398, s396, s258 # 5988
+triple 3, s788, s789, s790 # 5989
+triple 3, s89, s156, s791 # 5990
+triple 3, s395, s393, s57 # 5991
+triple 3, s161, s792, s793 # 5992
+triple 3, s429, s648, s649 # 5993
+triple 3, s171, s679, s680 # 5994
+triple 3, s794, s795, s796 # 5995
+triple 3, s498, s496, s231 # 5996
+triple 3, s419, s20, s628 # 5997
+triple 3, s176, s797, s798 # 5998
+triple 3, s676, s677, s678 # 5999
+triple 3, s536, s26, s799 # 6000
+triple 3, s483, s481, s190 # 6001
 submr s22, c7, s4 # 6002
 submr s4, c6, s14 # 6003
 submr s14, c5, s0 # 6004
@@ -8023,82 +8023,82 @@ mulc c310, c311, c312 # 8020
 addm s1108, s360, c310 # 8021
 subs s360, s1108, s701 # 8022
 startopen 312, s286, s291, s1079, s1107, s192, s200, s260, s264, s213, s269, s344, s348, s70, s82, s1039, s288, s271, s247, s304, s223, s1082, s261, s386, s270, s390, s1029, s242, s364, s378, s1041, s1099, s1102, s126, s1030, s367, s376, s274, s279, s1077, s1083, s320, s381, s355, s354, s307, s1097, s33, s84, s130, s53, s1063, s1031, s324, s331, s1036, s72, s363, s1045, s1094, s1027, s206, s211, s1062, s1067, s251, s280, s359, s362, s350, s1057, s54, s60, s229, s236, s315, s318, s1090, s1086, s1048, s1051, s380, s238, s50, s293, s1089, s298, s221, s332, s1049, s337, s1070, s309, s305, s51, s212, s1072, s61, s202, s312, s1061, s372, s346, s1058, s253, s388, s230, s1087, s278, s295, s382, s1054, s243, s300, s1096, s287, s1073, s1098, s207, s79, s343, s13, s301, s360, s71, s1068, s16, s1047, s233, s216, s132, s1042, s226, s249, s1040, s1091, s282, s361, s268, s345, s340, s358, s69, s232, s391, s244, s1038, s292, s1078, s302, s1092, s1105, s255, s356, s64, s1035, s215, s38, s273, s290, s1076, s1056, s29, s1103, s297, s40, s245, s120, s351, s210, s374, s191, s68, s316, s1093, s1081, s59, s299, s303, s175, s296, s267, s118, s209, s323, s62, s333, s311, s1100, s1065, s55, s342, s389, s1025, s263, s252, s1043, s48, s317, s336, s45, s208, s370, s1028, s283, s321, s1059, s235, s1026, s284, s201, s319, s195, s335, s39, s373, s122, s1055, s194, s203, s328, s368, s262, s1071, s81, s1085, s275, s334, s1104, s329, s313, s56, s326, s101, s257, s384, s199, s349, s58, s217, s1060, s220, s385, s1064, s15, s1037, s218, s1044, s227, s265, s1101, s1033, s46, s276, s339, s34, s310, s1084, s115, s330, s24, s1053, s353, s241, s352, s259, s85, s204, s357, s214, s379, s1050, s239, s1074, s1069, s109, s1052, s83, s266, s254, s369, s219, s106, s1080, s224, s322, s366, s1095, s205, s327, s17, s294, s1046, s1088, s377, s1075, s325, s198, s23, s77, s341, s383, s197, s306, s1034, s347, s1014, s308, s365, s1032, s1066, s387, s1106 # 8023
-triple s333, s334, s335 # 8024
-triple s389, s390, s391 # 8025
-triple s368, s369, s370 # 8026
-triple s321, s322, s323 # 8027
-triple s175, s268, s269 # 8028
-triple s201, s355, s356 # 8029
-triple s191, s219, s13 # 8030
-triple s352, s353, s354 # 8031
-triple s235, s233, s106 # 8032
-triple s53, s270, s271 # 8033
-triple s217, s267, s273 # 8034
-triple s220, s218, s23 # 8035
-triple s59, s319, s320 # 8036
-triple s17, s366, s367 # 8037
-triple s263, s29, s307 # 8038
-triple s46, s357, s358 # 8039
-triple s204, s265, s372 # 8040
-triple s210, s287, s288 # 8041
-triple s244, s242, s38 # 8042
-triple s68, s373, s374 # 8043
-triple s70, s324, s325 # 8044
-triple s308, s309, s310 # 8045
-triple s215, s213, s115 # 8046
-triple s291, s292, s293 # 8047
-triple s45, s51, s274 # 8048
-triple s39, s48, s326 # 8049
-triple s377, s378, s379 # 8050
-triple s83, s311, s312 # 8051
-triple s249, s58, s359 # 8052
-triple s211, s209, s126 # 8053
-triple s254, s330, s331 # 8054
-triple s261, s380, s381 # 8055
-triple s241, s239, s101 # 8056
-triple s360, s361, s362 # 8057
-triple s341, s342, s343 # 8058
-triple s266, s61, s332 # 8059
-triple s212, s275, s276 # 8060
-triple s229, s227, s60 # 8061
-triple s206, s40, s376 # 8062
-triple s296, s297, s298 # 8063
-triple s79, s257, s313 # 8064
-triple s243, s363, s364 # 8065
-triple s259, s336, s337 # 8066
-triple s205, s203, s120 # 8067
-triple s255, s84, s382 # 8068
-triple s247, s294, s295 # 8069
-triple s216, s262, s282 # 8070
-triple s214, s34, s278 # 8071
-triple s253, s24, s340 # 8072
-triple s238, s236, s109 # 8073
-triple s251, s344, s345 # 8074
-triple s199, s50, s290 # 8075
-triple s260, s299, s300 # 8076
-triple s383, s384, s385 # 8077
-triple s208, s77, s286 # 8078
-triple s202, s283, s284 # 8079
-triple s62, s81, s365 # 8080
-triple s226, s224, s55 # 8081
-triple s346, s347, s348 # 8082
-triple s33, s386, s387 # 8083
-triple s232, s230, s56 # 8084
-triple s71, s72, s301 # 8085
-triple s85, s349, s350 # 8086
-triple s132, s279, s280 # 8087
-triple s197, s195, s15 # 8088
-triple s316, s317, s318 # 8089
-triple s327, s328, s329 # 8090
-triple s302, s303, s304 # 8091
-triple s223, s221, s54 # 8092
-triple s264, s64, s388 # 8093
-triple s200, s198, s122 # 8094
-triple s194, s192, s118 # 8095
-triple s130, s82, s339 # 8096
-triple s252, s305, s306 # 8097
-triple s16, s69, s351 # 8098
-triple s207, s245, s315 # 8099
+triple 3, s333, s334, s335 # 8024
+triple 3, s389, s390, s391 # 8025
+triple 3, s368, s369, s370 # 8026
+triple 3, s321, s322, s323 # 8027
+triple 3, s175, s268, s269 # 8028
+triple 3, s201, s355, s356 # 8029
+triple 3, s191, s219, s13 # 8030
+triple 3, s352, s353, s354 # 8031
+triple 3, s235, s233, s106 # 8032
+triple 3, s53, s270, s271 # 8033
+triple 3, s217, s267, s273 # 8034
+triple 3, s220, s218, s23 # 8035
+triple 3, s59, s319, s320 # 8036
+triple 3, s17, s366, s367 # 8037
+triple 3, s263, s29, s307 # 8038
+triple 3, s46, s357, s358 # 8039
+triple 3, s204, s265, s372 # 8040
+triple 3, s210, s287, s288 # 8041
+triple 3, s244, s242, s38 # 8042
+triple 3, s68, s373, s374 # 8043
+triple 3, s70, s324, s325 # 8044
+triple 3, s308, s309, s310 # 8045
+triple 3, s215, s213, s115 # 8046
+triple 3, s291, s292, s293 # 8047
+triple 3, s45, s51, s274 # 8048
+triple 3, s39, s48, s326 # 8049
+triple 3, s377, s378, s379 # 8050
+triple 3, s83, s311, s312 # 8051
+triple 3, s249, s58, s359 # 8052
+triple 3, s211, s209, s126 # 8053
+triple 3, s254, s330, s331 # 8054
+triple 3, s261, s380, s381 # 8055
+triple 3, s241, s239, s101 # 8056
+triple 3, s360, s361, s362 # 8057
+triple 3, s341, s342, s343 # 8058
+triple 3, s266, s61, s332 # 8059
+triple 3, s212, s275, s276 # 8060
+triple 3, s229, s227, s60 # 8061
+triple 3, s206, s40, s376 # 8062
+triple 3, s296, s297, s298 # 8063
+triple 3, s79, s257, s313 # 8064
+triple 3, s243, s363, s364 # 8065
+triple 3, s259, s336, s337 # 8066
+triple 3, s205, s203, s120 # 8067
+triple 3, s255, s84, s382 # 8068
+triple 3, s247, s294, s295 # 8069
+triple 3, s216, s262, s282 # 8070
+triple 3, s214, s34, s278 # 8071
+triple 3, s253, s24, s340 # 8072
+triple 3, s238, s236, s109 # 8073
+triple 3, s251, s344, s345 # 8074
+triple 3, s199, s50, s290 # 8075
+triple 3, s260, s299, s300 # 8076
+triple 3, s383, s384, s385 # 8077
+triple 3, s208, s77, s286 # 8078
+triple 3, s202, s283, s284 # 8079
+triple 3, s62, s81, s365 # 8080
+triple 3, s226, s224, s55 # 8081
+triple 3, s346, s347, s348 # 8082
+triple 3, s33, s386, s387 # 8083
+triple 3, s232, s230, s56 # 8084
+triple 3, s71, s72, s301 # 8085
+triple 3, s85, s349, s350 # 8086
+triple 3, s132, s279, s280 # 8087
+triple 3, s197, s195, s15 # 8088
+triple 3, s316, s317, s318 # 8089
+triple 3, s327, s328, s329 # 8090
+triple 3, s302, s303, s304 # 8091
+triple 3, s223, s221, s54 # 8092
+triple 3, s264, s64, s388 # 8093
+triple 3, s200, s198, s122 # 8094
+triple 3, s194, s192, s118 # 8095
+triple 3, s130, s82, s339 # 8096
+triple 3, s252, s305, s306 # 8097
+triple 3, s16, s69, s351 # 8098
+triple 3, s207, s245, s315 # 8099
 mulc c298, c308, c309 # 8100
 mulm s1014, s1015, c309 # 8101
 mulm s1015, s1023, c308 # 8102
@@ -9541,42 +9541,42 @@ addm s548, s133, c105 # 9538
 subs s157, s548, s16 # 9539
 subs s133, s548, s223 # 9540
 startopen 152, s174, s547, s111, s138, s160, s162, s520, s507, s153, s155, s510, s512, s182, s152, s159, s104, s532, s180, s10, s142, s519, s47, s93, s95, s114, s6, s18, s154, s28, s88, s49, s99, s97, s127, s542, s508, s137, s52, s129, s135, s19, s21, s539, s117, s183, s187, s505, s92, s157, s176, s133, s543, s89, s131, s156, s534, s170, s535, s185, s521, s158, s528, s536, s161, s26, s30, s140, s513, s121, s124, s119, s141, s105, s108, s146, s150, s506, s509, s148, s538, s178, s181, s527, s529, s168, s166, s514, s518, s8, s25, s96, s98, s143, s530, s522, s20, s3, s147, s31, s163, s87, s172, s149, s526, s116, s516, s145, s541, s151, s544, s41, s164, s179, s32, s107, s511, s91, s110, s144, s540, s546, s171, s102, s103, s12, s169, s186, s525, s139, s533, s531, s503, s523, s125, s7, s128, s113, s177, s184, s86, s515, s2, s100, s545, s517, s123, s173, s94, s537, s90, s524, s112 # 9541
-triple s87, s125, s166 # 9542
-triple s95, s104, s135 # 9543
-triple s114, s103, s112 # 9544
-triple s169, s170, s171 # 9545
-triple s123, s124, s148 # 9546
-triple s26, s172, s173 # 9547
-triple s149, s150, s151 # 9548
-triple s113, s111, s20 # 9549
-triple s102, s100, s47 # 9550
-triple s10, s152, s153 # 9551
-triple s28, s12, s174 # 9552
-triple s99, s19, s137 # 9553
-triple s89, s7, s176 # 9554
-triple s177, s178, s179 # 9555
-triple s3, s157, s158 # 9556
-triple s98, s96, s6 # 9557
-triple s116, s2, s159 # 9558
-triple s93, s25, s133 # 9559
-triple s86, s128, s129 # 9560
-triple s127, s180, s181 # 9561
-triple s138, s139, s140 # 9562
-triple s182, s183, s184 # 9563
-triple s94, s92, s49 # 9564
-triple s97, s30, s131 # 9565
-triple s119, s185, s186 # 9566
-triple s31, s141, s142 # 9567
-triple s160, s161, s162 # 9568
-triple s154, s155, s156 # 9569
-triple s107, s105, s41 # 9570
-triple s117, s146, s147 # 9571
-triple s91, s21, s168 # 9572
-triple s143, s144, s145 # 9573
-triple s90, s88, s52 # 9574
-triple s121, s18, s187 # 9575
-triple s110, s108, s32 # 9576
-triple s8, s163, s164 # 9577
+triple 3, s87, s125, s166 # 9542
+triple 3, s95, s104, s135 # 9543
+triple 3, s114, s103, s112 # 9544
+triple 3, s169, s170, s171 # 9545
+triple 3, s123, s124, s148 # 9546
+triple 3, s26, s172, s173 # 9547
+triple 3, s149, s150, s151 # 9548
+triple 3, s113, s111, s20 # 9549
+triple 3, s102, s100, s47 # 9550
+triple 3, s10, s152, s153 # 9551
+triple 3, s28, s12, s174 # 9552
+triple 3, s99, s19, s137 # 9553
+triple 3, s89, s7, s176 # 9554
+triple 3, s177, s178, s179 # 9555
+triple 3, s3, s157, s158 # 9556
+triple 3, s98, s96, s6 # 9557
+triple 3, s116, s2, s159 # 9558
+triple 3, s93, s25, s133 # 9559
+triple 3, s86, s128, s129 # 9560
+triple 3, s127, s180, s181 # 9561
+triple 3, s138, s139, s140 # 9562
+triple 3, s182, s183, s184 # 9563
+triple 3, s94, s92, s49 # 9564
+triple 3, s97, s30, s131 # 9565
+triple 3, s119, s185, s186 # 9566
+triple 3, s31, s141, s142 # 9567
+triple 3, s160, s161, s162 # 9568
+triple 3, s154, s155, s156 # 9569
+triple 3, s107, s105, s41 # 9570
+triple 3, s117, s146, s147 # 9571
+triple 3, s91, s21, s168 # 9572
+triple 3, s143, s144, s145 # 9573
+triple 3, s90, s88, s52 # 9574
+triple 3, s121, s18, s187 # 9575
+triple 3, s110, s108, s32 # 9576
+triple 3, s8, s163, s164 # 9577
 mulc c102, c103, c104 # 9578
 mulm s503, s504, c104 # 9579
 mulm s504, s502, c103 # 9580
@@ -10283,22 +10283,22 @@ addm s268, s175, c57 # 10280
 subs s175, s80, s268 # 10281
 subs s80, s175, s97 # 10282
 startopen 72, s45, s53, s51, s78, s64, s33, s264, s248, s84, s261, s255, s67, s68, s73, s265, s40, s62, s243, s81, s36, s249, s46, s58, s43, s77, s82, s74, s267, s69, s85, s16, s258, s251, s37, s253, s259, s24, s246, s266, s254, s61, s63, s39, s70, s48, s42, s59, s44, s257, s83, s79, s35, s263, s252, s29, s66, s72, s260, s71, s75, s247, s57, s11, s256, s65, s250, s34, s262, s80, s245, s76, s50 # 10283
-triple s57, s75, s76 # 10284
-triple s46, s58, s59 # 10285
-triple s50, s65, s66 # 10286
-triple s72, s73, s74 # 10287
-triple s36, s77, s78 # 10288
-triple s53, s82, s83 # 10289
-triple s42, s40, s11 # 10290
-triple s62, s63, s64 # 10291
-triple s79, s80, s81 # 10292
-triple s39, s37, s24 # 10293
-triple s34, s84, s85 # 10294
-triple s44, s51, s61 # 10295
-triple s35, s33, s16 # 10296
-triple s67, s68, s69 # 10297
-triple s48, s70, s71 # 10298
-triple s45, s43, s29 # 10299
+triple 3, s57, s75, s76 # 10284
+triple 3, s46, s58, s59 # 10285
+triple 3, s50, s65, s66 # 10286
+triple 3, s72, s73, s74 # 10287
+triple 3, s36, s77, s78 # 10288
+triple 3, s53, s82, s83 # 10289
+triple 3, s42, s40, s11 # 10290
+triple 3, s62, s63, s64 # 10291
+triple 3, s79, s80, s81 # 10292
+triple 3, s39, s37, s24 # 10293
+triple 3, s34, s84, s85 # 10294
+triple 3, s44, s51, s61 # 10295
+triple 3, s35, s33, s16 # 10296
+triple 3, s67, s68, s69 # 10297
+triple 3, s48, s70, s71 # 10298
+triple 3, s45, s43, s29 # 10299
 mulc c54, c55, c56 # 10300
 mulm s243, s244, c56 # 10301
 mulm s244, s242, c55 # 10302
@@ -10637,12 +10637,12 @@ addm s128, s86, c11 # 10634
 subs s86, s17, s128 # 10635
 subs s17, s86, s34 # 10636
 startopen 32, s17, s125, s121, s119, s18, s15, s127, s23, s7, s21, s28, s26, s12, s115, s8, s120, s2, s3, s116, s122, s10, s118, s124, s117, s123, s13, s31, s126, s104, s25, s30, s19 # 10637
-triple s28, s30, s31 # 10638
-triple s15, s17, s18 # 10639
-triple s19, s3, s21 # 10640
-triple s2, s7, s8 # 10641
-triple s23, s25, s26 # 10642
-triple s10, s12, s13 # 10643
+triple 3, s28, s30, s31 # 10638
+triple 3, s15, s17, s18 # 10639
+triple 3, s19, s3, s21 # 10640
+triple 3, s2, s7, s8 # 10641
+triple 3, s23, s25, s26 # 10642
+triple 3, s10, s12, s13 # 10643
 mulc c35, c9, c10 # 10644
 mulm s104, s114, c10 # 10645
 mulm s114, s103, c9 # 10646
@@ -11065,7 +11065,7 @@ print_char4 538976288 # 11062
 print_char 10 # 11063
 print_char 10 # 11064
 # tutorial-0-begin-loop-1
-square s3, s0 # 11065
+square 2, s3, s0 # 11065
 ldsi s1, 0 # 11066
 popint r0 # 11067
 convint c0, r0 # 11068

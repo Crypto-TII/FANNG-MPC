@@ -5,7 +5,7 @@
 use super::{Instruction, IoInstruction, Statement};
 use crate::binary::instructions::RegisterMode;
 use crate::compiler::Compiler;
-use crate::lexer::{MapAllValues, Register};
+use crate::lexer::{Lexical, MapAllValues, Register};
 use crate::span::Spanned;
 use crate::transforms::vectorize;
 use std::num::NonZeroU32;
@@ -26,15 +26,18 @@ impl RegisterModeTrait for RegisterModeWrite {
     const MODE: RegisterMode = RegisterMode::Write;
 }
 
+/// Registers in a row, as the first one and their number: an operand of a vectorized instruction, or
+/// all that `sums` and `sumc` read
+pub type Run = (Register, NonZeroU32);
+
 #[derive(Clone, Debug)]
 pub struct RegisterIterator {
-    v: NonZeroU32,
-    registers: Vec<Register>,
+    runs: Vec<Run>,
 }
 
 impl RegisterIterator {
     pub fn is_empty(&self) -> bool {
-        self.registers.is_empty()
+        self.runs.is_empty()
     }
 }
 
@@ -42,8 +45,7 @@ impl<'a> IntoIterator for &'a RegisterIterator {
     type Item = Register;
     type IntoIter = Box<dyn Iterator<Item = Register> + 'a>;
     fn into_iter(self) -> Self::IntoIter {
-        let v = self.v;
-        Box::new(self.registers.iter().flat_map(move |&r| vectorize(v, r)))
+        Box::new(self.runs.iter().flat_map(|&(r, n)| vectorize(n, r)))
     }
 }
 
@@ -51,57 +53,85 @@ impl IntoIterator for RegisterIterator {
     type Item = Register;
     type IntoIter = Box<dyn Iterator<Item = Register>>;
     fn into_iter(self) -> Self::IntoIter {
-        let v = self.v;
-        Box::new(
-            self.registers
-                .into_iter()
-                .flat_map(move |r| vectorize(v, r)),
-        )
+        Box::new(self.runs.into_iter().flat_map(|(r, n)| vectorize(n, r)))
     }
 }
 
+/// What an instruction reads, writes and blocks.
+pub struct Effects {
+    pub reads: RegisterIterator,
+    pub writes: RegisterIterator,
+    pub barrier: bool,
+    pub memory_read: bool,
+    pub memory_write: bool,
+}
+
 impl<'a> Statement<'a> {
+    /// The answers of `read_registers`, `write_registers`, `is_barrier`, `memory_read` and `memory_write`.
+    /// Each of these builds the text form of the instruction again, this one builds it once.
+    pub fn effects(&self, cx: &Compiler) -> Effects {
+        let relexed = self.relex(cx).0;
+        let instr = relexed.fetch_instr(cx).map(|(instr, _)| instr);
+        let v = self.vectorized.elem;
+        Effects {
+            reads: RegisterIterator {
+                runs: Self::runs::<RegisterModeRead>(&relexed, v, cx),
+            },
+            writes: RegisterIterator {
+                runs: Self::runs::<RegisterModeWrite>(&relexed, v, cx),
+            },
+            barrier: instr.map_or(false, |i| i.barrier),
+            memory_read: instr.map_or(false, |i| i.mem_read),
+            memory_write: instr.map_or(false, |i| i.mem_write),
+        }
+    }
+
     /// All registers this instruction writes to. So for vectorized instructions all
     /// elements of the vector, not just the base.
     pub fn write_registers(&self, cx: &Compiler) -> RegisterIterator {
         RegisterIterator {
-            v: self.vectorized.elem,
-            registers: self.write_registers_base(cx),
+            runs: self.write_runs(cx),
         }
     }
 
     /// All registers this instruction reads from. So for vectorized instructions all
-    /// elements of the vector, not just the base.
+    /// elements of the vector, not just the base, and for `sums` and `sumc` all inputs.
     pub fn read_registers(&self, cx: &Compiler) -> RegisterIterator {
         RegisterIterator {
-            v: self.vectorized.elem,
-            registers: self.read_registers_base(cx),
+            runs: self.read_runs(cx),
         }
     }
 
-    /// The base registers (so for vector ops, just the first register of the vector)
-    pub fn write_registers_base(&self, cx: &Compiler) -> Vec<Register> {
-        self.read_registers_generic::<RegisterModeWrite>(cx)
+    /// The registers of `write_registers`, those that belong together as one run
+    pub fn write_runs(&self, cx: &Compiler) -> Vec<Run> {
+        Self::runs::<RegisterModeWrite>(&self.relex(cx).0, self.vectorized.elem, cx)
     }
 
-    /// The base registers (so for vector ops, just the first register of the vector)
-    pub fn read_registers_base(&self, cx: &Compiler) -> Vec<Register> {
-        self.read_registers_generic::<RegisterModeRead>(cx)
+    /// The registers of `read_registers`, those that belong together as one run
+    pub fn read_runs(&self, cx: &Compiler) -> Vec<Run> {
+        Self::runs::<RegisterModeRead>(&self.relex(cx).0, self.vectorized.elem, cx)
     }
 
-    fn read_registers_generic<T: RegisterModeTrait>(&self, cx: &Compiler) -> Vec<Register> {
+    fn runs<T: RegisterModeTrait>(relexed: &Lexical<'_>, v: NonZeroU32, cx: &Compiler) -> Vec<Run> {
         use crate::binary::instructions::ArgTy;
-        let relexed = self.relex(cx).0;
         let (instr, args) = match relexed.fetch_instr(cx) {
             Some(i) => i,
             None => return Vec::new(),
         };
         let mut list = Vec::new();
+        if T::MODE == RegisterMode::Read && matches!(relexed.instruction, "sums" | "sumc") {
+            // The operands are the result, the first input and the number of inputs. The first one is
+            // in the bytecode also if the number is 0, so it needs a register.
+            let len: Spanned<i32> = args[2].require(cx);
+            let len = NonZeroU32::new(len.elem.max(1) as u32).unwrap();
+            list.push((args[1].require(cx).elem, len));
+            return list;
+        }
         let mut args_iter = args.iter();
         for decl_arg in instr.args {
             match decl_arg.ty {
                 ArgTy::Register(_, mode) if mode == T::MODE => {
-                    list.push(args_iter.next().unwrap().require(cx).elem)
+                    list.push((args_iter.next().unwrap().require(cx).elem, v))
                 }
                 ArgTy::List {
                     element_type,
@@ -124,7 +154,7 @@ impl<'a> Statement<'a> {
                         ArgTy::List { .. } => unimplemented!("nested lists"),
                         ArgTy::Register(_, mode) if *mode == T::MODE => {
                             for _ in 0..len {
-                                list.push(args_iter.next().unwrap().require(cx).elem);
+                                list.push((args_iter.next().unwrap().require(cx).elem, v));
                             }
                         }
                         _ => {

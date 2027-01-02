@@ -1,0 +1,18 @@
+ldms s1, 5
+startopen 1, s1
+ldint r0, 1
+ldi c1, 7
+ldms s0, 4
+ldms s2, 6
+sums s3, s0, 3
+stms s3, 7
+stopopen 1, c0
+sumc c0, c0, 2
+stmc c0, 8
+jmpne r0, 0, 1
+print_int r0
+sums s3, s0, 3
+ldi c0, 3
+stms s3, 9
+sumc c0, c0, 0
+stmc c0, 10

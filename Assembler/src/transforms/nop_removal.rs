@@ -15,14 +15,12 @@ pub struct Pass;
 
 impl super::Pass for Pass {
     fn apply<'a>(&mut self, cx: &'a Compiler, body: &mut Body<'a>) {
-        if cx.optimization_level == 0 {
-            return;
-        }
         for block in &mut body.blocks {
             block.stmts.retain(|elem| match elem.instr {
+                // Also at level 0: a `nop` has no bytecode
                 Instruction::Nop => false,
                 // Assignments from a register to itself are useless
-                Instruction::Assign { destination, value } => {
+                Instruction::Assign { destination, value } if cx.optimization_level > 0 => {
                     Operand::Register(destination.elem) != value.elem
                 }
                 _ => true,

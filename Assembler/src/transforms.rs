@@ -4,7 +4,7 @@
 
 //! Optimizations and other transformations of the basic block datastructures
 
-use crate::asm::Body;
+use crate::asm::{Body, JumpCondition, JumpMode, Terminator};
 use crate::lexer::Register;
 use crate::Compiler;
 use std::io::Write;
@@ -114,6 +114,53 @@ pub fn run_optimizations<'a>(
             dump_pass(cx, body, dump, pass.name());
         }
     }
+}
+
+/// Whether each block can run more than once: it lies between a jump back and the target of that jump.
+/// A `return` can go anywhere, so with `call` or `return` every block can.
+fn repeated_blocks(body: &Body<'_>) -> Vec<bool> {
+    // For each block the end of the last block that jumps back to it
+    let mut ends = vec![0; body.blocks.len()];
+    for (b, block) in body.blocks.iter().enumerate() {
+        let mut jump_to = |target: usize| {
+            if target <= b {
+                ends[target] = b + 1;
+            }
+        };
+        match &block.terminator.elem {
+            Terminator::Jump(jump) => {
+                jump_to(jump.target_block);
+                match jump.mode {
+                    JumpMode::Goto => {}
+                    JumpMode::Conditional(JumpCondition {
+                        fallthrough_block, ..
+                    }) => jump_to(fallthrough_block),
+                    JumpMode::Call { .. } => return vec![true; body.blocks.len()],
+                }
+            }
+            Terminator::Return { .. } => return vec![true; body.blocks.len()],
+            Terminator::Restart { .. } | Terminator::Crash { .. } | Terminator::Done => {}
+        }
+    }
+    let mut end = 0;
+    ends.iter()
+        .enumerate()
+        .map(|(b, &e)| {
+            end = std::cmp::max(end, e);
+            b < end
+        })
+        .collect()
+}
+
+/// Whether a register still has the value of its copy at the place `at`. `write` is the only place that
+/// writes the register, `copy` the one that copies it; a place is a block and a statement in it.
+fn keeps_value(
+    repeated: &[bool],
+    write: (usize, usize),
+    copy: (usize, usize),
+    at: (usize, usize),
+) -> bool {
+    write < copy && (!repeated[write.0] || copy.0 == at.0 && copy.1 < at.1)
 }
 
 /// Applies the given function to the register and all its contiguous vectorized registers

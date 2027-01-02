@@ -66,9 +66,9 @@ startopen 4, s1, s2, s3, s4
 stopopen 4, c1, c2, c3, c4
 opensint r1, sr1
 opensbit r1, sb1
-triple s1,s2,s3
-bit s1
-square s1,s2
+triple 3, s1, s2, s3
+bit 1, s1
+square 2, s1, s2
 dabit s1, sb1
 ldmsint sr1, 10
 ldmsinti sr1, r1

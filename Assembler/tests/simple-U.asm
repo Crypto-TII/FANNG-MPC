@@ -41,7 +41,7 @@ ldsi s19, 27 # 38
 stms s19, 8211 # 39
 vldms 10, s20, 8192 # 40
 vldms 10, s30, 8202 # 41
-vtriple 10, s50, s60, s70 # 42
+vtriple 10, 3, s50, s60, s70 # 42
 vsubs 10, s80, s20, s50 # 43
 vsubs 10, s90, s30, s60 # 44
 vstartopen 10, 2, s80, s90 # 45

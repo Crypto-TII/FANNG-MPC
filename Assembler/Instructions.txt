@@ -94,6 +94,7 @@ The instructions are documented in src/binary/instructions.rs
 When you run `cargo test`, the `documentation_legacy/instructions.tex` is
 updated automatically if you change `instructions.rs`.
 
-The same goes for the `.stderr` files: if you change `instructions.rs`
-and now the instructions exist, the errors will disappear.
+The same goes for the `.stderr` and `.optimized` files in `tests/`: if the output of the assembler
+changed, the test writes the new output into them and fails. Look at the change with `git diff`,
+and commit it if it is right.
 

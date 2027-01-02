@@ -149,6 +149,9 @@ def determine_scope(block, options):
                     read(i, n)
             elif last_def.get(reg, -1) == -1:
                 read(reg, n)
+        if instr.reads_run:
+            for reg in instr.get_used():
+                read(reg, n)
         for reg in outputs:
             if is_vec and reg.vector:
                 for i in reg.vector:
@@ -621,7 +624,7 @@ class Merger:
             # remove if instruction has result that isn't used
             unused_result = not G.degree(i) and len(inst.get_def()) \
                 and reduce(operator.and_, (reg.can_eliminate for reg in inst.get_def())) \
-                and not isinstance(inst, (DoNotEliminateInstruction))
+                and not isinstance(inst, (DoNotEliminateInstruction, StackInstruction))  # a pop also moves the stack pointer
             stop_node = G.get_attr(i, 'stop')
             unused_startopen = stop_node != -1 and instructions[stop_node] is None
             if unused_result or unused_startopen:
