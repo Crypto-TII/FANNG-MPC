@@ -7,6 +7,7 @@ Shuffle: the secret swap bits of a network move the data. Two methods make the b
 - sort: every element gets a secret random key, and a sorting network (Batcher, Knuth's Algorithm M) sorts the keys.
 - waksman: some players, one of them honest, each draw a permutation and give the bits of its Waksman network
   (Keller and Scholl 2014, section 4.3).
+Sort by a key: the same sorting network on the keys of the program.
 Secret permutation: shuffle the positions, open them, move in the clear (Hamada et al. 2014, Asharov et al. 2022).
 """
 
@@ -35,17 +36,23 @@ def _only_main_thread():
         raise CompilerError('permutation_lib works only in the main thread')
 
 
-def _key_bits(n):
-    """ Bits of the keys of n elements, and statistical security of each comparison, so that a whole shuffle has
-    SECURITY bits. A compiler error if the prime is too short. """
-    bits = SECURITY + 2 * (n - 1).bit_length()
+def _comparison_security(n, bits):
+    """ Statistical security of each comparison when a network sorts n keys of this many bits, so that all of them
+    together have SECURITY bits. A compiler error if the prime is too short. """
     swaps = sum(layer[4] for layer in _network(n))
     security = max(SECURITY, get_program().security) + swaps.bit_length()
     # the comparison opens a (bits + 1)-bit difference under a mask that is `security` bits longer
     needed = bits + 1 + security + 2
     if get_program().P.bit_length() < needed:
-        raise CompilerError('A shuffle of %d elements needs a prime of %d bits or more' % (n, needed))
-    return bits, security
+        raise CompilerError('Sorting %d keys of %d bits needs a prime of %d bits or more' % (n, bits, needed))
+    return security
+
+
+def _key_bits(n):
+    """ Bits of the random keys of n elements, so that two are equal with probability below 2^-SECURITY, and the
+    security of each comparison """
+    bits = SECURITY + 2 * (n - 1).bit_length()
+    return bits, _comparison_security(n, bits)
 
 
 def _network(n):
@@ -262,12 +269,14 @@ class _Network(object):
         return _transpose(move(_transpose(move(M))))
 
 
-class _SortShuffle(_Network):
-    def __init__(self, n):
-        bits, security = _key_bits(n)
-        _Network.__init__(self, n, _network(n))
-        keys = self._keys = self._new_keys(bits)
-        counter = _counter(n)
+class _Sort(_Network):
+    """ The order that sorts the Array keys, from the smallest. They must differ by less than 2^bits. The keys are
+    sorted in place. """
+
+    def __init__(self, keys, bits):
+        security = _comparison_security(keys.length, bits)
+        _Network.__init__(self, keys.length, _network(keys.length))
+        counter = _counter(self.n)
 
         def sort_layer(p, r, d, offset, m):
             for j in _pieces(counter, m, MAX_COMPARISONS):
@@ -279,11 +288,15 @@ class _SortShuffle(_Network):
 
         self._each_layer(sort_layer)
 
-    def _new_keys(self, bits):
-        """ Secret random keys: the order depends on nothing else. Only a test may replace this. """
-        keys = sint.Array(self.n)
-        sint.get_random_int(bits, size=self.n).store_in_mem(keys.address)
-        return keys
+
+class _SortShuffle(_Sort):
+    """ Secret random keys: the order depends on nothing else """
+
+    def __init__(self, n):
+        bits = _key_bits(n)[0]
+        self._keys = sint.Array(n)
+        sint.get_random_int(bits, size=n).store_in_mem(self._keys.address)
+        _Sort.__init__(self, self._keys, bits)
 
 
 class _WaksmanShuffle(_Network):
@@ -445,3 +458,44 @@ def compose(first, second, method='auto'):
     """ The permutation that does `first` and then `second`: result[i] = second[first[i]] """
     _check_permutation(second)
     return apply_inverse(first, second, method)
+
+
+def sort_by_key(keys, data, bits=None):
+    """ The elements or rows of data, from the smallest to the largest secret key. Elements with equal keys stay in the
+    order they had. Nothing is opened. Keys are from -2^(bits - 1) to 2^(bits - 1) - 1; without `bits`, their length is
+    the one of the comparisons of their type. """
+    _only_main_thread()
+    n = _shape(keys)[0]
+    if isinstance(keys, Matrix):
+        raise CompilerError('The keys are an Array')
+    _check_rows(n, data)
+    bits = bits or (sfix.k if keys.value_type is sfix else get_program().bit_length)
+    # the place makes the keys different, and equal ones keep their order
+    places = regint.load_mem(_counter(n).address, size=n)
+    different = sint.Array(n)
+    (sint.load_mem(keys.address, size=n) * n + places).store_in_mem(different.address)
+    _end_block()
+    return _Sort(different, bits + (n - 1).bit_length()).apply(data)
+
+
+def rotate(data, offset):
+    """ result[(i + offset) % n] = data[i], for an Array or the rows of a Matrix. The secret offset is from 0 to
+    n - 1. """
+    _only_main_thread()
+    n, columns = _shape(data)
+    size = n * columns
+    counter = _counter(size)
+    bits = sint.Array(max((n - 1).bit_length(), 1))
+    for j, bit in enumerate(sint(offset).bit_decompose((n - 1).bit_length())):
+        bits[j] = bit
+    res = _new_like(data)
+    sint.load_mem(data.address, size=size).store_in_mem(res.address)
+    _end_block()
+    for j in range((n - 1).bit_length()):
+        old, res = res, _new_like(data)
+        for e in _pieces(counter, size, MAX_MULTIPLICATIONS):
+            stay, move = _load(old.address + e), _load(old.address + (e + size - 2 ** j * columns) % size)
+            bit = sint.load_mem(regint(bits.address + j, size=len(e)), size=len(e))
+            (stay + bit * (move - stay)).store_in_mem(res.address + e)
+        _end_block()
+    return res

@@ -8,7 +8,7 @@ import itertools
 import random
 from Compiler import permutation_lib
 from Compiler.exceptions import CompilerError
-from Compiler.permutation_lib import _open_and_count, _network, _key_bits, _SortShuffle
+from Compiler.permutation_lib import _open_and_count, _network, _key_bits, _Sort, sort_by_key, rotate
 
 METHOD = globals().get('METHOD', 'sort')
 Shuffle, random_permutation, apply_permutation, apply_inverse, inverse, compose = [
@@ -174,18 +174,11 @@ if METHOD == 'sort':
     expect_error('a short prime is refused', 'needs a prime of 118 bits', _key_bits, 1024)
     get_program().P = prime
 
-    class KnownKeys(_SortShuffle):
-        """ A shuffle with public keys: it sorts """
-        def __init__(self, keys):
-            self.known = keys
-            _SortShuffle.__init__(self, len(keys))
-
-        def _new_keys(self, bits):
-            return secret_array(self.known)
-
     def test_sort(name, keys):
-        s = KnownKeys(keys)
-        check(name + 'the keys are sorted', count_wrong(s._keys, sorted(keys)))
+        bits = _key_bits(len(keys))[0]
+        in_place = secret_array(keys)
+        s = _Sort(in_place, bits)
+        check(name + 'the keys are sorted', count_wrong(in_place, sorted(keys)))
         check(name + 'the swap bits sort too', count_wrong(s.apply(secret_array(keys)), sorted(keys)))
         rows = [[x, -x, 1] for x in keys]
         check(name + 'rows follow the keys', count_wrong(s.apply(secret_matrix(rows)), flat(sorted(rows))))
@@ -204,6 +197,40 @@ if METHOD == 'sort':
     permutation_lib.MAX_COMPARISONS, permutation_lib.MAX_MULTIPLICATIONS = 3, 5
     test_sort('in pieces: ', random.sample(range(1000), 16))
     permutation_lib.MAX_COMPARISONS, permutation_lib.MAX_MULTIPLICATIONS = limits
+
+    # a stable sort by a key: the numbers of the rows show the order of equal keys
+    def test_sort_by_key(name, keys, t=sint, bits=None):
+        rows = [[i, 7 * i] for i in range(len(keys))]
+        expected = sorted(rows, key=lambda row: keys[row[0]])
+        check(name + 'rows sorted by a key',
+              count_wrong(sort_by_key(secret_array(keys, t), secret_matrix(rows), bits), flat(expected)))
+
+    test_sort_by_key('one row: ', [5])
+    test_sort_by_key('keys of 64 bits: ', [2 ** 63 - 1, 0, -2 ** 63, 3, 0, -1, 2 ** 63 - 1])
+    test_sort_by_key('keys of 8 bits: ', [127, -128, 0, 127, 5, -128, 0, 1, -1], bits=8)
+    test_sort_by_key('few different keys: ', [random.randrange(3) for i in range(16 if FHE else 100)], bits=3)
+    test_sort_by_key('sfix keys: ', [1.5, -2.25, 1.5, 0, -1000.5], sfix)
+    keys = secret_array([3, 1, 2])
+    check('the keys by themselves', count_wrong(sort_by_key(keys, keys), [1, 2, 3]))
+    check('the keys that go in stay', count_wrong(keys, [3, 1, 2]))
+    get_program().P = 2 ** 100 + 1
+    expect_error('sort_by_key: a short prime is refused', 'needs a prime of', sort_by_key, keys, keys)
+    get_program().P = prime
+
+    # a secret rotation
+    def test_rotate(n, offsets):
+        values, rows = range(10, 10 + n), [[i, -i, 2 * i] for i in range(n)]
+        for k in offsets:
+            name = 'n = %d: rotate by %d' % (n, k)
+            check(name, count_wrong(rotate(secret_array(values), sint(k)), values[n - k:] + values[:n - k]))
+            check(name + ', rows', count_wrong(rotate(secret_matrix(rows), sint(k)), flat(rows[n - k:] + rows[:n - k])))
+
+    for n in (1, 2, 5) if FHE else (1, 2, 3, 5, 8):
+        test_rotate(n, range(n))
+    permutation_lib.MAX_MULTIPLICATIONS = 4
+    test_rotate(7, [3, 6])
+    permutation_lib.MAX_MULTIPLICATIONS = limits[1]
+    check('sfix: rotate', count_wrong(rotate(secret_array([0.5, -1.25, 3], sfix), sint(1)), scaled([3, 0.5, -1.25])))
 
     # the random keys use their whole length: all 16 miss the upper 10 bits with probability 2^-160
     bits = _key_bits(16)[0]

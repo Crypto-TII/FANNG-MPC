@@ -45,6 +45,17 @@ Here the permutation is data: an array of `sint` that holds every number from 0 
 
 If `p` is not a permutation, the run stops with `User exception: not a permutation`, before anything else is opened. At that point the players have seen which values `p` holds, but not where they were.
 
+## Sort by a secret key, and rotate
+
+| function | result |
+|--|--|
+| `sort_by_key(keys, data, bits)` | the elements or rows of `data`, from the smallest to the largest key. Elements with equal keys stay in the order they had |
+| `rotate(data, offset)` | `result[(i + offset) % n] = data[i]`, for a secret offset (`sint`) from 0 to n-1 |
+
+`keys` is an array of `sint` or `sfix`, one key per row. To get the sorted keys too, put them in a column of `data`. Keys are signed numbers of `bits` bits, from -2^(bits-1) to 2^(bits-1) - 1. Without `bits`, this is the length of the usual comparisons: 64 for `sint` with a 128-bit prime, 41 for `sfix`. Shorter keys cost less.
+
+Neither function checks the range of the keys or of the offset. **If a player enters them, the program must check them first** ([why](revealing-values.md#what-no-check-finds-values-out-of-range)): values out of range give wrong results and can show something about themselves.
+
 ## Example
 
 ```python
@@ -79,11 +90,17 @@ More examples are in [`test_permutation_lib`](../Programs/test_permutation_lib/t
 
 **Shuffle, method `waksman`** ([Keller and Scholl 2014](https://eprint.iacr.org/2014/137), section 4.3). Each of the chosen players draws a uniform permutation and computes which switches of a Waksman network must cross (Waksman 1968; any number of elements as in Beauquier and Darrot 2002). It gives these bits as private input (instruction `PRIVATE_PERM`). The data goes through one network after the other.
 
+**Sort by a key.** The same sorting network as in `sort`, on the keys of the program. To keep equal keys in order, key k at place i becomes k·n + i, so that no two are equal. The network does the same steps for all keys, and nothing is opened except masked values.
+
+**Rotation.** The offset is split into secret bits. Bit j decides if the data moves by 2^j places: one multiplication per value and bit.
+
 **Secret permutation.** The positions are shuffled with a new `Shuffle`, then opened. What the players see is a uniformly random order. The data is moved in the clear, before or after the same shuffle (Hamada et al. 2014, Asharov et al. 2022). Every call makes its own shuffle.
 
 **Security.** A player who cheats learns nothing and is caught when opened values are checked before the program uses them. This is the case with `open_check_gap 0` in `src/config.h`, the default. If you raise the gap, this statement does not hold.
 
 With `waksman`, one of the players who give bits is honest, and its permutation is uniform and secret. So the whole order is uniform and secret, whatever the others choose. A cheater can give a value that is not 0 or 1. Every value b is checked before it is used: b² - b is opened, and the run stops with `User exception: a control bit is not 0 or 1` if it is not 0. For bits this is always 0 and says nothing. Any bits make a permutation, so nothing else has to be checked. There is no statistical error.
+
+`sort_by_key` has the statistical error of its comparisons, below 2^-40 for all of them together. `rotate` opens the offset once, under a mask that is 40 bits longer.
 
 With `sort`, a statistical error remains. Keys have 40 + 2t bits, where t is log2(n) rounded up: equal keys would make the order not uniform, and happen with probability below 2^-40. Each comparison hides its value with 40 bits more than the value has, plus the bit length of the number of swaps (6 bits for 16 elements, 15 for 1024), so that all comparisons of a shuffle together also stay below 2^-40. One `Shuffle` is below 2^-39 in all. Several shuffles add up: 1000 of them are below 2^-29. `random_permutation`, `apply_permutation`, `apply_inverse`, `inverse` and `compose` each make one `Shuffle`. Moving data with a `Shuffle` adds nothing.
 
@@ -91,6 +108,7 @@ With `sort`, a statistical error remains. Keys have 40 + 2t bits, where t is log
 
 - The method `sort` needs a prime that is long enough to compare the keys: 97 bits for 16 elements, 108 for 128 and 118 for 1024. A shorter prime is a compiler error, so the test sets with a 32-bit prime can only use `waksman`. The 128-bit primes of the other test sets allow up to 8192 elements.
 - The place of the data must be known when compiling. To permute a row that is picked at run time, copy it to an `Array` first.
+- `sort_by_key` needs a prime of 107 + t + s bits for 64-bit keys, where t is log2(n) rounded up and s the bit length of the number of swaps. With a 128-bit prime this allows 256 keys of 64 bits; give `bits` for more.
 - `waksman` needs players 0 to 30 to be enough.
 - Only in the main thread; in other threads it is a compiler error.
 - Compiling takes about a minute for a shuffle of 1024 elements.
@@ -116,3 +134,14 @@ Measured with three parties on one busy machine (test set 4, two players give bi
 | 1024 | `waksman` | 38 | 4 | 18,434 squares, 18,434 input masks | 0.8 to 1.0 s |
 
 Moving one column takes 63, 1,471 or 24,063 triples with `sort`, and 98, 1,538 or 18,434 with `waksman`, in one round per layer. Making the material takes longer than using it, above all with two parties and FHE (test set 18): for 128 elements the run with `sort` took 12 minutes, 3 seconds of them for the shuffle.
+
+`sort_by_key` has the layers of `sort`, and `rotate` one layer per bit of the offset. Measured as above, for one column and keys of 32 bits:
+
+| n | function | rounds | material | time |
+|--|--|--|--|--|
+| 16 | `sort_by_key` | 90 | 4,158 triples, 5,229 bits | 0.5 s |
+| 16 | `rotate` | 7 | 69 triples, 44 bits | 0.2 s |
+| 128 | `sort_by_key` | 252 | 105,912 triples, 133,861 bits | 2.1 s |
+| 128 | `rotate` | 11 | 908 triples, 47 bits | 0.1 s |
+| 1024 | `sort_by_key` | 495 | 1,876,914 triples, 2,358,174 bits | 21 s |
+| 1024 | `rotate` | 15 | 10,261 triples, 50 bits | 0.7 s |

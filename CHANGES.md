@@ -80,6 +80,7 @@ Offline and online runs ([#64](https://github.com/Crypto-TII/FANNG-MPC/issues/64
 Libraries
 
 - `Compiler/permutation_lib.py` has a second way to shuffle, with Waksman networks. For 128 elements and two players who give permutations it takes 4 rounds and about 1/100 of the material of the first one. It needs no long prime. `Shuffle(n, method='auto')` picks the cheaper method. The run stops if a player gives a wrong control bit (#103).
+- The same library sorts rows by a secret key, with equal keys in the order they had (`sort_by_key`), and rotates data by a secret offset (`rotate`) (#103).
 
 Docker, tests and documentation
 

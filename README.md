@@ -241,7 +241,7 @@ __NOTE:__ If it's in the Compiler folder and has **lib** as its suffix, it's new
 
 ### __A Library for permutations__
 
-Shuffle secret vectors and matrices in an order that nobody knows, or apply, invert and combine secret permutations.
+Shuffle secret vectors and matrices in an order that nobody knows, apply, invert and combine secret permutations, sort by a secret key and rotate by a secret offset.
 
 All functions are described [here](MD-Files/permutation-lib.md).
 
