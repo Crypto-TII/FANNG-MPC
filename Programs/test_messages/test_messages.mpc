@@ -9,6 +9,8 @@ print_ln("private input times 3: %s", (a * 3).reveal())
 
 r = sregint(5) < sregint(6)
 print_ln("5 < 6: %s", (r & r).reveal())
+# The fault bit_not_0_or_1 needs an opened bit whose share is 0 at the cheater: with one bit, every second run has none
+print_ln("5 < 6, opened 20 times: %s", sum((r & r).reveal() for _ in range(20)))
 
 bp, b2 = get_next_dabit()
 print_ln("the two parts of the daBit differ by: %s", (bp - sint(b2)).reveal())
