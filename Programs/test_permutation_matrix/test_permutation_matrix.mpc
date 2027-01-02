@@ -1,0 +1,47 @@
+# Copyright (c) 2027, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
+#
+# The checks of test_permutation_lib for the method 'matrix' with ordinary triples, and what the compiler refuses (#103).
+# Programs/test_converter_shuffles does it with matrix triples of dealers.
+
+from Compiler import permutation_lib
+from Compiler.exceptions import CompilerError
+from Compiler.permutation_lib import _can_load_matrix_triples, _opened_with, _pick_method, _triple_type
+
+METHOD = 'matrix'
+execfile('Programs/test_permutation_lib/test_permutation_lib.mpc')
+
+# the products in several rounds, with a rest, and the columns in several parts
+permutation_lib.MAX_MULTIPLICATIONS = 40
+test_rows = [[10 * i + j for j in range(7)] for i in range(9)]
+s = Shuffle(9)
+order = order_of(s, 9)
+moved = s.apply(secret_matrix(test_rows))
+check('in parts', count_not_from(moved, secret_matrix(test_rows), 9, 7, order))
+check('in parts, undone', count_wrong(s.undo(moved), flat(test_rows)))
+if_then(failures.read() != 0)
+runtime_error('%s checks failed', failures.read())
+end_if()
+
+expect_error('too many rows are refused', 'at most 512 rows', permutation_lib.Shuffle, 513, 'matrix')
+expect_error('only matrix takes matrix triples', 'Only the methods matrix and auto', permutation_lib._check_dealers,
+             'waksman', True)
+# matrix triples of dealers: two players, full threshold, one MAC key
+sharing = file('Data/SharingData.txt').read().split()
+expected = int(sharing[1]) == 0 and int(file('Data/NetworkData.txt').readlines()[1]) == 2 and int(sharing[0]) > 2 ** 80
+expect('matrix triples of dealers are allowed on the right sets', _can_load_matrix_triples() == expected)
+if not expected:
+    for method in 'matrix', 'auto':
+        expect_error('matrix triples of dealers are refused here: ' + method, 'two players with full threshold',
+                     lambda: permutation_lib.Shuffle(4, method, dealers=True))
+
+# the cost of one product: 16 rows and 16 columns are one triple of the first type, 128 rows and 16 columns one of the second
+for n, columns, number, opened in [(16, 1, 0, 512), (16, 17, 0, 1024), (17, 1, 0, 2048), (128, 16, 1, 18432), (100, 1, 1, 18432)]:
+    triple = _triple_type(n, columns)
+    expect('%d rows and %d columns' % (n, columns),
+           triple is permutation_lib.TRIPLE_TYPES.SHUFFLE[number] and _opened_with(triple, n, columns) == opened)
+for n in 2, 16, 128:
+    for columns in 1, 1000000:
+        expect('auto never takes matrix without dealers', _pick_method(n, columns) != 'matrix')
+        if expected:
+            expect('auto takes matrix with dealers for many columns: %d, %d' % (n, columns),
+                   (_pick_method(n, columns, True) == 'matrix') == (columns > 1 and n > 2))

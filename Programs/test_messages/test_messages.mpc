@@ -16,6 +16,7 @@ bp, b2 = get_next_dabit()
 print_ln("the two parts of the daBit differ by: %s", (bp - sint(b2)).reveal())
 
 Shuffle(4, 'waksman')
+Shuffle(4, 'matrix')
 if _can_reshare():
     data = sint.Array(4)
     for i in range(4):

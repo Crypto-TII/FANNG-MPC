@@ -125,7 +125,8 @@ void Processor_IO<SRegint, SBit>::private_permutation(
     {
       givers[i]= (players >> i) & 1;
     }
-  if (player >= givers.size() || givers[player] == 0 || number != waksman_size(n) ||
+  const bool is_matrix= number == (unsigned long) n * n; // the network always has fewer switches
+  if (player >= givers.size() || givers[player] == 0 || (!is_matrix && number != waksman_size(n)) ||
       !Share::SD.M.check_qualified(givers))
     {
       throw invalid_params();
@@ -136,14 +137,47 @@ void Processor_IO<SRegint, SBit>::private_permutation(
     {
       PRNG G;
       G.ReSeed(Proc.get_thread_num());
-      const vector<uint8_t> bits= waksman_bits(uniform_permutation(n, G));
+      const vector<unsigned int> order= uniform_permutation(n, G);
+      vector<uint8_t> bits(number);
+      if (is_matrix)
+        {
+          for (unsigned int i= 0; i < n; i++)
+            {
+              bits[order[i] * n + i]= 1;
+            }
+        }
+      else
+        {
+          bits= waksman_bits(order);
+        }
       for (unsigned int i= 0; i < number; i++)
         {
           values[i].assign(int(bits[i]));
         }
-      if (fault("wrong_control_bit", P.whoami()))
+      if (!is_matrix && fault("wrong_control_bit", P.whoami()))
         {
           values[0].assign(2);
+        }
+      if (is_matrix && n > 1)
+        { // each of them passes two of the three checks: bits, sums of the rows, sums of the columns
+          gfp one;
+          one.assign_one();
+          gfp *row= &values[order[0] * n], *other= &values[order[1] * n]; // (1, 0, ...) and (0, 1, ...)
+          if (fault("wrong_matrix_entry", P.whoami()))
+            {
+              row[0].add(one);
+              row[1].sub(one);
+              other[0].sub(one);
+              other[1].add(one);
+            }
+          if (fault("wrong_matrix_row", P.whoami()))
+            {
+              swap(row[0], other[0]);
+            }
+          if (fault("wrong_matrix_column", P.whoami()))
+            {
+              swap(row[0], row[1]);
+            }
         }
     }
   private_input(player, target, 0, Proc, P, machine, OCD, number, &values);

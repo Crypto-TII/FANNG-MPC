@@ -1983,9 +1983,9 @@ class private_input(base.IOInstruction):
 class private_perm(base.IOInstruction):
     r""" PRIVATE_PERM i p n m
          Player p draws a uniform permutation of n elements and gives the control bits of its Waksman network as
-         private input to the vector s_i, which must have the size of the network. Nothing shows that they are bits:
-         the program must check it. The bits of m are the players who give a permutation. The run stops if all of
-         them could be corrupt.
+         private input to the vector s_i, which must have the size of the network. If s_i has n * n elements, p gives
+         the matrix of the permutation instead, row by row. Nothing shows that the values are right: the program must
+         check it. The bits of m are the players who give a permutation. The run stops if all of them could be corrupt.
          Can only be executed in thread zero.
      """
     __slots__ = []

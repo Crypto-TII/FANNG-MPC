@@ -54,6 +54,14 @@ void Base_Triple::initialize(const bigint &p)
         last_retrieved_index_per_channel.insert(make_pair(T.get_id(), 0));
     }
 
+    // SHUFFLE: a part of a permutation matrix times a part of the data (Compiler/permutation_lib.py)
+    for (auto &T : {Triple_Type_DTO(777770, 16, 16, 16, 16, 16, 16),
+                    Triple_Type_DTO(777771, 128, 128, 128, 16, 128, 16)})
+    {
+        Matrix_Triple_Types.insert(make_pair(T.get_id(), T));
+        last_retrieved_index_per_channel.insert(make_pair(T.get_id(), 0));
+    }
+
     /* CUSTOM TYPES GO BELOW THIS LINE*/
 
 }

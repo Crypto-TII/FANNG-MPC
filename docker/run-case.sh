@@ -256,7 +256,13 @@ case "$CASE" in
       MOCK_ARGS="--count 17" load_mock
       FANNG_IMAGE=$CHECK_IMAGE dc --profile db run --rm -e FANNG_SET=18 fanng bash -c \
         "./compile-new.sh Programs/test_matrix_triple_lib && Scripts/run-online.sh Programs/test_matrix_triple_lib \
-         && grep -aq 'TESTS:' Scripts/logs/0 && ! grep -a FAILURE Scripts/logs/0" 2>&1 | tee -a "$LOG" ;;
+         && grep -aq 'TESTS:' Scripts/logs/0 && ! grep -a FAILURE Scripts/logs/0" 2>&1 | tee -a "$LOG"
+      # shuffles with permutation matrices: exactly the triples that the program takes
+      MOCK_ARGS="--types 777770:52,777771:8" load_mock
+      FANNG_IMAGE=$CHECK_IMAGE dc --profile db run --rm -e FANNG_SET=18 fanng bash -c \
+        "./compile-new.sh Programs/test_converter_shuffles && Scripts/run-online.sh Programs/test_converter_shuffles \
+         && grep -aq CONVERTER-SHUFFLES-OK Scripts/logs/0" 2>&1 | tee -a "$LOG"
+      share_table_empty ;;
   C3) dc --profile two-party up --abort-on-container-exit --exit-code-from p0 p0 p1 2>&1 | tee "$LOG" ;;
   C4) load_mock; two_party_check ;;
   C5) run_converter; two_party_check ;;
