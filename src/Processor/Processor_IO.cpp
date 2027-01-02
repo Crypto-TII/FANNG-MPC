@@ -227,6 +227,8 @@ void Processor_IO<SRegint, SBit>::reshare_permutation(
       vector<vector<gfp>> all_shares;
       Share::SD.M.Make_Recon(weights, all_shares, rows);
       const gfp weight= weights[me < other ? 0 : 1];
+      gfp one; // the error of the faults below
+      one.assign_one();
       vector<Share> shares(3, Share(me));
       stringstream to_other, to_left_out;
       for (unsigned int i= 0; i < size; i++)
@@ -241,11 +243,11 @@ void Processor_IO<SRegint, SBit>::reshare_permutation(
                           (left_out == 0 && !inverse && fault("cancelled_reshare", me)))) ||
               (i == columns / 2 && fault("wrong_reshare_tag", me)))
             {
-              part.add(weight);
+              part.add(one);
             }
           if (source_place == 0 && left_out == 1 && !inverse && fault("cancelled_reshare", me))
             {
-              part.sub(weight);
+              part.sub(one);
             }
           make_shares(shares, part, P.G);
           result[i].add(shares[me].get_share(0));
