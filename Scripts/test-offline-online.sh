@@ -109,6 +109,7 @@ for ((i = 0; i < players; i++)); do ./Player.x -mode online -batch "$batch" $i $
 for ((t = 0; t < 1000; t++)); do grep -aq "Starting online\|Signal online" Scripts/logs/stop/0 && break; sleep 0.02; done
 pkill -9 -f "mode online -batch $batch"; wait 2> /dev/null
 while pgrep -f "mode online -batch $batch" > /dev/null; do sleep 0.2; done # the ports must be free
+for lock in Data/MaterialKey-*.lock; do [ ! -e "$lock" ] || flock "$lock" true; done # a killed player gives its lock back last
 refused_for_ever "a batch whose run was stopped"
 rm -r Scripts/logs/stop
 
