@@ -115,3 +115,5 @@ class TRIPLE_TYPES:
                        NNTripleType(777787, 2, 2, 10, 2, 2, 40, 1, 0),
                        TripleType(777788, 1, 40, 40, 24, 1, 24),
                        TripleType(777789, 1, 24, 24, 10, 1, 10)]}
+    # A part of a permutation matrix times a part of the data, for the shuffles of Compiler/permutation_lib.py
+    SHUFFLE = [TripleType(777770, 16, 16, 16, 16, 16, 16), TripleType(777771, 128, 128, 128, 16, 128, 16)]

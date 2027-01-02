@@ -1,0 +1,37 @@
+# Copyright (c) 2027, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
+#
+# The cost of one Shuffle of Compiler/permutation_lib.py: the numbers in MD-Files/permutation-lib.md, which says how to run
+# it. The environment variable BENCH has the number of elements, the method, the columns, and how often they are moved:
+# 0 shows the cost of making the order alone. A fifth word 'dealers' takes the matrix triples of dealers.
+# Timer 1 is for making the order, timer 2 for moving the data.
+import os
+from Compiler import permutation_lib
+
+words = os.environ.get('BENCH', '16 matrix 1 1').split()
+n, method, columns, moves = int(words[0]), words[1], int(words[2]), int(words[3])
+permutation_lib.MAX_MATRIX = max(n, permutation_lib.MAX_MATRIX)
+data = sint.Matrix(n, columns)
+
+
+@for_range(n * columns)
+def f(i):
+    sint(1).store_in_mem(data.address + i)
+
+
+start_timer(1)
+order = permutation_lib.Shuffle(n, method, dealers='dealers' in words)
+stop_timer(1)
+start_timer(2)
+for _ in range(moves):
+    data = order.apply(data)
+stop_timer(2)
+total = sint.Array(1)
+total[0] = sint(0)
+
+
+@for_range(n * columns)
+def f(i):
+    total[0] = total[0] + sint.load_mem(data.address + i)
+
+
+print_ln('BENCH: %s', total[0].reveal() == n * columns)

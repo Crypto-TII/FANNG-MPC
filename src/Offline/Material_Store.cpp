@@ -108,6 +108,8 @@ const char *material_name(unsigned int type)
         return "DPF items";
       case MATERIAL_DPF_MASK:
         return "DPF masks";
+      case MATERIAL_SHUFFLE:
+        return "shuffles";
       default:
         throw bad_value();
     }
@@ -125,6 +127,8 @@ string material_part(unsigned int type, unsigned int part)
         return " of type " + to_string(part);
       case MATERIAL_DPF:
         return " of " + to_string(part) + " bits";
+      case MATERIAL_SHUFFLE:
+        return " of " + to_string(part) + " elements";
       default:
         return "";
     }

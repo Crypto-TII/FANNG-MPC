@@ -251,6 +251,14 @@ int main(int argc, const char *argv[])
             "\t  bits:how many,bits:how many. Up to 10 bits. Example: -dpfs 4:16000,8:100",
             "-dpfs" // Flag token.
     );
+    opt.add("",  // Default.
+            0,   // Required?
+            1,   // Number of args expected.
+            0,   // Delimiter if expecting multiple args.
+            "For -mode offline: how many secret orders to make per online thread for Shuffle(n, 'stored') of\n"
+            "\t  permutation_lib, as elements:how many,elements:how many. Example: -shuffles 128:10,1024:1",
+            "-shuffles" // Flag token.
+    );
     opt.add("0", // Default.
             0,   // Required?
             1,   // Number of args expected.
@@ -345,7 +353,8 @@ int main(int argc, const char *argv[])
     int abits, aands;
     opt.get("-abits")->getInt(abits);
     opt.get("-aands")->getInt(aands);
-    for (const auto &o : {make_pair("-circuits", &material_run.circuits), make_pair("-dpfs", &material_run.dpfs)})
+    for (const auto &o : {make_pair("-circuits", &material_run.circuits), make_pair("-dpfs", &material_run.dpfs),
+                          make_pair("-shuffles", &material_run.shuffles)})
     {
         string amounts;
         opt.get(o.first)->getString(amounts);
@@ -375,9 +384,9 @@ int main(int argc, const char *argv[])
         material_run.mode = Run_Mode::offline;
         if (maximums.size() != 3 || *min_element(maximums.begin(), maximums.end()) < 0 || maxI < 0 ||
             mod2 < 0 || dabits < 0 || abits < 0 || aands < 0 || dpf_masks < 0 || (maximums[0] == 0 && maximums[1] == 0 && maximums[2] == 0 && maxI == 0 && mod2 == 0 && dabits == 0 &&
-              abits == 0 && aands == 0 && material_run.circuits.empty() && material_run.dpfs.empty() && dpf_masks == 0))
+              abits == 0 && aands == 0 && material_run.circuits.empty() && material_run.dpfs.empty() && dpf_masks == 0 && material_run.shuffles.empty()))
         {
-            cerr << "ERROR: -mode offline needs -max m,s,b, -maxI, -mod2, -dabits, -abits, -aands, -circuits, -dpfs or -dpf-masks to say how much to make" << endl;
+            cerr << "ERROR: -mode offline needs -max m,s,b, -maxI, -mod2, -dabits, -abits, -aands, -circuits, -dpfs, -dpf-masks or -shuffles to say how much to make" << endl;
             return 1;
         }
         copy(maximums.begin(), maximums.end(), material_run.amounts);
@@ -398,9 +407,9 @@ int main(int argc, const char *argv[])
         return 1;
     }
     if ((mode == "online") != (opt.isSet("-batch") != 0) || (mode == "all" && material_run.mock) ||
-        (mode != "offline" && (opt.isSet("-mod2") || opt.isSet("-dabits") || opt.isSet("-abits") || opt.isSet("-aands") || opt.isSet("-circuits") || opt.isSet("-dpfs") || opt.isSet("-dpf-masks"))))
+        (mode != "offline" && (opt.isSet("-mod2") || opt.isSet("-dabits") || opt.isSet("-abits") || opt.isSet("-aands") || opt.isSet("-circuits") || opt.isSet("-dpfs") || opt.isSet("-dpf-masks") || opt.isSet("-shuffles"))))
     {
-        cerr << "ERROR: -batch goes with -mode online, -mod2, -dabits, -abits, -aands, -circuits, -dpfs and -dpf-masks with -mode offline, -mock-material with either" << endl;
+        cerr << "ERROR: -batch goes with -mode online, -mod2, -dabits, -abits, -aands, -circuits, -dpfs, -dpf-masks and -shuffles with -mode offline, -mock-material with either" << endl;
         return 1;
     }
     main_logic(pns, minimums, maximums, maxI, my_number, verbose, fhefacts, progname, memtype, portnumbase, OT_disable,

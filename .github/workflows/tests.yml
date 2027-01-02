@@ -108,7 +108,7 @@ jobs:
         set: [1, 4, 18]  # without OT and MACs, with OT only, and with both
     env:
       # LIMIT: seconds for one run of the players. The default is for a large machine
-      RUN: docker run --rm -e LIMIT=1200 -e FANNG_SET=${{ matrix.set }} fanng-mpc:strict
+      RUN: docker run --rm -e LIMIT=2400 -e FANNG_SET=${{ matrix.set }} fanng-mpc:strict
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
 

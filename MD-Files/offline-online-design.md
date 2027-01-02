@@ -16,6 +16,7 @@ How stored material works inside, and why. To use the two modes, read [offline-o
 | AND triples (OT) | ANDs of secret bits | the check of the AND triples |
 | Mod-2 triples (no OT) | ANDs of secret bits, circuits | the check of the mod-2 engine |
 | Garbled circuits (OT) | `GC`, `LOADGC` with `EGC`, `sregint` arithmetic, `sint` to `sregint` | all players opened the same tables |
+| Shuffles | `PRIVATE_PERM` without players | b² - b = 0 for every control bit b, and the MAC or hash check of all opened values |
 | Matrix triples | `CTRIPLE` after `LOADCT` | none by the players: they trust the dealers |
 
 The store takes the output of the same code that `-mode all` uses. The checks are the same too.

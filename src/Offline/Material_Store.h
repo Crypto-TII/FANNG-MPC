@@ -44,7 +44,8 @@ enum Material_Type {
   MATERIAL_MATRIX= 110,
   // For two players (Offline/DPF.h)
   MATERIAL_DPF= 111, // the part is the number of bits
-  MATERIAL_DPF_MASK= 112
+  MATERIAL_DPF_MASK= 112,
+  MATERIAL_SHUFFLE= 113 // the part is the number of elements (Offline/Shuffles.h)
 };
 
 const char *material_name(unsigned int type);

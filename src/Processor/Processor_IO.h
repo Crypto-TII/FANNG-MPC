@@ -55,9 +55,12 @@ public:
                      const vector<gfp> *values= nullptr);
 
   // The player draws a uniform permutation of n elements and inputs the
-  // number control bits of its Waksman network. Bit i of players says if
+  // number control bits of its Waksman network, or for number= n * n the
+  // matrix M of the permutation, row by row: M * x is x in the new order.
+  // Bit i of players says if
   // player i gives a permutation, too: they must be a qualified set, so that
-  // one of them is honest
+  // one of them is honest. Without players, the target gets the bits of all
+  // networks of a stored shuffle (Offline/Shuffles.h)
   void private_permutation(unsigned int player, int target, unsigned int n, unsigned int players,
                            Processor<SRegint, SBit> &Proc, Player &P,
                            Machine<SRegint, SBit> &machine, offline_control_data &OCD,

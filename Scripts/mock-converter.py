@@ -18,6 +18,8 @@ import random
 
 # Triple types of Compiler/offline_triple_lib.py: id -> (h, w, s, kh, kw, s_). Stride 1, no padding.
 TYPES = {777777: (5, 5, 2, 3, 3, 2), 777778: (5, 5, 2, 3, 3, 2), 777779: (4, 6, 2, 2, 3, 3)}
+# Plain matrix products: id -> (rows of A, columns of A, columns of B)
+PRODUCTS = {777770: (16, 16, 16), 777771: (128, 128, 16)}
 
 
 def conv(a, b, h, w, s, kh, kw, s_):
@@ -37,6 +39,12 @@ def read_int(path):
 
 
 def triple(p, dims, rng):
+    if len(dims) == 3:
+        rows, inner, columns = dims
+        a = [[rng.randrange(p) for _ in range(inner)] for _ in range(rows)]
+        b = [[rng.randrange(p) for _ in range(columns)] for _ in range(inner)]
+        c = [[sum(x * y for x, y in zip(row, column)) for column in zip(*b)] for row in a]
+        return [x % p for m in (a, b, c) for row in m for x in row]
     h, w, s, kh, kw, s_ = dims
     a = [[rng.randrange(p) for _ in range(s)] for _ in range(h * w)]
     b = [[rng.randrange(p) for _ in range(s * s_)] for _ in range(kh * kw)]
@@ -63,7 +71,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--set', default='Auto-Test-Data/18', help='test set folder (SharingData.txt, MKey-*.key)')
     ap.add_argument('--count', type=int, default=6, help='triples per type')
-    ap.add_argument('--types', default='777777,777778,777779')
+    ap.add_argument('--types', default='777777,777778,777779',
+                    help='also 777770 and 777771, for shuffles. 777770:5 makes five of this type, whatever --count says')
     ap.add_argument('--corrupt', action='store_true', help='add 1 to the first C of each type (negative test)')
     ap.add_argument('--new-key', metavar='FOLDER', help='use a fresh random MAC key and write its two shares there, for Scripts/install-mac-key.py')
     args = ap.parse_args()
@@ -71,10 +80,11 @@ def main():
     p = read_int(os.path.join(args.set, 'SharingData.txt'))
     alpha = new_key(p, args.new_key, random.SystemRandom()) if args.new_key else sum(read_int(os.path.join(args.set, 'MKey-%d.key' % i)) for i in (0, 1)) % p
     rng = random.SystemRandom()
-    for t in [int(x) for x in args.types.split(',')]:
-        rows = []
-        for n in range(args.count):
-            values = triple(p, TYPES[t], rng)
+    for name in args.types.split(','):
+        t, _, count = name.partition(':')
+        t, rows = int(t), []
+        for n in range(int(count or args.count)):
+            values = triple(p, PRODUCTS.get(t) or TYPES[t], rng)
             if args.corrupt and n == 0:
                 values[-1] = (values[-1] + 1) % p
             rows += [shares(x, alpha, p, rng) for x in values]

@@ -56,7 +56,7 @@ Every release has a tag in git and the same text as [release notes on GitHub](ht
 
 ### In short
 
-New features. Programs can read an array at a secret place without reading all of it with costly multiplications, one command runs a neural network on your own picture, the players can make their keys without a dealer, and there are three ways to shuffle secret data. Two old libraries are replaced by maintained ones. There are guides for writing programs, for security settings and for solving problems.
+New features. Programs can read an array at a secret place without reading all of it with costly multiplications, one command runs a neural network on your own picture, the players can make their keys without a dealer, and there are four ways to shuffle secret data, one of which can be prepared in the offline phase. Two old libraries are replaced by maintained ones. There are guides for writing programs, for security settings and for solving problems.
 
 ### What you must do
 
@@ -102,10 +102,14 @@ New features. Programs can read an array at a secret place without reading all o
   | `sort` | Sorts by secret random numbers | Every set-up, but it needs a long prime |
   | `waksman` | Each of some players secretly sets the switches of a network | Every set-up, short primes too |
   | `reshare` | Pairs of players reorder and share the values again | Shamir with three players, of which one may cheat, and a prime of more than 80 bits |
+  | `matrix` | Each of some players secretly gives a permutation matrix, and the data is multiplied with it | Every set-up, up to 512 rows |
 
-- For 128 elements and two players who set switches, `waksman` takes 4 rounds and about 1/100 of the material of `sort`. `reshare` takes 13 rounds and about one multiplication per value.
-- With each method, a player who cheats in the shuffle makes the run stop.
+- For 128 elements and two players who set switches, `waksman` takes 4 rounds and about 1/100 of the material of `sort`. `reshare` takes 13 rounds and about one multiplication per value. `matrix` moves data in very few rounds, two with two such players, but needs far more triples. It is for few rows on a slow network, and `auto` does not pick it by itself.
+- **Shuffles made beforehand** (experimental). `-mode offline -shuffles 128:10` makes and checks ten secret orders of 128 elements. In the online run, `Shuffle(128, 'stored')` takes one of them without any communication. Each is used once.
+- **Shuffles with matrix triples of dealers.** With `dealers=True`, `matrix` takes its products from the table `share`, as the new triple types 777770 and 777771. This is for two players with full threshold and one MAC key. Nobody checks these triples, so the players must trust the dealers; that is why you have to ask for it.
+- With each method, a player who cheats in the shuffle makes the run stop. Dealers are the exception named above.
 - New functions: `sort_by_key` sorts rows by a secret key and keeps rows with equal keys in their old order. `rotate` moves data round by a secret number of places.
+- `Programs/bench_shuffle` measures what each method costs on your machines.
 
 **Guides** (#81)
 

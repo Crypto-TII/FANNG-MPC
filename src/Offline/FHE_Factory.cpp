@@ -200,8 +200,8 @@ bool FHE_Industry::is_finished(unsigned int num, Player &P, const offline_contro
   bool finished= false, wait= true;
   // The proof of the encrypted MAC keys always runs to its end, also when nothing needs them any more
   const bool mac_proof= num == 0 && !ready;
-  // Triples, squares, bits, input masks, and in an offline run also the thread for daBits, circuits and DPF items
-  const int threads_per_online= material_run.wants_bits() || material_run.wants_dpfs() ? 5 : 4;
+  // Triples, squares, bits, input masks, and in an offline run also the thread for daBits, circuits, DPF items and shuffles
+  const int threads_per_online= material_run.wants_online_thread() ? 5 : 4;
   // Loop if we are waiting and not finished
   while (wait && !finished)
     {

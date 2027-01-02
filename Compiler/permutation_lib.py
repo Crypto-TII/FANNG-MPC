@@ -9,6 +9,8 @@ Shuffle: with the methods sort and waksman, the secret swap bits of a network mo
   (Keller and Scholl 2014, section 4.3).
 - reshare: each pair of three players moves the shares in an order that the third does not know, and shares them again
   (Laur, Willemson and Zhang 2011). A tag on every value shows if a player changed one (see _ReshareShuffle).
+- stored: the same networks, whose bits were given and checked in an offline run (src/Offline/Shuffles.h).
+- matrix: the players of waksman each give the matrix of a permutation, and the data is multiplied with them.
 Sort by a key: the same sorting network on the keys of the program.
 Secret permutation: shuffle the positions, open them, move in the clear (Hamada et al. 2014, Asharov et al. 2022).
 """
@@ -19,6 +21,8 @@ from Compiler.exceptions import CompilerError
 from Compiler.instructions import private_perm, sumc, sums, vreshare_perm
 from Compiler.instructions_base import reset_global_vector_size, set_global_vector_size
 from Compiler.library import for_range, get_program, get_tape, if_then, end_if, runtime_error
+from Compiler.matrix_triple_lib import get_specific_matrix_triple_as_vector, load_matrix_triples_from_db
+from Compiler.offline_triple_lib import TRIPLE_TYPES
 from Compiler.types import Array, Matrix, MemValue, cint, regint, sfix, sint
 
 # Equal keys in a shuffle, and all its comparisons together: each goes wrong with probability below 2^-SECURITY
@@ -27,14 +31,20 @@ SECURITY = 40
 # a multiplication opens 2 per element, the widest round of a comparison about 130.
 MAX_MULTIPLICATIONS = 2 ** 17
 MAX_COMPARISONS = 2 ** 11
+# A run makes no more squares while it has 100000 (max_squares_sacrifice in src/config.h), and would wait for ever for more
+MAX_SQUARES = 2 ** 16
 # Bits of the random numbers of the method reshare. The sum of n values and tags is 0 by chance with probability below
 # n * 2^-CHECK_BITS
 CHECK_BITS = 2 * SECURITY
 # Most rows of the method reshare. A column and its tags are one multiplication, and the error bound is for so many
 MAX_RESHARE = 2 ** 17
-# Opened values and random bits for one swap bit, measured (MD-Files/permutation-lib.md). Moving data opens 2 per column
+# Most rows of the method matrix. The n^2 values that a player gives are one private input, and a run keeps at most
+# 1000000 input masks (max_IO_sacrifice in src/config.h): with 1024 rows it would wait for ever
+MAX_MATRIX = 512
+# Opened values and random bits for one swap bit, or one entry of a matrix, measured (MD-Files/permutation-lib.md). Moving data opens 2 per column
 SORT_COST = 370
 WAKSMAN_COST = 3
+MATRIX_COST = 3
 
 
 def _only_main_thread():
@@ -324,31 +334,53 @@ class _SortShuffle(_Sort):
 
 
 class _WaksmanShuffle(_Network):
-    def __init__(self, n):
-        players = _enough_players(open('Data/SharingData.txt').read())
-        if max(players) > 30:
-            raise CompilerError('The Waksman shuffle works with players 0 to 30 only')
+    """ The swap bits are new private inputs, or those of a shuffle that an offline run has made and checked. """
+
+    def __init__(self, n, stored=False):
+        players = _givers()
         network = _waksman_network(n)
         size = sum(layer[4] for layer in network)
         _Network.__init__(self, n, [(p, r, d, offset + k * size, m)
                                     for k in range(len(players)) for p, r, d, offset, m in network])
         if size == 0:
             return
-        for k, player in enumerate(players):
-            bits = sint(size=size)
-            set_global_vector_size(size)
-            private_perm(bits, player, n, sum(2 ** i for i in players))
-            reset_global_vector_size()
-            bits.store_in_mem(self.swaps.address + k * size)
-            _end_block()
-        self._check_bits()
+        if stored:
+            _private_perm(self.swaps.address, self.swaps.length, 0, n, [])
+        else:
+            _private_permutations(self.swaps, n, players)
+            _check_bits(self.swaps, 'a control bit is not 0 or 1')
 
-    def _check_bits(self):
-        """ Stops the run if a swap bit is not 0 or 1. Nothing that depends on the bits is opened before. """
-        size = self.swaps.length
-        for e in _pieces(_counter(size), size, MAX_MULTIPLICATIONS):
-            bits = _load(self.swaps.address + e)
-            _stop_unless_zero((bits.square() - bits).reveal(), 'a control bit is not 0 or 1')
+
+def _givers():
+    """ The players who each give a permutation """
+    players = _enough_players(open('Data/SharingData.txt').read())
+    if max(players) > 30:
+        raise CompilerError('The methods waksman and matrix work with players 0 to 30 only')
+    return players
+
+
+def _private_permutations(array, n, players):
+    """ Each of these players gives a permutation as private input, its control bits or its matrix: the length of the
+    array says which. Nothing is checked. """
+    size = array.length / len(players)
+    for k, player in enumerate(players):
+        _private_perm(array.address + k * size, size, player, n, players)
+
+
+def _private_perm(address, size, player, n, players):
+    values = sint(size=size)
+    set_global_vector_size(size)
+    private_perm(values, player, n, sum(2 ** i for i in players))
+    reset_global_vector_size()
+    values.store_in_mem(address)
+    _end_block()
+
+
+def _check_bits(array, message):
+    """ Stops the run if a value is not 0 or 1. Nothing that depends on the values is opened before. """
+    for e in _pieces(_counter(array.length), array.length, MAX_SQUARES):
+        bits = _load(array.address + e)
+        _stop_unless_zero((bits.square() - bits).reveal(), message)
 
 
 def _stop_unless_zero(opened, message):
@@ -452,33 +484,242 @@ class _ReshareShuffle(_Network):
         _end_block()
 
 
-METHODS = {'sort': _SortShuffle, 'waksman': _WaksmanShuffle, 'reshare': _ReshareShuffle}
+class _MatrixShuffle(_Network):
+    """ Some players, one of them honest, each give the matrix of a permutation. The data is multiplied with one matrix
+    after the other, and with the transposed ones in the opposite order to go back.
+
+    The entries are 0 or 1, and every row and column adds to 1 modulo the prime, which is larger than n. So each has
+    exactly one 1: a matrix that passes is the one of a permutation. """
+
+    def __init__(self, n, dealers=False):
+        if n > min(MAX_MATRIX, get_program().P - 1):
+            raise CompilerError('The matrix shuffle works with at most %d rows' % min(MAX_MATRIX, get_program().P - 1))
+        players = _givers()
+        _Network.__init__(self, n, [])
+        self.dealers = dealers
+        self.matrices = sint.Array(len(players) * n * n)
+        _private_permutations(self.matrices, n, players)
+        self._check_matrices(len(players))
+
+    def _check_matrices(self, players):
+        """ Nothing that depends on the matrices is opened before. """
+        message = 'a player gave a matrix that is not the one of a permutation'
+        _check_bits(self.matrices, message)
+        n, lines = self.n, players * self.n
+        sums_of_lines = sint.Array(2 * lines)
+        sint(0, size=2 * lines).store_in_mem(sums_of_lines.address)
+        place = regint.Array(1)
+        counter = _counter(lines)
+        _end_block()
+
+        @for_range(n)
+        def f(i):
+            place[0] = i
+            line = regint.load_mem(counter.address, size=lines)
+            i = _spread(regint, place, lines)
+            in_row = _load(self.matrices.address + line * n + i)
+            in_column = _load(self.matrices.address + line / n * n * n + i * n + line % n)
+            (sint.load_mem(sums_of_lines.address, size=lines) + in_row).store_in_mem(sums_of_lines.address)
+            (sint.load_mem(sums_of_lines.address + lines, size=lines) + in_column).store_in_mem(
+                sums_of_lines.address + lines)
+
+        _stop_unless_zero((sint.load_mem(sums_of_lines.address, size=2 * lines) - 1).reveal(), message)
+        _end_block()
+
+    def _move_in_place(self, data, columns, backwards):
+        size = self.n ** 2
+        matrices = range(self.matrices.address, self.matrices.address + self.matrices.length, size)
+        for address in reversed(matrices) if backwards else matrices:
+            if self.dealers:
+                self._multiply_with_matrix_triples(address, data, columns, backwards)
+            else:
+                step = min(columns, max(1, MAX_MULTIPLICATIONS / self.n))
+                for first in range(0, columns, step):
+                    self._multiply(address, data, columns, first, min(step, columns - first), backwards)
+
+    def _multiply(self, address, data, columns, first, c, backwards):
+        """ c columns of the data become the matrix at the address, or the transposed one, times these columns:
+        n * n * c products with ordinary triples """
+        n, size = self.n, self.n * c
+        # the products with so many rows of the data go together in one round
+        together = min(n, max(1, MAX_MULTIPLICATIONS / size))
+        counter = _counter(together * size)
+        products, total = sint.Array(together * size), sint.Array(size)
+        sint(0, size=size).store_in_mem(total.address)
+        place, part = regint.Array(1), regint.Array(1)
+        _end_block()
+
+        def some_rows(start, rows):
+            place[0] = start
+            _end_block()
+            e = regint.load_mem(counter.address, size=rows * size)
+            source, target = _spread(regint, place, rows * size) + e / size, e % size / c
+            entry = source * n + target if backwards else target * n + source
+            (_load(address + entry) * _load(data.address + source * columns + first + e % c)).store_in_mem(
+                products.address + e)
+            _end_block()
+
+            @for_range(rows)
+            def f(i):
+                part[0] = i
+                e = regint.load_mem(counter.address, size=size)
+                (sint.load_mem(total.address, size=size) +
+                 _load(products.address + _spread(regint, part, size) * size + e)).store_in_mem(total.address)
+
+        @for_range(n / together)
+        def f(i):
+            some_rows(i * together, together)
+
+        if n % together:
+            some_rows(regint(n - n % together), n % together)
+        e = regint.load_mem(counter.address, size=size)
+        sint.load_mem(total.address, size=size).store_in_mem(data.address + e / c * columns + first + e % c)
+        _end_block()
+
+    def _multiply_with_matrix_triples(self, address, data, columns, backwards):
+        """ The same for all columns with the dealers' matrix triples A, B, A * B of k * k and k * m values. Matrix M
+        and data X are cut in parts of these sizes, filled up with zeros. For each pair of parts M - A and X - B are
+        opened, and M * X = A * B + A * (X - B) + (M - A) * X. """
+        n = self.n
+        triple = _triple_type(n, columns)
+        k, m = triple.rows_A, triple.columns_B
+        down, across = (n + k - 1) / k, (columns + m - 1) / m
+        rows, width, triples = down * k, across * m, down * down * across
+        size_a, size_b = triples * k * k, triples * k * m
+        counter = _counter(max(size_a, size_b, rows * rows, rows * width))
+
+        def count(size):
+            return regint.load_mem(counter.address, size=size)
+
+        matrix, values = sint.Array(rows * rows), sint.Array(rows * width)
+        sint(0, size=rows * rows).store_in_mem(matrix.address)
+        sint(0, size=rows * width).store_in_mem(values.address)
+        _end_block()
+        e = count(n * n)
+        _load(address + (e % n * n + e / n if backwards else e)).store_in_mem(matrix.address + e / n * rows + e % n)
+        e = count(n * columns)
+        _load(data.address + e).store_in_mem(values.address + e / columns * width + e % columns)
+        _end_block()
+
+        A, B, products = sint.Array(size_a), sint.Array(size_b), sint.Array(size_b)
+        load_matrix_triples_from_db(triple, triples)
+        _end_block()
+
+        place = regint.Array(1)
+
+        @for_range(triples)
+        def f(i):
+            place[0] = i
+            for array, part in zip((A, B, products), get_specific_matrix_triple_as_vector(triple)):
+                part.store_in_mem(array.address + _spread(regint, place, len(part)) * len(part) + count(len(part)))
+
+        # triple number down * across * i + across * j + l is for the parts (i, j) of the matrix and (j, l) of the data
+        def value(triple_number, row, column):
+            """ The place of a value in its part of the data """
+            return values.address + (triple_number / across % down * k + row) * width + triple_number % across * m + column
+
+        opened = cint.Array(size_a + size_b)
+        masked = sint.Array(size_a + size_b)
+        e = count(size_a)
+        number, row, column = e / (k * k), e / k % k, e % k
+        (_load(matrix.address + (number / (down * across) * k + row) * rows + number / across % down * k + column) -
+         _load(A.address + e)).store_in_mem(masked.address)
+        e = count(size_b)
+        (_load(value(e / (k * m), e / m % k, e % m)) - _load(B.address + e)).store_in_mem(masked.address + size_a)
+        _end_block()
+        for start in range(0, opened.length, 2 * MAX_MULTIPLICATIONS):
+            sint.load_mem(masked.address + start, size=min(2 * MAX_MULTIPLICATIONS, opened.length - start)).reveal(
+                ).store_in_mem(opened.address + start)
+        _end_block()
+
+        @for_range(k)
+        def f(i):
+            place[0] = i
+            e = count(size_b)
+            number, row, column, i = e / (k * m), e / m % k, e % m, _spread(regint, place, size_b)
+            in_a = number * k * k + row * k + i
+            in_b = cint.load_mem(opened.address + size_a + number * k * m + i * m + column, size=size_b)
+            (sint.load_mem(products.address, size=size_b) + _load(A.address + in_a) * in_b +
+             _load(value(number, i, column)) * cint.load_mem(opened.address + in_a, size=size_b)
+             ).store_in_mem(products.address)
+
+        sint(0, size=rows * width).store_in_mem(values.address)
+        _end_block()
+
+        @for_range(down)
+        def f(j):
+            place[0] = j
+            e = count(rows * width)
+            row, column = e / width, e % width
+            number = row / k * down * across + _spread(regint, place, rows * width) * across + column / m
+            (sint.load_mem(values.address, size=rows * width) +
+             _load(products.address + number * k * m + row % k * m + column % m)).store_in_mem(values.address)
+
+        e = count(n * columns)
+        _load(values.address + e / columns * width + e % columns).store_in_mem(data.address + e)
+        _end_block()
 
 
-def _pick_method(n, columns):
-    """ reshare if the sharing allows it, as it moves every value only three times. If not, the cheaper one of the
-    others, in units of one opened value or random bit """
+def _can_load_matrix_triples():
+    """ The dealers' matrix triples are for two players with full threshold, and a share has one MAC in the table, so
+    the prime must be long enough for one MAC key (macs_stat_sec in src/config.h) """
+    numbers = [int(x) for x in open('Data/SharingData.txt').read().split()]
+    return numbers[1] == 0 and numbers[5] == 2 and get_program().P.bit_length() > 80
+
+
+def _opened_with(triple, n, columns):
+    """ Values that one product of the method matrix opens, with matrix triples of this type """
+    k, m = triple.rows_A, triple.columns_B
+    down, across = (n + k - 1) / k, (columns + m - 1) / m
+    return down * down * across * (k * k + k * m)
+
+
+def _triple_type(n, columns):
+    return min(TRIPLE_TYPES.SHUFFLE, key=lambda triple: _opened_with(triple, n, columns))
+
+
+METHODS = {'sort': _SortShuffle, 'waksman': _WaksmanShuffle, 'reshare': _ReshareShuffle, 'matrix': _MatrixShuffle,
+           'stored': lambda n: _WaksmanShuffle(n, stored=True)}
+
+
+def _pick_method(n, columns, dealers=False):
+    """ reshare if the sharing allows it, as it moves every value only three times. If not, the cheapest one of the
+    others, in units of one opened value or random bit. With ordinary triples matrix is never cheaper than waksman. """
     if _can_reshare() and n <= MAX_RESHARE:
         return 'reshare'
+    players = len(_enough_players(open('Data/SharingData.txt').read()))
+    costs = {'waksman': sum(layer[4] for layer in _waksman_network(n)) * players * (WAKSMAN_COST + 2 * columns)}
     try:
         _key_bits(n)
+        costs['sort'] = sum(layer[4] for layer in _network(n)) * (SORT_COST + 2 * columns)
     except CompilerError:
-        return 'waksman'
-    sort = sum(layer[4] for layer in _network(n))
-    waksman = sum(layer[4] for layer in _waksman_network(n)) * len(_enough_players(open('Data/SharingData.txt').read()))
-    return 'sort' if sort * (SORT_COST + 2 * columns) < waksman * (WAKSMAN_COST + 2 * columns) else 'waksman'
+        pass
+    if dealers and n <= MAX_MATRIX:
+        costs['matrix'] = players * (MATRIX_COST * n * n + _opened_with(_triple_type(n, columns), n, columns))
+    return min(sorted(costs, reverse=True), key=costs.get)
 
 
-def Shuffle(n, method='auto', columns=1):
+def _check_dealers(method, dealers):
+    if dealers and method not in ('matrix', 'auto'):
+        raise CompilerError('Only the methods matrix and auto take matrix triples of dealers')
+    if dealers and not _can_load_matrix_triples():
+        raise CompilerError('Matrix triples of dealers are for two players with full threshold and one MAC key')
+
+
+def Shuffle(n, method='auto', columns=1, dealers=False):
     """ A new secret uniform order of n elements that no player knows, an object with apply, undo, apply_both and
-    undo_both. method is 'sort', 'waksman', 'reshare' or 'auto', which picks the cheapest one that the sharing allows, to
-    make the order and to move `columns` columns in all. """
+    undo_both. method is 'sort', 'waksman', 'reshare', 'matrix', 'stored' or 'auto', which picks the cheapest one that the
+    sharing allows, to make the order and to move `columns` columns in all. 'stored' takes an order that -mode offline has
+    made; only -mode online can run it, and auto never picks it. With dealers=True the method matrix takes the matrix
+    triples of trusted dealers from the table `share`, and auto can pick it. """
+    _check_dealers(method, dealers)
     if method == 'auto':
-        method = _pick_method(n, columns)
+        method = _pick_method(n, columns, dealers)
     if method not in METHODS:
         raise CompilerError("No shuffle method '%s': use auto, %s" % (method, ', '.join(sorted(METHODS))))
-    print 'Shuffle of %d elements: method %s' % (n, method)
-    return METHODS[method](n)
+    with_dealers = dealers and method == 'matrix'
+    print 'Shuffle of %d elements: method %s%s' % (n, method, ', matrix triples of dealers' if with_dealers else '')
+    return _MatrixShuffle(n, True) if with_dealers else METHODS[method](n)
 
 
 def _open_and_count(shuffled):

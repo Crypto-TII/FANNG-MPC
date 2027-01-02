@@ -9,7 +9,7 @@ Run them from the repository root. Each prints `CASE <name> PASSED` and exits wi
 | Case | What it runs | Command |
 |---|---|---|
 | C1 | One container, test set 1 (3 parties, Shamir): every program of `Scripts/test.sh`, each in a fresh container, 10 minutes at most, then the unit tests, the assembler check (below) and the examples of the [language guide](mamba-language-guide.md) | `docker/run-case.sh C1` |
-| C2 | One container, test set 18 (2 parties): matrix triples from the mock converter, then `test_matrix_triple_lib` with more of them | `docker/run-case.sh C2` |
+| C2 | One container, test set 18 (2 parties): matrix triples from the mock converter, then `test_matrix_triple_lib` with more of them, then shuffles with the matrix triples of `TRIPLE_TYPES.SHUFFLE` | `docker/run-case.sh C2` |
 | C3 | Two containers, one per player, test set 18: `test_array` | `docker/run-case.sh C3` |
 | C4 | Two containers, test set 18: matrix triples from the mock converter | `docker/run-case.sh C4` |
 | C5 | Two containers, test set 18: matrix triples from the real converter, fed by mock dealers | `docker/run-case.sh C5` |
@@ -119,7 +119,7 @@ docker rm -f converter-db
 
 ### The mock converter
 
-`Scripts/mock-converter.py` stands in for the converter in tests. It writes valid matrix triples for the three triple types of [offline_triple_lib.py](../Compiler/offline_triple_lib.py) (777777 to 777779) into the `share` table, with MAC shares under the MAC key of the test set. The first two types have a 5 x 5 input and a 3 x 3 kernel; the third has a 4 x 6 input and a 2 x 3 kernel, so that a swap of height and width shows. It prints SQL:
+`Scripts/mock-converter.py` stands in for the converter in tests. It writes valid matrix triples for the three triple types of [offline_triple_lib.py](../Compiler/offline_triple_lib.py) (777777 to 777779) into the `share` table, with MAC shares under the MAC key of the test set. The first two types have a 5 x 5 input and a 3 x 3 kernel; the third has a 4 x 6 input and a 2 x 3 kernel, so that a swap of height and width shows. With `--types 777770:4,777771:2` it makes 4 and 2 plain matrix triples for [shuffles](permutation-lib.md#matrix-triples-of-dealers) instead. It prints SQL:
 
 ```bash
 python3 Scripts/mock-converter.py --set Auto-Test-Data/18 --count 6 > triples.sql

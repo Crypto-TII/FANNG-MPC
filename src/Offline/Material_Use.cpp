@@ -25,7 +25,7 @@ void Material_Use::print()
 {
   // An offline run makes the same amount for every thread, and masks for every player
   map<unsigned int, unsigned long> most;
-  map<unsigned int, unsigned long> circuits, dpfs; // by part
+  map<unsigned int, unsigned long> circuits, dpfs, shuffles; // by part
   cout << "Material used, per thread:" << endl;
   for (const auto &r : reports)
     {
@@ -33,11 +33,11 @@ void Material_Use::print()
         {
           const unsigned int type= t.first.first, part= t.first.second;
           cout << "  thread " << r.first << ": " << t.second << " " << material_name(type) << material_part(type, part) << endl;
-          unsigned long &m= type == MATERIAL_CIRCUIT ? circuits[part] : type == MATERIAL_DPF ? dpfs[part] : most[type];
+          unsigned long &m= type == MATERIAL_CIRCUIT ? circuits[part] : type == MATERIAL_DPF ? dpfs[part] : type == MATERIAL_SHUFFLE ? shuffles[part] : most[type];
           m= max(m, t.second);
         }
     }
-  if (most.empty() && circuits.empty() && dpfs.empty())
+  if (most.empty() && circuits.empty() && dpfs.empty() && shuffles.empty())
     {
       cout << "  none" << endl;
       return;
@@ -57,7 +57,7 @@ void Material_Use::print()
           cout << " " << o.second << " " << most[o.first];
         }
     }
-  for (const auto &o : {make_pair(" -circuits ", &circuits), make_pair(" -dpfs ", &dpfs)})
+  for (const auto &o : {make_pair(" -circuits ", &circuits), make_pair(" -dpfs ", &dpfs), make_pair(" -shuffles ", &shuffles)})
     {
       const char *before= o.first;
       for (const auto &c : *o.second)
