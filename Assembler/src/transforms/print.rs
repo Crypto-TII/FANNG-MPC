@@ -17,7 +17,7 @@ impl super::Pass for Pass {
 
     #[allow(clippy::cognitive_complexity)]
     fn apply<'a>(&mut self, cx: &'a Compiler, body: &mut Body<'a>) {
-        if trace_span!("").is_disabled() {
+        if !log::log_enabled!(log::Level::Trace) {
             return;
         }
         for (block_id, block) in body.blocks.iter().enumerate() {
