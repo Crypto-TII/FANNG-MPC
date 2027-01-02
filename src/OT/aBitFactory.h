@@ -40,6 +40,8 @@ class aBitFactory
    */
   unsigned int make_aBits(unsigned int l, Player &P);
 
+  string base_OTs(Player &P, const vector<int> &choicebits);
+
 public:
   void Initialize(Player &P);
 

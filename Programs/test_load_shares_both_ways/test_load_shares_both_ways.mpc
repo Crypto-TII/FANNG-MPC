@@ -1,0 +1,8 @@
+# Writes a share on a channel and then reads the one of Programs/test_store_shares on the same channel. Used by
+# Scripts/test-one-mac-key.sh
+open_channel_with_return(1000) # for output
+output_shares(1000, sint(1))
+open_channel_with_return(1000) # for input
+secret = sint()
+input_shares(1000, secret)
+print_ln('stored secret %s', secret.reveal())

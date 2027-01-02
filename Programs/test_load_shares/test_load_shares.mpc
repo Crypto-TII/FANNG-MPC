@@ -1,0 +1,6 @@
+# Opens the secret that Programs/test_store_shares stored in a file. Used by Scripts/test-one-mac-key.sh
+open_channel_with_return(1000)
+secret = sint()
+input_shares(1000, secret)
+close_channel(1000)
+print_ln('stored secret %s', secret.reveal())

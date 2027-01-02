@@ -13,6 +13,8 @@
 #                           (or the mock one: FANNG_MOCK_CONVERTER=1), all under a fresh dealer key
 #   docker/run-case.sh C10  one container with everything (docker/standalone.Dockerfile), set 18: triples from the real converter,
 #                           the triple check, then a convolution with ReLU (Scripts/demo-converter.sh)
+#   docker/run-case.sh C11  one container, set 18, in part also 19 and 20: a player that changes its keys between two runs learns no secret of the first
+#                           one; the demo of ePrint 2026/2533 and more (Scripts/test-one-mac-key.sh), the last part with MySQL
 # C1 runs only the programs you name: docker/run-case.sh C1 "test_array test_sfix unit asm"
 # Add --corrupt to C2, C4, C5, C9 or C10 to make the first triple of each type wrong, to C7 or C8 to change stored material:
 # the case must then fail: it exits with 3 if the right check stopped the run, and with 1 for any other reason.
@@ -21,10 +23,11 @@
 # (default fanng-mpc:check, built with EXTRA_FLAGS="-Dreturn_share_zero=0 -Dignore_share_db_count=0");
 # for C7 to C9 FANNG_STRICT_IMAGE (default fanng-mpc:strict, every test switch at 0: see MD-Files/offline-online.md);
 # for C5 and C9 also CONVERTER_IMAGE (default fanng-converter:v0.1.0, from docker/converter.Dockerfile);
+# for C11 only FANNG_FAULT_IMAGE (default fanng-mpc:fault, as the strict image but with -DFANNG_FAULT_INJECTION);
 # for C10 only FANNG_STANDALONE_IMAGE (default fanng-mpc:standalone, from docker compose build demo-converter).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-CASE=${1:?usage: docker/run-case.sh C1|C2|C3|C4|C5|C6|C7|C8|C9|C10 [--corrupt | "programs of C1"]}
+CASE=${1:?usage: docker/run-case.sh C1|C2|C3|C4|C5|C6|C7|C8|C9|C10|C11 [--corrupt | "programs of C1"]}
 MOCK_ARGS=${2:-}
 export FANNG_IMAGE=${FANNG_IMAGE:-fanng-mpc:testmode}
 CHECK_IMAGE=${FANNG_CHECK_IMAGE:-fanng-mpc:check}
@@ -263,6 +266,10 @@ case "$CASE" in
       echo "--- the keys in the normal mode"; docker run --rm -e FANNG_SET=18 "$STRICT" Scripts/test-mac-keys.sh ;;
   C9) KEYS=$(mktemp -d); trap 'rm -rf "$KEYS"; down' EXIT; converter_online ;;
   C10) dc run --rm -T demo-converter $MOCK_ARGS < /dev/null ;;
+  C11) export FANNG_IMAGE=${FANNG_FAULT_IMAGE:-fanng-mpc:fault}
+      docker run --rm -e FANNG_SET=18 "$FANNG_IMAGE" Scripts/test-one-mac-key.sh 2>&1 | tee "$LOG"
+      for s in 19 20; do docker run --rm -e FANNG_SET=$s "$FANNG_IMAGE" Scripts/test-one-mac-key.sh memory shares broadcast 2>&1 | tee -a "$LOG"; done # three players, and several MAC keys
+      dc --profile db run --rm -T -e FANNG_SET=18 -e FANNG_STORAGE=mysql fanng Scripts/test-one-mac-key.sh bounded < /dev/null 2>&1 | tee -a "$LOG" ;;
   *) echo "unknown case $CASE"; exit 2 ;;
 esac
 echo "CASE $CASE PASSED"

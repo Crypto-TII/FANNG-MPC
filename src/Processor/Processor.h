@@ -22,6 +22,7 @@ Kasteelpark Arenberg 10, bus 2452, B-3001 Leuven-Heverlee, Belgium.
 #include "Online/Machine.h"
 
 #include "Converter/Base_Triple.h"
+#include "Converter/Converter_Exceptions.h"
 #include "Converter/Converter_Storage.h"
 #include "Converter/Triple_Type_DTO.h"
 #include "GC/Garbled_Circuit_Storage.h"
@@ -52,6 +53,9 @@ struct TempVars
     gfp xip;
     aBitVector aBV;
 };
+
+static const char *const no_test_values = " have no test values: they were made by an older version, or not with OSRAND. "
+                                          "Delete them and make new ones (MD-Files/bounded-randomness-loading.md)";
 
 template <class SRegint, class SBit> class Processor
 {
@@ -913,9 +917,26 @@ template <class SRegint, class SBit> class Processor
         }
     }
 
-    void store_bounded_randomness(const list<Share> &bits, const unsigned int &bound_id, const unsigned int &times,
-                                  const Player &P)
+    /* Old values without test values must not get some: rows are used in the order in which they were stored, so the
+     * new test values, made under the key of this run, would let values of another key pass the test.
+     */
+    void check_old_bounded_randomness(const unsigned int &bound_id, const Player &P)
     {
+        if (Share::SD.nmacs > 0 && converter_storage->count(bounded_randomness_test_channel + bound_id, P.whoami()) == 0 &&
+            converter_storage->count(bound_id, P.whoami()) > 0)
+        {
+            throw runtime_error("OSRAND: the stored random values with bound " + to_string(bound_id) + no_test_values);
+        }
+    }
+
+    /* uniform: a secret random value for each MAC key and each bounded value, for the test below. Each test uses
+     * its values up, and one load needs one test, so there are enough however the values are loaded.
+     */
+    void store_bounded_randomness(const list<Share> &bits, const unsigned int &bound_id, const unsigned int &times,
+                                  const list<Share> &uniform, const Player &P)
+    {
+        converter_storage->save_batch(vector<Share>(uniform.begin(), uniform.end()),
+                                      bounded_randomness_test_channel + bound_id, P.whoami());
         vector<Share> values = Randomness_Utils::combine_shares(bits, bound_id, times);
         converter_storage->save_batch(values, bound_id, P.whoami());
 
@@ -962,6 +983,38 @@ template <class SRegint, class SBit> class Processor
         return values;
     }
 
+    /* The check in check_same_rows fails when the stored shares were made under another MAC key than the one of this
+     * run, and then shows a sum of the rows. That says nothing about uniform rows, but something about small ones. So
+     * the key is tested first, on uniform values that are used for nothing else.
+     */
+    void test_key_of_bounded_randomness(const unsigned int &bound_id, Player &P, offline_control_data &OCD)
+    {
+        if (Share::SD.nmacs == 0)
+        {
+            return;
+        }
+        const unsigned int channel = bounded_randomness_test_channel + bound_id;
+        int &last = last_retrieved_index_per_channel_randomness[channel];
+        check_same_row_count(converter_storage->use_thread_window(channel, Share::SD.nmacs, P.whoami()), P);
+        vector<Share_DTO> uniform;
+        try
+        {
+            uniform = ignore_share_db_count == 0
+                          ? converter_storage->read_then_delete(Share::SD.nmacs, channel, last, P.whoami())
+                          : converter_storage->read(Share::SD.nmacs, channel, last, P.whoami());
+        }
+        catch (const Not_Enough_Preprocessed_Elements &)
+        {
+            throw runtime_error("the stored random values with bound " + to_string(bound_id) +
+                                no_test_values);
+        }
+        check_same_rows(uniform, P, OCD);
+        if (ignore_share_db_count == 1)
+        {
+            last = uniform.back().get_id();
+        }
+    }
+
     void load_bounded_randomness(const unsigned int &bound_id, const unsigned int &number_of_times, Player &P,
                                  offline_control_data &OCD)
     {
@@ -969,6 +1022,8 @@ template <class SRegint, class SBit> class Processor
         {
             last_retrieved_index_per_channel_randomness.insert(make_pair(bound_id, 0));
         }
+
+        test_key_of_bounded_randomness(bound_id, P, OCD);
 
         vector<Share_DTO> read_bounded_randomness;
         check_same_row_count(converter_storage->use_thread_window(bound_id, 1, P.whoami()), P);
@@ -1104,10 +1159,14 @@ template <class SRegint, class SBit> class Processor
     //   Uses the daBits
     void convert_suregint_to_sint(int i0, int i1, Player &P);
 
-    // Converts a sint register i0 to a sbit register i1
-    // Programmer must guarantee that i0 only contains a bit
+    // Checks all values that this thread opened so far. A conversion opens a masked
+    // secret: a wrong value behind it can make the mask too small, or cancel it
+    void check_opened_values(Player &P);
+
+    // Converts the size sint registers from i0 on to the sbit registers from i1 on
+    // Programmer must guarantee that they only contain bits
     //   Uses the daBits
-    void convert_sint_to_sbit(int i0, int i1, Player &P, offline_control_data &OCD);
+    void convert_sint_to_sbit(int i0, int i1, unsigned int size, Player &P, offline_control_data &OCD);
 
     // Converts an sbit register i0 to an sint register i1
     //   Uses the daBits

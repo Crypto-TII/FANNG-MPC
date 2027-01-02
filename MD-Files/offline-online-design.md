@@ -30,7 +30,7 @@ One offline run makes one batch. Its header holds:
 - whether it is mock material
 - a hash of `Data/SharingData.txt`
 
-Next to the header is a **tag**: HMAC-SHA256 over the header, the player number, its shares of the MAC keys and its choice bits. The key of the HMAC is 32 random bytes in `Data/MaterialKey-<i>.key`. So a batch made under other keys is refused, and a reader of the storage learns nothing about the keys from the tag.
+Next to the header is a **tag**: HMAC-SHA256 over the header, the player number, its shares of the MAC keys and its choice bits, and a second HMAC over the first and the hash of the encrypted MAC keys in `Data/MacBinding-<i>`. The key of the HMAC is 32 random bytes in `Data/MaterialKey-<i>.key`. So a batch made under other keys is refused, and a reader of the storage learns nothing about the keys from the tag.
 
 Items are in blocks of at most 1,024 items, or 4 MB of garbled circuits. A block has a type, a part (the owner of an input mask, or the number of a circuit), a thread and a number. An input mask of the owner holds the share and the clear value in one record.
 
@@ -91,5 +91,5 @@ For one prediction, computed from the layer sizes with one circuit per ReLU:
 So today this is practical for small networks. A circuit that holds only what the evaluation needs would take about 60 KB (computed, not built).
 
 ## 9. Limits and future work
-- **Material after a failed run.** Every mode refuses the old MAC keys and choice bits after a run that did not end cleanly (sections 3 and 4). Throwing away the material that was made with them is still done by hand.
+- **MAC keys after a failed check.** After a run that did not end cleanly, `Player.x` refuses the old MAC keys and choice bits in every mode. The memory file and batches made with them are refused too. Rows of the table `share` carry no such mark: delete them by hand.
 - **The same machine.** The time of an addition on shares depends a little on the value, as in SCALE-MAMBA. An attacker who runs code on a player's machine is not covered.

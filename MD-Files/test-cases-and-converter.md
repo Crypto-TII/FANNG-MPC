@@ -18,6 +18,7 @@ Run them from the repository root. Each prints `CASE <name> PASSED` and exits wi
 | C8 | Two containers, test set 18: an offline run, then online runs in new containers, MySQL and files; one player is killed. Then one container: `Scripts/test-mac-keys.sh`, the [keys after a failed run](offline-online.md#new-keys-after-a-failed-run) in the normal mode | `docker/run-case.sh C8` |
 | C9 | Two containers, test set 18: an offline run, then an online run of a convolution and ReLU, with matrix triples from the real converter under a fresh dealer key | `docker/run-case.sh C9` |
 | C10 | One container with everything, test set 18: test dealers, the real converter, MySQL and both players; the triple check, then a convolution and ReLU | `docker/run-case.sh C10` |
+| C11 | One container, test set 18: player 1 changes its MAC key or its choice bits between two runs, and must learn no secret of the first run ([keys between runs](keys-between-runs.md)). It also tries a changed opened value, and a stop after the memory is written. The parts with the memory file, with shares in a file and with two versions of a broadcast also run on sets 19 (three players) and 20 (several MAC keys). The last part, bounded random values, uses MySQL | `docker/run-case.sh C11` |
 
 A program fails when any player stops with an error. In C1 and C6, a program also fails when a library test prints `FAILURE` in the output of any player. In C1, it fails as well when `Scripts/test-result.py` finds a wrong value; C1 prints the last 30 lines of each failed program. C2, C4, C5 and C10 fail when the triple check finds a wrong value.
 
@@ -49,12 +50,13 @@ What a PASS shows:
 | C6 | Every program compiled and ran to its end, no player stopped with an error, and no library test found a wrong value | Values that a program only prints: read the output |
 | C7, C8, C9 | Every value was right with stored material and each item was taken once. C8: a batch is refused after a player was killed. C9: the triples fail the MAC check under another key | A run of a whole network |
 | C10 | The converter's triples passed the check, every value of the convolution and ReLU was right, and only the unused triple is left in the `share` table | Two separate machines: all secrets are in one container |
+| C11 | The attacks that it tries show nothing, and wrong or missing key files stop the run before anything is opened | Other attacks |
 
 With `--corrupt`, C2, C4, C5, C7, C8, C9 and C10 change some material and must fail with exit code 3.
 
-C2 and C4 to C9 use MySQL: copy `.env.sample` to `.env` and set `MYSQL_ROOT_PASSWORD` first. C2, C4 and C5 also need the check image (below), C5 the converter image, C7 and C8 the strict image of [offline-online.md](offline-online.md), C9 the converter image and the strict image. C10 needs only the [standalone image](#one-container-with-everything-c10), and no password.
+C2, C4 to C9 and C11 use MySQL: copy `.env.sample` to `.env` and set `MYSQL_ROOT_PASSWORD` first. C2, C4 and C5 also need the check image (below), C5 the converter image, C7 and C8 the strict image of [offline-online.md](offline-online.md), C9 the converter image and the strict image. C11 needs the [fault image](#the-fault-image-c11). C10 needs only the [standalone image](#one-container-with-everything-c10), and no password.
 
-The GitHub Actions workflow ([tests.yml](../.github/workflows/tests.yml)) runs C3, C4 and C4 `--corrupt` (which must fail at the triple check, exit code 3) every time. Pull requests add four programs of C1, the unit tests and the assembler check. Pushes to `develop`, the weekly run and runs on demand add all of C1 and C2. The weekly run and runs on demand also run `Scripts/test-mac-keys.sh`, `Scripts/test-mock-material.sh` and `Scripts/test-offline-online.sh` on test sets 1, 4 and 18. C5 to C10 and the converter's own tests run only by hand.
+The GitHub Actions workflow ([tests.yml](../.github/workflows/tests.yml)) runs C3, C4 and C4 `--corrupt` (which must fail at the triple check, exit code 3) every time. Pull requests add four programs of C1, the unit tests and the assembler check. Pushes to `develop`, the weekly run and runs on demand add all of C1 and C2. The weekly run and runs on demand also run `Scripts/test-mac-keys.sh`, `Scripts/test-mock-material.sh` and `Scripts/test-offline-online.sh` on test sets 1, 4 and 18. C5 to C11 and the converter's own tests run only by hand.
 
 C1 also runs a whole small network: `test_lenet_reduced` is the LeNet of `Programs/obliv_nn_lenet` with small layers, from the image to the class. It compares every layer with the same network computed in plain Python, and takes about 1 minute.
 
@@ -70,7 +72,17 @@ The default image returns zero shares and never deletes what it reads from the d
 docker build --build-arg EXTRA_FLAGS="-Dreturn_share_zero=0 -Dignore_share_db_count=0" -t fanng-mpc:check .
 ```
 
-`run-case.sh` uses `fanng-mpc:testmode`, `fanng-mpc:check`, for C7 to C9 `fanng-mpc:strict` and for C10 `fanng-mpc:standalone`; set `FANNG_IMAGE`, `FANNG_CHECK_IMAGE`, `FANNG_STRICT_IMAGE` and `FANNG_STANDALONE_IMAGE` to use other tags. With `--build-arg BUILD_TESTS=0` the build leaves out the unit test programs, which the check image does not need.
+`run-case.sh` uses `fanng-mpc:testmode`, `fanng-mpc:check`, for C7 to C9 `fanng-mpc:strict`, for C11 `fanng-mpc:fault` and for C10 `fanng-mpc:standalone`; set `FANNG_IMAGE`, `FANNG_CHECK_IMAGE`, `FANNG_STRICT_IMAGE`, `FANNG_FAULT_IMAGE` and `FANNG_STANDALONE_IMAGE` to use other tags. With `--build-arg BUILD_TESTS=0` the build leaves out the unit test programs, which the check image does not need.
+
+### The fault image (C11)
+
+C11 needs real shares and the code that lets a player cheat (`src/Tools/Fault.h`). Use this image for tests only:
+
+```bash
+docker build --build-arg EXTRA_FLAGS="-Dreturn_share_zero=0 -Dreturn_triple_zero=0 -Dreturn_dabit_zero=0 -Dignore_share_db_count=0 -Dignore_dabit_db_count=0 -Dignore_triple_db_count=0 -Dreuse_circuit_zero=0 -DFANNG_FAULT_INJECTION" -t fanng-mpc:fault .
+```
+
+`Scripts/test-one-mac-key.sh` in this image also runs by hand on test sets 18, 19 and 20, with `FANNG_SET=19` for example. Its part `circuits` also runs on set 4 (OT, no MACs). `Scripts/test-faults.sh` uses the same image.
 
 ### What goes into the images
 

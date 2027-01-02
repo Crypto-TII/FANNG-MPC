@@ -93,6 +93,15 @@ void Open_Protocol::Open_To_All_Begin(vector<gfp> &values,
       for (unsigned int i= 0; i < S.size(); i++)
         {
           values[i]= S[i].a[0];
+#ifdef FANNG_FAULT_INJECTION
+          // The first value that is opened alone becomes 1 larger for all players
+          static bool added= false;
+          if (!added && S.size() == 1 && connection == 0 && fault("add_to_opening", P.whoami()))
+            {
+              added= true;
+              values[i].add(gfp(1));
+            }
+#endif
           length+= values[i].output(buff.get_buffer() + length);
         }
       inject_faults(buff.get_buffer(), length, P.whoami());
@@ -241,12 +250,16 @@ void Open_Protocol::Open_To_All_End(vector<gfp> &values, const vector<Share> &S,
 /* We run it on the connection c as other connection might have
  * some opening still to do
  */
-void Open_Protocol::RunOpenCheck(Player &P, const string &aux, int connection, bool verbose)
+void Open_Protocol::RunOpenCheck(Player &P, const string &aux, int connection, bool verbose, int channel)
 {
+  if (channel < 0)
+    {
+      channel= connection;
+    }
   if (Share::SD.type == Full)
     {
       uint8_t seed[SEED_SIZE];
-      Create_Random_Seed(seed, SEED_SIZE, P, connection);
+      Create_Random_Seed(seed, SEED_SIZE, P, channel);
       PRNG G;
       G.SetSeedFromRandom(seed);
 
@@ -256,6 +269,9 @@ void Open_Protocol::RunOpenCheck(Player &P, const string &aux, int connection, b
       vector<gfp> gami(neqs), a(neqs);
 
       gfp r, temp;
+#ifdef FANNG_FAULT_INJECTION
+      vector<gfp> last(neqs);
+#endif
       for (int j= 0; j < neqs; j++)
         {
           a[j].assign_zero();
@@ -276,10 +292,20 @@ void Open_Protocol::RunOpenCheck(Player &P, const string &aux, int connection, b
             {
               tau[j][P.whoami()].add(gfp(1));
             }
+#ifdef FANNG_FAULT_INJECTION
+          last[j]= r;
+          // The check is right only if the one opened value has a MAC that is off by this number
+          if (open_cnt[connection] == 1 && fault("guess_mac_error", P.whoami()))
+            {
+              gfp guess(atoi(getenv("FANNG_GUESS")));
+              guess.mul(r);
+              tau[j][P.whoami()].add(guess);
+            }
+#endif
         }
       vals[connection].erase(vals[connection].begin(), vals[connection].begin() + open_cnt[connection]);
 
-      Commit_And_Open(tau, P, false, connection);
+      Commit_And_Open(tau, P, false, channel);
 
       gfp t;
       for (int j= 0; j < neqs; j++)
@@ -291,6 +317,16 @@ void Open_Protocol::RunOpenCheck(Player &P, const string &aux, int connection, b
             }
           if (!t.is_zero())
             {
+#ifdef FANNG_FAULT_INJECTION
+              // What a player that added 1 to its MAC key can read from a failed check of one value
+              if (open_cnt[connection] == 1 && fault("show_mac_error", P.whoami()))
+                {
+                  last[j].invert();
+                  last[j].negate();
+                  t.mul(last[j]);
+                  cerr << "shown by the MAC check: " << t << endl;
+                }
+#endif
               throw mac_fail();
             }
         }
@@ -300,7 +336,7 @@ void Open_Protocol::RunOpenCheck(Player &P, const string &aux, int connection, b
       //   - Removes need for the Broadcast check in original SPDZ
       vector<string> OK(P.nplayers());
       OK[P.whoami()]= "Y";
-      P.Broadcast_Receive(OK, false, connection);
+      P.Broadcast_Receive(OK, false, channel);
       for (unsigned int i= 0; i < P.nplayers(); i++)
         {
           if (OK[i].compare("Y") != 0)
@@ -324,13 +360,13 @@ void Open_Protocol::RunOpenCheck(Player &P, const string &aux, int connection, b
           printf("\n");
           printf("%lu %d\n", ss.size(), SHA256_DIGEST_LENGTH);
         }
-      P.send_all(ss, connection);
+      P.send_all(ss, channel);
       for (unsigned int i= 0; i < P.nplayers(); i++)
         {
           if (i != P.whoami())
             {
               string is;
-              P.receive_from_player(i, is, connection);
+              P.receive_from_player(i, is, channel);
               if (verbose)
                 {
                   printf("Open Check: Received : %d : ", i);
@@ -362,13 +398,13 @@ void Open_Protocol::RunOpenCheck(Player &P, const string &aux, int connection, b
             }
           printf("\n");
         }
-      P.send_all(aux, connection);
+      P.send_all(aux, channel);
       for (unsigned int i= 0; i < P.nplayers(); i++)
         {
           if (i != P.whoami())
             {
               string is;
-              P.receive_from_player(i, is, connection);
+              P.receive_from_player(i, is, channel);
               if (verbose)
                 {
                   printf("Auxillary Check: Received : %d : ", i);

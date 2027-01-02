@@ -112,6 +112,17 @@ vector<Share_DTO> MySQL_Converter_Storage::take_shares(unsigned int number_of_el
   return shares;
 }
 
+long MySQL_Converter_Storage::count(unsigned int channel, unsigned int player_number)
+{
+  unique_ptr<sql::PreparedStatement> query{
+      controller->connection->prepareStatement("SELECT COUNT(*) FROM share WHERE PLAYER = ? AND CHANNEL = ?")};
+  query->setInt(1, (int) player_number);
+  query->setInt(2, channel);
+  unique_ptr<sql::ResultSet> rows{query->executeQuery()};
+  rows->next();
+  return rows->getInt64(1);
+}
+
 void MySQL_Converter_Storage::use_online()
 {
   if (count_always)

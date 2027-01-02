@@ -1,0 +1,4 @@
+# Stores a secret in a file for Programs/test_load_shares. Used by Scripts/test-one-mac-key.sh
+open_channel_with_return(1000)
+output_shares(1000, sint(42))
+close_channel(1000)

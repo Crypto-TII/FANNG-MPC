@@ -63,7 +63,7 @@ BEGIN
         -- Extract the rest of the values from the current record
         SET @share_value = SUBSTRING_INDEX(current_record, ' ', 1);
         IF INSTR(current_record, ' ') > 0 THEN
-        	SET @mac_share_value = SUBSTRING_INDEX(current_record, ' ', -1);
+        	SET @mac_share_value = SUBSTRING(current_record, LENGTH(@share_value) + 2); -- all MACs: sets with a small prime have several
         ELSE 
 	        SET @mac_share_value = '';
         END IF;

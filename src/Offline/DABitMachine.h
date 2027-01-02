@@ -31,7 +31,6 @@ class DABitMachineBase
 {
 protected:
   Timer timer;
-  map<pair<int, int>, pair<int, int>> pre_cnc_params;
 
 public:
   int nBitsPerLoop;

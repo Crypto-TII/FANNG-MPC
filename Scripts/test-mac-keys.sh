@@ -64,8 +64,9 @@ if [ $guarded = 1 ]; then
     FIRST="-memory old" differs "other -memory options" memory
 fi
 
-# Player 0 changes its MAC share, or its share, of the secret: the last bytes of the file
-python2 -c 'f = open("Data/Memory-P0", "r+b"); f.seek(-8, 2); b = ord(f.read(1)); f.seek(-8, 2); f.write(chr(b ^ 1))'
+# Player 0 changes its MAC share, or its share, of the secret: the last bytes of the shares. With MACs a line follows them
+python2 -c 'f = open("Data/Memory-P0", "r+b"); f.seek(-200, 2); t = f.read(); n = t.rfind("MAC keys "); at = (n - len(t) if n >= 0 else 0) - 8
+f.seek(at, 2); b = ord(f.read(1)); f.seek(at, 2); f.write(chr(b ^ 1))'
 if run -memory old; then bad "a changed share was accepted"
 elif grep -aq "Mac Fail\|Hash Fail$([ $macs = 1 ] || echo '\|Some value is wrong')" Scripts/logs/t-*; then ok "a changed share stops the run"; else bad "a changed share: other error"; fi
 if [ $guarded = 1 ]; then
@@ -90,7 +91,7 @@ if [ $guarded = 1 ]; then
     run && kept 0 && ok "a clean run after the marks are deleted" || bad "a clean run after the marks are deleted"
     mv Scripts/logs/marks/* Data/ # the checks below need them
     rmdir Scripts/logs/marks # the next test deletes only files here
-    if [ $macs = 0 ]; then new_keys $all; else for i in $all; do echo $((1000000 + RANDOM)) | python2 Scripts/install-mac-key.py $i --replace > Scripts/logs/new-keys || { cat Scripts/logs/new-keys; exit 1; }; done; fi
+    if [ $macs = 0 ] || [ "$(wc -w < Data/MKey-0.key)" != 1 ]; then new_keys $all; else for i in $all; do echo $((1000000 + RANDOM)) | python2 Scripts/install-mac-key.py $i --replace > Scripts/logs/new-keys || { cat Scripts/logs/new-keys; exit 1; }; done; fi
     exec 9> Data/MaterialKey-0.lock; flock 9 # as a run that is going on
     if run; then bad "two runs at the same time"; elif grep -aq "another run of this player" Scripts/logs/t-0; then ok "a second run at the same time is refused"; else bad "two runs at the same time: other error"; fi
     exec 9>&-

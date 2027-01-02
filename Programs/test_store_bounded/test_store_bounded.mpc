@@ -1,0 +1,3 @@
+# Stores bounded random values for Programs/test_load_bounded. Used by Scripts/test-one-mac-key.sh
+OSRAND(20, 1)
+print_ln("bounded values stored")

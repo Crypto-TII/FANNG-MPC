@@ -58,6 +58,9 @@ public:
   // Returns the row count the split was made from, or -1 when nothing was split now
   virtual long use_thread_window(unsigned int channel, unsigned int group, unsigned int player_number)= 0;
 
+  // All rows of the channel, also those of other threads
+  virtual long count(unsigned int channel, unsigned int player_number)= 0;
+
   // Online run: also split, and so count, for one thread. Throws when the storage can bring erased rows back
   virtual void use_online()= 0;
 
@@ -86,6 +89,7 @@ class MySQL_Converter_Storage : public Converter_Storage
                                 unsigned int player_number);
 
 public:
+  long count(unsigned int channel, unsigned int player_number) override;
   void use_online() override;
   long use_thread_window(unsigned int channel, unsigned int group, unsigned int player_number) override;
   explicit MySQL_Converter_Storage(shared_ptr<MySQL_Controller> controller, int insert_batch_size) : controller(
