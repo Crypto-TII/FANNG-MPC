@@ -168,12 +168,27 @@ def test_get_next_matrix_triple_as_matrix():
     set_ONLY_TYPE(TRIPLE_TYPES.LENET_1_1)
 
     A, B, C = get_next_matrix_triple_as_matrix()
-    test(len(A), TRIPLE_TYPES.LENET_1_1.rows_A)
-    test(len(A[0]), TRIPLE_TYPES.LENET_1_1.columns_A)
-    test(len(B), TRIPLE_TYPES.LENET_1_1.rows_B)
-    test(len(B[0]), TRIPLE_TYPES.LENET_1_1.columns_B)
-    test(len(C), TRIPLE_TYPES.LENET_1_1.rows_A)
-    test(len(C[0]), TRIPLE_TYPES.LENET_1_1.columns_C)
+    shapes = [(len(M), len(M[0])) for M in (A, B, C)]
+    t = TRIPLE_TYPES.LENET_1_1
+    for actual, expected in zip(shapes, [(t.rows_A, t.columns_A), (t.rows_B, t.columns_B), (t.rows_C, t.columns_C)]):
+        test(cint(actual[0]), expected[0])
+        test(cint(actual[1]), expected[1])
+
+    # C is the convolution of 5 x 5 x 2 features and 3 x 3 kernels with 2 outputs, and A and B are not all 0
+    a, b, c = [cint.Matrix(rows, columns) for rows, columns in shapes]
+    for secret, opened in ((A, a), (B, b), (C, c)):
+        for i in range(len(opened)):
+            for j in range(len(opened[0])):
+                opened[i][j] = secret[i][j].reveal()
+    features = matrix_lib.transform_input_features(a, 5, 5, 2, 3, 3)
+    kernels = matrix_lib.transform_kernels(b, 3, 3, 2, 2)
+    wrong = cint(0)
+    for i in range(len(c)):
+        for j in range(len(c[0])):
+            wrong += c[i][j] != sum(features[i][k] * kernels[k][j] for k in range(3 * 3 * 2))
+    test(wrong, 0)
+    test(a[0][0] != 0, 1)
+    test(b[0][0] != 0, 1)
 
 
 test_get_specific_matrix_triple_1_type()

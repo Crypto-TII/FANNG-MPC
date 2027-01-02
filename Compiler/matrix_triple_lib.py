@@ -37,7 +37,7 @@ def get_specific_matrix_triple_as_matrix(triple_type):
 
     A_l = sint.Matrix(triple_type.rows_A, triple_type.columns_A)
     B_l = sint.Matrix(triple_type.rows_B, triple_type.columns_B)
-    C_l = sint.Matrix(triple_type.rows_A, triple_type.columns_C)
+    C_l = sint.Matrix(triple_type.rows_C, triple_type.columns_C)
 
     vstms(A.size, A, A_l.address)
     vstms(B.size, B, B_l.address)
@@ -77,7 +77,7 @@ def get_next_matrix_triple_as_matrix():
 
     A_l = sint.Matrix(triple_type.rows_A, triple_type.columns_A)
     B_l = sint.Matrix(triple_type.rows_B, triple_type.columns_B)
-    C_l = sint.Matrix(triple_type.rows_A, triple_type.columns_C)
+    C_l = sint.Matrix(triple_type.rows_C, triple_type.columns_C)
 
     vstms(A.size, A, A_l.address)
     vstms(B.size, B, B_l.address)
