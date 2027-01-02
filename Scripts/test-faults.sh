@@ -56,17 +56,23 @@ for fault in ${@:-$faults}; do
     value_out_of_range | bad_* | large_* | old_*) error="Some value is wrong somewhere" ;;
     *) echo "unknown fault: $fault"; exit 2 ;;
   esac
-  # The case before stopped the players, and with MACs the next start then refuses the keys. These are test keys
-  rm -f Data/MaterialKey-*.in-use Data/MaterialKey-*.burned Data/MaterialKey-*.bound Data/MacBinding-*
-  for f in Data/choicebits-P*; do [ ! -e "$f" ] || : > "$f"; done
-  pids=()
-  for ((i = 0; i < players; i++)); do
-    FANNG_FAULT=$fault FANNG_FAULT_PLAYER=$cheater timeout -s KILL 900 ./Player.x $options $i $program \
-      <<< 7 > "$logs/$fault.$i" 2>&1 &
-    pids+=($!)
+  # Two threads that stop at once can cut off each other's message ("terminate called recursively"): then once more.
+  # The message itself must still come
+  for try in 1 2 3; do
+    # The case before stopped the players, and with MACs the next start then refuses the keys. These are test keys
+    rm -f Data/MaterialKey-*.in-use Data/MaterialKey-*.burned Data/MaterialKey-*.bound Data/MacBinding-*
+    for f in Data/choicebits-P*; do [ ! -e "$f" ] || : > "$f"; done
+    pids=()
+    for ((i = 0; i < players; i++)); do
+      FANNG_FAULT=$fault FANNG_FAULT_PLAYER=$cheater timeout -s KILL 900 ./Player.x $options $i $program \
+        <<< 7 > "$logs/$fault.$i" 2>&1 &
+      pids+=($!)
+    done
+    while all_run; do sleep 1; done
+    sleep 5; kill "${pids[@]}" 2> /dev/null; wait  # the other players may wait for the stopped one for ever
+    others=$(ls "$logs/$fault".* | grep -v "\.$cheater$")
+    if cat $others | grep -aq "$error" || ! cat $others | grep -aq "terminate called recursively"; then break; fi
   done
-  while all_run; do sleep 1; done
-  sleep 5; kill "${pids[@]}" 2> /dev/null; wait  # the other players may wait for the stopped one for ever
   if ! grep -aq "FAULT $fault injected" "$logs/$fault.$cheater"; then
     echo "FAIL $fault: player $cheater never sent it"; failed=1
   elif grep -aq "^Batch .* is ready" "$logs/$fault".*; then

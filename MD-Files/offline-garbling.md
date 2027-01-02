@@ -9,7 +9,7 @@ For now, the circuits can be persisted using in **MySQL databases** or the **fil
 
 ## How it works
 Three new MAMBA instructions have been added to the FANNG-MPC framework: OGC, LOADGC and EGC.
-These instructions work on sets with OT: 18 to 21 (full threshold) and 25 in [Auto-Test-Data](../Auto-Test-Data). The tests run them on full threshold sets.
+These instructions work on sets with OT: 4, 5, 13 to 21 (18 to 21 are full threshold) and 25 in [Auto-Test-Data](../Auto-Test-Data). The tests run them on full threshold sets and on set 4.
 
 ### OGC
 This instruction is in charge of garbling and persisting the circuits for each player. 
@@ -59,11 +59,11 @@ As an alternative, the user can invoke an interactive Script to avoid the direct
 ## Choicebits files
 In order to evaluate a circuit that has been garbled in a different program execution, an additional config file per player in the /Data directory is required as well: `choicebits-P$playernumber`.
 
-These files can be found in the pre-configured folders for setups with OT in [Auto-Test-Data](../Auto-Test-Data) (subdirectories 18 to 21 and 25).
+These files can be found in the pre-configured folders for setups with OT in [Auto-Test-Data](../Auto-Test-Data) (subdirectories 18 to 21 and 25). Bits without stored base OTs, as in these folders, are replaced in the first run.
 They are also generated when running `Setup.x`, only for full-threshold set-ups as well.
 
 If your choicebits files are empty, new choicebits will be generated and persisted in the files once you run any mpc program.
-A file that is not empty must hold exactly 128 bits, each 0 or 1. Otherwise the program stops.
+A file that is not empty starts with 128 bits, each 0 or 1. Otherwise the program stops. After them come the seeds of the base OTs, which the first run adds. Do not edit the file.
 
 ### Why?
 The choicebits generated in [aBitFactory](../src/OT/aBitFactory.cpp)'s initialization method need to be the same for both the garbling and the evaluation process.
