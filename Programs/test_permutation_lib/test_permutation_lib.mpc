@@ -227,6 +227,10 @@ if METHOD == 'sort':
 
     for n in (1, 2, 5) if FHE else (1, 2, 3, 5, 8):
         test_rotate(n, range(n))
+    prime = get_program().P
+    get_program().P = 2 ** 31 - 1
+    expect_error('rotate: a short prime is refused', 'needs a prime of 44 bits', rotate, secret_array([1, 2, 3]), sint(1))
+    get_program().P = prime
     permutation_lib.MAX_MULTIPLICATIONS = 4
     test_rotate(7, [3, 6])
     permutation_lib.MAX_MULTIPLICATIONS = limits[1]

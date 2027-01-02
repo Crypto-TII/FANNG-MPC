@@ -588,8 +588,13 @@ def rotate(data, offset):
     n, columns = _shape(data)
     size = n * columns
     counter = _counter(size)
-    bits = sint.Array(max((n - 1).bit_length(), 1))
-    for j, bit in enumerate(sint(offset).bit_decompose((n - 1).bit_length())):
+    length = (n - 1).bit_length()
+    bits = sint.Array(max(length, 1))
+    security = max(SECURITY, get_program().security)
+    # the offset is opened under a mask that is `security` bits longer
+    if get_program().P.bit_length() < length + security + 2:
+        raise CompilerError('Rotating %d elements needs a prime of %d bits or more' % (n, length + security + 2))
+    for j, bit in enumerate(sint(offset).bit_decompose(length, security)):
         bits[j] = bit
     res = _new_like(data)
     sint.load_mem(data.address, size=size).store_in_mem(res.address)

@@ -120,6 +120,7 @@ With `sort`, a statistical error remains. Keys have 40 + 2t bits, where t is log
 - The method `sort` needs a prime that is long enough to compare the keys: 97 bits for 16 elements, 108 for 128 and 118 for 1024. A shorter prime is a compiler error, so the test sets with a 32-bit prime can only use `waksman`. The 128-bit primes of the other test sets allow up to 8192 elements.
 - The place of the data must be known when compiling. To permute a row that is picked at run time, copy it to an `Array` first.
 - `sort_by_key` needs a prime of 107 + t + s bits for 64-bit keys, where t is log2(n) rounded up and s the bit length of the number of swaps. With a 128-bit prime this allows 256 keys of 64 bits; give `bits` for more.
+- `rotate` needs a prime of 42 + t bits. A shorter one is a compiler error.
 - `waksman` needs players 0 to 30 to be enough.
 - Only in the main thread; in other threads it is a compiler error.
 - Compiling takes about a minute for a shuffle of 1024 elements.
@@ -129,7 +130,7 @@ With `sort`, a statistical error remains. Keys have 40 + 2t bits, where t is log
 With n elements and t = log2(n) rounded up:
 
 - `sort` has t(t+1)/2 layers. Making a `Shuffle` takes 8 rounds per layer, and more above 4096 elements, because large layers are split.
-- `waksman` has 2t - 1 layers for each player who gives bits. Making a `Shuffle` takes one private input and one square per switch, in 2 rounds and one more for each of these players.
+- `waksman` has 2t - 1 layers for each player who gives bits. Making a `Shuffle` takes one private input and one square per switch, in 2 rounds and one more for each of these players (2 more for each further 131072 switches).
 - `reshare` needs one opened random number to make a `Shuffle`. Each `apply` or `undo` then takes 13 rounds and one multiplication per value, plus 3 multiplications and 320 random bits, for each part of up to 65536 values. The rest of this list is for the other two.
 - `apply` and `undo` take one round per layer (more when a layer has over 131072 products) and one multiplication per swap and column. `apply_both` does this twice.
 - A secret permutation costs one new shuffle, two such moves and one opening.
