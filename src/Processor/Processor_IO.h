@@ -26,6 +26,7 @@ class Processor_IO
 {
   vector<Share> rshares;
   vector<gfp> epsilon;
+  string pair_keys[3]; // reshare_permutation: entry i is the key of the two players other than i
 
   void Common_Subroutine_I(unsigned int player, unsigned int channel,
                            unsigned int number,
@@ -61,6 +62,16 @@ public:
                            Processor<SRegint, SBit> &Proc, Player &P,
                            Machine<SRegint, SBit> &machine, offline_control_data &OCD,
                            unsigned int number);
+
+  // Three players with Shamir sharing and threshold one: the two players other
+  // than left_out move the n rows of the source in an order that only they
+  // know, and share the result again. The order follows from their common key
+  // and the public number. Each of them can add any value to the result: the
+  // program checks it (Compiler/permutation_lib.py)
+  void reshare_permutation(unsigned int left_out, int target, int source, const gfp &number,
+                           unsigned int n, bool inverse,
+                           Processor<SRegint, SBit> &Proc, Player &P,
+                           unsigned int size);
 
   // Output a private value to a player on a channel
   void private_output(unsigned int player, int source, unsigned int channel,

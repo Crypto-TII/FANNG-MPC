@@ -230,6 +230,9 @@ instructions! {
   PRIVATE_PERM & 0x45 & (dest: sw, player: p, n: int, players: int) & vectorizable barrier thread_0_only & r##"PRIVATE\_PERM si p n m \newline
                                   Player p draws a uniform permutation of n elements and gives the control bits of its Waksman network
                                   as private input to the vector si. The bits of m are the players who give a permutation. "## & r##"c1"##
+  RESHARE_PERM & 0x47 & (dest: sw, source: s, number: c, player: p, n: int, inverse: int) & vectorizable barrier thread_0_only & r##"RESHARE\_PERM si sj ck p n m \newline
+                                  All players but p move the n rows of the vector sj in an order that only they know (the inverse
+                                  order if m is 1) and share the result si again. The order follows from the public number ck. "## & r##"c1"##
   PRIVATE_OUTPUT & 0x46  & (value: s, player: p, channel: int) & vectorizable barrier thread_0_only & r##"PRIVATE\_OUTPUT si p m \newline
                                   Private output to player p on channel m of secret si. "## & r##"c1"##
   OUTPUT_INT & 0x48 & (value: r, channel: i) & vectorizable barrier thread_0_only & r##" OUTPUT\_INT ri n \newline

@@ -3,10 +3,12 @@
 """
 Permutations of secret arrays and matrices (sint and sfix), see MD-Files/permutation-lib.md.
 
-Shuffle: the secret swap bits of a network move the data. Two methods make the bits.
+Shuffle: with the methods sort and waksman, the secret swap bits of a network move the data.
 - sort: every element gets a secret random key, and a sorting network (Batcher, Knuth's Algorithm M) sorts the keys.
 - waksman: some players, one of them honest, each draw a permutation and give the bits of its Waksman network
   (Keller and Scholl 2014, section 4.3).
+- reshare: each pair of three players moves the shares in an order that the third does not know, and shares them again
+  (Laur, Willemson and Zhang 2011). A tag on every value shows if a player changed one (see _ReshareShuffle).
 Sort by a key: the same sorting network on the keys of the program.
 Secret permutation: shuffle the positions, open them, move in the clear (Hamada et al. 2014, Asharov et al. 2022).
 """
@@ -14,7 +16,7 @@ Secret permutation: shuffle the positions, open them, move in the clear (Hamada 
 import itertools
 
 from Compiler.exceptions import CompilerError
-from Compiler.instructions import private_perm, sumc
+from Compiler.instructions import private_perm, sumc, sums, vreshare_perm
 from Compiler.instructions_base import reset_global_vector_size, set_global_vector_size
 from Compiler.library import for_range, get_program, get_tape, if_then, end_if, runtime_error
 from Compiler.types import Array, Matrix, MemValue, cint, regint, sfix, sint
@@ -25,6 +27,9 @@ SECURITY = 40
 # a multiplication opens 2 per element, the widest round of a comparison about 130.
 MAX_MULTIPLICATIONS = 2 ** 17
 MAX_COMPARISONS = 2 ** 11
+# Bits of the random numbers of the method reshare. The sum of n values and tags is 0 by chance with probability below
+# n * 2^-CHECK_BITS
+CHECK_BITS = 2 * SECURITY
 # Opened values and random bits for one swap bit, measured (MD-Files/permutation-lib.md). Moving data opens 2 per column
 SORT_COST = 370
 WAKSMAN_COST = 3
@@ -241,11 +246,14 @@ class _Network(object):
         _check_rows(self.n, data)
         columns = _shape(data)[1]
         res = _new_like(data)
-        counter = _counter(self.n * columns)
         sint.load_mem(data.address, size=self.n * columns).store_in_mem(res.address)
         _end_block()
-        self._each_layer(lambda *layer: self._swap_layer(res, columns, counter, *layer), backwards)
+        self._move_in_place(res, columns, backwards)
         return res
+
+    def _move_in_place(self, data, columns, backwards):
+        counter = _counter(self.n * columns)
+        self._each_layer(lambda *layer: self._swap_layer(data, columns, counter, *layer), backwards)
 
     def apply(self, data):
         """ A new array, or a new matrix with its rows, in the secret order """
@@ -324,21 +332,116 @@ class _WaksmanShuffle(_Network):
         size = self.swaps.length
         for e in _pieces(_counter(size), size, MAX_MULTIPLICATIONS):
             bits = _load(self.swaps.address + e)
-            wrong = cint(0)
-            for part in _parts((bits.square() - bits).reveal()):
-                count = cint()
-                sumc(count, cint(part != 0, size=len(e)), len(e))
-                wrong += count
-            if_then(regint(wrong) != 0)
-            runtime_error('a control bit is not 0 or 1')
-            end_if()
+            _stop_unless_zero((bits.square() - bits).reveal(), 'a control bit is not 0 or 1')
 
 
-METHODS = {'sort': _SortShuffle, 'waksman': _WaksmanShuffle}
+def _stop_unless_zero(opened, message):
+    wrong = cint(0)
+    for part in _parts(opened):
+        count = cint()
+        sumc(count, cint(part != 0, size=len(opened)), len(opened))
+        wrong += count
+    if_then(regint(wrong) != 0)
+    runtime_error(message)
+    end_if()
+
+
+def _can_reshare():
+    """ Shamir sharing, three players, threshold one (each player has one share), and a prime that is long enough """
+    numbers = [int(x) for x in open('Data/SharingData.txt').read().split()]
+    return numbers[1] == 1 and numbers[4:6] == [3, 2] and get_program().P.bit_length() > CHECK_BITS
+
+
+def _powers(x, counter):
+    """ Memory with x^0, ..., x^(n-1) for a public x. The counter has 0..n-1. """
+    n = counter.length
+    res = cint.Array(2 ** (n - 1).bit_length())
+    res[0] = 1
+    factor = cint.Array(1)
+    factor[0] = x
+    _end_block()
+    for i in range((n - 1).bit_length()):
+        e = regint.load_mem(counter.address, size=2 ** i)
+        known = cint.load_mem(res.address + e, size=len(e))
+        (known * _spread(cint, factor, len(e))).store_in_mem(res.address + 2 ** i + e)
+        factor[0] = factor[0] * factor[0]
+        _end_block()
+    return res
+
+
+def _spread(t, array, size):
+    """ The first value of an array, as a vector """
+    return t.load_mem(regint(array.address, size=size), size=size)
+
+
+class _ReshareShuffle(_Network):
+    """ Three steps: in each, two players move the shares in an order that the third does not know. So every player
+    misses one of the three orders.
+
+    A player who cheats in a step can only add values of its choice to the result (Processor_IO.h). So every value x
+    goes with a tag key * x, for a secret random key, and after every step a random combination of tag - key * x must
+    be 0. Errors pass only if the player guesses the key or the combination, whatever the data is. A check at the end
+    is not enough: a player could add a value in its first step and take it away in its second one. The run would go
+    on only if the player guesses where the order of the other two has put it. """
+
+    def __init__(self, n):
+        if not _can_reshare():
+            raise CompilerError('The reshare shuffle needs Shamir sharing with 3 players, threshold 1 and a prime of '
+                                'more than %d bits' % CHECK_BITS)
+        _Network.__init__(self, n, [])
+        # the players derive their orders from this number: another one for every shuffle
+        self.number = cint.Array(1)
+        self.number[0] = sint.get_random_int(CHECK_BITS).reveal()
+        _end_block()
+
+    def _move_in_place(self, data, columns, backwards):
+        step = min(columns, max(1, MAX_MULTIPLICATIONS / (2 * self.n)))
+        for first in range(0, columns, step):
+            self._move_columns(data, columns, first, min(step, columns - first), backwards)
+
+    def _move_columns(self, data, columns, first, c, backwards):
+        """ Moves c columns. The memory `work` has rows of c values and their c tags. """
+        size = self.n * c
+        counter = _counter(size)
+        e = regint.load_mem(counter.address, size=size)
+        work, key = sint.Array(2 * size), sint.Array(1)
+        key[0] = sint.get_random_int(CHECK_BITS)
+        _end_block()
+        values = _load(data.address + e / c * columns + first + e % c)
+        values.store_in_mem(work.address + e + e / c * c)
+        (values * _spread(sint, key, size)).store_in_mem(work.address + e + e / c * c + c)
+        _end_block()
+        for left_out in (2, 1, 0) if backwards else (0, 1, 2):
+            moved = sint(size=2 * size)
+            vreshare_perm(2 * size, moved, sint.load_mem(work.address, size=2 * size),
+                          _spread(cint, self.number, 2 * size), left_out, self.n, int(backwards))
+            moved.store_in_mem(work.address)
+            _end_block()
+            self._check_tags(work, key, counter, c)
+        _load(work.address + e + e / c * c).store_in_mem(data.address + e / c * columns + first + e % c)
+        _end_block()
+
+    def _check_tags(self, work, key, counter, c):
+        size = counter.length
+        e = regint.load_mem(counter.address, size=size)
+        # opened only now: nobody could know it when the values were shared
+        weights = _powers(sint.get_random_int(CHECK_BITS).reveal(), counter)
+        sum_of_values, sum_of_tags = sint(), sint()
+        weight = cint.load_mem(weights.address, size=size)
+        sums(sum_of_values, _load(work.address + e + e / c * c) * weight, size)
+        sums(sum_of_tags, _load(work.address + e + e / c * c + c) * weight, size)
+        _stop_unless_zero((sum_of_tags - key[0] * sum_of_values).reveal(), 'a player changed the shuffled data')
+        _end_block()
+
+
+METHODS = {'sort': _SortShuffle, 'waksman': _WaksmanShuffle, 'reshare': _ReshareShuffle}
 
 
 def _pick_method(n, columns):
-    """ The cheaper method, in units of one opened value or random bit """
+    """ reshare if the sharing allows it, as it moves every value only three times. If not, the cheaper one of the
+    others, in units of one opened value or random bit """
+    if _can_reshare():
+        return 'reshare'
     try:
         _key_bits(n)
     except CompilerError:
@@ -350,8 +453,8 @@ def _pick_method(n, columns):
 
 def Shuffle(n, method='auto', columns=1):
     """ A new secret uniform order of n elements that no player knows, an object with apply, undo, apply_both and
-    undo_both. method is 'sort', 'waksman' or 'auto', which picks the cheaper one to make the order and to move
-    `columns` columns in all. """
+    undo_both. method is 'sort', 'waksman', 'reshare' or 'auto', which picks the cheapest one that the sharing allows, to
+    make the order and to move `columns` columns in all. """
     if method == 'auto':
         method = _pick_method(n, columns)
     if method not in METHODS:

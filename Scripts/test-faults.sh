@@ -30,6 +30,8 @@ else
   fi
 fi
 
+[ "$type $players" != "1 3" ] || faults+=" wrong_reshare"
+
 logs=$(mktemp -d)
 ./compile-new.sh $program > "$logs/compile" 2>&1 || { tail "$logs/compile"; exit 1; }
 all_run() { for p in "${pids[@]}"; do kill -0 $p 2> /dev/null || return 1; done; }
@@ -41,6 +43,7 @@ for fault in ${@:-$faults}; do
     equal_commitments) error="Invalid Commitment"; cheater=1 ;;  # sends what player 0 sent
     short_committed_data) error="Invalid Commitment" ;;
     wrong_control_bit) error="a control bit is not 0 or 1"; cheater=1 ;;  # only player 0 prints the message
+    wrong_reshare) error="a player changed the shuffled data"; cheater=1 ;;
     bad_mac_proof) error="ended the proof of the encrypted MAC keys early"; cheater=1 ;;  # after the first round
     wrong_mac_check) error="Mac Fail" ;;
     bit_not_0_or_1 | bad_haand_bits | bad_laand_bits) error="Problem in OT generation" ;;

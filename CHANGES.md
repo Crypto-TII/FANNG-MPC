@@ -81,6 +81,7 @@ Libraries
 
 - `Compiler/permutation_lib.py` has a second way to shuffle, with Waksman networks. For 128 elements and two players who give permutations it takes 4 rounds and about 1/100 of the material of the first one. It needs no long prime. `Shuffle(n, method='auto')` picks the cheaper method. The run stops if a player gives a wrong control bit (#103).
 - The same library sorts rows by a secret key, with equal keys in the order they had (`sort_by_key`), and rotates data by a secret offset (`rotate`) (#103).
+- With Shamir sharing, three players and threshold one, a third way to shuffle: pairs of players move the shares, and a tag on every value shows if one of them cheats. 13 rounds and about n multiplications per column of n values. `auto` takes it where it can (#103).
 
 Docker, tests and documentation
 
