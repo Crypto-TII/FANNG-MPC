@@ -86,24 +86,24 @@ There are two ways to make items:
 - An item is erased from the storage before it is used. After a failed check, throw away all items under the same MAC key, used or not. `Player.x` refuses them.
 
 ## Costs
-Two players in one container with test set 18 (128-bit prime), on a busy server with 32 cores. The table gives the median of three runs of `Programs/bench_dpf`, online, with dealer items and the batch stored in memory. Between runs, the times changed by a factor of up to 4. There is no network delay here: on a real network, add the rounds times the round trip.
+Two players in one container with test set 18 (128-bit prime), with 12 of the 32 cores of a server. Every opened value is checked before it is used (the default). The table gives the median of five runs of `Programs/bench_dpf`, online, with dealer items and the batch stored in memory. Between runs, the times changed by less than a quarter. There is no network delay here: on a real network, add the rounds times the round trip.
 
 | One operation | Time | Rounds | Triples | Random bits | DPF items |
 |---|---|---|---|---|---|
-| `less_than(x, y, 64)` | 2.4 ms | 6 | 27 | 0 | 16 of 4 bits |
-| `x < y` on `sint` | 3.0 ms | 7 | 120 | 105 | 0 |
-| `equal(x, y, 64)` | 0.7 ms | 5 | 15 | 0 | 16 of 4 bits |
-| `x == y` on `sint` | 2.1 ms | 7 | 63 | 104 | 0 |
-| public table of 256 with a DPF | 0.4 ms | 1 | 0 | 0 | 1 of 8 bits |
-| public table of 256 from the bits of x | 5.9 ms | 11 | 271 | 48 | 0 |
-| secret table of 256 with a DPF | 3.8 ms | 2 | 256 | 0 | 1 of 8 bits |
-| secret table of 256 from the bits of x | 9.7 ms | 12 | 527 | 48 | 0 |
-| write to 256 places with a DPF | 2.6 ms | 2 | 256 | 0 | 1 of 8 bits |
-| write to 256 places from the bits of x | 5.2 ms | 12 | 527 | 48 | 0 |
+| `less_than(x, y, 64)` | 1.4 ms | 6 | 27 | 0 | 16 of 4 bits |
+| `x < y` on `sint` | 1.7 ms | 7 | 120 | 105 | 0 |
+| `equal(x, y, 64)` | 0.9 ms | 5 | 15 | 0 | 16 of 4 bits |
+| `x == y` on `sint` | 1.5 ms | 7 | 63 | 104 | 0 |
+| public table of 256 with a DPF | 0.25 ms | 1 | 0 | 0 | 1 of 8 bits |
+| public table of 256 from the bits of x | 2.8 ms | 11 | 271 | 48 | 0 |
+| secret table of 256 with a DPF | 1.1 ms | 2 | 256 | 0 | 1 of 8 bits |
+| secret table of 256 from the bits of x | 3.8 ms | 12 | 527 | 48 | 0 |
+| write to 256 places with a DPF | 1.2 ms | 2 | 256 | 0 | 1 of 8 bits |
+| write to 256 places from the bits of x | 4.0 ms | 12 | 527 | 48 | 0 |
 
 "From the bits of x" means: cut x into bits, multiply them into a one-hot vector, then use it. Each operation with a DPF also takes one DPF mask.
 
-- In a vector of 1000 pairs, one `less_than` takes 0.73 ms (`x < y`: 1.40 ms) and one `equal` 0.33 ms (`x == y`: 0.82 ms).
+- In a vector of 1000 pairs, one `less_than` takes 0.28 ms (`x < y`: 0.68 ms) and one `equal` 0.10 ms (`x == y`: 0.36 ms).
 - With `digit=8`, `less_than` takes 2 to 4 times longer, because it goes through 256 places for each digit.
 - **The offline phase does not get cheaper when the players make the items.** One `less_than` then takes 203 triples and 105 random bits in all; `x < y` takes 120 triples and as many bits. One `equal` takes 191 triples, `x == y` 63. A secret table of 256 takes about the same as without DPFs, 503 triples. What gets faster is the online phase.
 - Material for 1000 `less_than`, made by the players, both on the same 8 cores: 12 minutes, against 7 minutes for 1000 `x < y`. One thread makes the items and everything they need.
