@@ -210,6 +210,7 @@ if [ "$(sed -n 2p Data/SharingData.txt)" = 0 ] && [ $players = 2 ]; then
     make_batch 20000,1,1 0 "-dpfs 1:1 -dpf-masks 700"
     refused "has no more DPF items" "too few DPF items" -mode online -batch "$batch"
 else
+    new_keys # as above
     refused "are for two players with full threshold" "DPF items on this set" -mode offline -dpfs 4:1
 fi
 [ $fails = 0 ] && echo "offline and online: all passed"

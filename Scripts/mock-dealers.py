@@ -113,7 +113,8 @@ def read_shares(folder, names, corrupt):
         mine = []
         for t in sorted(names):
             with open(os.path.join(folder, 'dealer-%d' % i, '%d.txt' % t)) as f:
-                words = [int(w) for w in f.read().split()]
+                # output_shares writes a line 'MAC-keys <id>' first; the MACs are checked below with the keys themselves
+                words = [int(w) for line in f if not line.startswith('MAC-keys ') for w in line.split()]
             assert len(words) == 3 * conf.get_material_size(names[t], 1) and set(words[::3]) == {i}, 'dealer %d, type %d' % (i, t)
             part = list(zip(words[1::3], words[2::3]))
             if corrupt and i == 0:
