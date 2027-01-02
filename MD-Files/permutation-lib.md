@@ -16,7 +16,7 @@
 
 ### Which method
 
-`Shuffle(n, method, columns)` can make the order in four ways. The compiler prints the one it takes.
+`Shuffle(n, method, columns)` can make the order in four ways, or take one that an offline run made. The compiler prints the one it takes.
 
 | method | how | needs |
 |--|--|--|
@@ -24,6 +24,7 @@
 | `'waksman'` | enough players, so that one is honest, each give the secret control bits of a Waksman network | nothing: every test set works |
 | `'reshare'` | each pair of three players moves the data in an order that the third does not know | Shamir sharing with three players and threshold one, and a prime of more than 80 bits (test set 1) |
 | `'matrix'` | the same players as in `waksman` each give the matrix of a permutation, and the data is multiplied with one after the other | at most 512 rows: every test set works |
+| `'stored'` | a shuffle of `waksman` that the players made and checked in an offline run | `-mode online`, see [below](#shuffles-made-in-the-offline-run) |
 | `'auto'` (default) | the cheapest one that the sharing allows | |
 
 `auto` takes `reshare` if it can. If not, it counts opened values and random bits: 370 for each swap of `sort` and 3 for each swap of `waksman`, and for both 2 more for each column that is moved. Say with `columns` how many you will move in all; the default is 1. `waksman` has one network for each player who gives bits: t + 1 players for Shamir sharing with threshold t, all players for full threshold, a smallest qualified set for other sharings. So `auto` takes `waksman`, unless you move many columns. With two such players `sort` gets cheaper from 329 columns for 16 elements and 4028 for 128, and never for 1024. If the prime is too short for `sort`, `auto` takes `waksman`.
@@ -43,6 +44,23 @@ The functions for secret permutations below also have the argument `method`.
 - Dealers must make triples of these types. `Scripts/mock-converter.py` does it for tests (`docker/run-case.sh C2`). We have not tried them with the real converter.
 
 `auto` counts 3 opened values and input masks for each entry of a matrix, and the opened values of the move: for 16 rows and 16 columns 512 for each player. By this count, matrix triples are cheaper than `waksman` from 12 columns for 16 elements and from 163 for 128, and never for 100 or 256, because parts are not full or too many.
+
+### Shuffles made in the offline run
+
+With [separate offline and online runs](offline-online.md), which are experimental, the players can make the orders beforehand. The option `-shuffles` of the offline run says how many, as elements:how many. Here ten for 128 elements and one for 1024:
+
+```bash
+./Player.x -mode offline -max 20000,100,1000 -shuffles 128:10,1024:1 0 Programs/my_program
+./Player.x -mode online -batch <id printed by the offline run> 0 Programs/my_program
+```
+
+`Shuffle(128, 'stored')` takes the next one from the batch. Making the order then needs no communication and no other material. Moving data costs the same as with `waksman`, so the batch also needs triples. `auto` never takes a stored shuffle.
+
+- **Each is used once.** Like all material of a batch, a block of shuffles is erased in the storage before it is used. One `Shuffle` object can still move several arrays alike. Every time the program runs the line `Shuffle(n, 'stored')`, for example in a loop, it takes another one.
+- Ask for one for each time that the program makes a shuffle with this n. A run that has too few stops, and the batch is lost. At its end, an online run prints the options for the same program.
+- In the normal mode the run stops with `stored shuffles come from a batch`.
+
+`waksman` and `matrix` also work with `-mode online`. They then take input masks (`-maxI`) and squares from the batch.
 
 ### Values that you open
 
@@ -106,6 +124,8 @@ More examples are in [`test_permutation_lib`](../Programs/test_permutation_lib/t
 
 **Shuffle, method `waksman`** ([Keller and Scholl 2014](https://eprint.iacr.org/2014/137), section 4.3). Each of the chosen players draws a uniform permutation and computes which switches of a Waksman network must cross (Waksman 1968; any number of elements as in Beauquier and Darrot 2002). It gives these bits as private input (instruction `PRIVATE_PERM`). The data goes through one network after the other.
 
+**Shuffle, method `stored`.** In the offline run the same players as in `waksman` draw permutations and give the control bits as private input, and b² - b is opened for each bit b. The shares of the bits are stored only when all of these are 0 and the opened values passed their check.
+
 **Shuffle, method `matrix`.** Each of the chosen players draws a uniform permutation and gives its matrix M as private input (also `PRIVATE_PERM`): entry (i, j) is 1 if element j goes to place i. The new data is M·X, and the next player's matrix is multiplied with that. To go back, the transposed matrices are used in the opposite order. With a matrix triple (A, B, A·B), the players open M - A and X - B and compute M·X = A·B + A·(X - B) + (M - A)·X on their own.
 
 **Shuffle, method `reshare`** ([Laur, Willemson and Zhang 2011](https://eprint.iacr.org/2011/429)). Two players hold enough shares to know the secrets together: each secret is the sum of one part of each. Both move their parts in an order that comes from a key only these two know, and share them again between all three (instruction `RESHARE_PERM`). This is done for each of the three pairs. Every player misses one of the three orders, so nobody knows the whole one.
@@ -119,6 +139,8 @@ More examples are in [`test_permutation_lib`](../Programs/test_permutation_lib/t
 **Security.** A player who cheats learns nothing and is caught when opened values are checked before the program uses them. This is the case with `open_check_gap 0` in `src/config.h`, the default. If you raise the gap, this statement does not hold.
 
 With `waksman`, one of the players who give bits is honest, and its permutation is uniform and secret. So the whole order is uniform and secret, whatever the others choose. A cheater can give a value that is not 0 or 1. Every value b is checked before it is used: b² - b is opened, and the run stops with `User exception: a control bit is not 0 or 1` if it is not 0. For bits this is always 0 and says nothing. Any bits make a permutation, so nothing else has to be checked. There is no statistical error beyond the one of the check of opened values. The orders come from a 128-bit seed.
+
+With `stored`, the same holds. The bits are not checked again online: a wrong one stops the offline run with `a control bit of a shuffle is not 0 or 1`, before the shuffle is stored. A stored block that was changed stops the online run. So does a wrong share, when a value that depends on it is opened and checked. Who reads the storages and key files of enough players learns the orders ([details](offline-online-design.md#6-what-remains-possible)).
 
 With `matrix`, the order is uniform and secret for the same reason as with `waksman`. A cheater can give a matrix that loses or repeats rows. Before the matrices are used, three things are opened: b² - b for every entry b, and the sums of every row and of every column minus 1. All are 0 for the matrix of a permutation, so they say nothing about it. If they are 0, every entry is 0 or 1 and every row and column has exactly one 1, as n is smaller than the prime. There is no statistical error beyond the one of the check of opened values. Otherwise the run stops with `User exception: a player gave a matrix that is not the one of a permutation`.
 
@@ -142,7 +164,8 @@ With `sort`, a statistical error remains. Keys have 40 + 2t bits, where t is log
 - `rotate` needs a prime of 42 + t bits. A shorter one is a compiler error.
 - Compile the program again for every `Data/SharingData.txt`. A run with another prime than the compiler saw stops with `User exception: the program was compiled for another prime`, because the checks depend on it.
 - `reshare` moves at most 131072 rows. `auto` takes another method for more.
-- `waksman` and `matrix` need players 0 to 30 to be enough.
+- `waksman`, `stored` and `matrix` need players 0 to 30 to be enough.
+- `stored` works with 2 to 65536 elements. In MySQL a shuffle must fit in one packet (`max_allowed_packet`); otherwise the offline run refuses to start.
 - `matrix` works with at most 512 rows; more is a compiler error. Each player gives its n² values as one private input, and a run keeps at most 1,000,000 input masks (`max_IO_sacrifice` in `src/config.h`). With 1024 rows it would wait for ever. Compiling took 11 minutes for 1024 rows and 3 minutes for 512.
 - Only in the main thread; in other threads it is a compiler error.
 - Compiling takes about a minute for a shuffle of 1024 elements.
@@ -168,9 +191,13 @@ Measured with three parties on one busy machine (test set 4, two players give bi
 | 128 | `waksman` | 26 | 4 | 1,538 squares, 1,538 input masks | 0.03 s |
 | 1024 | `sort` | 55 | 440 | 2,719,119 triples, 2,852,748 bits | 33 s |
 | 1024 | `waksman` | 38 | 4 | 18,434 squares, 18,434 input masks | 0.8 to 1.0 s |
-
 | 16 | `matrix` | | 5 | 512 squares, 512 input masks | 0.03 to 0.12 s |
 | 128 | `matrix` | | 5 | 32,768 squares, 32,768 input masks | 1.2 to 1.3 s |
+| 16 | `stored` | 14 | 0 | 1 stored shuffle | 0.03 s |
+| 128 | `stored` | 26 | 0 | 1 stored shuffle | 0.02 s |
+| 1024 | `stored` | 38 | 0 | 1 stored shuffle | 0.03 to 0.14 s |
+
+The lines for `stored` are for the online run. Moving one column then takes the rounds and triples of `waksman`. The offline run before it, with one shuffle and 20,000 triples, took 3 to 4 s for each of the three sizes.
 
 The largest `matrix`, 512 rows with test set 1, took 19 rounds, 524,288 squares, 524,288 input masks and 38 s.
 
@@ -230,6 +257,7 @@ For n elements with c columns, t = log2(n) rounded up, and g players who give co
 |--|--|--|--|--|--|
 | `sort` | sorting network: Batcher; Knuth, volume 3 | any number | 9·t(t+1)/2 | about 100 per swap to make the order, then c per swap; about n·t²/4 swaps | active, statistical error below 2^-39 |
 | `waksman` | [Keller and Scholl 2014](https://eprint.iacr.org/2014/137), section 4.3 | any number; the first 31 must be enough | 2·g·t + 2 | (c + 1) per switch; about g·n·t switches | active, no statistical error |
+| `stored` | as `waksman`, in an offline run | the same | online 2·g·t - g | online c per switch | the same, checked offline |
 | `matrix` | permutation matrices, with ordinary triples | any number; the first 31 must be enough | 2·g + 3 | g·n²·(c + 1) | active, no statistical error |
 | `matrix`, dealers | the same with matrix triples | 2, full threshold, one MAC key | 7 | g·n² | active, if the dealers are honest; no statistical error |
 | `reshare` | [Laur, Willemson and Zhang 2011](https://eprint.iacr.org/2011/429), with tags | 3, Shamir, threshold 1 | 14 | c·n + 3 | active, one corrupt player, error below 2^-60 |

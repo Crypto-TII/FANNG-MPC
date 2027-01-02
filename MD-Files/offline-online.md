@@ -46,6 +46,7 @@ All amounts are **per online thread**. What `sbit` and `sregint` need depends on
 | `-circuits number:n,number:n` | garbled circuits | `sregint` arithmetic, conversions, the `GC` instruction | with OT |
 | `-dpfs bits:n,bits:n` | DPF items of 1 to 10 bits | secret indexes and comparisons with [DPFs](dpf.md) | two players with full threshold |
 | `-dpf-masks n` | DPF masks | the same: one for each opening | two players with full threshold |
+| `-shuffles n:n,n:n` | secret orders, as elements:how many | `Shuffle(n, 'stored')` of the [permutation library](permutation-lib.md#shuffles-made-in-the-offline-run) | all |
 
 The numbers of the circuits:
 
@@ -84,12 +85,12 @@ Where `Data/StorageConfig-P<i>.txt` says (see [storage-config-file.md](storage-c
 
 | Material | MySQL | Files |
 |---|---|---|
-| triples (101), squares (102), bits (103), input masks (104), mod-2 triples (105), daBits (106), shared random bits (107), AND triples (108), garbled circuits (109), DPF items (111), DPF masks (112) | `authenticated_material`, the number is in `MATERIAL_TYPE` | one file per block: `<number>-<part>-<thread>-<block>-<items>` |
+| triples (101), squares (102), bits (103), input masks (104), mod-2 triples (105), daBits (106), shared random bits (107), AND triples (108), garbled circuits (109), DPF items (111), DPF masks (112), shuffles (113) | `authenticated_material`, the number is in `MATERIAL_TYPE` | one file per block: `<number>-<part>-<thread>-<block>-<items>` |
 | state of a batch | `material_batch` | `batch` and `state` |
 | matrix triples | `share` | not possible: `LOADCT` needs MySQL |
 
 ## What works online
-`sint`, `sfix`, `sbit`, `sregint`, comparisons, conversions, circuits (`GC`, or `LOADGC` and `EGC`), ReLU, [DPFs](dpf.md), private input and output.
+`sint`, `sfix`, `sbit`, `sregint`, comparisons, conversions, circuits (`GC`, or `LOADGC` and `EGC`), ReLU, [DPFs](dpf.md), [shuffles](permutation-lib.md), private input and output.
 
 Refused with an error: the instructions that store or load single materials (`OTRIPLE`, `LOADTRIPLE`, `OSRAND`, `LOADSRAND`, `ODABIT`, `LOADDABIT`, `OGC`).
 

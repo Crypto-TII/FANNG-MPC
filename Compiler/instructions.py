@@ -1986,6 +1986,8 @@ class private_perm(base.IOInstruction):
          private input to the vector s_i, which must have the size of the network. If s_i has n * n elements, p gives
          the matrix of the permutation instead, row by row. Nothing shows that the values are right: the program must
          check it. The bits of m are the players who give a permutation. The run stops if all of them could be corrupt.
+         If m is 0, s_i gets the control bits of the networks of all these players from a shuffle of the batch
+         (-mode online, made with -shuffles). They were checked when they were made.
          Can only be executed in thread zero.
      """
     __slots__ = []

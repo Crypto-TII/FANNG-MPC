@@ -528,8 +528,7 @@ void DPF_Handles::evaluate(vector<gfp> &out, long handle, unsigned int digit, lo
 
 // --- Offline: the two players make items in table form
 
-// z[i]= x[i] * y[i] with triples. Opens on connection 0; the caller runs the MAC check
-static vector<Share> multiply(const vector<Share> &x, const vector<Share> &y, int thread, Player &P, offline_control_data &OCD)
+vector<Share> multiply(const vector<Share> &x, const vector<Share> &y, int thread, Player &P, offline_control_data &OCD)
 {
   const size_t count= x.size();
   Wait_For_Preproc(DATA_TRIPLE, count, thread, OCD);

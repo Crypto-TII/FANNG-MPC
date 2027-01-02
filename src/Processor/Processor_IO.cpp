@@ -8,6 +8,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 #include "Processor_IO.h"
 #include "Processor.h"
+#include "Offline/Shuffles.h"
 #include "Tools/Fault.h"
 #include "Waksman.h"
 
@@ -119,6 +120,20 @@ void Processor_IO<SRegint, SBit>::private_permutation(
     offline_control_data &OCD,
     unsigned int number)
 {
+  if (players == 0)
+    {
+      vector<Share> bits;
+      take_shuffle(bits, n, Proc.get_thread_num(), P.whoami());
+      if (bits.size() != number)
+        {
+          throw invalid_params();
+        }
+      for (unsigned int i= 0; i < number; i++)
+        {
+          Proc.get_Sp_ref(target + i)= bits[i];
+        }
+      return;
+    }
   // The program can be compiled for another sharing than the one it runs with
   vector<int> givers(P.nplayers());
   for (unsigned int i= 0; i < givers.size() && i < 32; i++)

@@ -4,6 +4,7 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
 
 #include "Material_Run.h"
 #include "DPF.h"
+#include "Shuffles.h"
 #include "Material_Use.h"
 #include "GC/Base_Circuits.h"
 #include "GC/Garbled.h"
@@ -385,6 +386,21 @@ void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsign
     {
       throw runtime_error("blocks of DPF items do not fit in one MySQL packet: raise max_allowed_packet to 6 MB or more, or store in files");
     }
+  for (const auto &c : shuffles)
+    {
+      if (c.first < 2 || c.first > 65536)
+        {
+          throw runtime_error("-shuffles: shuffles are for 2 to 65536 elements");
+        }
+      // the blocks of make_and_store_shuffles have at most 40000 shares, or one item
+      for (unsigned int i= 0; i < SD.n; i++)
+        {
+          if (max(shuffle_size(c.first), (size_t) 40000) * Share::size(i) > store->max_block_size())
+            {
+              throw runtime_error("-shuffles: a block for " + to_string(c.first) + " elements does not fit in one MySQL packet: raise max_allowed_packet, or store in files");
+            }
+        }
+    }
 
   ostringstream s;
   s << "threads " << threads << "\n";
@@ -402,6 +418,11 @@ void Material_Run::prepare(const SystemData &SD, const vector<gfp> &MacK, unsign
         }
       s << "\nDPF " << dpf_masks;
       for (const auto &c : dpfs)
+        {
+          s << " " << c.first << ":" << c.second;
+        }
+      s << "\nshuffles";
+      for (const auto &c : shuffles)
         {
           s << " " << c.first << ":" << c.second;
         }
@@ -588,7 +609,7 @@ Material_Block Material_Run::next_block(unsigned int type, unsigned int part, un
   if (!store->take({type, part, thread}, block))
     {
       throw runtime_error("batch " + batch + " has no more " + material_name(type) + " for thread " + to_string(thread) +
-                          (type == MATERIAL_MASK ? ", player " + to_string(part) : type == MATERIAL_CIRCUIT ? ", circuit " + to_string(part) : type == MATERIAL_DPF ? ", " + to_string(part) + " bits" : "") + ": make a larger one with -mode offline");
+                          (type == MATERIAL_MASK ? ", player " + to_string(part) : type == MATERIAL_CIRCUIT ? ", circuit " + to_string(part) : type == MATERIAL_DPF ? ", " + to_string(part) + " bits" : type == MATERIAL_SHUFFLE ? ", " + to_string(part) + " elements" : "") + ": make a larger one with -mode offline");
     }
   if (item_size != 0 && block.data.size() != block.items * item_size) // 0: the caller checks it
     {
@@ -816,15 +837,31 @@ void Material_Run::put_circuits(unsigned int thread, unsigned int number, const 
 
 string Material_Run::take_circuit(unsigned int thread, unsigned int number, size_t size)
 {
-  static thread_local map<unsigned int, Material_Block> open_blocks; // by number of the circuit
-  Material_Block &block= open_blocks[number];
+  return take_item(MATERIAL_CIRCUIT, number, thread, size);
+}
+
+string Material_Run::take_item(unsigned int type, unsigned int part, unsigned int thread, size_t size)
+{
+  static thread_local map<pair<unsigned int, unsigned int>, Material_Block> open_blocks; // by type and part
+  Material_Block &block= open_blocks[make_pair(type, part)];
   if (block.data.empty())
     {
-      block= next_block(MATERIAL_CIRCUIT, number, thread, size);
+      block= next_block(type, part, thread, size);
     }
-  string garbled= block.data.substr(block.data.size() - size);
+  string item= block.data.substr(block.data.size() - size);
   block.data.resize(block.data.size() - size);
-  return garbled;
+  return item;
+}
+
+void Material_Run::put_shuffles(unsigned int thread, unsigned int n, const Material_Block &block)
+{
+  store->put({MATERIAL_SHUFFLE, n, thread}, block);
+  store->put_done();
+}
+
+string Material_Run::take_shuffle(unsigned int thread, unsigned int n, size_t size)
+{
+  return take_item(MATERIAL_SHUFFLE, n, thread, size);
 }
 
 void Material_Run::put_dpfs(unsigned int type, unsigned int n, unsigned int thread, const vector<string> &items)

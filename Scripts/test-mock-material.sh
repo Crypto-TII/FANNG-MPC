@@ -57,6 +57,10 @@ else
 fi
 try $sregint && python2 Scripts/test-result.py test_sregint > /dev/null && ok "test_sregint" || bad "test_sregint"
 for type in $types; do stops $type $sregint; done
+./compile.sh -O3 Programs/test_permutation_stored > Scripts/logs/compile 2>&1 || { tail Scripts/logs/compile; exit 1; }
+shuffles="test_permutation_stored -max 80000,1,1 $(sed -n 's/^STORED SHUFFLES: //p' Scripts/logs/compile)"
+LIMIT=900 try $shuffles && grep -aq "ALL CHECKS DONE" Scripts/logs/t-0 && ! grep -aq FAILURE Scripts/logs/t-0 && ok "test_permutation_stored" || bad "test_permutation_stored"
+stops shuffles $shuffles
 if [ "$(sed -n 2p Data/SharingData.txt)" = 0 ] && [ "$players" = 2 ]; then # full threshold: DPF items in key form
     dpf="test_dpf -threads 2 -max 20000,1,1 -dpfs 1:200,2:100,3:1000,4:5000,5:100,6:100,7:100,8:2000,10:100 -dpf-masks 1500"
     large="test_dpf_large -max 20000,1,1 -dpfs 12:2,13:3,20:2 -dpf-masks 7"

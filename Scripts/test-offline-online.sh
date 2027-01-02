@@ -33,8 +33,8 @@ make_batch() {
 if grep -q '[1-9]' Data/MKey-0.key; then macs=1; else macs=0; fi
 # Sets with OT have choice bits; only the others have SharingData2.txt
 if [ -e Data/SharingData2.txt ]; then ot=0; else ot=1; fi
-new_macs() { # any new share of player i gives a new key
-    for ((i = 0; i < players; i++)); do python2 -c 'import sys; f = sys.argv[1]; k = int(open(f).read()); open(f, "w").write("%d\n" % (k + 1))' Data/MKey-$i.key; done
+new_macs() { # any new share of player i gives a new key; test set 20 has three keys
+    for ((i = 0; i < players; i++)); do python2 -c 'import sys; f = sys.argv[1]; k = open(f).read().split(); open(f, "w").write(" ".join(str(int(x) + 1) for x in k) + "\n")' Data/MKey-$i.key; done
 }
 new_keys() { # and new choice bits, the key of the OT based sharing
     rm -f Data/MacBinding-* # new_macs gives a key share that never had one
@@ -194,6 +194,22 @@ else
     [ "$(grep -c '^[01]$' Data/choicebits-P0)" = 128 ] && ok "an offline run makes choice bits when there are none" || bad "choice bits were not made"
     refused "has no more garbled circuits" "sregint without stored circuits" -mode online -batch "$batch"
 fi
+# Shuffles that the players make
+prog=Programs/test_permutation_stored
+new_keys # the check before this stopped a run with the old ones
+./compile.sh -O3 $prog > Scripts/logs/compile 2>&1 || { tail Scripts/logs/compile; exit 1; }
+shuffles=$(sed -n 's/^STORED SHUFFLES: //p' Scripts/logs/compile)
+right() { grep -aq "ALL CHECKS DONE" Scripts/logs/t-0 && ! grep -aq FAILURE Scripts/logs/t-0; }
+refused "shuffles are for 2 to 65536 elements" "a shuffle of one element" -mode offline -shuffles 1:1
+FIRST="-shuffles 4:2" refused "has other settings" "players that want different numbers of shuffles" -mode offline -shuffles 4:1
+if [ "$(sed -n 2p Data/SharingData.txt)" = 0 ]; then triples=10000; else triples=80000; fi # fewer and smaller shuffles with FHE
+LIMIT=2700 make_batch $triples,1,1 0 "$shuffles"
+LIMIT=900 online && right && ok "shuffles of an offline run: $shuffles" || { bad "test_permutation_stored"; tail -n 5 Scripts/logs/t-*; }
+grep -aq "^Offline run for this program: .*$shuffles\$" Scripts/logs/t-0 && ok "the report of the shuffles that were used" || { bad "the report of the shuffles"; grep -a "Offline run" Scripts/logs/t-0; }
+grep -aq "input masks" Scripts/logs/t-0 && bad "stored shuffles took input masks" || ok "stored shuffles take no input masks"
+refused "has no more shuffles" "a second run with the same shuffles" -mode online -batch "$batch"
+new_keys
+LIMIT=900 refused "stored shuffles come from a batch" "a stored shuffle in the normal mode"
 # DPF items that the players make
 if [ "$(sed -n 2p Data/SharingData.txt)" = 0 ] && [ $players = 2 ]; then
     prog=Programs/test_dpf # two threads

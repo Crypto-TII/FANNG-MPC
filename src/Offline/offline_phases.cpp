@@ -6,6 +6,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 
 */
 #include "DPF.h"
+#include "Shuffles.h"
 #include "GC/Garbled.h"
 #include "GC/Base_Circuits.h"
 #include "OT/OT_Thread_Data.h"
@@ -695,6 +696,7 @@ void make_and_store_bits(int thread, Player &P, int fake_sacrifice,
         }
     }
   make_and_store_dpfs(thread, P, OCD);
+  make_and_store_shuffles(thread, P, OCD);
   // Every opened value, also on the other connections, is checked before the batch can be used
   for (int connection : {0, 2})
     {

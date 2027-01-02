@@ -9,6 +9,7 @@ Shuffle: with the methods sort and waksman, the secret swap bits of a network mo
   (Keller and Scholl 2014, section 4.3).
 - reshare: each pair of three players moves the shares in an order that the third does not know, and shares them again
   (Laur, Willemson and Zhang 2011). A tag on every value shows if a player changed one (see _ReshareShuffle).
+- stored: the same networks, whose bits were given and checked in an offline run (src/Offline/Shuffles.h).
 - matrix: the players of waksman each give the matrix of a permutation, and the data is multiplied with them.
 Sort by a key: the same sorting network on the keys of the program.
 Secret permutation: shuffle the positions, open them, move in the clear (Hamada et al. 2014, Asharov et al. 2022).
@@ -333,7 +334,9 @@ class _SortShuffle(_Sort):
 
 
 class _WaksmanShuffle(_Network):
-    def __init__(self, n):
+    """ The swap bits are new private inputs, or those of a shuffle that an offline run has made and checked. """
+
+    def __init__(self, n, stored=False):
         players = _givers()
         network = _waksman_network(n)
         size = sum(layer[4] for layer in network)
@@ -341,8 +344,11 @@ class _WaksmanShuffle(_Network):
                                     for k in range(len(players)) for p, r, d, offset, m in network])
         if size == 0:
             return
-        _private_permutations(self.swaps, n, players)
-        _check_bits(self.swaps, 'a control bit is not 0 or 1')
+        if stored:
+            _private_perm(self.swaps.address, self.swaps.length, 0, n, [])
+        else:
+            _private_permutations(self.swaps, n, players)
+            _check_bits(self.swaps, 'a control bit is not 0 or 1')
 
 
 def _givers():
@@ -358,12 +364,16 @@ def _private_permutations(array, n, players):
     array says which. Nothing is checked. """
     size = array.length / len(players)
     for k, player in enumerate(players):
-        values = sint(size=size)
-        set_global_vector_size(size)
-        private_perm(values, player, n, sum(2 ** i for i in players))
-        reset_global_vector_size()
-        values.store_in_mem(array.address + k * size)
-        _end_block()
+        _private_perm(array.address + k * size, size, player, n, players)
+
+
+def _private_perm(address, size, player, n, players):
+    values = sint(size=size)
+    set_global_vector_size(size)
+    private_perm(values, player, n, sum(2 ** i for i in players))
+    reset_global_vector_size()
+    values.store_in_mem(address)
+    _end_block()
 
 
 def _check_bits(array, message):
@@ -668,7 +678,8 @@ def _triple_type(n, columns):
     return min(TRIPLE_TYPES.SHUFFLE, key=lambda triple: _opened_with(triple, n, columns))
 
 
-METHODS = {'sort': _SortShuffle, 'waksman': _WaksmanShuffle, 'reshare': _ReshareShuffle, 'matrix': _MatrixShuffle}
+METHODS = {'sort': _SortShuffle, 'waksman': _WaksmanShuffle, 'reshare': _ReshareShuffle, 'matrix': _MatrixShuffle,
+           'stored': lambda n: _WaksmanShuffle(n, stored=True)}
 
 
 def _pick_method(n, columns, dealers=False):
@@ -697,8 +708,9 @@ def _check_dealers(method, dealers):
 
 def Shuffle(n, method='auto', columns=1, dealers=False):
     """ A new secret uniform order of n elements that no player knows, an object with apply, undo, apply_both and
-    undo_both. method is 'sort', 'waksman', 'reshare', 'matrix' or 'auto', which picks the cheapest one that the sharing
-    allows, to make the order and to move `columns` columns in all. With dealers=True the method matrix takes the matrix
+    undo_both. method is 'sort', 'waksman', 'reshare', 'matrix', 'stored' or 'auto', which picks the cheapest one that the
+    sharing allows, to make the order and to move `columns` columns in all. 'stored' takes an order that -mode offline has
+    made; only -mode online can run it, and auto never picks it. With dealers=True the method matrix takes the matrix
     triples of trusted dealers from the table `share`, and auto can pick it. """
     _check_dealers(method, dealers)
     if method == 'auto':

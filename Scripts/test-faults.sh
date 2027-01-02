@@ -12,7 +12,7 @@ offline=$(sed -n 3p Data/SharingData.txt)  # 1 is Maurer, 2 is Reduced
 
 faults="old_tls equal_commitments short_committed_data short_message value_out_of_range
   bad_finish_proposal bad_input_proposal short_private_input large_private_input
-  wrong_control_bit wrong_matrix_entry wrong_matrix_row wrong_matrix_column"
+  wrong_control_bit wrong_matrix_entry wrong_matrix_row wrong_matrix_column wrong_stored_shuffle"
 if [ "$type" = 0 ]; then
   faults+=" bad_mac_proof wrong_mac_check bit_not_0_or_1 short_opened_bit short_opened_bits
     bad_abit_batch short_abit_queues short_aand_queues short_abit_check_share short_abit_check_sum
@@ -45,6 +45,7 @@ for fault in ${@:-$faults}; do
     equal_commitments) error="Invalid Commitment"; cheater=1 ;;  # sends what player 0 sent
     short_committed_data) error="Invalid Commitment" ;;
     wrong_control_bit) error="a control bit is not 0 or 1"; cheater=1 ;;  # only player 0 prints the message
+    wrong_stored_shuffle) error="a control bit of a shuffle is not 0 or 1"; cheater=1; options="-mode offline -max 1,1,1 -shuffles 4:1" ;;
     wrong_matrix_*) error="a matrix that is not the one of a permutation"; cheater=1 ;;
     wrong_reshare | late_wrong_reshare) error="a player changed the shuffled data"; cheater=1 ;;
     wrong_reshare_tag | wrong_reshare_back | cancelled_reshare) error="a player changed the shuffled data"; cheater=2 ;;

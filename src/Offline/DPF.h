@@ -14,6 +14,9 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
 
 class offline_control_data;
 
+// For an offline run: z[i]= x[i] * y[i] with triples. Opens on connection 0; the caller runs the MAC check
+vector<Share> multiply(const vector<Share> &x, const vector<Share> &y, int thread, Player &P, offline_control_data &OCD);
+
 /* Distributed point functions with MACs, for two players with full threshold (MD-Files/dpf.md).
  *
  * An item hides a random r in [0, 2^n). For a public v each player computes from its item alone its

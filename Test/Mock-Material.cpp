@@ -14,12 +14,15 @@ Copyright (c) 2024, Technology Innovation Institute, Yas Island, Abu Dhabi, Unit
  * For triples, mod2 and aands that is the product; add -a or -b for a factor. dabits is the half mod p, dabits-2 the bit.
  * dpfs changes a correction word of all DPF items for both players, dpfs-0 the one of the first item for player 0 only,
  * dpfs-place its share of the place, dpfs-seed its seed, and dpf-masks its share of the first mask.
+ * shuffles changes the first control bit.
  */
 #include "GC/Base_Circuits.h"
 #include "GC/Garbled.h"
 #include "Offline/DPF.h"
 #include "Offline/Material_Run.h"
+#include "Offline/Shuffles.h"
 #include "Offline/offline_subroutines.h"
+#include "Processor/Waksman.h"
 #include "config.h"
 #include <cstdio>
 #include <fstream>
@@ -492,13 +495,37 @@ void deal_all(vector<Material_Run> &runs, unsigned int t, const unsigned int *am
       deal_dpfs(MATERIAL_DPF, d.first, d.second);
     }
   deal_dpfs(MATERIAL_DPF_MASK, 0, runs[0].dpf_masks);
+  for (const auto &s : runs[0].shuffles)
+    {
+      for (unsigned int l= 0; l < s.second; l++)
+        {
+          vector<Material_Block> blocks(n, {1, ""});
+          for (unsigned int k= 0; k < enough_players().size(); k++)
+            {
+              for (uint8_t bit : waksman_bits(uniform_permutation(s.first, G)))
+                {
+                  const vector<Share> shares= deal(bit_gfp(bit), corrupt == "shuffles" && blocks[0].data.empty());
+                  for (unsigned int i= 0; i < n; i++)
+                    {
+                      const size_t at= blocks[i].data.size();
+                      blocks[i].data.resize(at + Share::size(i));
+                      shares[i].output((uint8_t *) &blocks[i].data[at]);
+                    }
+                }
+            }
+          for (unsigned int i= 0; i < n; i++)
+            {
+              runs[i].put_shuffles(t, s.first, blocks[i]);
+            }
+        }
+    }
 }
 } // namespace
 
 int main(int argc, char **argv)
 {
   unsigned int threads= 1, amounts[8]= {0, 0, 0, 0, 0, 0, 0, 0}, dpf_masks= 0;
-  map<unsigned int, unsigned int> circuits, dpfs;
+  map<unsigned int, unsigned int> circuits, dpfs, shuffles;
   bool good= argc > 1 && argc % 2 == 1;
   for (int a= 1; good && a < argc; a+= 2)
     {
@@ -516,7 +543,7 @@ int main(int argc, char **argv)
         {
           good= sscanf(value.c_str(), "%u,%u,%u", amounts, amounts + 1, amounts + 2) == 3;
         }
-      else if (name == "-circuits" || name == "-dpfs")
+      else if (name == "-circuits" || name == "-dpfs" || name == "-shuffles")
         {
           istringstream items(value);
           for (string item; getline(items, item, ',');)
@@ -525,14 +552,14 @@ int main(int argc, char **argv)
               good= good && sscanf(item.c_str(), "%u:%u", &number, &amount) == 2;
               if (good)
                 {
-                  (name == "-dpfs" ? dpfs : circuits)[number]= amount;
+                  (name == "-dpfs" ? dpfs : name == "-shuffles" ? shuffles : circuits)[number]= amount;
                 }
             }
         }
       else if (name == "-corrupt")
         {
           corrupt= value;
-          good= string(" triples triples-a triples-b squares bits masks mod2 mod2-a mod2-b dabits dabits-2 abits aands aands-a aands-b circuits dpfs dpfs-0 dpfs-place dpfs-seed dpf-masks ").find(" " + value + " ") != string::npos;
+          good= string(" triples triples-a triples-b squares bits masks mod2 mod2-a mod2-b dabits dabits-2 abits aands aands-a aands-b circuits dpfs dpfs-0 dpfs-place dpfs-seed dpf-masks shuffles ").find(" " + value + " ") != string::npos;
         }
       else
         {
@@ -620,6 +647,7 @@ int main(int argc, char **argv)
         }
       runs[i].start_mock(i, SD, share, threads, id);
       runs[i].dpfs= dpfs;
+      runs[i].shuffles= shuffles;
       runs[i].dpf_masks= dpf_masks;
       if (OT)
         {
