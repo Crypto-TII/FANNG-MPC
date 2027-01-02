@@ -89,6 +89,8 @@ Docker, tests and documentation
 - One install script for a native Ubuntu 20.04 set-up, with the same pinned versions and checksums as the image (#7).
 - Guides for macOS (`MD-Files/macos-docker.md`) and for the test cases and the converter (#9, #23).
 - Architecture page: system design, compile-and-run pipeline, ReLU with batched truncation, known limits and how we develop (#7).
+- Guide to how the project is built, `architecture/software-factory/`: what `fix`, `feat` and the other keywords mean, branches, merges, version numbers and this changelog (#15).
+- The README shows where to start and which docs are ours. The older pages (database set-up, libraries, neural networks, stored material) match the code, and their examples use the real names (#23).
 
 ### Changed
 
@@ -117,6 +119,8 @@ Docker, tests and documentation
 ### Fixed
 
 - Matrix triples are loaded and deleted in one transaction (#75, #40).
+- The table files load on your own MySQL server: `database/setup-mpclib-database.sh` stopped at the first line of `schema-gc.sql` and made no garbled-circuit tables (#41).
+- `get_next_matrix_triple_as_matrix` in `matrix_triple_lib.py` works; any program that called it did not compile. It and `get_specific_matrix_triple_as_matrix` give C its own number of rows, not the one of A (#41).
 - `run-lenet.sh` and `run-pruned-resnet.sh` make empty input files for the other players, which stopped before (#19).
 - With `-D`, the compiler keeps the code that writes registers used as one vector (#52).
 - `relu` and `softmax` raise an error on an unknown option instead of returning nothing (#52).

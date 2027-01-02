@@ -18,7 +18,7 @@ All kinds of Matrix Triples of any dimensions, you can introduce them into the f
 ```cpp  
     //parameters correspond to the dimensions of A, B and C. 
     Triple_Type_DTO TT= Triple_Type_DTO(777777, 25, 2, 9, 4, 9, 2);
-    Triple_Types.insert(make_pair(777777, TT ));
+    Matrix_Triple_Types.insert(make_pair(777777, TT ));
     last_retrieved_index_per_channel.insert(make_pair(777777, 0));
   ```
 * **Neuronal Networks Triples:** In the form of `A, B, C`. Here dimensions of the 3 matrices are orthogonal. We use parameters **`(w, h, s, kh, kw, s_, stride, padding)`** to instantiate this type. You have to use a different class to instantiate, for instance, a Convolutional Triple Type, more specifically a [NN_Triple_Type_DTO](../src/Converter/Triple_Type_DTO.h) as follows:
@@ -26,7 +26,7 @@ All kinds of Matrix Triples of any dimensions, you can introduce them into the f
 ```cpp
     // the parameters here align to the one of the convolution.
     TT = NN_Triple_Type_DTO(777778, 5, 5, 2, 3, 3, 2, 1, 0);
-    Triple_Types.insert(make_pair(777778, TT));
+    Matrix_Triple_Types.insert(make_pair(777778, TT));
     last_retrieved_index_per_channel.insert(make_pair(777778, 0));
 ```
 * **
@@ -47,13 +47,14 @@ The framework now supports 3 new different instructions, as well as a library fo
 **`CT_DYN(int, [sw])`:** This instruction instantiate a matrix triple of the type of the first parameter `int`, into the list of registers `[sw]`.  Please be aware that you must have loaded triples in memory before you invoke  `CT_DYN`. You can call this instruction as follows: 
 ```python
     values = []
-    triple_type_id = 777777
+    triple_type = TRIPLE_TYPES.LENET_1_1
     [values.append(sint()) for _ in range(triple_type.get_total_shares())]
-    CT_DYN(triple_type_id, *values)
+    CT_DYN(triple_type.triple_type_id, *values)
 ```
 **`CTRIPLE([sw])`:** We understand that in many occasions you will know what you are doing quite well and/or will be loading only 1 type of Matrix Triple. For those occasions and to simplify your development time and optimize the instantiation of the triple, we include `CTRIPLE`. As `CT_DYN`, it instantiates the next available triple on the triple stack. You need to have previously loaded triples to call `CTRIPLE`. Finally, note that we need to let `MAMBA` know how to interpret the registers it is about to parametrize, hence, when using this instruction you need to set up the `ONLY_TYPE` parameter from the [TripleType](../Compiler/offline_triple_lib.py) class. On **why would you use CTRIPLE at all**: The instruction is slightly optimized (a leaner extraction process, and the assembler groups `CTRIPLE` invocations of the same size in 1, unless there is a `LOADCT` or a `CT_DYN` between them). You can invoke this instruction as follows: 
 ```python
     TripleType.ONLY_TYPE = TRIPLE_TYPES.LENET_1_1
+    values = []
     [values.append(sint()) for _ in range(TripleType.ONLY_TYPE.get_total_shares())]
     CTRIPLE(*values)
 ```
@@ -71,7 +72,7 @@ We also include a new easy access library called [matrix_triple_lib.py](../Compi
  **Instantiate a Triple by Its Type `A, B, C = get_specific_matrix_triple(TRIPLE_TYPES.LENET_1_1)`:** It returns 3 `python` vectors that correspond to matrices `A, B` and `C` of the specified type from the enum [triple_type](../Compiler/offline_triple_lib.py). Please be aware that you need to have uploaded triples of the specified type before invoking this function. To instantiate a matrix triple, you can simply do the following: 
  ``` python
         from Compiler.offline_triple_lib import TRIPLE_TYPES
-        from Compiler.matrix_triple_lib import load_matrix_triples_from_db, 
+        from Compiler.matrix_triple_lib import load_matrix_triples_from_db, \
                                                 get_specific_matrix_triple
 
         load_matrix_triples_from_db(TRIPLE_TYPES.LENET_1_1, 3)
@@ -94,8 +95,8 @@ We also include a new easy access library called [matrix_triple_lib.py](../Compi
   **Instantiate Next Available Triple `A, B, C = get_next_matrix_triple()`:** It returns 3 `python` vectors that correspond to matrices `A, B` and `C` of the specified type in [TripleType.ONLY_TYPE](../Compiler/matrix_triple_lib.py). Note this type is not involved in the instantiation, but it helps the `MAMBA` code to identify how many registers to send in the instruction call. To instantiate the next available matrix triple, you can simply do the following:
   ```python
         from Compiler.offline_triple_lib import TRIPLE_TYPES
-        from Compiler.matrix_triple_lib import load_matrix_triples_from_db, 
-                                                set_ONLY_TYPE, 
+        from Compiler.matrix_triple_lib import load_matrix_triples_from_db, \
+                                                set_ONLY_TYPE, \
                                                 get_next_matrix_triple
         
         set_ONLY_TYPE(TRIPLE_TYPES.LENET_1_1)                                                
@@ -117,13 +118,10 @@ As before, we offer overloads of this method that supports different return type
 
  ```
 
-**Create new Matrix Triple Types `class TRYPLE_TYPE`:** You can create new types of matrix triples that **NEED TO MATCH THE ONES ON [Base_Triple.cpp](../src/Converter/Base_Triple.cpp)**. In the same way that there you can instantiate Matrix Triples and Convolutional Triples, you can do so here via [TripleType](../Compiler/offline_triple_lib.py) and [NNTripleType](../Compiler/offline_triple_lib.py). Instance parametrization works as described above for [Base_Triple.cpp](../src/Converter/Base_Triple.cpp). To create new types, you can simply do the following in [matrix_triple_lib.py](../Compiler/matrix_triple_lib.py):
+**Create new Matrix Triple Types `class TRIPLE_TYPES`:** You can create new types of matrix triples that **NEED TO MATCH THE ONES ON [Base_Triple.cpp](../src/Converter/Base_Triple.cpp)**. In the same way that there you can instantiate Matrix Triples and Convolutional Triples, you can do so here via [TripleType](../Compiler/offline_triple_lib.py) and [NNTripleType](../Compiler/offline_triple_lib.py). Instance parametrization works as described above for [Base_Triple.cpp](../src/Converter/Base_Triple.cpp). To create new types, add a line to the class `TRIPLE_TYPES` in [offline_triple_lib.py](../Compiler/offline_triple_lib.py):
 ```python
-   # ########### Custom Matrix Triple Types Below this Line ###########
-    #             Types need to match Base_Triple.cpp
-
     LENET_1_3 = TripleType(777780, 25, 2, 9, 4, 9, 2)
-    LENET_1_4 = ConvolutionTripleType(777781, 5, 5, 2, 3, 3, 2, 1, 0)
+    LENET_1_4 = NNTripleType(777781, 5, 5, 2, 3, 3, 2, 1, 0)
 ``` 
 **NOTE:** We follow the formatting of the instructions from Offline Garbling and the mod 2 functionality from `SCALE-MAMBA`. That is names are capitalized in MAMBA.
 * **
@@ -133,7 +131,7 @@ We have incorporated various custom configurations, so that you have flexibility
 #### Reusing DB content
 We know how painful and time consuming can be to produce triples for testing. For that reason, we have incorporated now a system parameter in [config.h](../src/config.h) that allows you to keep reusing the share you might have had stored in the DB. 
 
-When activated `(set in 1)`, it queries shares starting always from `id =1`. This basically means that you will be reusing the shares every time you invoke `LOADCT`. You can edit it as follows:
+When activated `(set in 1)`, the shares that `LOADCT` reads stay in the DB. Each run starts again from the first row. Later loads in the same run continue from there. You can edit it as follows:
 
 ```cpp
     #define ignore_share_db_count 1 //change this to 0 to deactivate testing mode
@@ -143,7 +141,7 @@ Sometimes you do not have DB access (yet) but you would nonetheless be able to r
 
 When activated `(set in 1)`, it allows the instructions to return triples made of `0`'s when there are not enough loaded to memory. 
 
-This means in practice that you can use `CT_DYN` and `CT_TRIPLE` without invoking `LOADCT` at all. You can set-up this functionality as follows:
+This means in practice that you can use `CT_DYN` and `CTRIPLE` without invoking `LOADCT` at all. You can set-up this functionality as follows:
 
 ```cpp
     #define return_share_zero 1 //change this to 0 to deactivate testing mode
@@ -180,8 +178,6 @@ values = get_next_matrix_triple()
  
 ## RoadMap
 We plan future changes for `LOADCT`. Specifically related to the offline generation of triples. We are working on the following:
-
-* Adapt the DB model, including erasing or flagging used shares. Currently the usage way is more aligned towards the way the IO works. 
 
 * File Support for the matrix triple types, that is distributed to both, Python and C++ at the same time.
 

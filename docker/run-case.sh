@@ -253,7 +253,7 @@ case "$CASE" in
         "./compile-new.sh Programs/$PROGRAM && Scripts/run-online.sh Programs/$PROGRAM && grep -q CONVERTER-TRIPLES-OK Scripts/logs/0" 2>&1 | tee "$LOG" || failed_run
       share_table_empty
       # the program takes 16 triples of the first type and 8 of the second
-      MOCK_ARGS="--count 16" load_mock
+      MOCK_ARGS="--count 17" load_mock
       FANNG_IMAGE=$CHECK_IMAGE dc --profile db run --rm -e FANNG_SET=18 fanng bash -c \
         "./compile-new.sh Programs/test_matrix_triple_lib && Scripts/run-online.sh Programs/test_matrix_triple_lib \
          && grep -aq 'TESTS:' Scripts/logs/0 && ! grep -a FAILURE Scripts/logs/0" 2>&1 | tee -a "$LOG" ;;
