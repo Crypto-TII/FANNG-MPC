@@ -1,8 +1,11 @@
 # FANNG-MPC on a Mac (Docker Desktop)
 
-**Does not work yet on Apple silicon** ([#9](https://github.com/Crypto-TII/FANNG-MPC/issues/9)): the image starts and compiles there, but the players stop at the end of a run with `Receiving error`. Use an x86-64 Linux machine. Intel Macs are not tested.
+**Works on Apple silicon with one extra build option, `-mno-bmi2`** ([#9](https://github.com/Crypto-TII/FANNG-MPC/issues/9)). Without it, the image builds and starts, but the players stop with `Hash Fail` or `Receiving error`. Good for learning and for writing programs; measure speed on an x86-64 machine. Intel Macs are not tested.
 
-**What you can do today:** use an x86-64 Linux machine, for example a server that you reach with `ssh`, and follow [Start here](../README.md#start-here). The rest of this page is for people who want to help with [#9](https://github.com/Crypto-TII/FANNG-MPC/issues/9).
+The short way, in the folder of the repository:
+```bash
+FANNG_EXTRA_FLAGS=-mno-bmi2 docker compose run --rm --build demo
+```
 
 There is no native macOS build. On a Mac, FANNG-MPC runs in the same Linux image as on a server, through Docker Desktop. The image is built for x86-64 (`linux/amd64`); on Apple silicon it runs emulated, so timings there say nothing about real performance.
 
@@ -26,12 +29,16 @@ The image runs the same check every time it starts and stops with `fanng: CPU la
 
 ## 3. Build and run
 
-These are the same commands as in the README, "Run with Docker":
+These are the commands of the README, "Run with Docker", with the extra option:
 
 ```bash
-docker build --platform linux/amd64 -t fanng-mpc:testmode .
+docker build --platform linux/amd64 --build-arg EXTRA_FLAGS="-mno-bmi2" -t fanng-mpc:testmode .
 docker run --rm --platform linux/amd64 -e FANNG_SET=1 fanng-mpc:testmode Scripts/test.sh test_array
 ```
+
+For the [strict image](security-settings.md#the-strict-image), put `-mno-bmi2` behind the other flags in `EXTRA_FLAGS`. The image keeps the option, so a later `compile.sh` uses it too.
+
+**Why.** BMI2 has a multiplication instruction that the code uses for numbers modulo the prime. With it, results are wrong under the emulation. `-mno-bmi2` uses the multiplication of the GMP library instead. We did not find out which part of the emulation is at fault.
 
 ## 4. If a flag is missing
 
@@ -44,4 +51,6 @@ docker run --rm --platform linux/amd64 -e FANNG_SET=1 fanng-mpc:testmode Scripts
 
 | Mac | macOS | Docker Desktop | Emulation | Flag check | `test_array` |
 |---|---|---|---|---|---|
-| Apple M2 Max, 16 GB for Docker | 26.5 | 4.35.1 | Rosetta | all five yes | fails: `Receiving error` at the end of the run |
+| Apple M2 Max, 16 GB for Docker | 26.5 | 4.35.1 | Rosetta | all five yes | fails without the option; passes with `-mno-bmi2` |
+
+With the option these passed too: the demo, `test_sfix`, `test_permutation_lib`, `test_lenet_reduced`, the examples of the language guide and the unit tests on set 1, and `test_array` on sets 18 (full threshold, 2.5 minutes) and 26. Not tried on a Mac: MySQL, the converter, the LeNet demo on a picture, and separate offline and online runs.

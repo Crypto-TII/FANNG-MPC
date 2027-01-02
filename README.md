@@ -16,7 +16,7 @@ Licence: [BSD 3-Clause](License.txt). What is in each version: [CHANGES.md](CHAN
 ![The dealers and the offline run store material. For each query the evaluation engine loads it and combines the input of the client with the weights of the model owner.](architecture/system.svg)
 
 ## Start here
-You need an x86-64 Linux machine with Docker 23 or newer, about 10 GB of free disk space and 8 GB of memory. **Macs with an Apple chip do not work yet** ([status](MD-Files/macos-docker.md)).
+You need an x86-64 Linux machine with Docker 23 or newer, about 10 GB of free disk space and 8 GB of memory. On a Mac with an Apple chip, use [this command](MD-Files/macos-docker.md) instead: it needs one extra build option.
 
 ```bash
 git clone --depth 1 https://github.com/Crypto-TII/FANNG-MPC.git

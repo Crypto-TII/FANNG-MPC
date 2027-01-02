@@ -8,7 +8,10 @@
 
 x-fanng: &fanng
   image: ${FANNG_IMAGE:-fanng-mpc:testmode}
-  build: .
+  build:
+    context: .
+    args:
+      EXTRA_FLAGS: ${FANNG_EXTRA_FLAGS:-}  # on a Mac with an Apple chip: FANNG_EXTRA_FLAGS=-mno-bmi2 (MD-Files/macos-docker.md)
   platform: linux/amd64  # the binaries need x86-64 (AES-NI, AVX, BMI2); on Apple silicon Docker Desktop emulates it
   networks: [fanng]
 

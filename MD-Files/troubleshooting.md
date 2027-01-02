@@ -12,7 +12,7 @@ The errors that new users meet, with the message, the cause and the fix. Search 
 ```
 fanng: CPU lacks 'bmi2'; the binaries would crash (SIGILL).
 ```
-FANNG-MPC needs an x86-64 CPU with AES-NI, PCLMULQDQ, SSE4.1, AVX and BMI2. Outside the image, `Player.x` and `Setup.x` say `This program needs a CPU with AES-NI, ...`. There is no fallback in the code. Use another machine; on a virtual machine, pass the CPU flags of the host through. Macs with an Apple chip do not work yet, see [macos-docker.md](macos-docker.md).
+FANNG-MPC needs an x86-64 CPU with AES-NI, PCLMULQDQ, SSE4.1, AVX and BMI2. Outside the image, `Player.x` and `Setup.x` say `This program needs a CPU with AES-NI, ...`. There is no fallback in the code. Use another machine; on a virtual machine, pass the CPU flags of the host through. Macs with an Apple chip need [one extra build option](macos-docker.md).
 
 ### The image is not built
 ```
@@ -127,7 +127,7 @@ If the message names `encrypted MAC keys` or `base OTs`, the files in `Data/` ar
 what():  Receiving error
 what():  Networking-Error : Receiving error - connection closed by peer
 ```
-Another player is gone. This is almost never the cause. Look for the first `what():` in the logs of the **other** players. If none of them has one, that player was killed: often the machine had no memory left (`docker inspect` shows `"OOMKilled": true`, or look in `dmesg`), or the network failed. On a Mac with an Apple chip this is [a known problem](macos-docker.md).
+Another player is gone. This is almost never the cause. Look for the first `what():` in the logs of the **other** players. If none of them has one, that player was killed: often the machine had no memory left (`docker inspect` shows `"OOMKilled": true`, or look in `dmesg`), or the network failed. On a Mac with an Apple chip, the image was built without [the extra option](macos-docker.md).
 
 ### Mac Fail, or Hash Fail
 ```
@@ -136,6 +136,7 @@ what():  Hash Fail
 ```
 The check of the opened values failed: the shares of the players do not fit together. `Mac Fail` comes on full threshold sets only. `Hash Fail` can come on every set, also when the players did not all receive the same message. Usual causes, without a cheater:
 - Shares, memory or triples were made under other keys, or `Data/MKey-<i>.key` was changed by hand.
+- On a Mac with an Apple chip: the image was built without [the extra option](macos-docker.md).
 - The players run different programs, or programs compiled for another prime. On sets with MACs or OT this stops earlier, with `has other settings`.
 
 Different rows of stored material have a message of their own: `the players loaded different rows of stored shares ...`.

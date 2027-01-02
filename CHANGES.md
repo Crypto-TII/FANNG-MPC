@@ -161,6 +161,7 @@ New features. Programs can read an array at a secret place without reading all o
 
 ### Fixed
 
+- **FANNG-MPC runs on Macs with an Apple chip.** The players used to stop with `Hash Fail` or `Receiving error`. The image now needs one extra build option there, `-mno-bmi2`: `FANNG_EXTRA_FLAGS=-mno-bmi2 docker compose run --rm --build demo`. The guide is `MD-Files/macos-docker.md`. On x86-64 machines nothing changes (#9).
 - **`sfix.Matrix` uses the address it is given.** `sfix.Matrix(rows, columns, address)` ignored the address without an error, so a program could read other values than it meant to (#105).
 - **`Player.x` no longer waits for ever for an impossible amount.** It refuses a `-min` that the offline phase can never reach, for example more than 100,000 squares.
 - **Plain `make` ends.** It called itself again and again when a documentation folder was missing, as in the Docker image.

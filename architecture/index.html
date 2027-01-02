@@ -401,12 +401,12 @@
 <div class="cards">
   <div class="card warn"><h3>Test mode is on</h3><p><code>src/config.h</code> sets every test switch to 1: zero triples, zero daBits, zero shares, no mask on secret indexes, and garbled circuits used again. Such a build is not secure. <code>EXTRA_FLAGS</code> can set each switch to 0 (<a href="../MD-Files/security-settings.md#the-strict-image">example</a>).</p></div>
   <div class="card"><h3>More than the paper</h3><p>The offline and online modes came after the paper. They are experimental: their design still needs a review by a second person. Also new: one set of encrypted MAC keys for all runs (<a href="../MD-Files/keys-between-runs.md">keys between runs</a>), secret indexes with <a href="../MD-Files/dpf.md">DPFs</a>, and a <a href="../MD-Files/permutation-lib.md">permutation library</a>.</p></div>
-  <div class="card"><h3>x86-64 only</h3><p>The build uses AES-NI, PCLMUL, SSE4.1, AVX and BMI2, with intrinsics and inline assembly in <code>src/Tools</code>, <code>Math</code>, <code>OT</code> and <code>GC</code>. Macs with an Apple chip do not work yet (<a href="../MD-Files/macos-docker.md">status</a>).</p></div>
+  <div class="card"><h3>x86-64 only</h3><p>The build uses AES-NI, PCLMUL, SSE4.1, AVX and BMI2, with intrinsics and inline assembly in <code>src/Tools</code>, <code>Math</code>, <code>OT</code> and <code>GC</code>. Macs with an Apple chip need <a href="../MD-Files/macos-docker.md">one extra build option</a>.</p></div>
   <div class="card"><h3>Older toolchain</h3><p>The compiler is Python 2, the assembler uses Rust <code>nightly-2021-01-15</code>, and the image is Ubuntu 20.04 with OpenSSL 3.5.10 and GMP 6.3.0.</p></div>
 </div>
 
 <h2 id="run">How to run</h2>
-<p>With Docker, on an x86-64 machine with AES-NI, PCLMUL, SSE4.1, AVX and BMI2 (Macs with an Apple chip <a href="../MD-Files/macos-docker.md">do not work yet</a>). Each command below was run on an x86-64 Linux server with these flags.</p>
+<p>With Docker, on an x86-64 machine with AES-NI, PCLMUL, SSE4.1, AVX and BMI2 (Macs with an Apple chip need <a href="../MD-Files/macos-docker.md">one extra build option</a>). Each command below was run on an x86-64 Linux server with these flags.</p>
 <pre><code># build the image, run the tutorial with three players, check every result
 docker compose run --rm --build demo
 
