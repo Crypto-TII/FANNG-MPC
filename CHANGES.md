@@ -41,6 +41,7 @@ Each entry is one effect a user can notice, with its issue. Every release has a 
 
 ### Fixed
 
+- `Player.x` refuses a `-min` that the offline phase can never reach, for example more than 100,000 squares. Before, the program waited for ever without a message.
 - `sfix.Matrix(rows, columns, address)` uses the memory at `address`. Before, it ignored the address without an error, so a program could read other values (#105).
 
 ## Security release (to be released)

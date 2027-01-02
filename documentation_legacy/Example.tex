@@ -112,8 +112,8 @@ pairs and $b$ shared bits.
 until the associated offline threads have generated $m$ multiplication 
 triples, $s$ square pairs and $b$ shared bits.
 However, these minimums need to be less than the maximum sacrificed
-list sizes defined in \verb+config.h+. Otherwise the maximums
-defined in that file will result in the program freezing.
+list sizes defined in \verb+config.h+, and not above {\bf -max}.
+Otherwise the program stops with an error.
 \item {\bf -maxI i}: An issue when using the flag {\bf -max} is that
 for programs with a large amount of input/output {\bf -max} can cause the
 IO queue to stop being filled.

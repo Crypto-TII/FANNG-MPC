@@ -443,6 +443,17 @@ void main_logic(vector<int> pns, vector<int> minimums, vector<int> maximums, uns
     OCD.maxs = (unsigned int)maximums[1];
     OCD.maxb = (unsigned int)maximums[2];
     OCD.maxI = (unsigned int)maxI;
+    // The offline threads pause or stop at the smaller of -max and the longest list, and the program would wait for ever
+    const unsigned long longest[3] = {OCD.mx_triples_sacrifice, OCD.mx_squares_sacrifice, OCD.mx_bits_sacrifice};
+    for (unsigned int i = 0; i < 3; i++)
+    {
+        const unsigned long limit = maximums[i] > 0 ? min<unsigned long>(maximums[i], longest[i]) : longest[i];
+        if (minimums[i] > 0 && (unsigned long)minimums[i] > limit)
+        {
+            throw runtime_error("-min " + to_string(minimums[i]) + " for the " + (i == 0 ? "triples" : i == 1 ? "squares" : "bits") +
+                                " can never be reached: the limit from -max and src/config.h is " + to_string(limit));
+        }
+    }
 
     cout << "(Min,Max) number of ...\n";
     cout << "\t(" << OCD.minm << ",";
