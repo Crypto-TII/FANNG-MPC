@@ -1,0 +1,28 @@
+# Copyright (c) 2027, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
+#
+# The checks of test_permutation_lib for the method 'waksman', and the choice of the method (#103).
+# Test/check-waksman.py checks the control bits.
+
+from Compiler import permutation_lib
+from Compiler.exceptions import CompilerError
+from Compiler.permutation_lib import _enough_players, _pick_method
+
+METHOD = 'waksman'
+execfile('Programs/test_permutation_lib/test_permutation_lib.mpc')
+
+# the players who give a permutation: a smallest set that is not inside an unqualified set
+for test_set, players in [(1, 2), (2, 2), (4, 2), (18, 2), (19, 3), (20, 2), (21, 3)]:
+    sharing = file('Auto-Test-Data/%d/SharingData.txt' % test_set).read()
+    expect('test set %d needs %d players' % (test_set, players), _enough_players(sharing) == range(players))
+# the secret is a + b; players 0 and 1 both know b, player 2 knows a and b, then only a
+sharing = '101 2 2 1  5 2  0 1  0 1  1 0  1 0  0 1  3  1 1 3'
+expect('the smallest set need not be the first players', _enough_players(sharing) == [2])
+sharing = '101 2 2 1  4 2  0 1  0 1  1 0  1 0  3  1 1 2'
+expect('players 0 and 1 are not enough', _enough_players(sharing) == [0, 2])
+
+expect_error('an unknown method is refused', "No shuffle method 'x'", permutation_lib.Shuffle, 4, 'x')
+prime = get_program().P
+get_program().P = 2147483647
+expect_error('sort is refused for a short prime', 'needs a prime of', permutation_lib.Shuffle, 16, 'sort')
+expect('auto takes waksman for a short prime', _pick_method(16, 1) == 'waksman')
+get_program().P = prime

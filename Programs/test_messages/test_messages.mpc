@@ -1,6 +1,7 @@
 # Makes the players exchange each kind of message that Scripts/test-faults.sh changes.
 # Player 0 needs one number on its standard input.
 from Compiler.dabit_lib import get_next_dabit
+from Compiler.permutation_lib import Shuffle, _can_reshare
 
 open_channel_with_return(0)
 a = sint.get_private_input_from(0)
@@ -11,3 +12,10 @@ print_ln("5 < 6: %s", (r & r).reveal())
 
 bp, b2 = get_next_dabit()
 print_ln("the two parts of the daBit differ by: %s", (bp - sint(b2)).reveal())
+
+Shuffle(4, 'waksman')
+if _can_reshare():
+    data = sint.Array(4)
+    for i in range(4):
+        data[i] = sint(i)
+    Shuffle(4, 'reshare').apply(data)

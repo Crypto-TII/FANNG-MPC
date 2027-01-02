@@ -1,17 +1,24 @@
 # Copyright (c) 2027, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
 #
 # Compiler/permutation_lib.py against plain Python, and a chi-square test of the shuffles (#98).
+# This program tests the method 'sort'. test_permutation_waksman sets METHOD and runs it again (#103).
 
+from functools import partial
 import itertools
 import random
 from Compiler import permutation_lib
 from Compiler.exceptions import CompilerError
-from Compiler.permutation_lib import Shuffle, random_permutation, apply_permutation, apply_inverse, inverse, compose, \
-    _open_and_count, _network, _key_bits
+from Compiler.permutation_lib import _open_and_count, _network, _key_bits, _Sort, sort_by_key, rotate
+
+METHOD = globals().get('METHOD', 'sort')
+Shuffle, random_permutation, apply_permutation, apply_inverse, inverse, compose = [
+    partial(getattr(permutation_lib, name), method=METHOD) for name in
+    ('Shuffle', 'random_permutation', 'apply_permutation', 'apply_inverse', 'inverse', 'compose')]
 
 random.seed(98)
 # Sets with FHE (0 in the second line of the sharing data) make bits slowly: less work there, so that one batch is enough
 FHE = int(file('Data/SharingData.txt').readlines()[1]) == 0
+LARGEST = min(2 ** 40, get_program().P / 4)  # constants must fit the prime: some test sets have 32 bits
 SHUFFLES = 60 if FHE else 6000  # of 3 elements, for the chi-square test
 
 
@@ -152,70 +159,95 @@ for n in 16, 17, 31, 33, 100, 128, 1000, 1024:
     expect('the network sorts %d elements' % n,
            all(network_sorts(n, [random.randrange(size) for i in range(n)]) for size in (2, 5, 2 ** 40) * 10))
 
-# length of the keys and security of a comparison; 63, 1471 and 24063 swaps
-for n, expected in [(1, (40, 40)), (2, (42, 41)), (16, (48, 46)), (128, (54, 51)), (1024, (60, 55))]:
-    expect('keys and masks of %d elements are long enough' % n, _key_bits(n) == expected)
-prime = get_program().P
-get_program().P = 2 ** 116 + 1  # any number of 117 bits: one less than 1024 elements need
-expect_error('a short prime is refused', 'needs a prime of 118 bits', _key_bits, 1024)
-get_program().P = prime
-
 # data at a place that is known only at run time
 expect_error('a row picked at run time is refused', 'known when compiling', Shuffle(3).apply,
              sint.Matrix(2, 3)[regint(1)])
 
 
-class KnownKeys(Shuffle):
-    """ A shuffle with public keys: it sorts """
-    def __init__(self, keys):
-        self.known = keys
-        Shuffle.__init__(self, len(keys))
+# the keys of the method 'sort'
+if METHOD == 'sort':
+    # length of the keys and security of a comparison; 63, 1471 and 24063 swaps
+    for n, expected in [(1, (40, 40)), (2, (42, 41)), (16, (48, 46)), (128, (54, 51)), (1024, (60, 55))]:
+        expect('keys and masks of %d elements are long enough' % n, _key_bits(n) == expected)
+    prime = get_program().P
+    get_program().P = 2 ** 116 + 1  # any number of 117 bits: one less than 1024 elements need
+    expect_error('a short prime is refused', 'needs a prime of 118 bits', _key_bits, 1024)
+    get_program().P = prime
 
-    def _new_keys(self, bits):
-        return secret_array(self.known)
+    def test_sort(name, keys):
+        bits = _key_bits(len(keys))[0]
+        in_place = secret_array(keys)
+        s = _Sort(in_place, bits)
+        check(name + 'the keys are sorted', count_wrong(in_place, sorted(keys)))
+        check(name + 'the swap bits sort too', count_wrong(s.apply(secret_array(keys)), sorted(keys)))
+        rows = [[x, -x, 1] for x in keys]
+        check(name + 'rows follow the keys', count_wrong(s.apply(secret_matrix(rows)), flat(sorted(rows))))
+        if len(set(keys)) == len(keys):
+            check(name + 'rows go back', count_wrong(s.undo(secret_matrix(sorted(rows))), flat(rows)))
 
+    for n in (5, 8, 16) if FHE else (5, 8, 16, 100):
+        largest = 2 ** _key_bits(n)[0] - 1
+        keys = [0, largest] + [random.randrange(largest) for i in range(n - 2)]
+        random.shuffle(keys)
+        test_sort('n = %d: ' % n, keys)
+        test_sort('n = %d, equal keys: ' % n, [random.randrange(n / 2) for i in range(n)])
 
-def test_sort(name, keys):
-    s = KnownKeys(keys)
-    check(name + 'the keys are sorted', count_wrong(s._keys, sorted(keys)))
-    check(name + 'the swap bits sort too', count_wrong(s.apply(secret_array(keys)), sorted(keys)))
-    rows = [[x, -x, 1] for x in keys]
-    check(name + 'rows follow the keys', count_wrong(s.apply(secret_matrix(rows)), flat(sorted(rows))))
-    if len(set(keys)) == len(keys):
-        check(name + 'rows go back', count_wrong(s.undo(secret_matrix(sorted(rows))), flat(rows)))
+    # the same with layers in several pieces, which otherwise needs more than 4096 elements
+    limits = permutation_lib.MAX_COMPARISONS, permutation_lib.MAX_MULTIPLICATIONS
+    permutation_lib.MAX_COMPARISONS, permutation_lib.MAX_MULTIPLICATIONS = 3, 5
+    test_sort('in pieces: ', random.sample(range(1000), 16))
+    permutation_lib.MAX_COMPARISONS, permutation_lib.MAX_MULTIPLICATIONS = limits
 
+    # a stable sort by a key: the numbers of the rows show the order of equal keys
+    def test_sort_by_key(name, keys, t=sint, bits=None):
+        rows = [[i, 7 * i] for i in range(len(keys))]
+        expected = sorted(rows, key=lambda row: keys[row[0]])
+        check(name + 'rows sorted by a key',
+              count_wrong(sort_by_key(secret_array(keys, t), secret_matrix(rows), bits), flat(expected)))
 
-for n in (5, 8, 16) if FHE else (5, 8, 16, 100):
-    largest = 2 ** _key_bits(n)[0] - 1
-    keys = [0, largest] + [random.randrange(largest) for i in range(n - 2)]
-    random.shuffle(keys)
-    test_sort('n = %d: ' % n, keys)
-    test_sort('n = %d, equal keys: ' % n, [random.randrange(n / 2) for i in range(n)])
+    test_sort_by_key('one row: ', [5])
+    test_sort_by_key('keys of 64 bits: ', [2 ** 63 - 1, 0, -2 ** 63, 3, 0, -1, 2 ** 63 - 1])
+    test_sort_by_key('keys of 8 bits: ', [127, -128, 0, 127, 5, -128, 0, 1, -1], bits=8)
+    test_sort_by_key('few different keys: ', [random.randrange(3) for i in range(16 if FHE else 100)], bits=3)
+    test_sort_by_key('sfix keys: ', [1.5, -2.25, 1.5, 0, -1000.5], sfix)
+    keys = secret_array([3, 1, 2])
+    check('the keys by themselves', count_wrong(sort_by_key(keys, keys), [1, 2, 3]))
+    check('the keys that go in stay', count_wrong(keys, [3, 1, 2]))
+    get_program().P = 2 ** 100 + 1
+    expect_error('sort_by_key: a short prime is refused', 'needs a prime of', sort_by_key, keys, keys)
+    get_program().P = prime
 
-# the same with layers in several pieces, which otherwise needs more than 4096 elements
-limits = permutation_lib.MAX_COMPARISONS, permutation_lib.MAX_MULTIPLICATIONS
-permutation_lib.MAX_COMPARISONS, permutation_lib.MAX_MULTIPLICATIONS = 3, 5
-test_sort('in pieces: ', random.sample(range(1000), 16))
-permutation_lib.MAX_COMPARISONS, permutation_lib.MAX_MULTIPLICATIONS = limits
+    # a secret rotation
+    def test_rotate(n, offsets):
+        values, rows = range(10, 10 + n), [[i, -i, 2 * i] for i in range(n)]
+        for k in offsets:
+            name = 'n = %d: rotate by %d' % (n, k)
+            check(name, count_wrong(rotate(secret_array(values), sint(k)), values[n - k:] + values[:n - k]))
+            check(name + ', rows', count_wrong(rotate(secret_matrix(rows), sint(k)), flat(rows[n - k:] + rows[:n - k])))
 
-# the random keys use their whole length: all 16 miss the upper 10 bits with probability 2^-160
-bits = _key_bits(16)[0]
-keys = open_all(Shuffle(16)._keys, 16)
-long_keys, too_long = MemValue(regint(0)), MemValue(regint(0))
+    for n in (1, 2, 5) if FHE else (1, 2, 3, 5, 8):
+        test_rotate(n, range(n))
+    permutation_lib.MAX_MULTIPLICATIONS = 4
+    test_rotate(7, [3, 6])
+    permutation_lib.MAX_MULTIPLICATIONS = limits[1]
+    check('sfix: rotate', count_wrong(rotate(secret_array([0.5, -1.25, 3], sfix), sint(1)), scaled([3, 0.5, -1.25])))
 
+    # the random keys use their whole length: all 16 miss the upper 10 bits with probability 2^-160
+    bits = _key_bits(16)[0]
+    keys = open_all(Shuffle(16)._keys, 16)
+    long_keys, too_long = MemValue(regint(0)), MemValue(regint(0))
 
-@for_range(16)
-def f(i):
-    long_keys.write(long_keys.read() + (regint(keys[i]) >= 2 ** (bits - 10)))
-    too_long.write(too_long.read() + (regint(keys[i]) >= 2 ** bits))
+    @for_range(16)
+    def f(i):
+        long_keys.write(long_keys.read() + (regint(keys[i]) >= 2 ** (bits - 10)))
+        too_long.write(too_long.read() + (regint(keys[i]) >= 2 ** bits))
 
-
-check('random keys are long', long_keys.read() == 0)
-check('random keys are not too long', too_long.read())
+    check('random keys are long', long_keys.read() == 0)
+    check('random keys are not too long', too_long.read())
 
 for n in (1, 2, 3, 5, 8, 16) if FHE else (1, 2, 3, 5, 8, 16, 100):
     name = 'n = %d: ' % n
-    values = [random.randrange(-2 ** 40, 2 ** 40) for i in range(n)]
+    values = [random.randrange(-LARGEST, LARGEST) for i in range(n)]
     rows = [[random.randrange(-1000, 1000) for j in range(3)] for i in range(n)]
 
     # one shuffle on a vector and a matrix, and back
@@ -258,22 +290,25 @@ for n in 1, 2, 5, 8:
     check('n = %d: shuffle of rows and columns' % n, count_not_from(m1, m, n, n, order, both=True))
     check('n = %d: shuffle of rows and columns, undone' % n, count_wrong(s.undo_both(m1), flat(rows)))
 
-# sfix, also negative
-values = [-3.5, 0.25, 1000.125, -0.0625, 7]
-rows = [[x, -x] for x in values]
-p = [3, 0, 4, 1, 2]
-s = Shuffle(5)
-v, m = secret_array(values, sfix), secret_matrix(rows, sfix)
-check('sfix: shuffle, undone', count_wrong(s.undo(s.apply(v)), scaled(values)))
-check('sfix: shuffle of rows, undone', count_wrong(s.undo(s.apply(m)), scaled(flat(rows))))
-r = apply_inverse(secret_array(p), m)
-check('sfix: apply the inverse to rows', count_wrong(r, scaled(flat(rows[i] for i in p))))
-if r.value_type is not sfix:
-    raise CompilerError('the result must be sfix')
+# sfix, also negative; it needs a long prime
+if get_program().P.bit_length() > 64:
+    values = [-3.5, 0.25, 1000.125, -0.0625, 7]
+    rows = [[x, -x] for x in values]
+    p = [3, 0, 4, 1, 2]
+    s = Shuffle(5)
+    v, m = secret_array(values, sfix), secret_matrix(rows, sfix)
+    check('sfix: shuffle, undone', count_wrong(s.undo(s.apply(v)), scaled(values)))
+    check('sfix: shuffle of rows, undone', count_wrong(s.undo(s.apply(m)), scaled(flat(rows))))
+    r = apply_inverse(secret_array(p), m)
+    check('sfix: apply the inverse to rows', count_wrong(r, scaled(flat(rows[i] for i in p))))
+    if r.value_type is not sfix:
+        raise CompilerError('the result must be sfix')
 
 # vectors that are not a permutation are seen, also when a value is wrong only above its lowest 64 bits
 for wrong in [0, 2, 2, 3], [1, 2, 3, 4], [0, 1, 2, -1], [0, 1, 2, 3 + 2 ** 64], [0, 1, 2, 3 + 2 ** 100], [3, 3, 3, 3]:
-    expected = len(set(wrong) & set(range(4)))
+    if max(wrong) > get_program().P / 4:
+        continue  # a 32-bit prime has no such values
+    expected = len(set(x % get_program().P for x in wrong) & set(range(4)))
     _, found = _open_and_count(secret_array(wrong))
     check('%s is not a permutation' % wrong, found != expected)
 

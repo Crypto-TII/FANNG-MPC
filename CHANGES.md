@@ -27,6 +27,9 @@ Each entry is one effect a user can notice, with its issue. Every release has a 
 - A switch `return_dpf_zero` in `src/config.h`, on by default like the other test switches: then secret indexes are opened. `-mode offline` and `-mode online` need it at 0, so add `-Dreturn_dpf_zero=0` to the flags of such a build (#99).
 - A LeNet demo on a picture, the whole flow with one command: three dealers make the matrix triples with FANNG-MPC's own offline phase, the converter turns them into shares, two players run the network, and plain Python checks the scores. In one container (`docker compose run --rm demo-lenet <picture>`) or with each party in its own (`docker/demo-lenet.sh <picture>`), guide `MD-Files/lenet-demo.md` (#100).
 - `PlayerKeyGen.x` builds again, with `make keygen`: the players of a full threshold set make their FHE and MAC keys with MPC, without a dealer that sees them all. The oblivious transfers and triples of the key generation are checked, and so are the values that the players broadcast; a failed check stops the run with an error. Only the owner of the key files can read them. Experimental, tested with two and three players (`MD-Files/keygen.md`, #101).
+- `Compiler/permutation_lib.py` has a second way to shuffle, with Waksman networks. For 128 elements and two players who give permutations it takes 4 rounds and about 1/100 of the material of the first one. It needs no long prime. `Shuffle(n, method='auto')` picks the cheaper method. The run stops if a player gives a wrong control bit (#103).
+- The same library sorts rows by a secret key, with equal keys in the order they had (`sort_by_key`), and rotates data by a secret offset (`rotate`) (#103).
+- With Shamir sharing, three players and threshold one, a third way to shuffle: pairs of players move the shares, and a tag on every value shows if one of them cheats. 13 rounds and about n multiplications per column of n values. `auto` takes it where it can (#103).
 
 ### Changed
 

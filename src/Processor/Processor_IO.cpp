@@ -9,6 +9,7 @@ Copyright (c) 2021, COSIC-KU Leuven, Kasteelpark Arenberg 10, bus 2452, B-3001 L
 #include "Processor_IO.h"
 #include "Processor.h"
 #include "Tools/Fault.h"
+#include "Waksman.h"
 
 #include <unistd.h>
 
@@ -19,7 +20,8 @@ void Processor_IO<SRegint, SBit>::Common_Subroutine_I(unsigned int player, unsig
                                                       unsigned int number,
                                                       Processor<SRegint, SBit> &Proc, Player &P,
                                                       Machine<SRegint, SBit> &machine,
-                                                      offline_control_data &OCD)
+                                                      offline_control_data &OCD,
+                                                      const vector<gfp> *values)
 {
   int thread= Proc.get_thread_num();
 
@@ -32,7 +34,7 @@ void Processor_IO<SRegint, SBit>::Common_Subroutine_I(unsigned int player, unsig
     {
       for (unsigned int i= 0; i < number; i++)
         {
-          epsilon[i]= machine.get_IO().private_input_gfp(channel);
+          epsilon[i]= values ? values->at(i) : machine.get_IO().private_input_gfp(channel);
         }
     }
 
@@ -80,10 +82,11 @@ void Processor_IO<SRegint, SBit>::private_input(
     Processor<SRegint, SBit> &Proc, Player &P,
     Machine<SRegint, SBit> &machine,
     offline_control_data &OCD,
-    unsigned int vectorize)
+    unsigned int vectorize,
+    const vector<gfp> *values)
 {
 
-  Common_Subroutine_I(player, channel, vectorize, Proc, P, machine, OCD);
+  Common_Subroutine_I(player, channel, vectorize, Proc, P, machine, OCD, values);
 
   if (player != P.whoami())
     {
@@ -105,6 +108,158 @@ void Processor_IO<SRegint, SBit>::private_input(
         {
           Proc.get_Sp_ref(target + i).add(rshares[i], epsilon[i], P.get_mac_keys());
         }
+    }
+}
+
+template<class SRegint, class SBit>
+void Processor_IO<SRegint, SBit>::private_permutation(
+    unsigned int player, int target, unsigned int n, unsigned int players,
+    Processor<SRegint, SBit> &Proc, Player &P,
+    Machine<SRegint, SBit> &machine,
+    offline_control_data &OCD,
+    unsigned int number)
+{
+  // The program can be compiled for another sharing than the one it runs with
+  vector<int> givers(P.nplayers());
+  for (unsigned int i= 0; i < givers.size() && i < 32; i++)
+    {
+      givers[i]= (players >> i) & 1;
+    }
+  if (player >= givers.size() || givers[player] == 0 || number != waksman_size(n) ||
+      !Share::SD.M.check_qualified(givers))
+    {
+      throw invalid_params();
+    }
+
+  vector<gfp> values(number);
+  if (player == P.whoami())
+    {
+      PRNG G;
+      G.ReSeed(Proc.get_thread_num());
+      const vector<uint8_t> bits= waksman_bits(uniform_permutation(n, G));
+      for (unsigned int i= 0; i < number; i++)
+        {
+          values[i].assign(int(bits[i]));
+        }
+      if (fault("wrong_control_bit", P.whoami()))
+        {
+          values[0].assign(2);
+        }
+    }
+  private_input(player, target, 0, Proc, P, machine, OCD, number, &values);
+}
+
+template<class SRegint, class SBit>
+void Processor_IO<SRegint, SBit>::reshare_permutation(
+    unsigned int left_out, int target, int source, const gfp &number,
+    unsigned int n, bool inverse,
+    Processor<SRegint, SBit> &Proc, Player &P,
+    unsigned int size)
+{
+  if (Share::SD.type != Shamir || Share::SD.threshold != 1 || P.nplayers() != 3 || left_out > 2 ||
+      n == 0 || size % n != 0)
+    {
+      throw invalid_params();
+    }
+  const unsigned int me= P.whoami(), columns= size / n;
+  vector<gfp> result(size);
+  for (gfp &x : result)
+    {
+      x.assign_zero();
+    }
+  // Channel 1, as for private inputs
+  auto add_from= [&](unsigned int player) {
+    string message;
+    P.receive_from_player(player, message, 1);
+    check_length(message.size(), size * gfp::size());
+    unsigned long pos= 0;
+    gfp x;
+    for (unsigned int i= 0; i < size; i++)
+      {
+        pos+= x.input(message, pos);
+        result[i].add(x);
+      }
+  };
+
+  if (me == left_out)
+    {
+      add_from(left_out == 0 ? 1 : 0);
+      add_from(left_out == 2 ? 1 : 2);
+    }
+  else
+    {
+      const unsigned int other= 3 - me - left_out;
+      string &key= pair_keys[left_out];
+      if (key.empty())
+        {
+          if (me < other)
+            {
+              key.resize(SEED_SIZE);
+              P.G.get_random_bytes((uint8_t *) &key[0], SEED_SIZE);
+              P.send_to_player(other, key, 1);
+            }
+          else
+            {
+              P.receive_from_player(other, key, 1);
+              check_length(key.size(), SEED_SIZE);
+            }
+        }
+      stringstream seed;
+      seed << key;
+      number.output(seed, false);
+      string seed_bytes= seed.str();
+      PRNG G;
+      G.SetSeed((unsigned char *) &seed_bytes[0], seed_bytes.size());
+      const vector<unsigned int> order= uniform_permutation(n, G);
+      vector<unsigned int> from(order);
+      if (!inverse)
+        {
+          for (unsigned int i= 0; i < n; i++)
+            {
+              from[order[i]]= i;
+            }
+        }
+
+      // The secret is the sum of one part of each of the two players. Both share their part again
+      vector<int> rows(3, 1);
+      rows[left_out]= 0;
+      vector<gfp> weights;
+      vector<vector<gfp>> all_shares;
+      Share::SD.M.Make_Recon(weights, all_shares, rows);
+      const gfp weight= weights[me < other ? 0 : 1];
+      vector<Share> shares(3, Share(me));
+      stringstream to_other, to_left_out;
+      for (unsigned int i= 0; i < size; i++)
+        {
+          gfp part;
+          part.mul(weight, Proc.get_Sp_ref(source + from[i / columns] * columns + i % columns).get_share(0));
+          if (i == 0 && fault("wrong_reshare", me))
+            {
+              part.add(weight);
+            }
+          make_shares(shares, part, P.G);
+          result[i].add(shares[me].get_share(0));
+          shares[other].get_share(0).output(to_other, false);
+          shares[left_out].get_share(0).output(to_left_out, false);
+        }
+      // One of the two reads first, so that they never wait for each other with full buffers
+      if (me < other)
+        {
+          P.send_to_player(other, to_other.str(), 1);
+          add_from(other);
+        }
+      else
+        {
+          add_from(other);
+          P.send_to_player(other, to_other.str(), 1);
+        }
+      P.send_to_player(left_out, to_left_out.str(), 1);
+    }
+
+  Proc.increment_counters(size);
+  for (unsigned int i= 0; i < size; i++)
+    {
+      Proc.get_Sp_ref(target + i).set_player_and_shares(me, {result[i]});
     }
 }
 

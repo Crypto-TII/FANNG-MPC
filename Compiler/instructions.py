@@ -79,6 +79,8 @@
   OUTPUT_SHARES= 0x42,
   INPUT_SHARES= 0x43,
   PRIVATE_INPUT= 0x44,
+  PRIVATE_PERM= 0x45,
+  RESHARE_PERM= 0x47,
   PRIVATE_OUTPUT= 0x46,
   OUTPUT_INT= 0x48,
   INPUT_INT= 0x49,
@@ -1975,6 +1977,34 @@ class private_input(base.IOInstruction):
     __slots__ = []
     code = base.opcodes['PRIVATE_INPUT']
     arg_format = ['sw', 'p', 'int']
+
+
+@base.vectorize
+class private_perm(base.IOInstruction):
+    r""" PRIVATE_PERM i p n m
+         Player p draws a uniform permutation of n elements and gives the control bits of its Waksman network as
+         private input to the vector s_i, which must have the size of the network. Nothing shows that they are bits:
+         the program must check it. The bits of m are the players who give a permutation. The run stops if all of
+         them could be corrupt.
+         Can only be executed in thread zero.
+     """
+    __slots__ = []
+    code = base.opcodes['PRIVATE_PERM']
+    arg_format = ['sw', 'p', 'int', 'int']
+
+
+@base.vectorize
+class reshare_perm(base.IOInstruction):
+    r""" RESHARE_PERM i j k p n m
+         Two of three players, all but p, move the n rows of the vector s_j (with size/n values each) in an order that
+         only they know, and share the result s_i again. Row x goes to place order[x], or comes from there if m is 1.
+         The order follows from a secret key of the two players and the public number c_k. Each of them can add a
+         value of its choice to every result: the program must check it.
+         Only for Shamir sharing with three players and threshold one. Can only be executed in thread zero.
+     """
+    __slots__ = []
+    code = base.opcodes['RESHARE_PERM']
+    arg_format = ['sw', 's', 'c', 'p', 'int', 'int']
 
 
 @base.vectorize
