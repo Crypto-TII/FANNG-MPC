@@ -133,4 +133,4 @@ If you open values that were shuffled, use each `Shuffle` for one such opening o
 - Compiling takes about a minute for a shuffle of 1024 elements.
 
 ## Costs, and other systems
-How each method works, why it is safe, its rounds, material and measured times are in [how the permutation library works](permutation-lib-design.md). MP-SPDZ, another MPC system, shuffles [much faster](permutation-lib-design.md#measured-against-mp-spdz).
+How each method works, why it is safe, its rounds, material and measured times are in [how the permutation library works](permutation-lib-design.md). MP-SPDZ, another MPC system, shuffles [2 to 12 times faster](permutation-lib-design.md#measured-against-mp-spdz).
