@@ -153,7 +153,7 @@ Why so many stations: code can pass its tests while nobody understands it. Stati
 | Short rules for contributors | [README.md](../../README.md), "How we organise the work" |
 | Drawing of the flow | [architecture page](../index.html#sdlc), "How we develop on GitHub" |
 | Templates for issues and pull requests | [.github/](../../.github/) |
-| Test cases and how to run them | [test cases and converter](../../MD-Files/test-cases-and-converter.md) |
+| Test cases and how to run them | [test cases](../../MD-Files/test-cases.md) |
 | What each release brings | [CHANGES.md](../../CHANGES.md) |
 
 ## 9. Small dictionary

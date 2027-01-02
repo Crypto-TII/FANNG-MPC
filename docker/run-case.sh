@@ -21,7 +21,7 @@
 # The log of a case, and of each program of C1 that fails, stays in ${TMPDIR:-/tmp}/fanng-<case>*.
 # Images: FANNG_IMAGE (default fanng-mpc:testmode) and, for C2, C4 and C5, FANNG_CHECK_IMAGE
 # (default fanng-mpc:check, built with EXTRA_FLAGS="-Dreturn_share_zero=0 -Dignore_share_db_count=0");
-# for C7 to C9 FANNG_STRICT_IMAGE (default fanng-mpc:strict, every test switch at 0: see MD-Files/offline-online.md);
+# for C7 to C9 FANNG_STRICT_IMAGE (default fanng-mpc:strict, every test switch at 0: see MD-Files/security-settings.md);
 # for C5 and C9 also CONVERTER_IMAGE (default fanng-converter:v0.1.0, from docker/converter.Dockerfile);
 # for C11 only FANNG_FAULT_IMAGE (default fanng-mpc:fault, as the strict image but with -DFANNG_FAULT_INJECTION);
 # for C10 only FANNG_STANDALONE_IMAGE (default fanng-mpc:standalone, from docker compose build demo-converter).

@@ -64,7 +64,12 @@ These switches in `src/config.h` are for tests. **All are 1 by default, and one 
 | `ignore_dabit_db_count` | the same for loaded daBits |
 | `ignore_triple_db_count` | the same for loaded triples |
 
-**Strict image.** The `docker build` command in [offline-online.md](offline-online.md#example) sets all eight to 0 and makes `fanng-mpc:strict`. The image keeps the flags, so a later `compile.sh` in the container uses them too. Without Docker, set the eight to 0 in `src/config.h`; flags given once in `EXTRA_FLAGS` are gone at the next `compile.sh`, which then rebuilds the runtime with the test switches.
+### The strict image
+This command sets all eight to 0. Run it in the folder of the repository:
+```bash
+docker build --build-arg EXTRA_FLAGS="-Dreturn_share_zero=0 -Dreturn_triple_zero=0 -Dreturn_dabit_zero=0 -Dignore_share_db_count=0 -Dignore_dabit_db_count=0 -Dignore_triple_db_count=0 -Dreuse_circuit_zero=0 -Dreturn_dpf_zero=0" -t fanng-mpc:strict .
+```
+The image keeps the flags, so a later `compile.sh` in the container uses them too. Without Docker, set the eight to 0 in `src/config.h`; flags given once in `EXTRA_FLAGS` are gone at the next `compile.sh`, which then rebuilds the runtime with the test switches.
 
 **What a test build prints.** When a player starts:
 ```
@@ -84,8 +89,11 @@ Three more things make a run unsafe:
 ## Your own certificates and keys
 The keys in `Auto-Test-Data` are public, also the one of the root certificate: anyone can pose as a player. Never start from a test set; make everything new. The commands below set up three players with Shamir sharing. Each person opens a shell in the strict image, on their own machine:
 ```bash
-docker run --rm -it -v fanng-certs:/opt/fanng/Cert-Store -v fanng-data:/opt/fanng/Data fanng-mpc:strict
+docker run --rm -it -p 10.0.0.1:5000:5000 \
+  -v fanng-certs:/opt/fanng/Cert-Store -v fanng-data:/opt/fanng/Data fanng-mpc:strict
 ```
+This line is for player 0. Player i puts its own address, and 5000 + i two times: player 1 for example `-p 10.0.0.2:5001:5001`. The address must be one that the other players reach. **Name it always:** `-p 5000:5000` opens the port on every network of the machine, and Docker can pass by a firewall such as `ufw`.
+
 The two volumes keep the files when the container ends. In every shell, first:
 ```bash
 umask 077                                    # new files are readable by you only
@@ -94,20 +102,25 @@ export OPENSSL_CONF=/etc/ssl/openssl.cnf     # the image's openssl has no settin
 
 **1. Root certificate.** One person makes it, for this group of players only:
 ```bash
-cd Cert-Store
+cd /opt/fanng/Cert-Store
 openssl genrsa -out RootCA.key 4096
 openssl req -new -x509 -sha256 -days 1826 -subj "/CN=RootCA" -key RootCA.key -out RootCA.crt
 ```
 
 **2. Player certificates.** Each player makes a key and a request, here player 0. The name after `CN=` must be different for every player and have no spaces:
 ```bash
-cd Cert-Store
+cd /opt/fanng/Cert-Store
 openssl genrsa -out Player0.key 3072
 openssl req -new -sha256 -subj "/CN=player0" -key Player0.key -out Player0.csr
 ```
 The owner of the root certificate checks who sent the request, and signs it with a new serial number each time:
 ```bash
 openssl x509 -req -sha256 -days 1000 -in Player0.csr -CA RootCA.crt -CAkey RootCA.key -set_serial 1 -out Player0.crt
+```
+To send a request or a certificate to somebody else, copy it out of the container and in again, from a second shell on the same machine. `docker ps` shows the name of the container. **Never send a `.key` file.**
+```bash
+docker cp <container>:/opt/fanng/Cert-Store/Player0.csr .
+docker cp Player0.crt <container>:/opt/fanng/Cert-Store/
 ```
 
 **3. Set-up.** It needs the certificates (`.crt`) of all players, but no key. The answers are given in one line. Without them, `Setup.x` asks:
@@ -137,7 +150,32 @@ printf '%s\n' Storage_type=FileSystem File_system_storage_directory=$HOME/materi
 ```
 For MySQL, see [storage-config-file.md](storage-config-file.md).
 
-**Who gets which file:**
+Player i listens on port 5000 + i (`-pnb` changes the 5000). Open it only to the addresses of the other players.
+
+**5. Run a program.** All players compile the same program, here the tutorial, and start at about the same time. Player 0:
+```bash
+./compile.sh Programs/tutorial
+./Player.x 0 Programs/tutorial
+```
+The others write their own number in place of the 0. It worked if every player ends with `End of prog`, and the results `expected ..., got ...` of player 0 are equal. A player waits for the others to start. If nothing happens, check the addresses in `Data/NetworkData.txt` and the ports.
+
+We tested steps 1 to 5 with three containers on one server that reach each other only through the published ports, not on separate machines.
+
+**After a run that failed** on a set with MACs or OT, `Player.x` refuses the old keys in every mode: a failed check can reveal them. Every player then makes new ones on its own machine, here player 0, and deletes what was stored under the old ones:
+```bash
+python2 Scripts/install-mac-key.py 0 --new
+```
+The next run starts with `-memory empty`. All steps: [offline-online.md](offline-online.md#new-keys-after-a-failed-run).
+
+### The files of an older version
+If you upgrade, take your saved folders in place of steps 1 to 3. This copies them to the two volumes, so that the user of the image can read them. `/home/me/saved` is the folder that holds `Data/` and `Cert-Store/`, written as a full path:
+```bash
+docker run --rm -u 0 -v fanng-certs:/opt/fanng/Cert-Store -v fanng-data:/opt/fanng/Data -v /home/me/saved:/old:ro \
+  --entrypoint sh fanng-mpc:strict -c 'cp -R /old/Cert-Store /old/Data /opt/fanng/ && chown -R fanng: /opt/fanng/Cert-Store /opt/fanng/Data'
+```
+Do not set `FANNG_SET` when you start the container: it loads a test set.
+
+### Who gets which file
 
 | File | Who |
 |---|---|
@@ -149,14 +187,6 @@ For MySQL, see [storage-config-file.md](storage-config-file.md).
 | `Data/choicebits-P<i>`, if `Setup.x` said `We will be using an HSS based Mod2 engine` | only player i. It starts empty, or is missing, and the first run fills it |
 | `Data/MacBinding-<i>`, `Data/MaterialKey-<i>.*`, `Data/Memory-P<i>` | only player i. The runs make them: keep them with the keys, see [keys-between-runs.md](keys-between-runs.md) |
 | `Data/StorageConfig-P<i>.txt` | only player i: it can hold a password, see [storage-config-file.md](storage-config-file.md) |
-
-Player i listens on port 5000 + i (`-pnb` changes the 5000). Open it only to the addresses of the other players.
-
-**After a run that failed** on a set with MACs or OT, `Player.x` refuses the old keys in every mode: a failed check can reveal them. Every player then makes new ones on its own machine, here player 0, and deletes what was stored under the old ones:
-```bash
-python2 Scripts/install-mac-key.py 0 --new
-```
-The next run starts with `-memory empty`. All steps: [offline-online.md](offline-online.md#new-keys-after-a-failed-run).
 
 ## MySQL
 The databases hold shares, garbled circuits and other secret material. Setting up: [database-setup.md](database-setup.md).
@@ -170,7 +200,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE, LOCK TABLES ON `mpclib-database-0`.* TO 'p
 - Encrypt the disk. Make no copies, backups or snapshots of the material, and never restore one: material that is used twice reveals private values. The rules are in [offline-online.md](offline-online.md#rules-that-keep-it-safe), also for storage in files.
 
 ## Material from the converter
-Matrix triples come from dealers, through the [converter](test-cases-and-converter.md#matrix-triples-and-the-converter). **You trust these dealers as a group.** Together they know the triples and the MAC key. If all of them work with one player, they can read the other player's data, and the players do not check that a triple is right. So choose dealers that are independent of each other and of the players. `Scripts/mock-converter.py` and `Scripts/mock-dealers.py` make everything in one process: for tests only.
+Matrix triples come from dealers, through the [converter](converter.md#matrix-triples-and-the-converter). **You trust these dealers as a group.** Together they know the triples and the MAC key. If all of them work with one player, they can read the other player's data, and the players do not check that a triple is right. So choose dealers that are independent of each other and of the players. `Scripts/mock-converter.py` and `Scripts/mock-dealers.py` make everything in one process: for tests only.
 
 ## Values must stay in range
 Comparisons, truncation and fixed-point numbers work only for values of a certain size: by default 64 bits with sign for `sint`, and for `sfix` 41 bits, 20 of them after the point, so numbers between -2<sup>20</sup> and 2<sup>20</sup>. **For `sint` and `sfix` nothing checks this.** A value outside gives a wrong result without an error: `sint(2**70) < 7` gave -63, and `sfix(2**15) * sfix(2**15)` gave 0. It can also reveal something, as the masks are made for values in range, see [revealing-values.md](revealing-values.md#what-no-check-finds-values-out-of-range).

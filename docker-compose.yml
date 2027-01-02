@@ -1,6 +1,6 @@
 # FANNG-MPC with Docker. Test mode and test certificates only: never use with real data (see README, "Run with Docker").
 #   demo:            docker compose run --rm --build demo
-#   converter demo:  docker compose run --rm demo-converter   (build it first: MD-Files/test-cases-and-converter.md)
+#   converter demo:  docker compose run --rm demo-converter   (build it first: MD-Files/converter.md)
 #   MySQL tests:     docker compose --profile db run --rm fanng ./Scripts/test_DB.sh
 #   two parties:     docker compose --profile two-party up --abort-on-container-exit --exit-code-from p0
 # Nothing is published on the host: the containers talk on the internal network "fanng" only.

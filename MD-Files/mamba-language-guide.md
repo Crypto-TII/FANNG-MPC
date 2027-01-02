@@ -6,7 +6,7 @@ In MPC (multi-party computation), several **players** compute together on values
 
 Every program below is in `Programs/guide_<topic>/`, and the output shown is from a real run with test set 1 (three players).
 
-> The image is a test build. Most of its offline material is zero, so it protects nothing: never use it with secret data. See [Run with Docker](../README.md#run-with-docker); [offline-online.md](offline-online.md#example) shows a build without the test switches.
+> The image is a test build. Most of its offline material is zero, so it protects nothing: never use it with secret data. See [Run with Docker](../README.md#run-with-docker); the [strict image](security-settings.md#the-strict-image) is a build without the test switches.
 
 **Contents:** [First program](#1-the-first-program) · [Compile time and run time](#2-compile-time-and-run-time) · [Types](#3-types) · [Input and output](#4-input-and-output) · [Arithmetic and rounds](#5-arithmetic-comparisons-and-rounds) · [Choices](#6-choices) · [Loops](#7-loops) · [Arrays and memory](#8-arrays-matrices-memory) · [Vectors and timers](#9-vectors-and-timers) · [Fixed point](#10-fixed-point) · [Threads](#11-threads) · [Common mistakes](#12-common-mistakes)
 
@@ -29,7 +29,7 @@ Start a container from the root folder of the repository. The option `-v` lets t
 docker run --rm -it -e FANNG_SET=1 -v "$PWD/Programs:/programs:ro" fanng-mpc:testmode
 ```
 
-In the container, for a program of your own named `hello`:
+On your own machine, write your program in the file `Programs/hello/hello.mpc`. Then, in the container:
 
 ```bash
 cp -r /programs/hello Programs/
@@ -455,6 +455,9 @@ cfix.set_precision(12, 41)
 
 - The largest value is 2^(k - f - 1). A larger `k` needs a larger prime: with the 129-bit prime of test set 1, `k` can be at most 43. Above that, the compiler stops with `Inadequate bit length 129 for prime`.
 - Results of `*` and `/` are rounded in a random way, so the last digit can change from run to run. Do not test them for equality; test that the difference is small.
+
+### Constants and the size of the prime
+The compiler works out the prime size your constants need and writes it into the program. A constant `c` needs a prime larger than `2|c|`; constants built from the prime itself (for example in `rabbit_lib`) need the size of the prime in `Data/SharingData.txt` at compile time. Truncations, comparisons and equality tests of `k`-bit values hide them with `kappa` extra random bits and need a prime of `k + kappa + 2` bits (`2k + kappa + 2` for a product of two `sfix` values). If the prime in `Data/SharingData.txt` is too small, the compiler stops with `Inadequate bit length ... for prime`; `Player.x` checks again and stops with `Tape requires prime of bit length ...`. Then use smaller constants, smaller `k` or `kappa`, or a larger prime.
 
 ## 11. Threads
 

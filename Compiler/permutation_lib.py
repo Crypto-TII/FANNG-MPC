@@ -41,7 +41,7 @@ MAX_RESHARE = 2 ** 17
 # Most rows of the method matrix. The n^2 values that a player gives are one private input, and a run keeps at most
 # 1000000 input masks (max_IO_sacrifice in src/config.h): with 1024 rows it would wait for ever
 MAX_MATRIX = 512
-# Opened values and random bits for one swap bit, or one entry of a matrix, measured (MD-Files/permutation-lib.md). Moving data opens 2 per column
+# Opened values and random bits for one swap bit, or one entry of a matrix, measured (MD-Files/permutation-lib-design.md). Moving data opens 2 per column
 SORT_COST = 370
 WAKSMAN_COST = 3
 MATRIX_COST = 3

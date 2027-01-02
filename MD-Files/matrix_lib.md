@@ -2,22 +2,26 @@
 
 This library contains functionalities to perform triple-assisted convolutions and fully connected layers. 
 
+**A program that works:** [`test_convolution_sfix`](../Programs/test_convolution_sfix/test_convolution_sfix.mpc) uses these functions and checks the results. Run it in the test image:
+```bash
+docker run --rm -e FANNG_SET=1 fanng-mpc:testmode Scripts/test.sh test_convolution_sfix -O3 -l
+```
+
 ## convolution and fully connected layers
 
 #### convolution
 
-```bash
+```python
 conv3d_sfix2sfix
 ```
 
 
 Performs a convolution of 3d features (rearranged as 2d matrixes). It accepts strides 1 and 2. It accepts any padding. The input features and kernels must be type SFIX. The convolutional triple must be previously declared (please check documentation related to matrix triples).
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X_sfix  |  Input features – 2d matrix with dimension (w $\cdot$ h, s) (type SFIX) |
-|Y_sfix  |  Kernels – 2d matrix with dimension (kh $\cdot$ kw, s $\cdot$ s_)
- (type SFIX) |
+|Y_sfix  |  Kernels – 2d matrix with dimension (kh $\cdot$ kw, s $\cdot$ s_) (type SFIX) |
 | triple_type  | Convolutional triple element type|
 |kh | Kernel height |
 |kw | Kernel width |
@@ -34,7 +38,7 @@ OUTPUT: A matrix Z with dimension (w_out $\cdot$ h_out, s_) where 'w_out' and 'h
 
 Both w' and h' are internally calculated as:
 
-```http
+```python
 if padding > 0:  
     h = (h + (2 * padding))  
     w = (w + (2 * padding))  
@@ -60,14 +64,14 @@ NOTE 3: For testing purposes, you can define the triple with offline_triple_lib.
 
 #### matrix multiplication
 
-```http
+```python
 multmat_sfix2sfix
 ```
 
 Performs a matrix multiplication using matrix triples. Returns X $\cdot$ Y. The matrixes must be type SFIX. The matrix triple must be previously declared (please check documentation related to matrix triples).
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X_sfix  |  Left matrix (type SFIX) |
 |Y_sfix  |  Right matrix, with as many rows as X_sfix has columns (type SFIX) |
 | triple_type  | Matrix triple element type |
@@ -84,14 +88,14 @@ NOTE 3: For testing purposes, you can define the triple with offline_triple_lib.
 
 #### vectorized ReLUs with truncation
 
-```http
+```python
 truncate_sfix_matrix_plus_ReLU
 ```
 
 Performs a ReLU in all elements, and in parallel several truncations. Returns ReLU(Trunc(X)). The matrixes must be type SFIX.
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  |  Input 2d matrix (type SFIX) |
 |number_of_truncs  |  number of truncations to perform (default = 1)|
 
@@ -100,14 +104,14 @@ NOTE: The number of truncations must correspond with the number of multiplicatio
 
 #### scaling
 
-```http
+```python
 scale_matrix
 ```
 
 Makes a shift left for as many bits as needed to equal the number of truncations specified. This is needed when a matrix has to be added to another matrix that has been multiplied/convolved without truncation.
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  |  Input 2d matrix (type SFIX) |
 |number_of_truncs  |  number of truncations to to scale (default = 1)|
 
@@ -116,12 +120,12 @@ NOTE: When two matrix are to be added, and one of them has been multiplied previ
 
 ## vectorized probabilistic truncation  
 
-```http
+```python
 truncate_sfix_matrix
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  | 2d matrix (type SFIX) |
 |value  | SFIX value with correct fractional part |
 |number_of_truncs  | multiplies the allowed bit size of the values (default = 1). The function cuts the fractional bits of `value` once, whatever this is |
@@ -134,22 +138,22 @@ NOTE 2: This function is called in *conv3d_sfix2sfix* and *multmat_sfix2sfix* wh
 
 ## data formatting 
 
-```http
+```python
 rearrange_3d_features_into_2d_matrix
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  | 3d tensor with dimension (s, h, w), (any type) |
 
 OUTPUT: Outputs a 2d matrix with dimension (h $\cdot$ w, s)
 
-```http
+```python
 rearrange_2d_matrix_into_3d_features
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  | 2d matrix (r, s), (any type) |
 |h  | height |
 |w  | width |
@@ -158,22 +162,22 @@ OUTPUT: Outputs a 3d tensor with dimension (s, h, w).
 
 NOTE: h and w must fulfil h$\cdot$w = r
 
-```http
+```python
 rearrange_4d_kernels_into_2d_matrix
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  | 4d tensor with dimension (s_, s, kh, kw), (any type) |
 
 OUTPUT: Outputs a 2d matrix with dimension (kh $\cdot$ kw, s $\cdot$ s_).
 
-```http
+```python
 rearrange_2d_matrix_into_4d_kernels
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  | 2d matrix (r, s), (any type) |
 |l  | padding |
 |s  | input channels |
@@ -183,12 +187,12 @@ OUTPUT: Outputs a 4d tensor with dimension (s_, s,  kh, kw); where kh = kw = 2 $
 
 ## support functions
 
-```http
+```python
 conv3d_sint2sint
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X_sfix  |  Input features – 2d matrix with dimension (w $\cdot$ h, s) (type SINT) |
 |Y_sfix  |  Kernels – 2d matrix with dimension (kh $\cdot$ kw, s $\cdot$ s_) (type SINT) |
 |A  | Convolutional triple element A |
@@ -207,12 +211,12 @@ OUTPUT: Same as *conv3d_sfix2sfix* but for SINT type. This function is called by
 
 #### matrix multiplication
 
-```http
+```python
 multmat_sint2sint
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  |  Left matrix (type SINT) |
 |Y  |  Right matrix, with as many rows as X has columns (type SINT) |
 |A  | Matrix triple element A |
@@ -221,30 +225,30 @@ multmat_sint2sint
 
 OUTPUT: Same as *multmat_sfix2sfix* but for SINT type. This functions is called by *multmat_sfix2sfix*
 
-```http
+```python
 multmat_sint2cint
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |A  | 2d matrix (type SINT) |
 |B  | 2d matrix (type CINT) |
 
-```http
+```python
 multmat_cint2sint
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |A  | 2d matrix (type CINT) |
 |B  | 2d matrix (type SINT) |
 
-```http
+```python
 multmat_cint2cint
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |A  | 2d matrix (type CINT) |
 |B  | 2d matrix (type CINT) |
 
@@ -254,63 +258,63 @@ NOTE: Multiplies A and B (with different types when at least one is CINT). These
 
 #### other operations
 
-```http
+```python
 sint_to_sfix_matrix
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  | 2d matrix (type SINT) |
 
 OUTPUT: transforms a matrix from SINT to SFIX. This is used to come back to SFIX after operating over mantissas. 
 
-```http
+```python
 traspose
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  | 2d matrix (any type) |
 
 OUTPUT: transpose of a matrix. Any type (SFIX, SINT, CINT).
 
-```http
+```python
 add_matrices
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  | 2d matrix (any type) |
 |Y  | 2d matrix (any type) |
 
 OUTPUT: X + Y. Any type (SFIX, SINT, CINT).
 
-```http
+```python
 flatten_to_array
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  | 2d matrix (any type) |
 
 OUTPUT: X as an Array type. Any type (SFIX, SINT, CINT). Ordered by input rows.
 
-```http
+```python
 flatten_to_rowmatrix
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  | 2d matrix (any type) |
 
 OUTPUT: A as single row Matrix. Any type (SFIX, SINT, CINT). Ordered by input columns.
 
-```http
+```python
 sfix_matrix_equals
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  | 2d matrix (type SFIX) |
 |Y  | 2d matrix (type SFIX) |
 |tolerance|allowed difference in the mantissa
@@ -323,12 +327,12 @@ NOTE: Tests equality of two matrixes of type SFIX. Each value is compared indivi
 
 The below transformations allow performing a convolution as a matrix multiplication. 
 
-```http
+```python
 transform_input_features
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  | 2d matrix with dimension (h$\cdot$w,s) (type any) |
 |h  | height|
 |w  | width |
@@ -339,12 +343,12 @@ transform_input_features
 
 OUTPUT: Transforms X into another 2d matrix with dimension (w’ $\cdot$ h’ , kh $\cdot$ kw $\cdot$ s). Stride supported 1 and 2. Function used in: *conv3d_sint2sint*.
 
-```http
+```python
 transform_kernels
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |K  | 2d matrix with dimension (kh$\cdot$kw, s$\cdot$s_) (type any) |
 |kh  | kernel height|
 |kw  | kernel width |
@@ -353,12 +357,12 @@ transform_kernels
 
 OUTPUT: Transforms the Kernels K from a 2D matrix (kh $\cdot$ kw, s $\cdot$ s_) into another 2d matrix (kh $\cdot$ kw $\cdot$ s, s_). Function used in: *conv3d_sint2sint*.
 
-```http
+```python
 prune_matrix_rows_according_to_stride
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  | 2d matrix with dimension (h$\cdot$w,s) (type any) |
 |h  | height|
 |w  | width |
@@ -366,12 +370,12 @@ prune_matrix_rows_according_to_stride
 
 OUTPUT: Takes a set of 3D features, represented as 2D matrix, and deletes rows according to the stride. This function is used inside *conv3d_sfix2sfix->conv3d_sint2sint->transform_input_features*.
 
-```http
+```python
 pad_feature_with_zeros_2d(X, h, w, l)
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |X  | 2d matrix with dimension (h$\cdot$w,s) (type any) |
 |h  | height|
 |w  | width |
@@ -381,24 +385,24 @@ OUTPUT: Takes a set of 3D features, represented as 2D matrix, pads 'l' zeros in 
 
 ## input / output functions
 
-```http
+```python
 input_to_matrix
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |input  | List |
 |n  | number of rows|
 |m  | number of columns |
 
 OUTPUT: Converts input list to a matrix (n, m).
 
-```http
+```python
 input_matrix_triple
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |rowsA | number of rows of A|
 |colsA | number of columns of A|
 |colsB | number of columns of B|
@@ -406,23 +410,23 @@ input_matrix_triple
 
 OUTPUT: Inputs a matrix triple A,B,C from channel
 
-```http
+```python
 output_matrix_triple
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |triple | Tuple [A,B,C] |
 |channel | output channel (default=0)|
 
 OUTPUT: Outputs a matrix triple A,B,C to channel
 
-```http
+```python
 compare_with_matrix_from_file
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |A | matrix (type SFIX) |
 |path | file path|
 |tolerance | allowed difference in the mantissa|
@@ -433,24 +437,24 @@ OUTPUT: 1 if equal, 0 otherwise. Compares a SFIX matrix with another one stored 
 
 These functions user register memory, and are faster than their counterparts. Only compatible with SINT type.
 
-```http
+```python
 traspose_sint_reg
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |A | vector register with the h $\cdot$ w values, row by row (type SINT) |
 |h | height (rows)|
 |w | width (columns)|
 
 OUTPUT: Outputs the transpose, as a vector register. Only SINT type. *traspose* does the same for a matrix in memory.
 
-```http
+```python
 flatten_to_array_reg
 ```
 
-| arguments |  description ||
-|--|--|--|
+| arguments | description |
+|--|--|
 |A | matrix (type SINT) |
 
 OUTPUT: Transforms a Matrix type into an Array type. Only SINT type. Same functionality as *flatten_to_array*.
@@ -459,16 +463,16 @@ OUTPUT: Transforms a Matrix type into an Array type. Only SINT type. Same functi
 
 These functions have not been properly tested. We recommend using conv3d_sfix2sfix*, *conv3d_sint2sint*, *transform_kernels*, *transform_input_features* instead. They operate like the previous functions but are optimized for padding equal to 'l' where the kernels have size ((2l+1) , (2l+1)).
 
-```http
+```python
 conv3d_sfix2sfix_adjusted_padding
 ```
-```http
+```python
 conv3d_sint2sint_adjusted_padding
 ```
-```http
+```python
 transform_kernels_adjusted_padding
 ```
-```http
+```python
 transform_input_features_adjusted_padding
 ```
 
@@ -478,7 +482,7 @@ The following bytecodes have been added to the compiler to extend its functional
 
 Both bytecodes have the following syntax:
 
-```http
+```python
 sums(output, input_vector, size)
 sumc(output, input_vector, size)
 ```
@@ -487,7 +491,7 @@ sumc(output, input_vector, size)
 
 for example:
 
-```http
+```python
 from instructions import sums, vldms
 
 A = Array(100, sint)

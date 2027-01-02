@@ -92,7 +92,7 @@ Opcode from `Compiler/instructions_base.py`, runtime case in `src/Processor/Inst
   - flags `-maes -mpclmul -msse4.1 -mavx -mbmi2` (`src/Makefile`, `Test/Makefile`);
   - intrinsics and inline assembly in `src/Tools`, `src/Math`, `src/OT`, `src/GC`.
 - **F26.** Compiler in Python 2. The image is Ubuntu 20.04 with OpenSSL 3.5.10 and GMP 6.3.0 (`Dockerfile`).
-- **F27.** Test cases C1 to C11: `docker/run-case.sh`, `MD-Files/test-cases-and-converter.md`. The demo: `Scripts/demo.sh`, service `demo` in `docker-compose.yml`; with the converter: `Scripts/demo-converter.sh`, service `demo-converter`.
+- **F27.** Test cases C1 to C11: `docker/run-case.sh`, `MD-Files/test-cases.md`. The demo: `Scripts/demo.sh`, service `demo` in `docker-compose.yml`; with the converter: `Scripts/demo-converter.sh`, service `demo-converter`.
 
 ## Offline and online runs (not in the paper)
 

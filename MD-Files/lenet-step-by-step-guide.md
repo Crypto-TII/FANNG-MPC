@@ -1,6 +1,6 @@
-# LeNet step-by-step guide
+# Train LeNet yourself and compare every layer
 
-This is a step-by-step guide to know how to run [`test_obliv_nn_lenet`](../Programs/test_obliv_nn_lenet/) program from scratch.
+For people who want to train the network in PyTorch and check each layer of the private one against it. It shows how to run [`test_obliv_nn_lenet`](../Programs/test_obliv_nn_lenet/) program from scratch.
 
 For a first look without training and without a dataset, run the same network with small layers. It takes about 1 minute and compares every layer with plain Python. Build the image first ([Run with Docker](../README.md#run-with-docker)):
 

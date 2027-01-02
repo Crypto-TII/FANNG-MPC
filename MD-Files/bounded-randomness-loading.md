@@ -126,33 +126,16 @@ To overcome this, we've adopted a batch approach. The process now waits until a 
 **NOTE:** While we have control over the number of values to be inserted into the DB from the `SCALE-MAMBA` side, using the measures mentioned above, it's important to understand that the actual rate at which these values are inserted is determined by the parameter `MySQL_insert_batch_size`. This parameter is defined in separate [StorageConfig-P*.txt](../Auto-Test-Data/1/StorageConfig-P0.txt) files for each participating party, directly affecting the rate of value insertion into the DB for that party's data.
 
 ### Testing Mode
-We know how painful and time consuming can be to produce bounded randomness for testing. For that reason, we have incorporated now a system parameter `ignore_share_db_count` in [config.h](../src/config.h) that allows you to keep reusing the share you might have had stored in the DB. 
+The default build is a [test build](security-settings.md#test-mode). Two of its switches in [config.h](../src/config.h) change these instructions:
+* `return_share_zero`: `SRAND` gives shares of zero and ignores those that were loaded.
+* `ignore_share_db_count`: what `LOADSRAND` reads stays in the database and is used again: each run starts again from the first row.
 
-When activated `(set to 1)`, the entries that `LOADSRAND` reads are not deleted from the DB. Each run starts again from the first row. Later loads in the same run continue from there. To achieve this, we utilize the `read()` function from [Converter_Storage.cpp](../src/Converter/Converter_Storage.cpp) instead of the `read_then_delete()` function within the `load_bounded_randomness()` process defined in [Processor.h](../src/Processor/Processor.h). You can edit it as follows:
-
-```cpp
-    #define ignore_share_db_count 1 //change this to 0 to deactivate testing mode
-```
-
-Similarly, We have added a system parameter called `return_share_zero` to the [config.h](../src/config.h) file for testing the `SRAND` instruction. When this parameter is activated `(set to 1)`, the system ignores the bounded randomness shares loaded in memory and instead returns shares of `zero`. You can edit it as follows:
-
-```cpp
-    /* Ignores shares in memory for SRAND when set in 1.
-     * It is used for testing to avoid consuming shares in DB.
-     */
-    #define return_share_zero 1 //change this to 0 for real material
-```
-
-Or set it for one build, without an edit. `compile.sh` also rebuilds `Player.x`:
-
-```bash
-EXTRA_FLAGS="-Dreturn_share_zero=0" ./compile.sh Programs/<program>
-```
+**For real material all eight test switches must be 0, not only these two.** Use the [strict image](security-settings.md#the-strict-image), which needs no edit of the code.
 
 * **
 
-## Contact Information:
-If you have questions please contact any of the authors. Current repo maintainer is: [Abdelrahaman ALY](mailto:abdelrahaman.aly@tii.ae). 
+Questions: see [who to talk to](../README.md#who-do-i-talk-to).
+
 
 ## Authors:
 Abdelrahaman ALY (@cloudTeam, CRC-TII)  

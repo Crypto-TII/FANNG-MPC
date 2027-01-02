@@ -1,6 +1,6 @@
 # FANNG-MPC, the FANNG-MPC-Converter and MySQL in one image, for the demo of the whole chain (Scripts/demo-converter.sh).
 # One container holds the secrets of both players and of all dealers: for a demo and tests only, never for real data.
-# It takes two images, which must exist (see MD-Files/test-cases-and-converter.md): the converter, and FANNG-MPC as the
+# It takes two images, which must exist (see MD-Files/converter.md): the converter, and FANNG-MPC as the
 # check image (docker compose build demo-converter) or as the strict image (docker compose build demo-lenet)
 ARG FANNG_CHECK_IMAGE=fanng-mpc:check
 ARG CONVERTER_IMAGE=fanng-converter:v0.1.0

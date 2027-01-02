@@ -27,7 +27,9 @@ Both have the same five layers and run the same programs; the full one is LeNet 
 
 ## Run it
 
-It needs an x86-64 machine ([Run with Docker](../README.md#run-with-docker)). Build the strict image (every test switch off), the converter, and the image of the demo:
+**Before you start.** You need an x86-64 machine ([Run with Docker](../README.md#run-with-docker)), 12 GB of memory for the small network and 26 GB for the full one. There are three images to build: FANNG-MPC takes about 15 minutes, the converter about 20 minutes on 32 cores, the last one about a minute. Each run then takes about 13 minutes, or 39 for the full network. For a first look in one minute, without any of this, use [the small test](lenet-step-by-step-guide.md).
+
+Build the strict image (every test switch off), the converter, and the image of the demo:
 
 ```bash
 docker build --build-arg BUILD_TESTS=0 --build-arg EXTRA_FLAGS="-Dreturn_share_zero=0 -Dreturn_triple_zero=0 -Dreturn_dabit_zero=0 -Dignore_share_db_count=0 -Dignore_dabit_db_count=0 -Dignore_triple_db_count=0 -Dreuse_circuit_zero=0 -Dreturn_dpf_zero=0" -t fanng-mpc:strict .

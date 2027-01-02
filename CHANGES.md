@@ -15,7 +15,38 @@ This page says what changed in each version, why it matters, and what you must d
 | [0.2.0](#020---2024-05-31) | 31 May 2024 | First open release | |
 | [0.1.0](#010---2023-05-11) | 11 May 2023 | Start of the project | |
 
-Go through the upgrade steps of every version between yours and the new one, oldest first. All players always need the same version.
+All players always need the same version. From 0.1.0 or 0.2.0, follow [one list of steps](#from-010-or-020-straight-to-the-newest-version). From a later version, go through the steps of every version between yours and the new one, oldest first.
+
+## From 0.1.0 or 0.2.0 straight to the newest version
+
+You do not need to install the versions in between. Take these steps once, in this order. They replace the lists *What you must do* of each version, which are for upgrades by one version.
+
+1. **Check first, change nothing.**
+   - The processor needs AES-NI, PCLMUL, SSE4.1, AVX and BMI2.
+   - Your own certificates need RSA keys of 2048 bits or more and no SHA-1 signatures. The test certificates are fine.
+   - Is your prime long enough? Comparisons and truncations need one bit more than before, and `dijkstra_optimized` needs 107 bits. If a program only just fitted, plan a longer prime.
+2. **Stop all runs, on all players, and save** `CONFIG.mine`, `Data/`, `Cert-Store/` and every change you made in our files. The copy holds secret keys: protect it.
+3. **Delete what the old version stored,** on all players: `Data/Memory-P<i>`, files written by `output_shares`, garbled circuits, daBits and the rows of the table `share`. Ask dealers or the converter for new matrix triples.
+4. **Get the new version and install it once.** With Docker, build the image and copy your `Data/` and `Cert-Store/` to its volumes ([command](MD-Files/security-settings.md#the-files-of-an-older-version)). Without Docker, run `installation/setup-project.sh`. It overwrites `CONFIG.mine`, `Data/` and `Cert-Store/` with defaults, test keys and test certificates, so afterwards put your `Data/` and `Cert-Store/` back. Keep the new `CONFIG.mine` and copy only your own settings into it. Remove the lines for MPIR, Crypto++ and OpenSSL that the old guide told you to add to `~/.bashrc`, and load `installation/export-variables.txt` instead. **With or without Docker:** the saved copy still holds the files of step 3, so delete them again in the new `Data/`.
+5. **Update the database, if you use one:** step 3 left nothing in its tables for stored material, so drop them and make new ones, in each database of each player:
+   ```bash
+   mysql <database> -e 'DROP TABLE IF EXISTS share, authenticated_material, garbled_circuit'
+   mysql <database> < database/schema-io.sql
+   mysql <database> < database/schema-gc.sql
+   ```
+6. **Set your build again.** `src/config.h` is a new file with **all eight test switches at 1**. If you had set them to 0, your new build is a test build that protects nothing until you set all eight to 0 again ([how](MD-Files/security-settings.md#the-strict-image)). Also put back your own input and output class in `src/Player.cpp` and your own triple types. Triple types need numbers from 777790.
+7. **Change your programs** where they use one of these:
+   - `a[0] = sint(3)` on an array or matrix of `sfix` now stores 3.0. Before, it stored 3 / 2^20.
+   - `sfix.Matrix(rows, columns, x)`: the third argument is now the memory address. Remove it if you meant something else.
+   - Opening more than 600,000 values at once now stops with an error. Open them in parts.
+   - `dijkstra_optimized` returns a list of `sint`, and the call must be in the main thread.
+   - `-min` and `-max` need three values each, for example `-max 10,10,10`.
+   - The test commands `test_32.sh`, `test-n-10.sh` and `run_unit_tests.sh` are now `Scripts/test.sh 32`, `n-10` and `unit`.
+8. **Make new keys.** With a longer prime, run `Setup.x` again first. In set-ups with MACs or OT, every player `i` then runs `python2 Scripts/install-mac-key.py <i> --new`, or `--replace` with new shares from the dealers. Do it also if no run ever failed. Then run `chmod 600 Data/*.key`.
+9. **Build and compile everything again.** Without Docker, run `make clean` first. Programs compiled by an older version can give wrong results or not run.
+10. **Start the first run with `-memory empty`, on all players.** When it works, destroy the saved copy of the old keys.
+
+For the PyTorch notebooks, use Python 3.10 or 3.11 and a new environment.
 
 ## How to read this page
 
@@ -116,6 +147,11 @@ New features. Programs can read an array at a secret place without reading all o
 - How to write programs, with ten example programs: `MD-Files/mamba-language-guide.md`. `Scripts/test.sh guide` runs them and compares the output with the page (#82).
 - What to set before real use, with a table of all test sets: `MD-Files/security-settings.md`. How to report a weakness: `SECURITY.md` (#83).
 - Troubleshooting, `MD-Files/troubleshooting.md`, and an index of all guides at the top of the README. The architecture page now shows the offline and online runs (#84).
+- How to run and measure a program, with the options of `Player.x` and what makes a timing wrong: `MD-Files/running-and-measuring.md`.
+- The README starts with what FANNG-MPC is, that it is experimental, and one command that shows it working. Its old list of features moved to the guides.
+- One list of steps to go from 0.1.0 or 0.2.0 straight to the newest version, at the top of this page.
+- Running on several machines: open the ports of the containers on one address only, and a complete first run (`MD-Files/security-settings.md`).
+- The page on test cases and the converter is now two pages: `MD-Files/test-cases.md` and `MD-Files/converter.md`. The design and the measurements of the shuffles have a page of their own, `MD-Files/permutation-lib-design.md`.
 
 ### Changed
 
@@ -244,7 +280,7 @@ FANNG-MPC now runs from a Docker image, with a demo that needs one command. The 
 
 - **A Docker image** for x86-64 that builds everything with fixed versions of all tools. It is built in test mode and checks at the start that the processor is good enough (#7).
 - **A first demo with one command:** `docker compose run --rm --build demo` builds the image, runs the tutorial with three players and checks every result. Without Docker: `Scripts/demo.sh` (#80).
-- **A demo with the converter in one container:** test dealers and the converter make matrix triples, two players use them in a small network layer, and every value is checked. Build its images first (`MD-Files/test-cases-and-converter.md`), then run `docker compose run --rm demo-converter` (#17).
+- **A demo with the converter in one container:** test dealers and the converter make matrix triples, two players use them in a small network layer, and every value is checked. Build its images first (`MD-Files/converter.md`), then run `docker compose run --rm demo-converter` (#17).
 - **Ready-made set-ups with Docker Compose:** MySQL 8.4 for the storage tests, and two players in two containers (#7, #8).
 - **An image for the converter,** fixed to one release, built only when you ask for it (#18).
 - **One install script** for Ubuntu 20.04 without Docker, with the same versions and checksums (#7).

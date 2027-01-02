@@ -68,7 +68,7 @@
 <body>
 <div class="container">
 
-<p class="eyebrow">FANNG-MPC · Architecture · 2026-12-25</p>
+<p class="eyebrow">FANNG-MPC · Architecture · 2027-01-02</p>
 <h1>FANNG-MPC: what it does and how the code is laid out</h1>
 <p class="subtitle">A fork of SCALE-MAMBA for private neural-network inference with active security. Preprocessed material is made ahead of time, stored, and loaded when a query arrives.</p>
 <nav>
@@ -311,7 +311,7 @@
 </div>
 <ul class="plain">
   <li>Before an offline or online run, the players compare mode, amounts, sharing, batch and program, and stop if something differs.</li>
-  <li>A block is erased in the storage before it is used. After a run that did not end cleanly the batch is refused for ever, and on sets with MACs or OT the keys too. On sets with MACs the normal mode refuses them as well.</li>
+  <li>A block is erased in the storage before it is used. After a run that did not end cleanly the batch is refused for ever, and on sets with MACs or OT the keys too. The normal mode refuses such keys as well.</li>
   <li>Both modes need a build with every test switch off (<a href="#code">below</a>). Guide: <a href="../MD-Files/offline-online.md">offline-online.md</a>. Reasons and sizes: <a href="../MD-Files/offline-online-design.md">offline-online-design.md</a>.</li>
 </ul>
 
@@ -399,14 +399,14 @@
 
 <h2 id="code">Paper vs code as committed</h2>
 <div class="cards">
-  <div class="card warn"><h3>Test mode is on</h3><p><code>src/config.h</code> sets every test switch to 1: zero triples, zero daBits, zero shares, no mask on secret indexes, and garbled circuits used again. Such a build is not secure. <code>EXTRA_FLAGS</code> can set each switch to 0 (<a href="../MD-Files/offline-online.md#example">example</a>).</p></div>
+  <div class="card warn"><h3>Test mode is on</h3><p><code>src/config.h</code> sets every test switch to 1: zero triples, zero daBits, zero shares, no mask on secret indexes, and garbled circuits used again. Such a build is not secure. <code>EXTRA_FLAGS</code> can set each switch to 0 (<a href="../MD-Files/security-settings.md#the-strict-image">example</a>).</p></div>
   <div class="card"><h3>More than the paper</h3><p>The offline and online modes came after the paper. They are experimental: their design still needs a review by a second person. Also new: one set of encrypted MAC keys for all runs (<a href="../MD-Files/keys-between-runs.md">keys between runs</a>), secret indexes with <a href="../MD-Files/dpf.md">DPFs</a>, and a <a href="../MD-Files/permutation-lib.md">permutation library</a>.</p></div>
-  <div class="card"><h3>x86-64 only</h3><p>The build uses AES-NI, PCLMUL, SSE4.1, AVX and BMI2, with intrinsics and inline assembly in <code>src/Tools</code>, <code>Math</code>, <code>OT</code> and <code>GC</code>. A Mac runs it through Docker.</p></div>
+  <div class="card"><h3>x86-64 only</h3><p>The build uses AES-NI, PCLMUL, SSE4.1, AVX and BMI2, with intrinsics and inline assembly in <code>src/Tools</code>, <code>Math</code>, <code>OT</code> and <code>GC</code>. Macs with an Apple chip do not work yet (<a href="../MD-Files/macos-docker.md">status</a>).</p></div>
   <div class="card"><h3>Older toolchain</h3><p>The compiler is Python 2, the assembler uses Rust <code>nightly-2021-01-15</code>, and the image is Ubuntu 20.04 with OpenSSL 3.5.10 and GMP 6.3.0.</p></div>
 </div>
 
 <h2 id="run">How to run</h2>
-<p>With Docker, on an x86-64 machine with AES-NI, PCLMUL, SSE4.1, AVX and BMI2 (a Mac: <a href="../MD-Files/macos-docker.md">macos-docker.md</a>). Each command below was run on an x86-64 Linux server with these flags.</p>
+<p>With Docker, on an x86-64 machine with AES-NI, PCLMUL, SSE4.1, AVX and BMI2 (Macs with an Apple chip <a href="../MD-Files/macos-docker.md">do not work yet</a>). Each command below was run on an x86-64 Linux server with these flags.</p>
 <pre><code># build the image, run the tutorial with three players, check every result
 docker compose run --rm --build demo
 
@@ -422,18 +422,19 @@ docker compose --profile db down -v</code></pre>
 <p>Without Docker: <code>bash installation/setup-project.sh 1</code> on Ubuntu 20.04, with the same pinned versions and checksums as the image. When something fails: <a href="../MD-Files/troubleshooting.md">troubleshooting.md</a>.</p>
 
 <h3 class="sub">Test cases</h3>
-<p>Each is one command, <code>docker/run-case.sh C1</code> to <code>C10</code>, and prints <code>CASE &lt;name&gt; PASSED</code>. What each needs: <a href="../MD-Files/test-cases-and-converter.md">test-cases-and-converter.md</a>.</p>
+<p>Each is one command, <code>docker/run-case.sh C1</code> to <code>C11</code>, and prints <code>CASE &lt;name&gt; PASSED</code>. What each needs: <a href="../MD-Files/test-cases.md">test-cases.md</a>.</p>
 <ul class="plain">
   <li><b>C1</b>: every test program, the unit tests and the assembler check, three parties in one container.</li>
   <li><b>C2 to C5</b>: two parties, full threshold. C2, C4 and C5 check matrix triples, from a mock converter or from the real one (C5).</li>
   <li><b>C6</b>: the MySQL storage tests.</li>
   <li><b>C7 to C9</b>: online runs on stored material: mock material (C7), an offline run (C8), an offline run with the converter's matrix triples (C9).</li>
   <li><b>C10</b>: test dealers, the converter, MySQL and both players in one container. It is also a demo: <code>docker compose run --rm demo-converter</code>.</li>
+  <li><b>C11</b>: a player changes its keys between two runs, and must learn nothing.</li>
 </ul>
 
 <h3 class="sub">Known limits, found while testing</h3>
 <ul class="plain">
-  <li><code>test_matrix_triple_lib</code> needs matrix triples in storage; without them it stops with <code>Not_Enough_Matrix_Triple_Elements</code>. Case C2 runs it with triples from a mock converter; C2 and C4 also check such triples, and C5 and C10 from the real converter, with <code>test_converter_triples</code> (<a href="../MD-Files/test-cases-and-converter.md">test cases</a>).</li>
+  <li><code>test_matrix_triple_lib</code> needs matrix triples in storage; without them it stops with <code>Not_Enough_Matrix_Triple_Elements</code>. Case C2 runs it with triples from a mock converter; C2 and C4 also check such triples, and C5 and C10 from the real converter, with <code>test_converter_triples</code> (<a href="../MD-Files/test-cases.md">test cases</a>).</li>
   <li><code>test_math</code> has 16 million instructions and takes more than 10 minutes to compile and run (<a href="https://github.com/Crypto-TII/FANNG-MPC/issues/25">#25</a>), so C1 skips it.</li>
   <li><code>test_relu</code> and <code>test_relu_parallel</code> draw unseeded random numbers at compile time, so their bytecode differs on every compile.</li>
 </ul>
@@ -526,7 +527,6 @@ docker compose --profile db down -v</code></pre>
   </tbody>
 </table>
 </div>
-<p style="margin-top:0.75rem">For who calls what, there is a graph made with graphify from 515 source files, by syntax only: 9,498 symbols, 22,353 links, 327 clusters. It was made before the clean-up of issue #47, so some files on it no longer exist and newer ones are missing. Most connected: <code>Share</code>, <code>sint</code>, <code>Compiler</code>, <code>bigint</code>, <code>Processor</code>. <a href="graphify/graph.html">Interactive graph</a> (cluster view) · <a href="graphify/GRAPH_REPORT.md">Graph report</a></p>
 
 <footer>
   Every claim about the paper and the design is listed with its source in <a href="FACTS.md">FACTS.md</a>.

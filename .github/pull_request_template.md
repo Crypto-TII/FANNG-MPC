@@ -40,7 +40,7 @@ Not checked, or known limits:
 
 1. Check out this branch.
 2. Make sure Docker runs on an x86-64 machine with AES-NI, PCLMUL, SSE4.1, AVX and BMI2.
-3. Build the image: `docker build -t fanng-mpc .`
+3. Build the image: `docker build -t fanng-mpc:testmode .`
 4. **Test case 1: `docker/run-case.sh C<n>`**
    * **Observe:** what the run prints.
    * **Verify:** what shows it worked.

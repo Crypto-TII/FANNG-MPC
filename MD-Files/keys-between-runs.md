@@ -22,7 +22,7 @@ What `Data/` keeps from one run to the next, what you must delete, and how to st
 A test set with no real offline phase (the last lines of `Data/NetworkData.txt`) writes no `MacBinding`.
 
 ## Why the encrypted keys are kept
-On full threshold sets every secret has a MAC under a key that no player knows. All values that a run uses together need the same key. Before this fix, every run encrypted the players' key shares again. A cheating player could add 1 to its share between two runs. Values of the first run then had MACs under one key, and new random values under another. When the sum of both was opened, the MAC check failed, and the number that it opened was the secret of the first run.
+On full threshold sets every secret has a MAC under a key that no player knows. All values that a run uses together need the same key. Before version 0.4.0, every run encrypted the players' key shares again. A cheating player could add 1 to its share between two runs. Values of the first run then had MACs under one key, and new random values under another. When the sum of both was opened, the MAC check failed, and the number that it opened was the secret of the first run.
 
 The attack is described in [Off-Key: Inconsistent MAC Keys Compromise Privacy in SPDZ-Family MPC, ePrint 2026/2533](https://eprint.iacr.org/2026/2533). **We thank its authors Marcel Keller, Sela Navot and Nirvan Tyagi**, who also proposed the fix: keep the encrypted keys of the first run and use them in every later run.
 
@@ -72,4 +72,4 @@ Never write a number into `Data/MKey-<i>.key` by hand: the encrypted keys would 
 The first run with new keys does the proof and the base OTs. Later runs skip both. On test set 18, a whole run of a program that needs almost nothing took 320 seconds the first time (312 before this fix), and then 152 and 172 seconds (before this fix 355). This was on a busy server with 6 CPUs for both players; most of the rest is offline material that every run makes.
 
 ## How it is tested
-`docker/run-case.sh C11` runs the demo of the paper in a small form of our own, the same attack on a file with shares, and the other cases, on test set 18; in part also with three players (19) and several MAC keys (20). See [test-cases-and-converter.md](test-cases-and-converter.md).
+`docker/run-case.sh C11` runs the demo of the paper in a small form of our own, the same attack on a file with shares, and the other cases, on test set 18; in part also with three players (19) and several MAC keys (20). See [test-cases.md](test-cases.md).

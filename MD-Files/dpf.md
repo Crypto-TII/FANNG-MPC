@@ -63,7 +63,7 @@ With the switch at 0, each use takes DPF items, which hide a random number, and 
 | `equal`, d digits of w bits | d of w bits | 1 | d - 1 |
 | `less_than`, d digits of w bits | d of w bits | 1 | about 2d |
 
-Build with every test switch at 0, as in [offline-online.md](offline-online.md#example). For the program above, each player i runs:
+Build with every test switch at 0, as in [security-settings.md](security-settings.md#the-strict-image). For the program above, each player i runs:
 ```bash
 ./Player.x -mode offline -max 100,1,1 -dpfs 4:19 -dpf-masks 4 <i> Programs/my_lookup
 ./Player.x -mode online -batch <id> <i> Programs/my_lookup

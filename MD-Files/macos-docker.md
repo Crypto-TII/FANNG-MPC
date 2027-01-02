@@ -2,6 +2,8 @@
 
 **Does not work yet on Apple silicon** ([#9](https://github.com/Crypto-TII/FANNG-MPC/issues/9)): the image starts and compiles there, but the players stop at the end of a run with `Receiving error`. Use an x86-64 Linux machine. Intel Macs are not tested.
 
+**What you can do today:** use an x86-64 Linux machine, for example a server that you reach with `ssh`, and follow [Start here](../README.md#start-here). The rest of this page is for people who want to help with [#9](https://github.com/Crypto-TII/FANNG-MPC/issues/9).
+
 There is no native macOS build. On a Mac, FANNG-MPC runs in the same Linux image as on a server, through Docker Desktop. The image is built for x86-64 (`linux/amd64`); on Apple silicon it runs emulated, so timings there say nothing about real performance.
 
 ## 1. Docker Desktop settings

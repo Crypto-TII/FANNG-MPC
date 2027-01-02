@@ -1,6 +1,6 @@
 # Copyright (c) 2027, Technology Innovation Institute, Yas Island, Abu Dhabi, United Arab Emirates.
 #
-# The cost of one Shuffle of Compiler/permutation_lib.py: the numbers in MD-Files/permutation-lib.md, which says how to run
+# The cost of one Shuffle of Compiler/permutation_lib.py: the numbers in MD-Files/permutation-lib-design.md, which says how to run
 # it. The environment variable BENCH has the number of elements, the method, the columns, and how often they are moved:
 # 0 shows the cost of making the order alone. A fifth word 'dealers' takes the matrix triples of dealers.
 # Timer 1 is for making the order, timer 2 for moving the data.

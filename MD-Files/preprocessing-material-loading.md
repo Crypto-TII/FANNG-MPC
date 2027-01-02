@@ -1,4 +1,14 @@
 # Loading Preprocessed Materials from a DB.
+
+> **Is this the page you need?** There are two ways to make material before it is used.
+>
+> | | [Offline and online runs](offline-online.md) | Instructions in your program (this page) |
+> |---|---|---|
+> | Who decides what is stored | The options of the offline run | You, in the code of your program |
+> | For | Any program, without changes. **Start here** | Full control over each triple, and matrix triples |
+> | Stored | Encrypted, in MySQL or in files. Each item is used once | In MySQL, **not encrypted**. Protect the database like `Data/` |
+> | Works with `-mode online` | Yes | Only matrix triples (`LOADCT`) and garbled circuits (`LOADGC`). Refused: `OTRIPLE`, `LOADTRIPLE`, `OSRAND`, `LOADSRAND`, `ODABIT`, `LOADDABIT`, `OGC` |
+
 Introducing our efficient Preprocessing Material Loading feature! 
 
 This capability allows you to efficiently pre-compute and store sensitive data in your designated database. By loading specific materials into RAM selectively, you'll experience remarkable performance gains that optimize your computing resources. 
