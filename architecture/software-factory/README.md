@@ -106,8 +106,10 @@ A release has a **tag** on `master`, such as `v0.2.0`, and lines in [CHANGES.md]
 [CHANGES.md](../../CHANGES.md) tells users what each version brings. It is part of the work, not something for later:
 
 - **One line is one effect that a user can notice**, with its issue number. It is not a list of commits.
+- **Write for a reader who has never seen the code.** Start with the effect in bold. Then say what went wrong before, who is concerned and what to do. Explain a technical word, or add it to the word list at the top of the page.
+- Each version starts with *In short*: what it is about and who should upgrade.
 - The line is written in the same commit as the change, in the section of the release it goes into ("Unreleased" if none is planned).
-- If someone has to do something after an upgrade, for example make new keys, it goes into the "Upgrade notes".
+- If someone has to do something after an upgrade, for example make new keys, it is a numbered step under "What you must do".
 - At a release, the lines move under the version number. The same text becomes the release notes on GitHub.
 
 | Keyword | Line in CHANGES.md? |
