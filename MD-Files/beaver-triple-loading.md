@@ -148,7 +148,7 @@ To address this issue, we've implemented a batch approach. Now, the process wait
 ### Testing Mode
 We understand the challenges and time constraints involved in generating Beaver triples for testing purposes. To alleviate this, we have introduced a system parameter `ignore_triple_db_count` in [config.h](../src/config.h) that enables you to reuse the triples stored in the DB.
 
-When activated (set to 1), this parameter retrieves triples starting from `id = 1` each time you invoke `LOADTRIPLE`, and ensures that the corresponding entries are not deleted from the DB. To implement this, we utilize the `read()` function from [Converter_Storage.cpp](../src/Converter/Converter_Storage.cpp) instead of the `read_then_delete()` function within the `load_beaver_triples()` process defined in [Processor.h](../src/Processor/Processor.h). You can adjust it as shown below:
+When activated (set to 1), the entries that `LOADTRIPLE` reads are not deleted from the DB. Each run starts again from the first row. Later loads in the same run continue from there. To implement this, we utilize the `read()` function from [Converter_Storage.cpp](../src/Converter/Converter_Storage.cpp) instead of the `read_then_delete()` function within the `load_beaver_triples()` process defined in [Processor.h](../src/Processor/Processor.h). You can adjust it as shown below:
 
 ```cpp
 #define ignore_triple_db_count 1 //change this to 0 to deactivate testing mode
@@ -160,7 +160,13 @@ Similarly, we've introduced another system parameter named `return_triple_zero` 
 /* Ignores triples in memory for TRIPLE when set to 1.
  * It is used for testing to avoid consuming shares in DB.
  */
-#define return_triple_zero 0
+#define return_triple_zero 1 //change this to 0 for real material
+```
+
+Or set it for one build, without an edit. `compile.sh` also rebuilds `Player.x`:
+
+```bash
+EXTRA_FLAGS="-Dreturn_triple_zero=0" ./compile.sh Programs/<program>
 ```
 
 * **

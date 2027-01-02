@@ -7,10 +7,7 @@ All the requirements to get the project running have been mentioned in the `requ
 
 # Here is a brief summary of each folder/file in this repository: #
 
-* **Pruned_Resnet_CNN** - This directory contains the input and output of each layer for the pruned-ResNet CNN architecture for CIFAR-10 dataset, the python code for pruned-ResNet (in both format - python file and jupyter notebook), and the required dataset (CIFAR-10). The input and output of each layer for pruned-ResNet is stored in a format which is suitable to carry out inference in Scale-Mamba. `info_of_model_for_inference_txt_format` contains all the input and output for each layer.
-<br>
-
-* **/Pruned_Resnet_CNN/cifar10.tgz** - It contains raw CIFAR-10 dataset.
+* **Pruned_Resnet_CNN** - This directory contains the python code for pruned-ResNet (in both format - python file and jupyter notebook), the saved model and the inference code. The dataset (CIFAR-10) is not in the repository. Download it first, from this folder: `bash ../download-datasets.sh`.
 <br>
 
 * **/Pruned_Resnet_CNN/Pruned_Resnet_CNN.ipynb** - This file contains the code to create the CNN architecture, train it, and save the model in `.onnx` and `.pth` format. It also gives the information about the total number of parameters and total number of operations for the CNN model. This file contains the code in `.ipynb` format (jupyter notebook).
@@ -19,7 +16,7 @@ All the requirements to get the project running have been mentioned in the `requ
 * **/Pruned_Resnet_CNN/Pruned_Resnet_CNN.py** - This file contains the code to create the CNN architecture, train it, and save the model in `.onnx` and `.pth` format. It also gives the information about the total number of parameters and total number of operations for the CNN model. This file contains the code in `.py` format (python file).
 <br>
 
-* **/Pruned_Resnet_CNN/data** - This directory contains the data after extracting it from raw data (`cifar10.tgz`). This data will be used for training.
+* **/Pruned_Resnet_CNN/data** - `download-datasets.sh` makes this directory and puts the CIFAR-10 images in `data/cifar10`. This data will be used for training.
 <br>
 
 * **/Pruned_Resnet_CNN/diagram** - This directory contains the schematic diagram of the CNN architecture.
@@ -37,8 +34,8 @@ All the requirements to get the project running have been mentioned in the `requ
 
 ### Following are the steps to run the project (perform inference using PyTorch): ###
 
-* Open the Jupyter notebook of inference `tii-cnn-cifar10-pytorch/Pruned_Resnet_CNN/inference/inference_cifar10.ipynb`.
-* Make sure you have installed all the requirements from `tii-cnn-cifar10-pytorch/requirements.txt` and you have Python version `3.10` or `3.11`.
+* Open the Jupyter notebook of inference `Pruned_Resnet_CNN/inference/inference_cifar10.ipynb`.
+* Make sure you have installed all the requirements from `requirements.txt` and you have Python version `3.10` or `3.11`.
 * Run the cells of the Jupyter notebook one by one.
 <br>
 
