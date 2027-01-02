@@ -37,7 +37,7 @@ If the positions decided between equal distances, the opened values would show t
 
 The order is uniform up to the statistical error of one `Shuffle`, below 2^-39 ([details](permutation-lib.md#how-it-works)).
 
-**Versions before the security release** opened the positions without the secret order. The players could see the order in which the vertices were visited. The results were also wrong for most graphs, because columns and results were not moved along with the rows.
+**Versions before 0.4.0** opened the positions without the secret order. The players could see the order in which the vertices were visited. The results were also wrong for most graphs, because columns and results were not moved along with the rows.
 
 ## Limits
 
