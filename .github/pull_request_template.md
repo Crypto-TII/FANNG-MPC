@@ -1,4 +1,4 @@
-<!-- FANNG-MPC pull request template, version 1.1 (2026-12-25). Change the version when you change this file.
+<!-- FANNG-MPC pull request template, version 1.3 (2027-01-01). Change the version when you change this file.
      Remove the sections and checklist lines that do not apply, for example for a small docs fix. A crypto or protocol change keeps them all. -->
 
 #### **Context / Problem Description**
@@ -20,7 +20,7 @@ This pull request introduces the following changes, one commit per sub-issue:
    * item 1
    * item 2
 
-**Scope:** only the Python compiler (MAMBA) is maintained. Say here if anything depends on the Rust `scasm` assembler.
+**Scope:** the Python compiler is maintained. We fix `scasm` but do not extend it. Say here if anything depends on the Rust `scasm` assembler.
 
 ---
 
@@ -58,7 +58,7 @@ Not checked, or known limits:
 - [ ] No keys, shares, MAC keys or passwords in logs, evidence or commits.
 - [ ] Crypto or protocol change: a second reviewer argued against it, and the answers are above.
 - [ ] The docs match the code (README, `MD-Files/`, `architecture/index.html`).
-- [ ] `CHANGES.md` has a line for release-level changes.
+- [ ] `CHANGES.md` has a line for every effect that a user can notice.
 - [ ] The CI run on this pull request passes, and I have read its log.
 
 **Required reviewers:** @ajithsureshtii, @abdelrahamanaly (the author cannot review their own pull request; ask the other one).

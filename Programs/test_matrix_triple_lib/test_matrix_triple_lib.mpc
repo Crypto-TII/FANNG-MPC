@@ -1,4 +1,5 @@
-from Compiler.matrix_triple_lib import load_matrix_triples_from_db, get_specific_matrix_triple, get_next_matrix_triple, set_ONLY_TYPE
+from Compiler.matrix_triple_lib import load_matrix_triples_from_db, get_specific_matrix_triple, get_next_matrix_triple, \
+    get_next_matrix_triple_as_matrix, set_ONLY_TYPE
 from Compiler.offline_triple_lib import TRIPLE_TYPES
 
 print_ln("----------------------------------- Testing Matrix Triple Access Lib -----------------------------------")
@@ -162,6 +163,34 @@ def test_get_next_matrix_triple_2_types_3_instances():
     test_1_triple(A, B, C, TRIPLE_TYPES.PRUNED_RESNET_TRIPLE)
 
 
+def test_get_next_matrix_triple_as_matrix():
+    load_matrix_triples_from_db(TRIPLE_TYPES.LENET_1_1, 1)
+    set_ONLY_TYPE(TRIPLE_TYPES.LENET_1_1)
+
+    A, B, C = get_next_matrix_triple_as_matrix()
+    shapes = [(len(M), len(M[0])) for M in (A, B, C)]
+    t = TRIPLE_TYPES.LENET_1_1
+    for actual, expected in zip(shapes, [(t.rows_A, t.columns_A), (t.rows_B, t.columns_B), (t.rows_C, t.columns_C)]):
+        test(cint(actual[0]), expected[0])
+        test(cint(actual[1]), expected[1])
+
+    # C is the convolution of 5 x 5 x 2 features and 3 x 3 kernels with 2 outputs, and A and B are not all 0
+    a, b, c = [cint.Matrix(rows, columns) for rows, columns in shapes]
+    for secret, opened in ((A, a), (B, b), (C, c)):
+        for i in range(len(opened)):
+            for j in range(len(opened[0])):
+                opened[i][j] = secret[i][j].reveal()
+    features = matrix_lib.transform_input_features(a, 5, 5, 2, 3, 3)
+    kernels = matrix_lib.transform_kernels(b, 3, 3, 2, 2)
+    wrong = cint(0)
+    for i in range(len(c)):
+        for j in range(len(c[0])):
+            wrong += c[i][j] != sum(features[i][k] * kernels[k][j] for k in range(3 * 3 * 2))
+    test(wrong, 0)
+    test(a[0][0] != 0, 1)
+    test(b[0][0] != 0, 1)
+
+
 test_get_specific_matrix_triple_1_type()
 test_get_specific_matrix_triple_1_type_3_instances()
 test_get_specific_matrix_triple_2_types()
@@ -171,6 +200,7 @@ test_get_next_matrix_triple_1_type()
 test_get_next_matrix_triple_1_type_3_instances()
 test_get_next_matrix_triple_2_types()
 test_get_next_matrix_triple_2_types_3_instances()
+test_get_next_matrix_triple_as_matrix()
 
 print_str(
     "\n \n TESTS:" + bcolors.OKGREEN + " %s" + bcolors.ENDC + "/" + bcolors.FAIL + "%s failed" + bcolors.ENDC + "\n \n",

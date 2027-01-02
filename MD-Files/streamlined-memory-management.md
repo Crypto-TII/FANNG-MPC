@@ -24,4 +24,4 @@ To write the caps, append the `-F` flag during compilation, as shown below:
 ```bash
 ./compile.sh -F <program name>
 ```
-For more details on compilation, see our [installation guide](../installation/installation-guide.md).
+`python2 compile-mamba.py -h` lists the options of the compiler.
