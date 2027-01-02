@@ -77,6 +77,10 @@ Offline and online runs ([#64](https://github.com/Crypto-TII/FANNG-MPC/issues/64
 - `Mock-Material`, a test program that writes mock material of every type, right or with one wrong share (#69).
 - Test cases C7, C8 and C9, and a design page with the sizes of stored material (#65, #77, #78).
 
+Libraries
+
+- `Compiler/permutation_lib.py` has a second way to shuffle, with Waksman networks. For 128 elements and two players who give permutations it takes 4 rounds and about 1/100 of the material of the first one. It needs no long prime. `Shuffle(n, method='auto')` picks the cheaper method. The run stops if a player gives a wrong control bit (#103).
+
 Docker, tests and documentation
 
 - Docker image for x86-64 (Ubuntu 20.04, pinned toolchains) that builds the whole stack in test mode, with a CPU-flag check at start-up (#7).

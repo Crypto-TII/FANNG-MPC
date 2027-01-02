@@ -40,7 +40,7 @@ for fault in ${@:-$faults}; do
     old_tls) error="SSL_error\|unsupported protocol" ;;  # several threads stop at once and print over each other
     equal_commitments) error="Invalid Commitment"; cheater=1 ;;  # sends what player 0 sent
     short_committed_data) error="Invalid Commitment" ;;
-    wrong_control_bit) error="a control bit is not 0 or 1" ;;
+    wrong_control_bit) error="a control bit is not 0 or 1"; cheater=1 ;;  # only player 0 prints the message
     bad_mac_proof) error="ended the proof of the encrypted MAC keys early"; cheater=1 ;;  # after the first round
     wrong_mac_check) error="Mac Fail" ;;
     bit_not_0_or_1 | bad_haand_bits | bad_laand_bits) error="Problem in OT generation" ;;

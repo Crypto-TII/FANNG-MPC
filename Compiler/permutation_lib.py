@@ -14,6 +14,7 @@ import itertools
 
 from Compiler.exceptions import CompilerError
 from Compiler.instructions import private_perm, sumc
+from Compiler.instructions_base import reset_global_vector_size, set_global_vector_size
 from Compiler.library import for_range, get_program, get_tape, if_then, end_if, runtime_error
 from Compiler.types import Array, Matrix, MemValue, cint, regint, sfix, sint
 
@@ -298,7 +299,9 @@ class _WaksmanShuffle(_Network):
             return
         for k, player in enumerate(players):
             bits = sint(size=size)
+            set_global_vector_size(size)
             private_perm(bits, player, n, sum(2 ** i for i in players))
+            reset_global_vector_size()
             bits.store_in_mem(self.swaps.address + k * size)
             _end_block()
         self._check_bits()
@@ -311,7 +314,7 @@ class _WaksmanShuffle(_Network):
             wrong = cint(0)
             for part in _parts((bits.square() - bits).reveal()):
                 count = cint()
-                sumc(count, cint(part != 0), len(e))
+                sumc(count, cint(part != 0, size=len(e)), len(e))
                 wrong += count
             if_then(regint(wrong) != 0)
             runtime_error('a control bit is not 0 or 1')

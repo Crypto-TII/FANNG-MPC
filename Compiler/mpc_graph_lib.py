@@ -53,7 +53,8 @@ def dijkstra_optimized(weights, source):
     vertices at the same distance are visited by their number, never by their position. So the opened positions are
     uniform, whatever the weights are. """
     n = len(weights)
-    order = Shuffle(n)
+    # the method sort opens nothing but masked values: test_graph counts all others
+    order = Shuffle(n, 'sort')
     p_weights = order.apply_both(_secret_matrix(weights))
     distance = order.apply(_secret_array([0 if i == source else T for i in range(n)]))
     vertex_id = order.apply(_secret_array(range(n)))

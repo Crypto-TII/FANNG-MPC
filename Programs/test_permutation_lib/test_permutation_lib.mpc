@@ -18,6 +18,7 @@ Shuffle, random_permutation, apply_permutation, apply_inverse, inverse, compose 
 random.seed(98)
 # Sets with FHE (0 in the second line of the sharing data) make bits slowly: less work there, so that one batch is enough
 FHE = int(file('Data/SharingData.txt').readlines()[1]) == 0
+LARGEST = min(2 ** 40, get_program().P / 4)  # constants must fit the prime: some test sets have 32 bits
 SHUFFLES = 60 if FHE else 6000  # of 3 elements, for the chi-square test
 
 
@@ -219,7 +220,7 @@ if METHOD == 'sort':
 
 for n in (1, 2, 3, 5, 8, 16) if FHE else (1, 2, 3, 5, 8, 16, 100):
     name = 'n = %d: ' % n
-    values = [random.randrange(-2 ** 40, 2 ** 40) for i in range(n)]
+    values = [random.randrange(-LARGEST, LARGEST) for i in range(n)]
     rows = [[random.randrange(-1000, 1000) for j in range(3)] for i in range(n)]
 
     # one shuffle on a vector and a matrix, and back
@@ -278,6 +279,8 @@ if get_program().P.bit_length() > 64:
 
 # vectors that are not a permutation are seen, also when a value is wrong only above its lowest 64 bits
 for wrong in [0, 2, 2, 3], [1, 2, 3, 4], [0, 1, 2, -1], [0, 1, 2, 3 + 2 ** 64], [0, 1, 2, 3 + 2 ** 100], [3, 3, 3, 3]:
+    if max(wrong) > get_program().P / 4:
+        continue  # a 32-bit prime has no such values
     expected = len(set(x % get_program().P for x in wrong) & set(range(4)))
     _, found = _open_and_count(secret_array(wrong))
     check('%s is not a permutation' % wrong, found != expected)

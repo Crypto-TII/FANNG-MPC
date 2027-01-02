@@ -14,6 +14,22 @@
 | `order.undo_both(M)` | the inverse of `apply_both` |
 | `random_permutation(n)` | the numbers 0 to n-1 in a new random order, as a secret array |
 
+### Which method
+
+`Shuffle(n, method, columns)` can make the order in two ways. The compiler prints the one it takes.
+
+| method | how | needs |
+|--|--|--|
+| `'sort'` | a sorting network on secret random keys | a long prime, see [Limits](#limits) |
+| `'waksman'` | enough players, so that one is honest, each give the secret control bits of a Waksman network | nothing: every test set works |
+| `'auto'` (default) | the cheaper one of these | |
+
+`auto` counts opened values and random bits: 370 for each swap of `sort` and 3 for each swap of `waksman`, and for both 2 more for each column that is moved. Say with `columns` how many you will move in all; the default is 1. `waksman` has one network for each player who gives bits: t + 1 players for Shamir sharing with threshold t, all players for full threshold, a smallest qualified set for other sharings. So `auto` takes `waksman`, unless you move many columns. With two such players `sort` gets cheaper from 329 columns for 16 elements and 4028 for 128, and never for 1024. If the prime is too short for `sort`, `auto` takes `waksman`.
+
+The functions for secret permutations below also have the argument `method`.
+
+### Values that you open
+
 If you open values that were shuffled, use each `Shuffle` for one such opening only. Two arrays opened after the same shuffle show which of their elements belong together.
 
 ## Apply a secret permutation
@@ -59,31 +75,44 @@ More examples are in [`test_permutation_lib`](../Programs/test_permutation_lib/t
 
 ## How it works
 
-**Shuffle.** Every element gets a secret random key. A sorting network (Batcher's, as Algorithm M in Knuth, The Art of Computer Programming, volume 3) sorts the keys. The secret result of each comparison says whether two elements change places. These swap bits are stored and move the data, in reverse order for `undo`. Nothing is opened except masked values inside comparisons and multiplications.
+**Shuffle, method `sort`.** Every element gets a secret random key. A sorting network (Batcher's, as Algorithm M in Knuth, The Art of Computer Programming, volume 3) sorts the keys. The secret result of each comparison says whether two elements change places. These swap bits are stored and move the data, in reverse order for `undo`. Nothing is opened except masked values inside comparisons and multiplications.
+
+**Shuffle, method `waksman`** ([Keller and Scholl 2014](https://eprint.iacr.org/2014/137), section 4.3). Each of the chosen players draws a uniform permutation and computes which switches of a Waksman network must cross (Waksman 1968; any number of elements as in Beauquier and Darrot 2002). It gives these bits as private input (instruction `PRIVATE_PERM`). The data goes through one network after the other.
 
 **Secret permutation.** The positions are shuffled with a new `Shuffle`, then opened. What the players see is a uniformly random order. The data is moved in the clear, before or after the same shuffle (Hamada et al. 2014, Asharov et al. 2022). Every call makes its own shuffle.
 
 **Security.** A player who cheats learns nothing and is caught when opened values are checked before the program uses them. This is the case with `open_check_gap 0` in `src/config.h`, the default. If you raise the gap, this statement does not hold.
 
-What remains is statistical. Keys have 40 + 2t bits, where t is log2(n) rounded up: equal keys would make the order not uniform, and happen with probability below 2^-40. Each comparison hides its value with 40 bits more than the value has, plus the bit length of the number of swaps (6 bits for 16 elements, 15 for 1024), so that all comparisons of a shuffle together also stay below 2^-40. One `Shuffle` is below 2^-39 in all. Several shuffles add up: 1000 of them are below 2^-29. `random_permutation`, `apply_permutation`, `apply_inverse`, `inverse` and `compose` each make one `Shuffle`. Moving data with a `Shuffle` adds nothing.
+With `waksman`, one of the players who give bits is honest, and its permutation is uniform and secret. So the whole order is uniform and secret, whatever the others choose. A cheater can give a value that is not 0 or 1. Every value b is checked before it is used: b² - b is opened, and the run stops with `User exception: a control bit is not 0 or 1` if it is not 0. For bits this is always 0 and says nothing. Any bits make a permutation, so nothing else has to be checked. There is no statistical error.
+
+With `sort`, a statistical error remains. Keys have 40 + 2t bits, where t is log2(n) rounded up: equal keys would make the order not uniform, and happen with probability below 2^-40. Each comparison hides its value with 40 bits more than the value has, plus the bit length of the number of swaps (6 bits for 16 elements, 15 for 1024), so that all comparisons of a shuffle together also stay below 2^-40. One `Shuffle` is below 2^-39 in all. Several shuffles add up: 1000 of them are below 2^-29. `random_permutation`, `apply_permutation`, `apply_inverse`, `inverse` and `compose` each make one `Shuffle`. Moving data with a `Shuffle` adds nothing.
 
 ## Limits
 
-- The prime must be long enough to compare the keys: 97 bits for 16 elements, 108 for 128 and 118 for 1024. A shorter prime is a compiler error, so the test sets with a 32-bit prime cannot use this library. The 128-bit primes of the other test sets allow up to 8192 elements.
+- The method `sort` needs a prime that is long enough to compare the keys: 97 bits for 16 elements, 108 for 128 and 118 for 1024. A shorter prime is a compiler error, so the test sets with a 32-bit prime can only use `waksman`. The 128-bit primes of the other test sets allow up to 8192 elements.
 - The place of the data must be known when compiling. To permute a row that is picked at run time, copy it to an `Array` first.
+- `waksman` needs players 0 to 30 to be enough.
 - Only in the main thread; in other threads it is a compiler error.
 - Compiling takes about a minute for a shuffle of 1024 elements.
 
 ## Cost
 
-With n elements the network has t(t+1)/2 layers, where t is log2(n) rounded up. Making a `Shuffle` takes 8 rounds per layer, and more above 4096 elements, because large layers are split. `apply` and `undo` take one round per layer (more when a layer has over 131072 products) and one multiplication per swap and column. `apply_both` does this twice. A secret permutation costs one new shuffle, two such moves and one opening.
+With n elements and t = log2(n) rounded up:
 
-Measured with three parties on one busy machine (test set 4, `open_check_gap 0`, no test switches, a first stock of material made before the timer starts):
+- `sort` has t(t+1)/2 layers. Making a `Shuffle` takes 8 rounds per layer, and more above 4096 elements, because large layers are split.
+- `waksman` has 2t - 1 layers for each player who gives bits. Making a `Shuffle` takes one private input and one square per switch, in 2 rounds and one more for each of these players.
+- `apply` and `undo` take one round per layer (more when a layer has over 131072 products) and one multiplication per swap and column. `apply_both` does this twice.
+- A secret permutation costs one new shuffle, two such moves and one opening.
 
-| n | layers | rounds | triples | bits | time |
+Measured with three parties on one busy machine (test set 4, two players give bits, 4 CPUs in all, `open_check_gap 0`, no test switches, a first stock of material made before the timer starts). This is for making the `Shuffle`:
+
+| n | method | layers | rounds | material | time |
 |--|--|--|--|--|--|
-| 16 | 10 | 80 | 5,607 | 6,753 | 0.6 s |
-| 128 | 28 | 224 | 148,571 | 162,838 | 2.9 s |
-| 1024 | 55 | 440 | 2,719,119 | 2,852,748 | 33 s |
+| 16 | `sort` | 10 | 80 | 5,607 triples, 6,753 bits | 1.2 to 2.0 s |
+| 16 | `waksman` | 14 | 4 | 98 squares, 98 input masks | 0.01 to 0.06 s |
+| 128 | `sort` | 28 | 224 | 148,571 triples, 162,838 bits | 3.8 s |
+| 128 | `waksman` | 26 | 4 | 1,538 squares, 1,538 input masks | 0.03 s |
+| 1024 | `sort` | 55 | 440 | 2,719,119 triples, 2,852,748 bits | 33 s |
+| 1024 | `waksman` | 38 | 4 | 18,434 squares, 18,434 input masks | 0.8 to 1.0 s |
 
-This is for making the `Shuffle`. Moving one column with it takes 63, 1,471 or 24,063 triples more. `apply_permutation` on one column takes 101, 281 or 551 rounds in all. Making the material takes longer than using it, above all with two parties and FHE (test set 18): for 128 elements the run took 12 minutes, 3 seconds of them for the shuffle.
+Moving one column takes 63, 1,471 or 24,063 triples with `sort`, and 98, 1,538 or 18,434 with `waksman`, in one round per layer. Making the material takes longer than using it, above all with two parties and FHE (test set 18): for 128 elements the run with `sort` took 12 minutes, 3 seconds of them for the shuffle.
